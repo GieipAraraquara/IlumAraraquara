@@ -2781,7 +2781,7 @@ class PainelController {
                         ? 'bg-rose-100 text-rose-800 border-rose-300' 
                         : (isEmAndamento ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300');
                     const iconStr = isDesconsiderada ? 'block' : (isEmAndamento ? 'play_arrow' : 'task_alt');
-                    const dataInc = s.inicioStr || 'Início registrado';
+                    const dataInc = s.inicioStr || 'Sem início registrado';
                     const dataFim = s.fimStr || (isEmAndamento ? 'Em andamento...' : 'Concluída');
                     const durStr = s.duracao_minutos ? (s.duracao_minutos >= 60 ? `${Math.floor(s.duracao_minutos/60)}h ${s.duracao_minutos%60}min (${s.duracao_minutos} min)` : `${s.duracao_minutos} min`) : '';
 

@@ -22,9 +22,11 @@
     <script src="js/services/ChamadosService.js?v=33"></script>
     <script src="js/services/MapService.js?v=73"></script>
     <script src="js/controllers/AuditoriaController.js?v=73"></script>
+    <script src="js/utils/SmartSearchEngine.js?v=6"></script>
+    <script src="js/components/SmartSearchBar.js?v=6"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
-    <script src="header.js"></script>
+    <script src="header.js?v=4"></script>
     
     <!-- Mapbox GL JS -->
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
@@ -116,6 +118,61 @@
             background-attachment: fixed;
         }
 
+        /* Layout Split Responsivo do Modal Comparativo de Plaquetas */
+        #modal-comparativo-coords-box {
+            max-width: 72rem;
+            width: 100%;
+            height: 94vh;
+            max-height: 880px;
+        }
+        #comp-modal-split {
+            display: flex;
+            flex-direction: column-reverse;
+            flex: 1 1 0%;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+        }
+        #comp-modal-sidebar {
+            width: 100%;
+            max-height: 50vh;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border-top: 1px solid #e2e8f0;
+        }
+        #comp-modal-map-pane {
+            flex: 1 1 0%;
+            min-height: 240px;
+            position: relative;
+        }
+        #mapa-comparativo-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        @media (min-width: 768px) {
+            #comp-modal-split {
+                flex-direction: row;
+            }
+            #comp-modal-sidebar {
+                width: 400px;
+                max-height: none;
+                border-top: none;
+                border-right: 1px solid #e2e8f0;
+            }
+            #comp-modal-map-pane {
+                min-height: 0;
+            }
+        }
+        @media (min-width: 1024px) {
+            #comp-modal-sidebar {
+                width: 420px;
+            }
+        }
+
     </style>
 </head>
 <body class="bg-background font-body-md text-on-surface antialiased overflow-hidden relative sidebar-collapsed">
@@ -125,7 +182,7 @@
 
 <app-sidebar active="plaquetas"></app-sidebar>
 
-<app-header placeholder="Buscar plaqueta por código, empresa ou observação..." search-id="header-search-plaqueta"></app-header>
+<app-header placeholder="Buscar plaqueta (pl:), empresa (emp:), luminária (mat:), obs (obs:) ou OS (p:)..." search-id="header-search-plaqueta" smart-search="true" search-context="plaquetas"></app-header>
 
 <main class="ml-[260px] mt-16 p-container-padding h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden w-[calc(100%-260px)] transition-all duration-300 relative z-0" id="main-content">
 
@@ -174,6 +231,8 @@
             <span>Histórico de Alterações</span>
         </button>
     </div>
+
+    <div id="plaquetas-smart-summary" class="hidden max-w-max-width-content mx-auto mb-4"></div>
 
     <!-- SEÇÃO 1: Cadastro de Plaquetas -->
     <div id="secao-cadastro-plaquetas" class="space-y-4 max-w-max-width-content mx-auto">
@@ -1581,59 +1640,59 @@
 
 <!-- MODAL 5: COMPARATIVO NO MAPA (COORDENADA ATUAL VS COORDENADA DA OS) -->
 <div id="modal-comparativo-coords" onclick="if (event.target === this) window.fecharModalComparativoCoords()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-    <div id="modal-comparativo-coords-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-5xl w-full h-[92vh] max-h-[820px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
+    <div id="modal-comparativo-coords-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-6xl w-full h-[94vh] max-h-[880px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header -->
-        <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex-shrink-0">
-            <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0 gap-3">
+            <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
                     <span class="material-symbols-outlined text-[24px]">compare</span>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <h3 class="text-base sm:text-lg font-bold text-slate-900" id="comparativo-modal-titulo">Comparativo: Plaqueta #---</h3>
                         <span id="comparativo-modal-badge-dist" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">0.0 m de distância</span>
                     </div>
-                    <p class="text-xs text-slate-500 font-medium truncate max-w-xl mt-0.5" id="comparativo-modal-subtitulo">OS #--- &bull; Comparando ponto cadastrado com a coordenada enviada pelo operador na conclusão.</p>
+                    <p class="text-xs text-slate-500 font-medium truncate max-w-2xl mt-0.5" id="comparativo-modal-subtitulo">OS #--- &bull; Comparando ponto cadastrado com a coordenada enviada pelo operador na conclusão.</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-shrink-0">
                 <button type="button" onclick="window.fecharModalComparativoCoords()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center">
                     <span class="material-symbols-outlined text-[22px]">close</span>
                 </button>
             </div>
         </div>
 
-        <!-- Canvas do Mapa Mapbox com Painel Lateral -->
-        <div class="flex-1 min-h-0 w-full relative bg-slate-100 overflow-hidden">
-            <div id="mapa-comparativo-canvas" class="w-full h-full min-h-[350px]"></div>
-
-            <!-- Painel Informativo e Botões de Decisão (Overlay Glassmorphism) -->
-            <div class="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-96 bg-white/95 backdrop-blur-md border border-slate-200 p-4 rounded-2xl shadow-xl text-xs space-y-3 z-10 text-slate-800">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <!-- Corpo Split: Painel Lateral (Divergência Geodésica) + Canvas do Mapa Mapbox -->
+        <div id="comp-modal-split" class="bg-slate-100">
+            <!-- Painel Lateral Informativo e Botões de Decisão (Com Scroll Interno e Rodapé Fixo) -->
+            <div id="comp-modal-sidebar" class="bg-white text-xs text-slate-800 z-10 shadow-sm">
+                <!-- Cabeçalho Fixo do Painel -->
+                <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 flex-shrink-0">
                     <span class="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
                         <span class="material-symbols-outlined text-[18px] text-amber-600">straighten</span>
                         <span>Divergência Geodésica</span>
                     </span>
-                    <span id="comp-panel-dist-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 m</span>
+                    <span id="comp-panel-dist-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 m</span>
                 </div>
 
-                <!-- Banner com o Motivo do Pedido de Aprovação -->
-                <div id="comp-panel-motivo-box" class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Motivo da Solicitação:</div>
-                    <div id="comp-panel-motivo-conteudo" class="flex flex-col gap-1"></div>
-                </div>
+                <!-- Área Rolável de Informações -->
+                <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-3.5 space-y-2.5">
+                    <!-- Banner com o Motivo do Pedido de Aprovação -->
+                    <div id="comp-panel-motivo-box" class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Motivo da Solicitação:</div>
+                        <div id="comp-panel-motivo-conteudo" class="flex flex-col gap-1"></div>
+                    </div>
 
-                <div class="space-y-2">
                     <!-- Ponto 1: Original / Referência -->
                     <div onclick="window.focarPontoComparativo('orig')" 
                          class="p-2.5 rounded-xl bg-blue-50/60 hover:bg-blue-100/70 border border-blue-200 hover:border-blue-300 flex items-start gap-2.5 transition-all cursor-pointer shadow-2xs group"
                          title="Clique para centralizar e dar zoom neste ponto no mapa">
                         <div class="w-3.5 h-3.5 rounded-full bg-blue-600 mt-0.5 flex-shrink-0 ring-4 ring-blue-100 group-hover:scale-110 transition-transform"></div>
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-blue-900 text-[11px] block" id="comp-panel-orig-label">Ponto Cadastrado Atual</span>
-                                <span class="material-symbols-outlined text-[14px] text-blue-600 opacity-60 group-hover:opacity-100 transition-opacity" title="Centralizar no mapa">center_focus_strong</span>
+                                <span class="material-symbols-outlined text-[14px] text-blue-600 opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0" title="Centralizar no mapa">center_focus_strong</span>
                             </div>
                             <span class="font-mono text-[11px] text-blue-700 break-all" id="comp-panel-orig-coords">-</span>
                         </div>
@@ -1645,9 +1704,9 @@
                          title="Clique para centralizar e dar zoom neste ponto no mapa">
                         <div class="w-3.5 h-3.5 rounded-full bg-amber-600 mt-0.5 flex-shrink-0 ring-4 ring-amber-100 group-hover:scale-110 transition-transform"></div>
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-amber-900 text-[11px] block" id="comp-panel-os-label">Ponto Registrado na OS Concluída</span>
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
                                     <button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModalComparativo();" class="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer" title="Abrir modal completo de detalhes e fotos da OS">
                                         <span class="material-symbols-outlined text-[13px]">visibility</span>
                                         <span>Ver OS</span>
@@ -1658,10 +1717,13 @@
                             <span class="font-mono text-[11px] text-amber-800 break-all" id="comp-panel-os-coords">-</span>
                             <span class="text-[10px] text-slate-500 block mt-0.5" id="comp-panel-os-op">Técnico: ---</span>
                             <div id="comp-panel-os-poste-badge" class="mt-1 hidden"></div>
+                            <!-- Texto lido pela IA (OCR) na OS -->
+                            <div id="comp-panel-os-ocr" class="mt-1.5 pt-1.5 border-t border-amber-200/60 hidden"></div>
                             <!-- Componentes Detectados na OS (Luminária / Relé) -->
                             <div id="comp-panel-os-componentes" class="mt-1.5 pt-1.5 border-t border-amber-200/60 hidden space-y-1"></div>
                         </div>
                     </div>
+
                     <!-- Ponto 3: Poste Aéreo Selecionado (Snap) -->
                     <div id="comp-panel-poste-box" onclick="window.focarPontoComparativo('poste')" 
                          class="p-2.5 rounded-xl bg-purple-50/70 hover:bg-purple-100/80 border border-purple-200 hover:border-purple-300 hidden transition-all cursor-pointer shadow-2xs group"
@@ -1669,9 +1731,9 @@
                         <div class="flex items-start gap-2.5">
                             <div class="w-3.5 h-3.5 rounded-full bg-purple-600 mt-0.5 flex-shrink-0 ring-4 ring-purple-100 flex items-center justify-center text-[8px] text-white font-bold group-hover:scale-110 transition-transform">⚡</div>
                             <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between">
+                                <div class="flex items-center justify-between gap-2">
                                     <span class="font-bold text-purple-900 text-[11px]" id="comp-panel-poste-titulo">Poste da Base Aérea (Snap Ativo)</span>
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 flex-shrink-0">
                                         <button type="button" id="btn-poste-streetview" onclick="event.stopPropagation(); window.abrirStreetViewPoste();" class="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer" title="Ver este poste no Google Street View (360°)">
                                             <span class="material-symbols-outlined text-[13px]">streetview</span>
                                             <span>Street View</span>
@@ -1706,13 +1768,13 @@
                     </div>
 
                     <div id="comp-panel-poste-dica" class="text-[10px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[15px] text-purple-600">electric_bolt</span>
+                        <span class="material-symbols-outlined text-[15px] text-purple-600 flex-shrink-0">electric_bolt</span>
                         <span>Clique em um poste aéreo (roxo) no mapa para calibrar a plaqueta exatamente nele.</span>
                     </div>
                 </div>
 
-                <!-- Botões de Ação -->
-                <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                <!-- Rodapé Fixo com Botões de Ação -->
+                <div class="p-3 border-t border-slate-200 bg-slate-50/95 flex-shrink-0 space-y-1.5">
                     <!-- Opções especiais quando o poste selecionado já possui outra(s) plaqueta(s) vinculada(s) -->
                     <div id="comp-panel-botoes-compartilhado" class="hidden flex flex-col gap-1.5">
                         <div class="flex items-center gap-1.5">
@@ -1734,7 +1796,7 @@
                     <!-- Botões padrão (Cancelar, Descartar e Aprovação Direta) -->
                     <div id="comp-panel-botoes-padrao" class="flex flex-col gap-1.5">
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="window.fecharModalComparativoCoords()" class="py-2 px-3 rounded-xl border border-slate-200 font-semibold text-slate-600 hover:bg-slate-100 transition-all text-xs text-center cursor-pointer" title="Fechar este modal sem alterar nada">
+                            <button type="button" onclick="window.fecharModalComparativoCoords()" class="py-2 px-3 rounded-xl border border-slate-200 bg-white font-semibold text-slate-600 hover:bg-slate-100 transition-all text-xs text-center cursor-pointer" title="Fechar este modal sem alterar nada">
                                 Cancelar
                             </button>
                             <button type="button" id="btn-descartar-modal-comp" onclick="window.confirmarDescarteModalComparativo()" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-rose-700 transition-all text-xs text-center flex items-center justify-center gap-1 cursor-pointer" title="Descartar a sugestão da OS e manter a coordenada original da plaqueta">
@@ -1752,6 +1814,11 @@
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <!-- Área do Mapa Mapbox (Livre de sobreposições) -->
+            <div id="comp-modal-map-pane" class="bg-slate-100">
+                <div id="mapa-comparativo-canvas"></div>
             </div>
         </div>
     </div>
@@ -1973,6 +2040,107 @@
         let filtroEmpresa = 'all';
         let filtroEmpresaSel = ['all'];
         let filtroObsPreset = ''; // '', 'DUPLICADO', 'HAS_OBS'
+        let smartSearchStatePlaquetas = { activeMode: 'auto', liveText: '', chips: [] };
+        let smartPlaquetasCounts = { cadastro: 0, cadastroTotal: 0, aprovacao: 0, aprovacaoTotal: 0, historico: 0, historicoTotal: 0 };
+        let timeoutSmartHistorico = null;
+
+        function isPlaquetasSmartActive() {
+            const st = smartSearchStatePlaquetas;
+            if (!st) return Boolean(buscaTexto && buscaTexto.trim());
+            const hasChips = Array.isArray(st.chips) && st.chips.length > 0;
+            const hasText = Boolean(String(st.liveText || '').trim());
+            return hasChips || hasText;
+        }
+
+        function hlPlaq(text, terms) {
+            const str = String(text ?? '');
+            const fn = window.SmartSearchEngine && (window.SmartSearchEngine.highlightText || window.SmartSearchEngine.highlightMatches);
+            if (!terms || terms.length === 0 || typeof fn !== 'function') {
+                return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            return fn(str, terms);
+        }
+
+        window.getPlaquetasSmartItems = function() {
+            if (abaAtiva === 'aprovacao') return Array.isArray(filaAprovacaoCache) ? filaAprovacaoCache : [];
+            if (abaAtiva === 'historico') return Array.isArray(histCache) ? histCache : [];
+            return Array.isArray(plaquetasCache) ? plaquetasCache : [];
+        };
+
+        window.atualizarResumoSmartPlaquetas = function() {
+            const box = document.getElementById('plaquetas-smart-summary');
+            if (!box) return;
+            if (!isPlaquetasSmartActive()) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+
+            const engine = window.SmartSearchEngine;
+            const st = smartSearchStatePlaquetas || { activeMode: 'auto', liveText: '', chips: [] };
+            const chipBadges = (st.chips || []).map(c => {
+                const m = engine?.MODES?.[c.mode] || engine?.MODES?.auto || { shortLabel: 'Busca', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' };
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${engine ? engine.escapeHtml(m.shortLabel) : c.mode}: ${engine ? engine.escapeHtml(c.label || c.value) : (c.label || c.value)}</span>`;
+            });
+            if (String(st.liveText || '').trim()) {
+                const modeId = st.activeMode || 'auto';
+                const m = engine?.MODES?.[modeId] || engine?.MODES?.auto || { shortLabel: 'Texto', pillClass: 'bg-sky-50 text-sky-800 border-sky-200' };
+                chipBadges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${modeId !== 'auto' ? `${m.shortLabel}: ` : ''}"${engine ? engine.escapeHtml(st.liveText.trim()) : st.liveText.trim()}"</span>`);
+            }
+
+            const tabBtnCls = (tabName) => abaAtiva === tabName
+                ? 'bg-secondary text-white border-secondary shadow-2xs'
+                : 'bg-white text-on-surface border-outline-variant hover:bg-surface-container-high';
+
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-secondary/5 border border-secondary/25 rounded-xl px-3.5 py-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span class="inline-flex items-center gap-1 font-bold text-secondary shrink-0">
+                            <span class="material-symbols-outlined text-[16px]">filter_alt</span>
+                            <span>Busca Inteligente ativa:</span>
+                        </span>
+                        <div class="flex flex-wrap items-center gap-1">${chipBadges.join('')}</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="window.alternarAbaPlaquetas('cadastro')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('cadastro')}">
+                            Cadastro: ${smartPlaquetasCounts.cadastro || 0}/${smartPlaquetasCounts.cadastroTotal || 0}
+                        </button>
+                        <button type="button" onclick="window.alternarAbaPlaquetas('aprovacao')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('aprovacao')}">
+                            Aprovação OS: ${smartPlaquetasCounts.aprovacao || 0}/${smartPlaquetasCounts.aprovacaoTotal || 0}
+                        </button>
+                        <button type="button" onclick="window.alternarAbaPlaquetas('historico')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('historico')}">
+                            Histórico: ${smartPlaquetasCounts.historico || 0}/${smartPlaquetasCounts.historicoTotal || 0}
+                        </button>
+                        <button type="button" onclick="window.limparBuscaPlaqueta()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors">
+                            <span class="material-symbols-outlined text-[14px]">close</span>
+                            <span>Limpar</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        };
+
+        window.plaquetasSmartSearchChanged = function(smartState) {
+            smartSearchStatePlaquetas = smartState || { activeMode: 'auto', liveText: '', chips: [] };
+            buscaTexto = smartSearchStatePlaquetas.liveText || '';
+
+            if (abaAtiva === 'aprovacao') {
+                if (typeof window.aplicarFiltrosAprovacao === 'function') window.aplicarFiltrosAprovacao();
+            } else if (abaAtiva === 'historico') {
+                histPaginaAtual = 1;
+                if (timeoutSmartHistorico) clearTimeout(timeoutSmartHistorico);
+                timeoutSmartHistorico = setTimeout(() => {
+                    if (typeof window.recarregarHistoricoPlaquetas === 'function') window.recarregarHistoricoPlaquetas(false);
+                }, 220);
+            } else {
+                if (timeoutDebounceBusca) clearTimeout(timeoutDebounceBusca);
+                timeoutDebounceBusca = setTimeout(() => {
+                    carregarPlaquetas(1);
+                }, 220);
+            }
+            window.atualizarResumoSmartPlaquetas();
+        };
         let filtroObsTexto = '';
         let timeoutDebounceObs = null;
 
@@ -2160,10 +2328,13 @@
                 });
             }
 
-            if (headerSearch) {
+            if (window.smartSearchBar && typeof window.smartSearchBar.getState === 'function') {
+                smartSearchStatePlaquetas = window.smartSearchBar.getState();
+            } else if (headerSearch) {
                 headerSearch.addEventListener('input', (e) => {
                     if (inputBusca) inputBusca.value = e.target.value;
                     buscaTexto = e.target.value;
+                    smartSearchStatePlaquetas = { activeMode: 'auto', liveText: e.target.value || '', chips: [] };
                     document.getElementById('btn-limpar-busca')?.classList.toggle('hidden', !buscaTexto);
                     if (timeoutDebounceBusca) clearTimeout(timeoutDebounceBusca);
                     timeoutDebounceBusca = setTimeout(() => {
@@ -2566,8 +2737,13 @@
             if (inputBusca) inputBusca.value = '';
             if (headerSearch) headerSearch.value = '';
             buscaTexto = '';
+            smartSearchStatePlaquetas = { activeMode: 'auto', liveText: '', chips: [] };
             document.getElementById('btn-limpar-busca')?.classList.add('hidden');
-            carregarPlaquetas(1);
+            if (window.smartSearchBar && typeof window.smartSearchBar.clearAll === 'function') {
+                window.smartSearchBar.clearAll();
+                return;
+            }
+            window.plaquetasSmartSearchChanged(smartSearchStatePlaquetas);
         };
 
         window.recarregarTabelaPlaquetas = function() {
@@ -2591,14 +2767,69 @@
                 let query = client.from('localizacao_plaquetas').select(COLUNAS_PLAQUETAS, { count: 'exact' });
 
                 // Filtro de Status (Ativas / Inativas)
-                if (filtroStatusPlaqueta === 'ativas') {
+                const smartSpec = (window.SmartSearchEngine && isPlaquetasSmartActive())
+                    ? window.SmartSearchEngine.parsePlaquetaSmartState(smartSearchStatePlaquetas)
+                    : null;
+
+                if (filtroStatusPlaqueta === 'ativas' || (filtroStatusPlaqueta === 'all' && smartSpec?.ativoFilter === 'ativas')) {
                     query = query.neq('ativo', false);
-                } else if (filtroStatusPlaqueta === 'inativas') {
+                } else if (filtroStatusPlaqueta === 'inativas' || (filtroStatusPlaqueta === 'all' && smartSpec?.ativoFilter === 'inativas')) {
                     query = query.eq('ativo', false);
                 }
 
-                // Filtro de busca textual (suporta busca por múltiplas plaquetas ex: C0012 C0013)
-                if (buscaTexto.trim()) {
+                // Filtro de Busca Inteligente (ou busca textual simples)
+                if (smartSpec && smartSpec.isActive) {
+                    if (smartSpec.identificacoes.length > 0) {
+                        const idOr = smartSpec.identificacoes.map(t => `identificacao.ilike.%${t}%`);
+                        query = idOr.length > 1 ? query.or(idOr.join(',')) : query.ilike('identificacao', `%${smartSpec.identificacoes[0]}%`);
+                    }
+                    smartSpec.empresas.forEach(emp => {
+                        query = query.ilike('Empresa', `%${emp}%`);
+                    });
+                    smartSpec.materiais.concat(smartSpec.marcas).forEach(m => {
+                        query = query.or(`potencia_luminaria.ilike.%${m}%,marca_luminaria.ilike.%${m}%,marca_rele.ilike.%${m}%`);
+                    });
+                    smartSpec.observacoes.forEach(obs => {
+                        query = query.ilike('Observação', `%${obs}%`);
+                    });
+                    smartSpec.osList.forEach(osNum => {
+                        query = query.ilike('ultima_os_manutencao', `%${osNum}%`);
+                    });
+                    if (smartSpec.coordsFilter === 'sem') {
+                        query = query.or('Latitude.is.null,Longitude.is.null');
+                    }
+                    if (smartSpec.lumFilter === 'has') {
+                        query = query.not('potencia_luminaria', 'is', null).neq('potencia_luminaria', '');
+                    } else if (smartSpec.lumFilter === 'no') {
+                        query = query.or('potencia_luminaria.is.null,potencia_luminaria.eq.');
+                    }
+                    if (smartSpec.releFilter === 'has') {
+                        query = query.not('marca_rele', 'is', null).neq('marca_rele', '');
+                    } else if (smartSpec.releFilter === 'no') {
+                        query = query.or('marca_rele.is.null,marca_rele.eq.');
+                    }
+                    if (smartSpec.duplicadoOnly) {
+                        query = query.ilike('Observação', '%DUPLICADO%');
+                    }
+                    if (smartSpec.hasObsOnly) {
+                        query = query.not('Observação', 'is', null).neq('Observação', '');
+                    }
+                    if (smartSpec.exclusions.includes('duplicado') || smartSpec.exclusions.includes('duplicada')) {
+                        query = query.or('Observação.is.null,Observação.not.ilike.%DUPLICADO%');
+                    }
+                    if (smartSpec.exclusions.includes('inativa') || smartSpec.exclusions.includes('desativada')) {
+                        query = query.neq('ativo', false);
+                    }
+                    const autoToks = smartSpec.autoTokens || [];
+                    const looksMultiPlaq = autoToks.length > 1 && autoToks.every(t => /^[a-z]?\d{2,}/i.test(t) && !/^\d+w$/i.test(t));
+                    if (looksMultiPlaq) {
+                        query = query.or(autoToks.map(t => `identificacao.ilike.%${t}%`).join(','));
+                    } else {
+                        autoToks.forEach(q => {
+                            query = query.or(`identificacao.ilike.%${q}%,Empresa.ilike.%${q}%,Observação.ilike.%${q}%,potencia_luminaria.ilike.%${q}%,marca_luminaria.ilike.%${q}%,marca_rele.ilike.%${q}%,ultima_os_manutencao.ilike.%${q}%`);
+                        });
+                    }
+                } else if (buscaTexto.trim()) {
                     const rawTokens = buscaTexto
                         .trim()
                         .split(/[\s,;\n\r]+/)
@@ -2712,6 +2943,23 @@
                 totalCountPlaquetas = count || (data ? data.length : 0);
                 plaquetasCache = (data || []).map(parseRowData);
 
+                if (window.SmartSearchEngine && isPlaquetasSmartActive() && typeof window.SmartSearchEngine.matchPlaquetaCadastroRow === 'function') {
+                    plaquetasCache = plaquetasCache.filter(plq => {
+                        const res = window.SmartSearchEngine.matchPlaquetaCadastroRow(plq, smartSearchStatePlaquetas);
+                        if (!res.matched) return false;
+                        plq._smartHL = res.highlightTerms;
+                        return true;
+                    });
+                } else {
+                    plaquetasCache.forEach(plq => { plq._smartHL = null; });
+                }
+
+                smartPlaquetasCounts.cadastro = plaquetasCache.length;
+                smartPlaquetasCounts.cadastroTotal = totalCountPlaquetas;
+                if (typeof window.atualizarResumoSmartPlaquetas === 'function') {
+                    window.atualizarResumoSmartPlaquetas();
+                }
+
                 renderizarTabela();
                 atualizarPaginacaoUI();
                 carregarKPIsTotais(client);
@@ -2818,6 +3066,7 @@
 
             plaquetasCache.forEach((plq) => {
                 const tr = document.createElement('tr');
+                const shl = plq._smartHL || {};
                 const rowOpacityClass = plq.ativo ? '' : 'opacity-70 bg-rose-50/20';
                 tr.className = `border-b border-outline-variant/60 hover:bg-surface-container-low/60 transition-colors align-middle ${rowOpacityClass}`;
 
@@ -2835,7 +3084,7 @@
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${plq.ativo ? 'bg-secondary/10 text-secondary border border-secondary/20' : 'bg-slate-200 text-slate-700 border border-slate-300'}">
                                 <span class="material-symbols-outlined text-[15px]">tag</span>
-                                <span>${plq.identificacao}</span>
+                                <span>${hlPlaq(plq.identificacao, shl.identificacao)}</span>
                             </span>
                             ${badgeStatusPlaqueta}
                             ${isRecente ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200" title="Registro #${plq.raw.id}"><span class="material-symbols-outlined text-[12px]">fiber_new</span>#${plq.raw.id}</span>` : ''}
@@ -2875,7 +3124,7 @@
                 // 4. Empresa
                 const tdEmpresa = `
                     <td class="py-3 px-5 font-medium text-xs text-on-surface-variant">
-                        ${plq.empresa ? `<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-semibold text-slate-700">${plq.empresa}</span>` : '<span class="text-slate-400">---</span>'}
+                        ${plq.empresa ? `<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-semibold text-slate-700">${hlPlaq(plq.empresa, shl.empresa)}</span>` : '<span class="text-slate-400">---</span>'}
                     </td>`;
 
                 // 5. Observação
@@ -2887,7 +3136,7 @@
                     <td class="py-3 px-4">
                         <span class="inline-flex items-start gap-1 px-2.5 py-1 rounded text-xs font-semibold border ${badgeClass} max-w-full text-left break-words leading-snug" title="${plq.observacao.replace(/"/g, '&quot;')}">
                             <span class="material-symbols-outlined text-[14px] flex-shrink-0 mt-0.5">info</span>
-                            <span class="line-clamp-2">${plq.observacao}</span>
+                            <span class="line-clamp-2">${hlPlaq(plq.observacao, shl.observacao)}</span>
                         </span>
                     </td>`;
                 } else {
@@ -2903,8 +3152,8 @@
                         <div class="flex flex-col gap-1 items-start">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300">
                                 <span class="material-symbols-outlined text-[13px] text-amber-600">bolt</span>
-                                <span>${plq.potencia_luminaria}</span>
-                                ${plq.marca_luminaria ? `<span class="text-[10px] uppercase font-semibold text-amber-700/80 ml-0.5">(${plq.marca_luminaria})</span>` : ''}
+                                <span>${hlPlaq(plq.potencia_luminaria, shl.material)}</span>
+                                ${plq.marca_luminaria ? `<span class="text-[10px] uppercase font-semibold text-amber-700/80 ml-0.5">(${hlPlaq(plq.marca_luminaria, shl.material)})</span>` : ''}
                             </span>
                             ${dataLumStr ? `
                             <span class="text-[11px] text-on-surface-variant flex items-center gap-1" title="Última troca na OS ${plq.ultima_os_manutencao || '---'}">
@@ -2926,7 +3175,7 @@
                         <div class="flex flex-col gap-1 items-start">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200">
                                 <span class="material-symbols-outlined text-[13px] text-blue-600">power</span>
-                                <span>${plq.marca_rele || 'Relé'}</span>
+                                <span>${plq.marca_rele ? hlPlaq(plq.marca_rele, shl.material) : 'Relé'}</span>
                             </span>
                             ${dataRelStr ? `
                             <span class="text-[11px] text-on-surface-variant flex items-center gap-1" title="Última troca na OS ${plq.ultima_os_manutencao || '---'}">
@@ -5558,6 +5807,9 @@
                     secCad.classList.remove('hidden');
                     secCad.style.display = 'block';
                 }
+                if (isPlaquetasSmartActive()) {
+                    carregarPlaquetas(1);
+                }
             } else if (aba === 'aprovacao') {
                 if (btnApr) btnApr.className = "flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-amber-600 text-white shadow-xs box-border";
                 if (secApr) {
@@ -5578,9 +5830,17 @@
                     secHist.style.display = 'block';
                 }
 
-                if (typeof window.aoAbrirAbaHistorico === 'function') {
+                if (isPlaquetasSmartActive()) {
+                    histPaginaAtual = 1;
+                    if (typeof window.recarregarHistoricoPlaquetas === 'function') {
+                        window.recarregarHistoricoPlaquetas(false);
+                    }
+                } else if (typeof window.aoAbrirAbaHistorico === 'function') {
                     window.aoAbrirAbaHistorico();
                 }
+            }
+            if (typeof window.atualizarResumoSmartPlaquetas === 'function') {
+                window.atualizarResumoSmartPlaquetas();
             }
         };
 
@@ -5758,9 +6018,9 @@
                 dataCorte.setDate(dataCorte.getDate() - 45);
                 const dataCorteIso = dataCorte.toISOString();
 
-                // Projeção estrita e leve (Zero fotos em Base64 / Zero OCR)
-                // Inclui materiais para enriquecer luminária e relé na aprovação
-                const COLUNAS_AUDITORIA_LEVE = 'id, protocolo, plaqueta_final, plaqueta_inicial, coordenada_reparo, coordenada, data_fechamento, data_abertura, operador_finalizacao, status, pontos_final, pontos_inicial, materiais';
+                // Projeção estrita e leve (Zero fotos em Base64)
+                // Inclui materiais e texto_auditoria_ocr para enriquecer luminária, relé e leitura IA na aprovação
+                const COLUNAS_AUDITORIA_LEVE = 'id, protocolo, plaqueta_final, plaqueta_inicial, coordenada_reparo, coordenada, data_fechamento, data_abertura, operador_finalizacao, status, pontos_final, pontos_inicial, materiais, texto_auditoria_ocr';
 
                 console.log('🔍 [Aprovação Coordenadas] Consultando OSs concluídas recentes...');
                 let resOS = await client.from('vw_todas_ordens_servico')
@@ -5944,6 +6204,7 @@
                                     distanciaGpsPosteMetros: pt.distancia_gps_poste_metros !== undefined ? pt.distancia_gps_poste_metros : null,
                                     dataFechamento: os.data_fechamento || os.data_abertura,
                                     operador: os.operador_finalizacao || 'Técnico',
+                                    textoAuditoriaOcr: pt.texto_auditoria_ocr || os.texto_auditoria_ocr || null,
                                     materiaisRaw: matsItem,
                                     potencia_luminaria: compExtraidos.potencia_luminaria,
                                     marca_luminaria: compExtraidos.marca_luminaria,
@@ -5977,6 +6238,7 @@
                                         coordReparoParsed: parsedRep,
                                         dataFechamento: os.data_fechamento || os.data_abertura,
                                         operador: os.operador_finalizacao || 'Técnico',
+                                        textoAuditoriaOcr: os.texto_auditoria_ocr || null,
                                         materiaisRaw: matsItem,
                                         potencia_luminaria: compExtraidos.potencia_luminaria,
                                         marca_luminaria: compExtraidos.marca_luminaria,
@@ -6542,8 +6804,23 @@
                     if (!matchOp) return false;
                 }
 
+                // 6. Busca Inteligente do Cabeçalho Superior
+                if (isPlaquetasSmartActive() && window.SmartSearchEngine && typeof window.SmartSearchEngine.matchPlaquetaAprovacaoItem === 'function') {
+                    const smartRes = window.SmartSearchEngine.matchPlaquetaAprovacaoItem(item, smartSearchStatePlaquetas);
+                    if (!smartRes.matched) return false;
+                    item._smartHL = smartRes.highlightTerms;
+                } else {
+                    item._smartHL = null;
+                }
+
                 return true;
             });
+
+            smartPlaquetasCounts.aprovacao = itensFiltrados.length;
+            smartPlaquetasCounts.aprovacaoTotal = filaAprovacaoCache.length;
+            if (typeof window.atualizarResumoSmartPlaquetas === 'function') {
+                window.atualizarResumoSmartPlaquetas();
+            }
 
             if (itensFiltrados.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="text-center py-10 text-slate-500">
@@ -6596,20 +6873,21 @@
                     </span>
                 `).join('');
 
+                const shl = item._smartHL || {};
                 return `
                     <tr class="hover:bg-slate-50/70 transition-colors">
                         <td class="py-3 px-3 text-center align-middle">
                             <input type="checkbox" onchange="window.toggleSelecionarItemAprovacao('${item.itemKey}', this.checked)" ${item.selecionado ? 'checked' : ''} class="chk-item-aprov rounded text-secondary focus:ring-secondary cursor-pointer">
                         </td>
                         <td class="py-3 px-4 font-bold text-slate-900 align-middle">
-                            <span class="font-mono text-xs">${item.protocolo}</span>
+                            <span class="font-mono text-xs">${hlPlaq(item.protocolo, shl.protocolo)}</span>
                             ${item.pontoNumero ? `<span class="ml-1 text-[10px] text-slate-500 font-normal bg-slate-100 px-1 py-0.5 rounded border border-slate-200">Pt ${item.pontoNumero}</span>` : ''}
                         </td>
                         <td class="py-3 px-4 align-middle">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="inline-flex items-center gap-1 font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-xs">
                                     <span class="material-symbols-outlined text-[13px]">tag</span>
-                                    <span>${item.plaquetaId}</span>
+                                    <span>${hlPlaq(item.plaquetaId, shl.identificacao)}</span>
                                 </span>
                                 ${item.totalDuplicatasBanco > 1 ? `
                                     <span class="inline-flex items-center gap-0.5 font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded text-[10px]" title="${item.totalDuplicatasBanco} registros desta plaqueta encontrados no banco de dados">
@@ -6686,7 +6964,7 @@
                             ` : `<span class="text-slate-300 font-mono text-xs">---</span>`}
                         </td>
                         <td class="py-3 px-4 text-slate-600 align-middle">
-                            <div class="font-medium text-slate-800 text-[11px]">${item.operador}</div>
+                            <div class="font-medium text-slate-800 text-[11px]">${hlPlaq(item.operador, shl.operador)}</div>
                             <div class="text-[10px] text-slate-400">${dtFech}</div>
                         </td>
                         <td class="py-3 px-4 text-center align-middle">
@@ -7393,6 +7671,27 @@
             }
             if (labelOsEl) {
                 labelOsEl.innerText = item.isHistoricoViewer ? '🛠️ Nova Posição Registrada' : 'Ponto Registrado na OS Concluída';
+            }
+
+            // Exibir texto lido pela IA (OCR) na OS
+            const ocrEl = document.getElementById('comp-panel-os-ocr');
+            if (ocrEl) {
+                const textoOcr = item.textoAuditoriaOcr ? String(item.textoAuditoriaOcr).trim() : '';
+                if (textoOcr) {
+                    ocrEl.classList.remove('hidden');
+                    ocrEl.innerHTML = `
+                        <div class="text-[9.5px] uppercase font-bold text-amber-900 tracking-wide mb-1 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[12px] text-amber-700">document_scanner</span>
+                            <span>Texto lido pela IA na OS:</span>
+                        </div>
+                        <div class="px-2 py-1 rounded bg-amber-100/80 border border-amber-300/80 text-[11px] font-mono font-bold text-amber-950 break-words" id="comp-panel-os-ocr-texto"></div>
+                    `;
+                    const ocrTextoEl = document.getElementById('comp-panel-os-ocr-texto');
+                    if (ocrTextoEl) ocrTextoEl.textContent = textoOcr;
+                } else {
+                    ocrEl.classList.add('hidden');
+                    ocrEl.innerHTML = '';
+                }
             }
 
             // Exibir componentes detectados na OS (Luminária LED e/ou Relé)
@@ -8726,6 +9025,29 @@
                     query = query.ilike('usuario', `%${histFiltroUsuario}%`);
                 }
 
+                // 6. Filtros da Busca Inteligente do Cabeçalho Superior
+                const smartSpecHist = (window.SmartSearchEngine && isPlaquetasSmartActive())
+                    ? window.SmartSearchEngine.parsePlaquetaSmartState(smartSearchStatePlaquetas)
+                    : null;
+                if (smartSpecHist && smartSpecHist.isActive) {
+                    if (smartSpecHist.identificacoes.length > 0) {
+                        const idOr = smartSpecHist.identificacoes.map(t => `identificacao.ilike.%${t}%`);
+                        query = idOr.length > 1 ? query.or(idOr.join(',')) : query.ilike('identificacao', `%${smartSpecHist.identificacoes[0]}%`);
+                    }
+                    smartSpecHist.osList.forEach(osNum => {
+                        query = query.ilike('numero_os', `%${osNum}%`);
+                    });
+                    smartSpecHist.tecnicos.forEach(tec => {
+                        query = query.ilike('usuario', `%${tec}%`);
+                    });
+                    smartSpecHist.observacoes.forEach(obs => {
+                        query = query.ilike('observacao', `%${obs}%`);
+                    });
+                    (smartSpecHist.autoTokens || []).forEach(q => {
+                        query = query.or(`identificacao.ilike.%${q}%,numero_os.ilike.%${q}%,usuario.ilike.%${q}%,observacao.ilike.%${q}%,origem.ilike.%${q}%`);
+                    });
+                }
+
                 // Ordenação cronológica decrescente
                 query = query.order('created_at', { ascending: false });
 
@@ -8973,7 +9295,25 @@
             if (!tbody) return;
             tbody.innerHTML = '';
 
-            if (histCache.length === 0) {
+            let histExibir = Array.isArray(histCache) ? histCache : [];
+            if (window.SmartSearchEngine && isPlaquetasSmartActive() && typeof window.SmartSearchEngine.matchPlaquetaHistoricoItem === 'function') {
+                histExibir = histExibir.filter(item => {
+                    const res = window.SmartSearchEngine.matchPlaquetaHistoricoItem(item, smartSearchStatePlaquetas);
+                    if (!res.matched) return false;
+                    item._smartHL = res.highlightTerms;
+                    return true;
+                });
+            } else {
+                histExibir.forEach(item => { item._smartHL = null; });
+            }
+
+            smartPlaquetasCounts.historico = histExibir.length;
+            smartPlaquetasCounts.historicoTotal = histCacheTotal || histExibir.length;
+            if (typeof window.atualizarResumoSmartPlaquetas === 'function') {
+                window.atualizarResumoSmartPlaquetas();
+            }
+
+            if (histExibir.length === 0) {
                 if (elEmpty) elEmpty.classList.remove('hidden');
                 if (elWrapper) elWrapper.classList.add('hidden');
                 if (elInfo) elInfo.textContent = 'Nenhum registro encontrado.';
@@ -9014,8 +9354,9 @@
 
             const frag = document.createDocumentFragment();
 
-            histCache.forEach(item => {
+            histExibir.forEach(item => {
                 const tr = document.createElement('tr');
+                const shl = item._smartHL || {};
                 tr.className = "hover:bg-slate-50 transition-colors border-b border-outline-variant/40";
 
                 // 1. Data e Hora
@@ -9069,7 +9410,7 @@
                 const osHtml = item.numero_os 
                     ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-bold border border-blue-200 font-mono text-[11px]">
                         <span class="material-symbols-outlined text-[13px]">receipt_long</span>
-                        #${item.numero_os}
+                        #${hlPlaq(item.numero_os, shl.protocolo)}
                        </span>`
                     : `<span class="text-slate-400 font-normal">---</span>`;
 
@@ -9084,7 +9425,7 @@
                     <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-900 font-mono">
                         <div class="flex items-center gap-1.5">
                             <span class="text-secondary font-semibold">#</span>
-                            <span>${plaquetaNum}</span>
+                            <span>${hlPlaq(plaquetaNum, shl.identificacao)}</span>
                             <button type="button" onclick="window.abrirModalHistoricoPlaqueta('${plaquetaNum}')" 
                                     class="p-1 rounded hover:bg-slate-200 text-slate-500 hover:text-purple-600 transition-colors ml-1 cursor-pointer" 
                                     title="Ver todas as posições desta plaqueta">
@@ -9098,10 +9439,10 @@
                     <td class="py-3 px-4 whitespace-nowrap">
                         <div class="flex items-center gap-1 text-slate-800 font-medium">
                             <span class="material-symbols-outlined text-[15px] text-slate-400">person</span>
-                            <span>${usuarioTxt}</span>
+                            <span>${hlPlaq(usuarioTxt, shl.operador)}</span>
                         </div>
                     </td>
-                    <td class="py-3 px-4 text-slate-600 text-xs max-w-xs truncate" title="${obsTxt.replace(/"/g, '&quot;')}">${obsTxt}</td>
+                    <td class="py-3 px-4 text-slate-600 text-xs max-w-xs truncate" title="${obsTxt.replace(/"/g, '&quot;')}">${hlPlaq(obsTxt, shl.observacao)}</td>
                 `;
 
                 frag.appendChild(tr);

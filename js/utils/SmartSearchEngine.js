@@ -82,15 +82,55 @@
             pillClass: 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100',
             chipClass: 'bg-cyan-50 text-cyan-900 border-cyan-200'
         },
+        marca: {
+            id: 'marca',
+            label: 'Marca / Fab.',
+            shortLabel: 'Marca',
+            icon: 'sell',
+            prefix: 'marca:',
+            placeholder: 'Ex: PHILIPS, OSRAM, PRÓPRIO, MÃO DE OBRA...',
+            pillClass: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100',
+            chipClass: 'bg-purple-50 text-purple-900 border-purple-200'
+        },
+        glosa: {
+            id: 'glosa',
+            label: 'Glosa / TR',
+            shortLabel: 'Glosa',
+            icon: 'gavel',
+            prefix: 'glosa:',
+            placeholder: 'Ex: com glosa, conforme, 100%, anistiada, 7.1.4, 7.6.3, 8.7...',
+            pillClass: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100',
+            chipClass: 'bg-rose-50 text-rose-900 border-rose-200'
+        },
         plaqueta: {
             id: 'plaqueta',
             label: 'Plaqueta',
             shortLabel: 'Plaqueta',
             icon: 'qr_code_2',
             prefix: 'pl:',
-            placeholder: 'Digite o código da plaqueta inicial ou final...',
+            placeholder: 'Digite o código da plaqueta (ex: C0012, P0550)...',
             pillClass: 'bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100',
             chipClass: 'bg-violet-50 text-violet-900 border-violet-200'
+        },
+        empresa: {
+            id: 'empresa',
+            label: 'Empresa',
+            shortLabel: 'Empresa',
+            icon: 'business',
+            prefix: 'emp:',
+            placeholder: 'Ex: FORTNORT, ILUMITERRA, Outra...',
+            pillClass: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100',
+            chipClass: 'bg-blue-50 text-blue-900 border-blue-200'
+        },
+        observacao: {
+            id: 'observacao',
+            label: 'Observação',
+            shortLabel: 'Obs.',
+            icon: 'info',
+            prefix: 'obs:',
+            placeholder: 'Ex: DUPLICADO, poste, remanejada...',
+            pillClass: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+            chipClass: 'bg-amber-50 text-amber-900 border-amber-200'
         }
     };
 
@@ -205,18 +245,22 @@
         const text = String(rawValue || '');
         const trimmedStart = text.replace(/^\s+/, '');
 
-        const colonMatch = trimmedStart.match(/^(p|prot|protocolo|e|end|endereco|endereço|local|prob|problema|d|data|dt|s|st|status|tec|tecnico|técnico|op|operador|por|mat|material|materiais|item|pl|plaq|plaqueta):(.*)$/i);
+        const colonMatch = trimmedStart.match(/^(p|prot|protocolo|os|e|end|endereco|endereço|local|prob|problema|d|data|dt|s|st|status|tec|tecnico|técnico|op|operador|por|mat|material|materiais|item|lum|luminaria|luminária|rele|relé|marca|fab|fabricante|glosa|gl|tr|infracao|infração|pl|plaq|plaqueta|emp|empresa|obs|observacao|observação):(.*)$/i);
         if (colonMatch) {
             const key = cleanStr(colonMatch[1]);
             const rest = colonMatch[2].replace(/^\s+/, '');
-            if (['p', 'prot', 'protocolo'].includes(key)) return { triggered: true, mode: 'protocolo', rest };
+            if (['p', 'prot', 'protocolo', 'os'].includes(key)) return { triggered: true, mode: 'protocolo', rest };
             if (['e', 'end', 'endereco', 'local'].includes(key)) return { triggered: true, mode: 'endereco', rest };
             if (['prob', 'problema'].includes(key)) return { triggered: true, mode: 'problema', rest };
             if (['d', 'data', 'dt'].includes(key)) return { triggered: true, mode: 'data', rest };
             if (['s', 'st', 'status'].includes(key)) return { triggered: true, mode: 'status', rest };
             if (['tec', 'tecnico', 'op', 'operador', 'por'].includes(key)) return { triggered: true, mode: 'tecnico', rest };
-            if (['mat', 'material', 'materiais', 'item'].includes(key)) return { triggered: true, mode: 'material', rest };
+            if (['mat', 'material', 'materiais', 'item', 'lum', 'luminaria', 'rele'].includes(key)) return { triggered: true, mode: 'material', rest };
+            if (['marca', 'fab', 'fabricante'].includes(key)) return { triggered: true, mode: 'marca', rest };
+            if (['glosa', 'gl', 'tr', 'infracao'].includes(key)) return { triggered: true, mode: 'glosa', rest };
             if (['pl', 'plaq', 'plaqueta'].includes(key)) return { triggered: true, mode: 'plaqueta', rest };
+            if (['emp', 'empresa'].includes(key)) return { triggered: true, mode: 'empresa', rest };
+            if (['obs', 'observacao'].includes(key)) return { triggered: true, mode: 'observacao', rest };
         }
 
         if (trimmedStart.startsWith('#')) {
@@ -527,8 +571,26 @@
             { pattern: /\bproblema divergente\b/g, type: 'tag', value: 'problema_divergente', label: 'Problema Divergente' },
             { pattern: /\bsem foto\b|\banexo faltante\b/g, type: 'tag', value: 'anexo_faltante', label: 'Anexo Faltante' },
             { pattern: /\bcom glosa\b/g, type: 'tag', value: 'com_glosa', label: 'Com Glosa' },
+            { pattern: /\bsem glosa\b/g, type: 'tag', value: 'sem_glosa', label: 'Sem Glosa' },
+            { pattern: /\bglosa total\b/g, type: 'tag', value: 'glosa_total', label: 'Glosa Total (100%)' },
+            { pattern: /\bmao de obra\b/g, type: 'tag', value: 'mao_de_obra', label: 'Mão de Obra (H)' },
+            { pattern: /\bsomente materiais\b/g, type: 'tag', value: 'apenas_material', label: 'Somente Materiais' },
             { pattern: /\bauditoria pendente\b/g, type: 'tag', value: 'auditoria_pendente', label: 'Auditoria Pendente' },
             { pattern: /\bauditoria concluida\b/g, type: 'tag', value: 'auditoria_concluida', label: 'Auditoria Concluída' },
+            { pattern: /\bsem coordenadas\b|\bsem coord\b/g, type: 'tag', value: 'sem_coordenadas', label: 'Sem Coordenadas' },
+            { pattern: /\bsem luminaria\b|\bsem potencia\b/g, type: 'tag', value: 'sem_luminaria', label: 'Sem Luminária' },
+            { pattern: /\bcom luminaria\b/g, type: 'tag', value: 'com_luminaria', label: 'Com Luminária' },
+            { pattern: /\bsem rele\b/g, type: 'tag', value: 'sem_rele', label: 'Sem Relé' },
+            { pattern: /\bcom rele\b/g, type: 'tag', value: 'com_rele', label: 'Com Relé' },
+            { pattern: /\bcom observacao\b|\bcom obs\b/g, type: 'tag', value: 'com_obs', label: 'Com Observação' },
+            { pattern: /\bnova plaqueta\b|\bnovas plaquetas\b/g, type: 'tag', value: 'nova_plaqueta', label: 'Nova Plaqueta' },
+            { pattern: /\bdesvio alto\b/g, type: 'tag', value: 'desvio_alto', label: 'Desvio > 50m' },
+            { pattern: /\bdesvio baixo\b/g, type: 'tag', value: 'desvio_baixo', label: 'Desvio <= 15m' },
+            { pattern: /\bfoto(?:s)?(?: de)? problema\b|\bfoto(?:s)? antes\b/g, type: 'tag', value: 'foto_problema', label: 'Foto Problema (Antes)' },
+            { pattern: /\bfoto(?:s)?(?: de)? reparo\b|\bfoto(?:s)? depois\b/g, type: 'tag', value: 'foto_reparo', label: 'Foto Reparo (Depois)' },
+            { pattern: /\bfoto(?:s)?(?: de)? plaqueta\b/g, type: 'tag', value: 'foto_plaqueta', label: 'Foto Plaqueta' },
+            { pattern: /\bfoto(?:s)?(?: de)? entrada\b/g, type: 'tag', value: 'foto_entrada', label: 'Foto Entrada (Praça)' },
+            { pattern: /\bfoto(?:s)?(?: de| do)? andamento\b/g, type: 'tag', value: 'foto_andamento', label: 'Foto Andamento (Praça)' },
             { pattern: /\bmultiplos pontos\b|\bvarios pontos\b/g, type: 'tag', value: 'multiplos_pontos', label: 'Múltiplos Pontos' },
             { pattern: /\b2 eletricistas\b/g, type: 'tag', value: 'dupla', label: '2 Eletricistas' }
         ];
@@ -588,6 +650,25 @@
             divergencias: { id: 'divergente', label: 'Com Divergência' },
             glosa: { id: 'com_glosa', label: 'Com Glosa' },
             glosas: { id: 'com_glosa', label: 'Com Glosa' },
+            conforme: { id: 'sem_glosa', label: 'Sem Glosa' },
+            conformes: { id: 'sem_glosa', label: 'Sem Glosa' },
+            anistiada: { id: 'anistiada', label: 'Glosa Anistiada' },
+            anistiadas: { id: 'anistiada', label: 'Glosa Anistiada' },
+            anistia: { id: 'anistiada', label: 'Glosa Anistiada' },
+            horas: { id: 'mao_de_obra', label: 'Mão de Obra (H)' },
+            insumos: { id: 'apenas_material', label: 'Somente Materiais' },
+            ativa: { id: 'plaqueta_ativa', label: 'Ativa' },
+            ativas: { id: 'plaqueta_ativa', label: 'Ativas' },
+            inativa: { id: 'plaqueta_inativa', label: 'Desativada' },
+            inativas: { id: 'plaqueta_inativa', label: 'Desativadas' },
+            desativada: { id: 'plaqueta_inativa', label: 'Desativada' },
+            desativadas: { id: 'plaqueta_inativa', label: 'Desativadas' },
+            duplicado: { id: 'duplicado', label: 'Duplicada' },
+            duplicados: { id: 'duplicado', label: 'Duplicadas' },
+            duplicada: { id: 'duplicado', label: 'Duplicada' },
+            duplicadas: { id: 'duplicado', label: 'Duplicadas' },
+            conflito: { id: 'conflito_poste', label: 'Conflito de Poste' },
+            conflitos: { id: 'conflito_poste', label: 'Conflito de Poste' },
             dupla: { id: 'dupla', label: '2 Eletricistas' }
         };
 
@@ -1902,6 +1983,787 @@
         return out;
     }
 
+    /**
+     * Matcher for Medição Tab 1: Consolidado por Material (matItem from MedicaoController.calcularMedicaoMensal)
+     */
+    function matchMedicaoMaterialItem(matItem, smartState = {}) {
+        const chips = Array.isArray(smartState.chips) ? smartState.chips : [];
+        const liveText = String(smartState.liveText || '').trim();
+        const activeMode = smartState.activeMode || 'auto';
+
+        const hl = { descricao: [], marca: [], protocolos: [], glosa: [] };
+        if (!matItem) return { matched: false, highlightTerms: hl };
+
+        const descNorm = cleanStr(matItem.descricao);
+        const marcaNorm = cleanStr(matItem.marca);
+        const unidNorm = cleanStr(matItem.unidade);
+        const catNorm = cleanStr(matItem.categoria);
+        const protocols = Array.from(matItem.protocolosSet || []);
+        const faixasKeys = Object.keys(matItem.qtdPorFaixaGlosa || {}).map(k => cleanStr(k));
+        const isMaoDeObra = unidNorm === 'h' || descNorm.includes('eletricista') || marcaNorm.includes('mao de obra');
+
+        const evalGlosaQuery = (q) => {
+            if (q === 'com glosa' || q === 'com_glosa' || q === 'glosa') return Number(matItem.valorTotalGlosa || 0) > 0;
+            if (q === 'sem glosa' || q === 'sem_glosa' || q === 'conforme') return Number(matItem.valorTotalGlosa || 0) === 0;
+            if (q === 'glosa total' || q === '100%') {
+                return Number(matItem.valorTotalComBdi || 0) > 0 && Number(matItem.valorTotalGlosa || 0) >= Number(matItem.valorTotalComBdi || 0);
+            }
+            return faixasKeys.some(fk => fk.includes(q));
+        };
+
+        const evalOne = (mode, rawVal) => {
+            const val = String(rawVal || '').trim();
+            if (!val) return true;
+            const q = cleanStr(val);
+
+            if (mode === 'material') {
+                if (descNorm.includes(q)) { hl.descricao.push(val); return true; }
+                return false;
+            }
+            if (mode === 'marca') {
+                if (marcaNorm.includes(q)) { hl.marca.push(val); return true; }
+                return false;
+            }
+            if (mode === 'protocolo') {
+                const hit = protocols.some(p => {
+                    const pNorm = cleanStr(p);
+                    if (q === 'p' || q === 'i') return pNorm.startsWith(q);
+                    return pNorm.includes(q);
+                });
+                if (hit) { hl.protocolos.push(val); return true; }
+                return false;
+            }
+            if (mode === 'glosa') {
+                if (evalGlosaQuery(q)) { hl.glosa.push(val); return true; }
+                return false;
+            }
+
+            // mode === 'auto' or other fallback
+            const comp = extractCompositeClauses(val);
+            for (const tag of comp.specialTags) {
+                if (tag.id === 'com_glosa' && !(Number(matItem.valorTotalGlosa || 0) > 0)) return false;
+                if (tag.id === 'sem_glosa' && !(Number(matItem.valorTotalGlosa || 0) === 0)) return false;
+                if (tag.id === 'mao_de_obra' && !isMaoDeObra) return false;
+                if (tag.id === 'apenas_material' && isMaoDeObra) return false;
+                if (tag.id === 'praca' && !protocols.some(p => cleanStr(p).startsWith('p'))) return false;
+                if (tag.id === 'viaria' && !protocols.some(p => cleanStr(p).startsWith('i'))) return false;
+                if (tag.id === 'glosa_total' && !evalGlosaQuery('100%')) return false;
+            }
+
+            for (const excl of comp.exclusions) {
+                if (excl === 'praca' && protocols.every(p => cleanStr(p).startsWith('p'))) return false;
+                if ((excl === 'eletricista' || excl === 'horas' || excl === 'maodeobra') && isMaoDeObra) return false;
+                if (descNorm.includes(excl) || marcaNorm.includes(excl)) return false;
+            }
+
+            const tokens = (comp.remainingTokens.length > 0 || comp.specialTags.length > 0 || comp.exclusions.length > 0)
+                ? comp.remainingTokens
+                : q.split(/\s+/).filter(Boolean);
+
+            for (const tok of tokens) {
+                let hit = false;
+                if (descNorm.includes(tok)) { hit = true; hl.descricao.push(tok); }
+                if (marcaNorm.includes(tok)) { hit = true; hl.marca.push(tok); }
+                if (unidNorm === tok || catNorm.includes(tok)) { hit = true; }
+                if (protocols.some(p => cleanStr(p).includes(tok))) { hit = true; hl.protocolos.push(tok); }
+                if (faixasKeys.some(fk => fk.includes(tok))) { hit = true; hl.glosa.push(tok); }
+                if (!hit) return false;
+            }
+            return true;
+        };
+
+        for (const c of chips) {
+            if (!evalOne(c.mode, c.value)) return { matched: false, highlightTerms: hl };
+        }
+        if (liveText) {
+            if (!evalOne(activeMode, liveText)) return { matched: false, highlightTerms: hl };
+        }
+        return { matched: true, highlightTerms: hl };
+    }
+
+    /**
+     * Matcher for Medição Tab 2: Detalhado por OS (protItem from calcularMedicaoPorProtocolo)
+     */
+    function matchMedicaoProtocoloItem(protItem, smartState = {}) {
+        const chips = Array.isArray(smartState.chips) ? smartState.chips : [];
+        const liveText = String(smartState.liveText || '').trim();
+        const activeMode = smartState.activeMode || 'auto';
+
+        const hl = { protocolo: [], endereco: [], tecnico: [], materiais: [], problema: [] };
+        if (!protItem) return { matched: false, highlightTerms: hl };
+
+        const protNorm = cleanStr(protItem.protocolo);
+        const endNorm = cleanStr(protItem.endereco);
+        const ptsNorm = Array.isArray(protItem.points) ? protItem.points.map(p => cleanStr(p)) : [];
+        const tecNorm = cleanStr(protItem.tecnico);
+        const probNorm = cleanStr(protItem.problema);
+        const mats = Array.isArray(protItem.materiais) ? protItem.materiais : [];
+        const hasMaoDeObra = mats.some(m => m.isMaoDeObra);
+        const chamado = protItem.chamado || null;
+        const isPraca = Boolean(protItem.isPraca) || Boolean(protNorm.startsWith('p') && !protNorm.startsWith('ip'));
+        const perc = Number(protItem.percentualGlosa || 0);
+        const infracoes = Array.isArray(protItem.infracoes) ? protItem.infracoes : [];
+        const infText = cleanStr(infracoes.map(i => `${i.artigoTR || ''} ${i.detalhe || ''} ${i.regraId || ''}`).join(' '));
+        const hasAnistiada = infracoes.some(i => Boolean(i.anistiado));
+
+        const evalGlosaQuery = (q) => {
+            if (q === 'com glosa' || q === 'com_glosa' || q === 'glosa') return perc > 0;
+            if (q === 'sem glosa' || q === 'sem_glosa' || q === 'conforme') return perc === 0;
+            if (q === 'glosa total' || q === '100%') return perc >= 100;
+            if (q === 'anistiada' || q === 'anistia') return hasAnistiada;
+            return infText.includes(q);
+        };
+
+        const evalOne = (mode, rawVal) => {
+            const val = String(rawVal || '').trim();
+            if (!val) return true;
+            const q = cleanStr(val);
+
+            if (mode === 'material') {
+                const hit = mats.some(m => cleanStr(`${m.marca} ${m.descricao}`).includes(q));
+                if (hit) hl.materiais.push(val);
+                return hit;
+            }
+            if (mode === 'marca') {
+                const hit = mats.some(m => cleanStr(m.marca).includes(q));
+                if (hit) hl.materiais.push(val);
+                return hit;
+            }
+            if (mode === 'tecnico') {
+                if (tecNorm.includes(q)) { hl.tecnico.push(val); return true; }
+                return false;
+            }
+            if (mode === 'protocolo') {
+                const hit = (q === 'p' || q === 'i') ? protNorm.startsWith(q) : protNorm.includes(q);
+                if (hit) hl.protocolo.push(val);
+                return hit;
+            }
+            if (mode === 'endereco') {
+                const hit = endNorm.includes(q) || ptsNorm.some(p => p.includes(q));
+                if (hit) hl.endereco.push(val);
+                return hit;
+            }
+            if (mode === 'problema') {
+                if (probNorm.includes(q)) { hl.problema.push(val); return true; }
+                return chamado ? evaluateCriterion(chamado, 'problema', val, v => String(v || '')).matched : false;
+            }
+            if (mode === 'glosa') {
+                return evalGlosaQuery(q);
+            }
+            if (mode === 'data' || mode === 'status' || mode === 'plaqueta') {
+                return evaluateCriterion(chamado || protItem, mode, val, v => String(v || '')).matched;
+            }
+
+            // mode === 'auto'
+            const comp = extractCompositeClauses(val);
+            for (const tag of comp.specialTags) {
+                if (tag.id === 'com_glosa' && !(perc > 0)) return false;
+                if (tag.id === 'sem_glosa' && !(perc === 0)) return false;
+                if (tag.id === 'glosa_total' && !(perc >= 100)) return false;
+                if (tag.id === 'anistiada' && !hasAnistiada) return false;
+                if (tag.id === 'mao_de_obra' && !hasMaoDeObra) return false;
+                if (tag.id === 'apenas_material' && !mats.some(m => !m.isMaoDeObra)) return false;
+                if (tag.id === 'praca' && !isPraca) return false;
+                if (tag.id === 'viaria' && isPraca) return false;
+                if (tag.id === 'emergencial' && (!chamado || !chamado.isDireto)) return false;
+            }
+            for (const ds of comp.dateSpecs) {
+                const parsedDate = parseDateQuery(ds, comp.dateField === 'conclusao' ? 'conclusao' : 'abertura');
+                if (parsedDate && !parsedDate.predicate(chamado || protItem)) return false;
+            }
+            for (const excl of comp.exclusions) {
+                if (excl === 'praca' && isPraca) return false;
+                if (excl === 'glosa' && perc > 0) return false;
+                if (protNorm.includes(excl) || endNorm.includes(excl) || tecNorm.includes(excl) || infText.includes(excl)) return false;
+                if (mats.some(m => cleanStr(`${m.marca} ${m.descricao}`).includes(excl))) return false;
+            }
+
+            const tokens = (comp.remainingTokens.length > 0 || comp.specialTags.length > 0 || comp.exclusions.length > 0 || comp.dateSpecs.length > 0)
+                ? comp.remainingTokens
+                : q.split(/\s+/).filter(Boolean);
+
+            for (const tok of tokens) {
+                let hit = false;
+                if (protNorm.includes(tok)) { hit = true; hl.protocolo.push(tok); }
+                if (endNorm.includes(tok) || ptsNorm.some(p => p.includes(tok))) { hit = true; hl.endereco.push(tok); }
+                if (tecNorm.includes(tok)) { hit = true; hl.tecnico.push(tok); }
+                if (probNorm.includes(tok)) { hit = true; hl.problema.push(tok); }
+                if (infText.includes(tok)) { hit = true; }
+                if (mats.some(m => cleanStr(`${m.marca} ${m.descricao}`).includes(tok))) { hit = true; hl.materiais.push(tok); }
+                if (!hit && chamado && evaluateCriterion(chamado, 'auto', tok, v => String(v || '')).matched) hit = true;
+                if (!hit) return false;
+            }
+            return true;
+        };
+
+        for (const c of chips) {
+            if (!evalOne(c.mode, c.value)) return { matched: false, highlightTerms: hl };
+        }
+        if (liveText) {
+            if (!evalOne(activeMode, liveText)) return { matched: false, highlightTerms: hl };
+        }
+        return { matched: true, highlightTerms: hl };
+    }
+
+    /**
+     * Matcher for Medição Tab 3: Serviços & Glosas TR (item from dadosMedicaoAtual.itens)
+     */
+    function matchMedicaoGlosaItem(glosaItem, smartState = {}) {
+        const chips = Array.isArray(smartState.chips) ? smartState.chips : [];
+        const liveText = String(smartState.liveText || '').trim();
+        const activeMode = smartState.activeMode || 'auto';
+
+        const hl = { protocolo: [], operador: [], endereco: [], problema: [], glosa: [] };
+        if (!glosaItem) return { matched: false, highlightTerms: hl };
+
+        const protNorm = cleanStr(glosaItem.protocolo);
+        const tipoNorm = cleanStr(glosaItem.tipo);
+        const opNorm = cleanStr(glosaItem.operador);
+        const endNorm = cleanStr(glosaItem.endereco);
+        const probNorm = cleanStr(glosaItem.problema);
+        const perc = Number(glosaItem.percentualGlosa || 0);
+        const infracoes = Array.isArray(glosaItem.infracoes) ? glosaItem.infracoes : [];
+        const infText = cleanStr(infracoes.map(i => `${i.artigoTR || ''} ${i.detalhe || ''} ${i.regraId || ''}`).join(' '));
+        const hasAnistiada = infracoes.some(i => Boolean(i.anistiado));
+        const matsText = cleanStr((glosaItem.matsDaOS || []).map(m => `${m.marca || ''} ${m.descricao || ''}`).join(' '));
+        const isPraca = Boolean(protNorm.startsWith('p') && !protNorm.startsWith('ip')) || tipoNorm.includes('praca');
+
+        const evalGlosaQuery = (q) => {
+            if (q === 'com glosa' || q === 'com_glosa' || q === 'glosa') return perc > 0;
+            if (q === 'sem glosa' || q === 'sem_glosa' || q === 'conforme') return perc === 0;
+            if (q === 'glosa total' || q === '100%') return perc >= 100;
+            if (q === 'anistiada' || q === 'anistia') return hasAnistiada;
+            return infText.includes(q);
+        };
+
+        const evalOne = (mode, rawVal) => {
+            const val = String(rawVal || '').trim();
+            if (!val) return true;
+            const q = cleanStr(val);
+
+            if (mode === 'protocolo') {
+                const hit = (q === 'p' || q === 'i') ? protNorm.startsWith(q) : (protNorm.includes(q) || tipoNorm.includes(q));
+                if (hit) hl.protocolo.push(val);
+                return hit;
+            }
+            if (mode === 'tecnico') {
+                if (opNorm.includes(q)) { hl.operador.push(val); return true; }
+                return false;
+            }
+            if (mode === 'endereco') {
+                if (endNorm.includes(q)) { hl.endereco.push(val); return true; }
+                return false;
+            }
+            if (mode === 'problema') {
+                if (probNorm.includes(q)) { hl.problema.push(val); return true; }
+                return false;
+            }
+            if (mode === 'material' || mode === 'marca') {
+                return matsText.includes(q);
+            }
+            if (mode === 'glosa') {
+                if (evalGlosaQuery(q)) { hl.glosa.push(val); return true; }
+                return false;
+            }
+            if (mode === 'data') {
+                const parsedDate = parseDateQuery(val, 'conclusao');
+                if (parsedDate) return parsedDate.predicate({ dataAbertura: glosaItem.dataAbertura, dataConclusao: glosaItem.dataConclusao });
+                return false;
+            }
+
+            // mode === 'auto'
+            const comp = extractCompositeClauses(val);
+            for (const tag of comp.specialTags) {
+                if (tag.id === 'com_glosa' && !(perc > 0)) return false;
+                if (tag.id === 'sem_glosa' && !(perc === 0)) return false;
+                if (tag.id === 'glosa_total' && !(perc >= 100)) return false;
+                if (tag.id === 'anistiada' && !hasAnistiada) return false;
+                if (tag.id === 'praca' && !isPraca) return false;
+                if (tag.id === 'viaria' && isPraca) return false;
+                if (tag.id === 'mao_de_obra' && !matsText.includes('eletricista')) return false;
+                if (tag.id === 'emergencial' && (!glosaItem.chamado || !glosaItem.chamado.isDireto)) return false;
+            }
+            for (const ds of comp.dateSpecs) {
+                const parsedDate = parseDateQuery(ds, 'conclusao');
+                if (parsedDate && !parsedDate.predicate({ dataAbertura: glosaItem.dataAbertura, dataConclusao: glosaItem.dataConclusao })) return false;
+            }
+            for (const excl of comp.exclusions) {
+                if (excl === 'praca' && isPraca) return false;
+                if (excl === 'glosa' && perc > 0) return false;
+                if (protNorm.includes(excl) || opNorm.includes(excl) || endNorm.includes(excl) || probNorm.includes(excl) || infText.includes(excl)) return false;
+            }
+
+            const tokens = (comp.remainingTokens.length > 0 || comp.specialTags.length > 0 || comp.exclusions.length > 0 || comp.dateSpecs.length > 0)
+                ? comp.remainingTokens
+                : q.split(/\s+/).filter(Boolean);
+
+            for (const tok of tokens) {
+                let hit = false;
+                if (protNorm.includes(tok) || tipoNorm.includes(tok)) { hit = true; hl.protocolo.push(tok); }
+                if (opNorm.includes(tok)) { hit = true; hl.operador.push(tok); }
+                if (endNorm.includes(tok)) { hit = true; hl.endereco.push(tok); }
+                if (probNorm.includes(tok)) { hit = true; hl.problema.push(tok); }
+                if (infText.includes(tok)) { hit = true; hl.glosa.push(tok); }
+                if (matsText.includes(tok)) { hit = true; }
+                if (!hit) return false;
+            }
+            return true;
+        };
+
+        for (const c of chips) {
+            if (!evalOne(c.mode, c.value)) return { matched: false, highlightTerms: hl };
+        }
+        if (liveText) {
+            if (!evalOne(activeMode, liveText)) return { matched: false, highlightTerms: hl };
+        }
+        return { matched: true, highlightTerms: hl };
+    }
+
+    /**
+     * Parses Smart Search state into structured filters for Controle-Plaquetas (all 3 tabs & Supabase queries)
+     */
+    function parsePlaquetaSmartState(smartState = {}) {
+        const chips = Array.isArray(smartState.chips) ? smartState.chips : [];
+        const liveText = String(smartState.liveText || '').trim();
+        const activeMode = smartState.activeMode || 'auto';
+
+        const spec = {
+            isActive: chips.length > 0 || liveText.length > 0,
+            identificacoes: [],
+            empresas: [],
+            materiais: [],
+            marcas: [],
+            observacoes: [],
+            osList: [],
+            tecnicos: [],
+            ativoFilter: null,   // 'ativas' | 'inativas' | null
+            coordsFilter: null,  // 'sem' | null
+            lumFilter: null,     // 'has' | 'no' | null
+            releFilter: null,    // 'has' | 'no' | null
+            duplicadoOnly: false,
+            hasObsOnly: false,
+            novaPlaquetaOnly: false,
+            conflitoOnly: false,
+            desvioFilter: null,  // 'alto' | 'baixo' | null
+            dateSpecs: [],
+            exclusions: [],
+            autoTokens: [],
+            hl: { identificacao: [], empresa: [], observacao: [], material: [], protocolo: [], operador: [] }
+        };
+
+        const addClause = (mode, rawVal) => {
+            const val = String(rawVal || '').trim();
+            if (!val) return;
+            const q = cleanStr(val);
+
+            if (mode === 'plaqueta') {
+                val.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean).forEach(t => {
+                    spec.identificacoes.push(t);
+                    spec.hl.identificacao.push(t);
+                });
+                return;
+            }
+            if (mode === 'empresa') {
+                spec.empresas.push(val);
+                spec.hl.empresa.push(val);
+                return;
+            }
+            if (mode === 'material') {
+                spec.materiais.push(val);
+                spec.hl.material.push(val);
+                return;
+            }
+            if (mode === 'marca') {
+                spec.marcas.push(val);
+                spec.hl.material.push(val);
+                return;
+            }
+            if (mode === 'observacao') {
+                spec.observacoes.push(val);
+                spec.hl.observacao.push(val);
+                return;
+            }
+            if (mode === 'protocolo') {
+                spec.osList.push(val);
+                spec.hl.protocolo.push(val);
+                return;
+            }
+            if (mode === 'tecnico') {
+                spec.tecnicos.push(val);
+                spec.hl.operador.push(val);
+                return;
+            }
+            if (mode === 'data') {
+                spec.dateSpecs.push(val);
+                return;
+            }
+            if (mode === 'status') {
+                if (q.includes('inativ') || q.includes('desativ')) spec.ativoFilter = 'inativas';
+                else if (q.includes('ativ')) spec.ativoFilter = 'ativas';
+                if (q.includes('duplic')) spec.duplicadoOnly = true;
+                if (q.includes('sem coord')) spec.coordsFilter = 'sem';
+                if (q.includes('sem lum')) spec.lumFilter = 'no';
+                if (q.includes('com lum')) spec.lumFilter = 'has';
+                if (q.includes('sem rele')) spec.releFilter = 'no';
+                if (q.includes('com rele')) spec.releFilter = 'has';
+                if (q.includes('conflit')) spec.conflitoOnly = true;
+                if (q.includes('nova')) spec.novaPlaquetaOnly = true;
+                return;
+            }
+
+            // mode === 'auto'
+            const comp = extractCompositeClauses(val);
+            comp.exclusions.forEach(ex => spec.exclusions.push(ex));
+            comp.dateSpecs.forEach(ds => spec.dateSpecs.push(ds));
+            comp.specialTags.forEach(tag => {
+                if (tag.id === 'plaqueta_ativa') spec.ativoFilter = 'ativas';
+                else if (tag.id === 'plaqueta_inativa') spec.ativoFilter = 'inativas';
+                else if (tag.id === 'sem_coordenadas') spec.coordsFilter = 'sem';
+                else if (tag.id === 'sem_luminaria') spec.lumFilter = 'no';
+                else if (tag.id === 'com_luminaria') spec.lumFilter = 'has';
+                else if (tag.id === 'sem_rele') spec.releFilter = 'no';
+                else if (tag.id === 'com_rele') spec.releFilter = 'has';
+                else if (tag.id === 'com_obs') spec.hasObsOnly = true;
+                else if (tag.id === 'duplicado' || tag.id === 'duplicata') spec.duplicadoOnly = true;
+                else if (tag.id === 'nova_plaqueta') spec.novaPlaquetaOnly = true;
+                else if (tag.id === 'conflito_poste') spec.conflitoOnly = true;
+                else if (tag.id === 'desvio_alto') spec.desvioFilter = 'alto';
+                else if (tag.id === 'desvio_baixo') spec.desvioFilter = 'baixo';
+                else spec.autoTokens.push(tag.id);
+            });
+
+            const toks = (comp.remainingTokens.length > 0 || comp.specialTags.length > 0 || comp.exclusions.length > 0 || comp.dateSpecs.length > 0)
+                ? comp.remainingTokens
+                : val.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+
+            toks.forEach(tok => {
+                spec.autoTokens.push(tok);
+                spec.hl.identificacao.push(tok);
+                spec.hl.empresa.push(tok);
+                spec.hl.observacao.push(tok);
+                spec.hl.material.push(tok);
+                spec.hl.protocolo.push(tok);
+                spec.hl.operador.push(tok);
+            });
+        };
+
+        chips.forEach(c => addClause(c.mode, c.value));
+        if (liveText) addClause(activeMode, liveText);
+
+        return spec;
+    }
+
+    /**
+     * Client-side refinement & highlighting for Tab 1: Cadastro de Plaquetas
+     */
+    function matchPlaquetaCadastroRow(plq, smartState = {}) {
+        const spec = parsePlaquetaSmartState(smartState);
+        if (!spec.isActive) return { matched: true, highlightTerms: spec.hl };
+
+        const idNorm = cleanStr(plq.identificacao);
+        const empNorm = cleanStr(plq.empresa);
+        const obsNorm = cleanStr(plq.observacao);
+        const matNorm = cleanStr(`${plq.potencia_luminaria || ''} ${plq.marca_luminaria || ''} ${plq.marca_rele || ''}`);
+        const osNorm = cleanStr(plq.ultima_os_manutencao);
+        const allNorm = `${idNorm} ${empNorm} ${obsNorm} ${matNorm} ${osNorm}`;
+
+        if (spec.ativoFilter === 'ativas' && plq.ativo === false) return { matched: false, highlightTerms: spec.hl };
+        if (spec.ativoFilter === 'inativas' && plq.ativo !== false) return { matched: false, highlightTerms: spec.hl };
+        if (spec.coordsFilter === 'sem' && plq.hasCoords) return { matched: false, highlightTerms: spec.hl };
+        if (spec.lumFilter === 'no' && plq.potencia_luminaria) return { matched: false, highlightTerms: spec.hl };
+        if (spec.lumFilter === 'has' && !plq.potencia_luminaria) return { matched: false, highlightTerms: spec.hl };
+        if (spec.releFilter === 'no' && plq.marca_rele) return { matched: false, highlightTerms: spec.hl };
+        if (spec.releFilter === 'has' && !plq.marca_rele) return { matched: false, highlightTerms: spec.hl };
+        if (spec.duplicadoOnly && !obsNorm.includes('duplicad')) return { matched: false, highlightTerms: spec.hl };
+        if (spec.hasObsOnly && !obsNorm) return { matched: false, highlightTerms: spec.hl };
+
+        for (const excl of spec.exclusions) {
+            if ((excl === 'inativa' || excl === 'desativada') && plq.ativo === false) return { matched: false, highlightTerms: spec.hl };
+            if ((excl === 'duplicado' || excl === 'duplicada') && obsNorm.includes('duplicad')) return { matched: false, highlightTerms: spec.hl };
+            if (allNorm.includes(excl)) return { matched: false, highlightTerms: spec.hl };
+        }
+
+        if (spec.identificacoes.length > 0) {
+            const hit = spec.identificacoes.some(id => idNorm.includes(cleanStr(id)));
+            if (!hit) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const emp of spec.empresas) {
+            if (!empNorm.includes(cleanStr(emp))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const mat of [...spec.materiais, ...spec.marcas]) {
+            if (!matNorm.includes(cleanStr(mat))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const obs of spec.observacoes) {
+            if (!obsNorm.includes(cleanStr(obs))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const osNum of spec.osList) {
+            if (!osNorm.includes(cleanStr(osNum))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const ds of spec.dateSpecs) {
+            const parsed = parseDateQuery(ds, 'abertura');
+            const refDt = plq.data_troca_luminaria || plq.data_troca_rele || plq.raw?.['Quando foi colocado?'];
+            if (parsed && !parsed.predicate({ dataAbertura: refDt, dataConclusao: refDt })) {
+                return { matched: false, highlightTerms: spec.hl };
+            }
+        }
+
+        // Multiple plaqueta tokens in autoTokens (e.g. C0012 C0013) match OR if all look like plaqueta codes
+        const autoClean = spec.autoTokens.map(cleanStr).filter(Boolean);
+        const looksLikeMultiPlaq = autoClean.length > 1 && autoClean.every(t => /^[a-z]?\d{2,}/.test(t) && !/^\d+w$/.test(t));
+        if (looksLikeMultiPlaq) {
+            if (!autoClean.some(t => idNorm.includes(t))) return { matched: false, highlightTerms: spec.hl };
+        } else {
+            for (const tok of autoClean) {
+                if (!allNorm.includes(tok)) return { matched: false, highlightTerms: spec.hl };
+            }
+        }
+
+        return { matched: true, highlightTerms: spec.hl };
+    }
+
+    /**
+     * Matcher for Tab 2 of Controle-Plaquetas: Aprovação de Coordenadas de OS (filaAprovacaoCache)
+     */
+    function matchPlaquetaAprovacaoItem(item, smartState = {}) {
+        const spec = parsePlaquetaSmartState(smartState);
+        if (!spec.isActive) return { matched: true, highlightTerms: spec.hl };
+        if (!item) return { matched: false, highlightTerms: spec.hl };
+
+        const protNorm = cleanStr(item.protocolo);
+        const plaqNorm = cleanStr(item.plaquetaId);
+        const postePlaqs = Array.isArray(item.plaquetasDoPosteAtual) ? cleanStr(item.plaquetasDoPosteAtual.join(' ')) : cleanStr(item.postePlaquetaVinculada);
+        const opNorm = cleanStr(item.operador);
+        const motivosNorm = cleanStr((item.motivosAprovacao || []).map(m => `${m.titulo || ''} ${m.descricao || ''}`).join(' '));
+        const posteNorm = item.posteIdSelecionado ? `poste ${item.posteIdSelecionado} #${item.posteIdSelecionado}` : '';
+        const allNorm = `${protNorm} ${plaqNorm} ${postePlaqs} ${opNorm} ${motivosNorm} ${posteNorm}`;
+
+        if (spec.novaPlaquetaOnly && !item.isNovaPlaqueta) return { matched: false, highlightTerms: spec.hl };
+        if (spec.conflitoOnly && !item.temConflitoPosteOcupado && !item.temConflitoPosteMigrado) return { matched: false, highlightTerms: spec.hl };
+        if (spec.duplicadoOnly && !item.temDuplicatasBanco) return { matched: false, highlightTerms: spec.hl };
+        if (spec.desvioFilter === 'alto' && (item.isNovaPlaqueta || !(Number(item.distanciaMetros || 0) > 50))) return { matched: false, highlightTerms: spec.hl };
+        if (spec.desvioFilter === 'baixo' && (item.isNovaPlaqueta || Number(item.distanciaMetros || 0) > 15)) return { matched: false, highlightTerms: spec.hl };
+
+        for (const excl of spec.exclusions) {
+            if (excl === 'conflito' && (item.temConflitoPosteOcupado || item.temConflitoPosteMigrado)) return { matched: false, highlightTerms: spec.hl };
+            if (excl === 'duplicata' && item.temDuplicatasBanco) return { matched: false, highlightTerms: spec.hl };
+            if (allNorm.includes(excl)) return { matched: false, highlightTerms: spec.hl };
+        }
+
+        if (spec.identificacoes.length > 0) {
+            const hit = spec.identificacoes.some(id => {
+                const q = cleanStr(id);
+                return plaqNorm.includes(q) || postePlaqs.includes(q);
+            });
+            if (!hit) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const osNum of spec.osList) {
+            if (!protNorm.includes(cleanStr(osNum))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const tec of spec.tecnicos) {
+            if (!opNorm.includes(cleanStr(tec))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const obs of spec.observacoes) {
+            if (!motivosNorm.includes(cleanStr(obs))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const ds of spec.dateSpecs) {
+            const parsed = parseDateQuery(ds, 'conclusao');
+            if (parsed && !parsed.predicate({ dataAbertura: item.dataFechamento, dataConclusao: item.dataFechamento })) {
+                return { matched: false, highlightTerms: spec.hl };
+            }
+        }
+
+        const autoClean = spec.autoTokens.map(cleanStr).filter(Boolean);
+        const looksLikeMultiPlaq = autoClean.length > 1 && autoClean.every(t => /^[a-z]?\d{2,}/.test(t));
+        if (looksLikeMultiPlaq) {
+            if (!autoClean.some(t => plaqNorm.includes(t) || protNorm.includes(t))) return { matched: false, highlightTerms: spec.hl };
+        } else {
+            for (const tok of autoClean) {
+                if (!allNorm.includes(tok)) return { matched: false, highlightTerms: spec.hl };
+            }
+        }
+
+        return { matched: true, highlightTerms: spec.hl };
+    }
+
+    /**
+     * Matcher for Tab 3 of Controle-Plaquetas: Histórico de Alterações (histCache)
+     */
+    function matchPlaquetaHistoricoItem(item, smartState = {}) {
+        const spec = parsePlaquetaSmartState(smartState);
+        if (!spec.isActive) return { matched: true, highlightTerms: spec.hl };
+        if (!item) return { matched: false, highlightTerms: spec.hl };
+
+        const plaqNorm = cleanStr(item.identificacao);
+        const osNorm = cleanStr(item.numero_os);
+        const userNorm = cleanStr(item.usuario);
+        const obsNorm = cleanStr(item.observacao);
+        const origNorm = cleanStr(item.origem);
+        const allNorm = `${plaqNorm} ${osNorm} ${userNorm} ${obsNorm} ${origNorm}`;
+
+        for (const excl of spec.exclusions) {
+            if (allNorm.includes(excl)) return { matched: false, highlightTerms: spec.hl };
+        }
+        if (spec.identificacoes.length > 0 && !spec.identificacoes.some(id => plaqNorm.includes(cleanStr(id)))) {
+            return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const osNum of spec.osList) {
+            if (!osNorm.includes(cleanStr(osNum))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const tec of spec.tecnicos) {
+            if (!userNorm.includes(cleanStr(tec))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const obs of spec.observacoes) {
+            if (!obsNorm.includes(cleanStr(obs))) return { matched: false, highlightTerms: spec.hl };
+        }
+        for (const ds of spec.dateSpecs) {
+            const parsed = parseDateQuery(ds, 'abertura');
+            if (parsed && !parsed.predicate({ dataAbertura: item.created_at, dataConclusao: item.created_at })) {
+                return { matched: false, highlightTerms: spec.hl };
+            }
+        }
+        for (const tok of spec.autoTokens.map(cleanStr).filter(Boolean)) {
+            if (!allNorm.includes(tok)) return { matched: false, highlightTerms: spec.hl };
+        }
+
+        return { matched: true, highlightTerms: spec.hl };
+    }
+
+    /**
+     * Matcher for Fotos.html (photo cards from FotosController.photosList)
+     */
+    function matchFotoItem(photo, smartState = {}) {
+        const chips = Array.isArray(smartState.chips) ? smartState.chips : [];
+        const liveText = String(smartState.liveText || '').trim();
+        const activeMode = smartState.activeMode || 'auto';
+
+        const hl = { protocolo: [], endereco: [], plaqueta: [], tecnico: [], titulo: [], problema: [] };
+        if (!photo) return { matched: false, highlightTerms: hl };
+
+        const protNorm = cleanStr(photo.protocolo);
+        const plaqNorm = cleanStr(photo.plaqueta);
+        const endNorm = cleanStr(photo.endereco);
+        const tecNorm = cleanStr(photo.tecnico);
+        const titNorm = cleanStr(photo.titulo);
+        const catNorm = cleanStr(photo.categoria);
+        const catLabelNorm = cleanStr(photo.categoriaLabel);
+        const origNorm = cleanStr(photo.origem);
+        const estNorm = cleanStr(photo.estagio);
+        const statusNorm = cleanStr(`${photo.status || ''} ${photo.normalizedStatus || ''}`);
+        const chamado = photo.chamado || null;
+        const matNorm = chamado ? cleanStr(getMaterialsText(chamado)) : '';
+        const allNorm = `${protNorm} ${plaqNorm} ${endNorm} ${tecNorm} ${titNorm} ${catNorm} ${catLabelNorm} ${origNorm} ${estNorm} ${matNorm}`;
+
+        const evalOne = (mode, rawVal) => {
+            const val = String(rawVal || '').trim();
+            if (!val) return true;
+            const q = cleanStr(val);
+
+            if (mode === 'protocolo') {
+                const hit = (q === 'p' || q === 'i') ? protNorm.startsWith(q) : protNorm.includes(q);
+                if (hit) hl.protocolo.push(val);
+                return hit;
+            }
+            if (mode === 'plaqueta') {
+                const chPlaqs = chamado ? cleanStr(`${chamado.plaquetaInicial || ''} ${chamado.plaquetaFinal || ''}`) : '';
+                if (plaqNorm.includes(q) || chPlaqs.includes(q)) {
+                    hl.plaqueta.push(val);
+                    return true;
+                }
+                return false;
+            }
+            if (mode === 'endereco') {
+                if (endNorm.includes(q) || (chamado && evaluateCriterion(chamado, 'endereco', val, v => String(v || '')).matched)) {
+                    hl.endereco.push(val);
+                    return true;
+                }
+                return false;
+            }
+            if (mode === 'tecnico') {
+                if (tecNorm.includes(q) || (chamado && evaluateCriterion(chamado, 'tecnico', val, v => String(v || '')).matched)) {
+                    hl.tecnico.push(val);
+                    return true;
+                }
+                return false;
+            }
+            if (mode === 'problema') {
+                if (titNorm.includes(q) || catLabelNorm.includes(q) || (chamado && evaluateCriterion(chamado, 'problema', val, v => String(v || '')).matched)) {
+                    hl.titulo.push(val);
+                    return true;
+                }
+                return false;
+            }
+            if (mode === 'material') {
+                return matNorm.includes(q) || titNorm.includes(q);
+            }
+            if (mode === 'data') {
+                const parsed = parseDateQuery(val, 'abertura');
+                if (parsed) {
+                    const fakeItem = { dataAbertura: photo.data, dataConclusao: photo.data };
+                    return parsed.predicate(chamado || fakeItem);
+                }
+                return false;
+            }
+            if (mode === 'status') {
+                if (catNorm.includes(q) || catLabelNorm.includes(q) || statusNorm.includes(q)) return true;
+                return chamado ? evaluateCriterion(chamado, 'status', val, v => String(v || '')).matched : false;
+            }
+
+            // mode === 'auto'
+            const comp = extractCompositeClauses(val);
+            for (const tag of comp.specialTags) {
+                if (tag.id === 'foto_problema' && photo.categoria !== 'problema') return false;
+                if (tag.id === 'foto_reparo' && photo.categoria !== 'reparo') return false;
+                if (tag.id === 'foto_plaqueta' && photo.categoria !== 'plaqueta') return false;
+                if (tag.id === 'foto_entrada' && photo.categoria !== 'entrada') return false;
+                if (tag.id === 'foto_andamento' && photo.categoria !== 'andamento') return false;
+                if (tag.id === 'praca' && !photo.isPraca) return false;
+                if (tag.id === 'viaria' && photo.isPraca) return false;
+                if (tag.id === 'emergencial' && (!chamado || !chamado.isDireto)) return false;
+            }
+            for (const stCode of comp.statusCodes) {
+                if (photo.normalizedStatus && photo.normalizedStatus !== stCode) return false;
+            }
+            for (const ds of comp.dateSpecs) {
+                const parsed = parseDateQuery(ds, comp.dateField === 'conclusao' ? 'conclusao' : 'abertura');
+                const fakeItem = { dataAbertura: photo.data, dataConclusao: photo.data };
+                if (parsed && !parsed.predicate(chamado || fakeItem)) return false;
+            }
+            for (const excl of comp.exclusions) {
+                if (excl === 'praca' && photo.isPraca) return false;
+                if (excl === 'viaria' && !photo.isPraca) return false;
+                if ((excl === 'problema' || excl === 'antes') && photo.categoria === 'problema') return false;
+                if ((excl === 'reparo' || excl === 'depois') && photo.categoria === 'reparo') return false;
+                if (excl === 'plaqueta' && photo.categoria === 'plaqueta') return false;
+                if (allNorm.includes(excl)) return false;
+            }
+
+            const tokens = (comp.remainingTokens.length > 0 || comp.specialTags.length > 0 || comp.exclusions.length > 0 || comp.dateSpecs.length > 0 || comp.statusCodes.length > 0)
+                ? comp.remainingTokens
+                : q.split(/\s+/).filter(Boolean);
+
+            for (const tok of tokens) {
+                let hit = false;
+                if (protNorm.includes(tok)) { hit = true; hl.protocolo.push(tok); }
+                if (plaqNorm.includes(tok)) { hit = true; hl.plaqueta.push(tok); }
+                if (endNorm.includes(tok)) { hit = true; hl.endereco.push(tok); }
+                if (tecNorm.includes(tok)) { hit = true; hl.tecnico.push(tok); }
+                if (titNorm.includes(tok)) { hit = true; hl.titulo.push(tok); }
+                if (catNorm.includes(tok) || catLabelNorm.includes(tok) || origNorm.includes(tok) || estNorm.includes(tok) || matNorm.includes(tok)) { hit = true; }
+                if (!hit && chamado && evaluateCriterion(chamado, 'auto', tok, v => String(v || '')).matched) { hit = true; }
+                if (!hit) return false;
+            }
+            return true;
+        };
+
+        for (const c of chips) {
+            if (!evalOne(c.mode, c.value)) return { matched: false, highlightTerms: hl };
+        }
+        if (liveText) {
+            if (!evalOne(activeMode, liveText)) return { matched: false, highlightTerms: hl };
+        }
+        return { matched: true, highlightTerms: hl };
+    }
+
     window.SmartSearchEngine = {
         MODES,
         STATUS_CATALOG,
@@ -1909,6 +2771,7 @@
         cleanStr,
         escapeHtml,
         highlightText,
+        highlightMatches: highlightText,
         getMaterialsText,
         consumePrefixTrigger,
         parseStatusCodes,
@@ -1918,6 +2781,14 @@
         extractCompositeClauses,
         detectQueryIntent,
         matchItem,
+        matchMedicaoMaterialItem,
+        matchMedicaoProtocoloItem,
+        matchMedicaoGlosaItem,
+        parsePlaquetaSmartState,
+        matchPlaquetaCadastroRow,
+        matchPlaquetaAprovacaoItem,
+        matchPlaquetaHistoricoItem,
+        matchFotoItem,
         buildSuggestions,
         toRemoteFilters
     };

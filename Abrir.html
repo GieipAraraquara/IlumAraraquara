@@ -6116,11 +6116,13 @@
 
         if (isModoEdicao && osRecordEmEdicao) {
           btn.innerText = "Atualizando OS de Praça no Supabase...";
+          var pracaIdNum = (dados.idPraca && dados.idPraca !== 'outra' && !isNaN(Number(dados.idPraca))) ? Number(dados.idPraca) : null;
           var payloadUpdatePraca = {
             prioridade: dados.prioridade,
             municipe_nome: dados.municipe,
             telefone_fixo: dados.telefoneFixo,
             telefone_celular: dados.telefoneCelular,
+            praca_id: pracaIdNum,
             praca_nome: dados.pracaNome,
             problemas: dados.problemas,
             endereco: dados.pracaEndereco,
@@ -6318,6 +6320,7 @@
           operador: document.getElementById('operador')?.value || userAuth.nome || 'Servidor',
           telefone_fixo: dados.telefoneFixo || null,
           telefone_celular: dados.telefoneCelular || null,
+          praca_id: (dados.idPraca && dados.idPraca !== 'outra' && !isNaN(Number(dados.idPraca))) ? Number(dados.idPraca) : null,
           praca_nome: dados.pracaNome,
           problemas: dados.problemas,
           endereco: dados.pracaEndereco,

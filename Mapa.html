@@ -19,17 +19,19 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=30"></script>
-    <script src="js/domain/ChamadoModel.js?v=43"></script>
+    <script src="js/domain/ChamadoModel.js?v=57"></script>
     <script src="js/repositories/ChamadosRepository.js?v=30"></script>
     <script src="js/repositories/LogsRepository.js?v=30"></script>
-    <script src="js/services/ChamadosService.js?v=30"></script>
+    <script src="js/services/ChamadosService.js?v=36"></script>
     <script src="js/services/MapService.js?v=77"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/services/PerimetrosBloqueadosService.js?v=1"></script>
+    <script src="js/utils/SmartSearchEngine.js?v=3"></script>
+    <script src="js/components/SmartSearchBar.js?v=3"></script>
     <script src="js/controllers/PainelController.js?v=51"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
-    <script src="header.js"></script>
+    <script src="header.js?v=3"></script>
     
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
@@ -278,7 +280,7 @@
 
 <app-sidebar active="mapa"></app-sidebar>
 
-<app-header placeholder="Buscar OS no mapa (Protocolo, Plaqueta, Endereço)..." search-id="global-search-input" oninput="filtrarOSsMapaDirect(this.value)"></app-header>
+<app-header placeholder="Buscar OS no mapa (protocolo, endereço, problema, data, status)..." search-id="global-search-input" smart-search="true" search-context="mapa"></app-header>
 
 <main class="ml-[260px] mt-16 p-0 h-[calc(100vh-64px)] overflow-hidden w-[calc(100%-260px)] mx-auto transition-all duration-300 relative z-0 flex flex-col" id="main-content">
     
@@ -1154,24 +1156,76 @@
         if (osCache && osCache.length > 0) {
             dadosOSsAbertasCache = osCache;
             window.dadosOSsAbertasCache = osCache;
-            const filtradas = obterListaFiltradaPorStatus(osCache, stAtual);
-            const globalInput = document.getElementById('global-search-input');
-            const termo = globalInput ? globalInput.value.toLowerCase().trim() : '';
+            const smartState = window.mapaSmartSearchState || { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
+            const engine = window.SmartSearchEngine;
+            const hasSmartChips = Boolean(smartState.chips && smartState.chips.length > 0);
+            const hasSmartLive = Boolean(smartState.liveText && smartState.liveText.trim().length > 0);
+            const isSmartActive = Boolean(engine && (hasSmartChips || hasSmartLive));
 
-            let listaFinal = filtradas;
-            if (termo) {
-                listaFinal = filtradas.filter(os => {
-                    const emProt = String(os.protocolo || "").toLowerCase().includes(termo);
-                    const emMun = String(os.municipe || "").toLowerCase().includes(termo);
-                    const emPlaq = os.pontos && os.pontos.some(p => String(p.plaqueta || "").toLowerCase().includes(termo));
-                    const emEnd = os.pontos && os.pontos.some(p => String(p.endereco || "").toLowerCase().includes(termo));
-                    const emProb = os.pontos && os.pontos.some(p => String(p.problema || "").toLowerCase().includes(termo));
+            // Se a busca inteligente tiver filtro de status explícito (ex: "concluidas hoje" ou "s:concluida"), busca em todo osCache
+            let hasExplicitStatusInSmart = false;
+            if (isSmartActive) {
+                hasExplicitStatusInSmart = (smartState.chips || []).some(c =>
+                    c.mode === 'status' || (c.mode === 'auto' && engine.extractCompositeClauses(c.value).hasStatusClause)
+                );
+                if (!hasExplicitStatusInSmart && hasSmartLive) {
+                    const intent = engine.detectQueryIntent(smartState.liveText, smartState.activeMode);
+                    if (intent.detectedMode === 'status' || (smartState.activeMode === 'auto' && engine.extractCompositeClauses(smartState.liveText).hasStatusClause)) {
+                        hasExplicitStatusInSmart = true;
+                    }
+                }
+            }
+
+            const baseList = hasExplicitStatusInSmart ? osCache : obterListaFiltradaPorStatus(osCache, stAtual);
+            let listaFinal = baseList;
+
+            if (isSmartActive) {
+                const modelMap = new Map();
+                (window.chamadosListCache || []).forEach(m => {
+                    if (!m) return;
+                    const p = String(m.protocolo || '').trim().toUpperCase();
+                    const id = String(m.id || '').trim().toUpperCase();
+                    if (p) modelMap.set(p, m);
+                    if (id) modelMap.set(id, m);
+                });
+
+                listaFinal = baseList.filter(os => {
+                    const pKey = String(os.protocolo || '').trim().toUpperCase();
+                    const idKey = String(os.id || '').trim().toUpperCase();
+                    const modelObj = modelMap.get(pKey) || modelMap.get(idKey);
+                    if (modelObj) {
+                        return engine.matchItem(modelObj, smartState).matched;
+                    }
+                    const termo = (smartState.liveText || '').toLowerCase().trim();
+                    if (!termo) return true;
+                    const emProt = String(os.protocolo || '').toLowerCase().includes(termo);
+                    const emMun = String(os.municipe || '').toLowerCase().includes(termo);
+                    const emPlaq = os.pontos && os.pontos.some(p => String(p.plaqueta || '').toLowerCase().includes(termo));
+                    const emEnd = os.pontos && os.pontos.some(p => String(p.endereco || '').toLowerCase().includes(termo));
+                    const emProb = os.pontos && os.pontos.some(p => String(p.problema || '').toLowerCase().includes(termo));
                     return emProt || emMun || emPlaq || emEnd || emProb;
                 });
+            } else {
+                const globalInput = document.getElementById('global-search-input');
+                const termo = globalInput ? globalInput.value.toLowerCase().trim() : '';
+                if (termo) {
+                    listaFinal = baseList.filter(os => {
+                        const emProt = String(os.protocolo || "").toLowerCase().includes(termo);
+                        const emMun = String(os.municipe || "").toLowerCase().includes(termo);
+                        const emPlaq = os.pontos && os.pontos.some(p => String(p.plaqueta || "").toLowerCase().includes(termo));
+                        const emEnd = os.pontos && os.pontos.some(p => String(p.endereco || "").toLowerCase().includes(termo));
+                        const emProb = os.pontos && os.pontos.some(p => String(p.problema || "").toLowerCase().includes(termo));
+                        return emProt || emMun || emPlaq || emEnd || emProb;
+                    });
+                }
             }
 
             const stat = document.getElementById('statMapaOSsAbertas');
-            if (stat) stat.innerHTML = `Exibindo ${listaFinal.length} OSs (${stAtual.toUpperCase()})`;
+            if (stat) {
+                stat.innerHTML = isSmartActive
+                    ? `Exibindo ${listaFinal.length} OSs (Busca Inteligente)`
+                    : `Exibindo ${listaFinal.length} OSs (${stAtual.toUpperCase()})`;
+            }
             renderizarMapaOSs(listaFinal);
         } else {
             carregarMapaOSsAbertas();
@@ -2311,6 +2365,12 @@
             item.style.opacity = visibilidadePerimetrosBloqueadosAtiva ? '1' : '0.4';
         }
     }
+
+    window.mapaSmartSearchState = { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
+    window.mapaSmartSearchChanged = function(state) {
+        window.mapaSmartSearchState = state || { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
+        aplicarFiltrosMapa();
+    };
 
     function filtrarOSsMapa(termoManual) {
         aplicarFiltrosMapa();

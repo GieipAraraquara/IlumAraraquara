@@ -593,7 +593,7 @@ class ChamadoModel {
 
                 const inicioFormatted = inc && !isNaN(inc.getTime()) 
                     ? inc.toLocaleString('pt-BR') 
-                    : (s.inicioStr || 'Início registrado');
+                    : (s.inicioStr || 'Sem início registrado');
                 
                 const fimFormatted = fm && !isNaN(fm.getTime()) 
                     ? fm.toLocaleString('pt-BR') 

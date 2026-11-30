@@ -23,10 +23,12 @@
     <script src="js/services/MapService.js?v=73"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/controllers/PainelController.js?v=33"></script>
-    <script src="js/controllers/FotosController.js?v=1"></script>
+    <script src="js/controllers/FotosController.js?v=2"></script>
+    <script src="js/utils/SmartSearchEngine.js?v=7"></script>
+    <script src="js/components/SmartSearchBar.js?v=7"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
-    <script src="header.js"></script>
+    <script src="header.js?v=5"></script>
     
     <!-- Mapbox GL JS -->
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
@@ -123,7 +125,7 @@
 
 <app-sidebar active="fotos"></app-sidebar>
 
-<app-header placeholder="Buscar fotos por Protocolo, Plaqueta ou Endereço..." search-id="search-input"></app-header>
+<app-header placeholder="Buscar fotos (p:, pl:, e:, tec:, d:) ou 'foto reparo hoje'..." search-id="search-input" smart-search="true" search-context="fotos"></app-header>
 
 <main class="ml-[260px] mt-16 p-container-padding h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden w-[calc(100%-260px)] transition-all duration-300 relative z-0" id="main-content">
 
@@ -298,6 +300,8 @@
             </button>
         </div>
     </div>
+
+    <div id="fotos-smart-summary" class="hidden max-w-max-width-content mx-auto mb-4"></div>
 
     <!-- Contador e Cabeçalho da Galeria -->
     <div class="flex items-center justify-between mb-4 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:600ms]">

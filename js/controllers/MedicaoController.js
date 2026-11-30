@@ -41,6 +41,114 @@
             this.medicaoConsolidadoProtPrefix = '';
             this.medicaoConsolidadoFilteredItems = null;
             this.aplicarGlosasEmMateriais = false; // Toggle: false = Bruto, true = com Glosas do TR
+            this.smartSearchState = { activeMode: 'auto', liveText: '', chips: [] };
+            this.medicaoConsolidadoAllItems = [];
+            this.lastSmartCounts = {
+                materiais: 0, materiaisTotal: 0,
+                protocolos: 0, protocolosTotal: 0,
+                glosas: 0, glosasTotal: 0
+            };
+        }
+
+        isSmartSearchActive() {
+            const st = this.smartSearchState;
+            if (!st) return Boolean(this.filtroBusca && this.filtroBusca.trim());
+            const hasChips = Array.isArray(st.chips) && st.chips.length > 0;
+            const hasText = Boolean(String(st.liveText || '').trim());
+            return hasChips || hasText;
+        }
+
+        setSmartSearchState(smartState) {
+            this.smartSearchState = smartState || { activeMode: 'auto', liveText: '', chips: [] };
+            this.filtroBusca = this.smartSearchState.liveText || '';
+
+            if (this.dadosMedicaoAtual) {
+                this.renderizarTabela();
+            }
+            if (typeof this.renderMedicaoMensal === 'function' && Array.isArray(this.chamadosList) && this.chamadosList.length > 0) {
+                this.renderMedicaoMensal();
+            }
+            if (typeof this.renderMedicaoPorProtocolo === 'function' && Array.isArray(this.chamadosList) && this.chamadosList.length > 0) {
+                this.renderMedicaoPorProtocolo();
+            }
+            this.updateMedicaoSmartSummary();
+        }
+
+        hlMedicao(text, terms) {
+            const str = String(text ?? '');
+            if (!terms || terms.length === 0 || !window.SmartSearchEngine || typeof window.SmartSearchEngine.highlightMatches !== 'function') {
+                return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            return window.SmartSearchEngine.highlightMatches(str, terms);
+        }
+
+        updateMedicaoSmartSummary() {
+            const box = document.getElementById('medicao-smart-summary');
+            if (!box) return;
+
+            const active = this.isSmartSearchActive();
+            if (!active) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+
+            const counts = this.lastSmartCounts || {};
+            const engine = window.SmartSearchEngine;
+            const st = this.smartSearchState || { activeMode: 'auto', liveText: '', chips: [] };
+
+            const chipBadges = (st.chips || []).map(c => {
+                const m = engine?.MODES?.[c.mode] || engine?.MODES?.auto || { shortLabel: 'Busca', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' };
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${engine ? engine.escapeHtml(m.shortLabel) : c.mode}: ${engine ? engine.escapeHtml(c.label || c.value) : (c.label || c.value)}</span>`;
+            });
+            if (String(st.liveText || '').trim()) {
+                const modeId = st.activeMode || 'auto';
+                const m = engine?.MODES?.[modeId] || engine?.MODES?.auto || { shortLabel: 'Texto', pillClass: 'bg-sky-50 text-sky-800 border-sky-200' };
+                chipBadges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${modeId !== 'auto' ? `${m.shortLabel}: ` : ''}"${engine ? engine.escapeHtml(st.liveText.trim()) : st.liveText.trim()}"</span>`);
+            }
+
+            const tabBtnCls = (tabName) => {
+                const isCurr = this.activeTab === tabName;
+                return isCurr
+                    ? 'bg-secondary text-white border-secondary shadow-2xs'
+                    : 'bg-white text-on-surface border-outline-variant hover:bg-surface-container-high';
+            };
+
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-secondary/5 border border-secondary/25 rounded-xl px-3.5 py-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span class="inline-flex items-center gap-1 font-bold text-secondary shrink-0">
+                            <span class="material-symbols-outlined text-[16px]">filter_alt</span>
+                            <span>Busca Inteligente ativa:</span>
+                        </span>
+                        <div class="flex flex-wrap items-center gap-1">${chipBadges.join('')}</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="window.medicaoController?.switchTab('materiais')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('materiais')}">
+                            Materiais: ${counts.materiais || 0}/${counts.materiaisTotal || 0}
+                        </button>
+                        <button type="button" onclick="window.medicaoController?.switchTab('protocolos')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('protocolos')}">
+                            Protocolos: ${counts.protocolos || 0}/${counts.protocolosTotal || 0}
+                        </button>
+                        <button type="button" onclick="window.medicaoController?.switchTab('glosas')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('glosas')}">
+                            Glosas TR: ${counts.glosas || 0}/${counts.glosasTotal || 0}
+                        </button>
+                        <button type="button" id="medicao-smart-clear-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors">
+                            <span class="material-symbols-outlined text-[14px]">close</span>
+                            <span>Limpar</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            box.querySelector('#medicao-smart-clear-btn')?.addEventListener('click', () => {
+                if (window.smartSearchBar && typeof window.smartSearchBar.clearAll === 'function') {
+                    window.smartSearchBar.clearAll();
+                } else {
+                    this.setSmartSearchState({ activeMode: 'auto', liveText: '', chips: [] });
+                }
+            });
         }
 
         async init() {
@@ -308,6 +416,7 @@
                 this.popularSeletorOperadores();
                 this.renderMedicaoMensal();
                 this.processarECalcular();
+                if (typeof this.renderMedicaoPorProtocolo === 'function') this.renderMedicaoPorProtocolo();
                 this.atualizarBadgeReunioesSemanais();
             } catch (e) {
                 console.error('❌ [MedicaoController] Erro ao carregar chamados:', e);
@@ -366,6 +475,7 @@
                 if (tabGlosas) tabGlosas.classList.remove('hidden');
                 this.processarECalcular();
             }
+            this.updateMedicaoSmartSummary();
         }
 
         popularSeletorOperadores() {
@@ -538,17 +648,28 @@
                     if (!matchEnd && !matchProb) return false;
                 }
 
-                // 6. Busca Global do Cabeçalho Superior
-                if (globalTerm) {
-                    const matchProt = String(item.protocolo || '').toLowerCase().includes(globalTerm);
-                    const matchEnd = String(item.endereco || '').toLowerCase().includes(globalTerm);
-                    const matchOp = String(item.operador || '').toLowerCase().includes(globalTerm);
-                    const matchProb = String(item.problema || '').toLowerCase().includes(globalTerm);
-                    if (!matchProt && !matchEnd && !matchOp && !matchProb) return false;
+                // 6. Busca Inteligente do Cabeçalho Superior
+                if (this.isSmartSearchActive() && window.SmartSearchEngine && typeof window.SmartSearchEngine.matchMedicaoGlosaItem === 'function') {
+                    const smartRes = window.SmartSearchEngine.matchMedicaoGlosaItem(item, this.smartSearchState);
+                    if (!smartRes.matched) return false;
+                    item._smartHL = smartRes.highlightTerms;
+                } else {
+                    item._smartHL = null;
+                    if (globalTerm) {
+                        const matchProt = String(item.protocolo || '').toLowerCase().includes(globalTerm);
+                        const matchEnd = String(item.endereco || '').toLowerCase().includes(globalTerm);
+                        const matchOp = String(item.operador || '').toLowerCase().includes(globalTerm);
+                        const matchProb = String(item.problema || '').toLowerCase().includes(globalTerm);
+                        if (!matchProt && !matchEnd && !matchOp && !matchProb) return false;
+                    }
                 }
 
                 return true;
             });
+
+            this.lastSmartCounts.glosas = itensFiltrados.length;
+            this.lastSmartCounts.glosasTotal = this.dadosMedicaoAtual.itens.length;
+            this.updateMedicaoSmartSummary();
 
             if (emptyState) {
                 emptyState.classList.toggle('hidden', itensFiltrados.length > 0);
@@ -576,11 +697,12 @@
                          <span class="material-symbols-outlined text-[13px]">check_circle</span> Conforme
                        </span>`;
 
+                const shl = item._smartHL || {};
                 const badgesInfracoes = item.infracoes.map(inf => {
                     const cor = inf.anistiado ? 'bg-surface-container-high text-on-surface-variant line-through' : 'bg-rose-100 text-rose-800';
                     const icon = inf.anistiado ? 'verified' : 'cancel';
                     return `<span class="text-[10px] px-1.5 py-0.5 rounded ${cor} font-semibold flex items-center gap-0.5 truncate max-w-[200px]" title="${inf.detalhe} ${inf.anistiado ? '(Anistiado pelo Fiscal)' : ''}">
-                              <span class="material-symbols-outlined text-[11px]">${icon}</span> ${inf.artigoTR}: -${inf.percentualGlosa}%
+                              <span class="material-symbols-outlined text-[11px]">${icon}</span> ${this.hlMedicao(inf.artigoTR, shl.glosa)}: -${inf.percentualGlosa}%
                             </span>`;
                 }).join('');
 
@@ -604,7 +726,7 @@
                             <div class="flex items-start gap-1.5 w-full">
                                 <button type="button" onclick="window.abrirMapaPonto('${item.protocolo}', 0, event)" class="btn-mapa-endereco inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors flex-1 min-w-0" title="Clique para abrir Ponto #1 no mapa Mapbox: ${firstPoint}">
                                     <span class="material-symbols-outlined text-[17px] text-secondary group-hover/loc:scale-110 transition-transform shrink-0 mt-0.5">location_on</span>
-                                    <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${firstPoint}</span>
+                                    <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${this.hlMedicao(firstPoint, shl.endereco)}</span>
                                 </button>
                                 <button type="button" class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all cursor-pointer active:scale-95 shrink-0 border border-secondary/20" onclick="window.toggleInlinePoints(this, ${extraPoints.length}, event)" title="Expandir/Recolher pontos da OS">
                                     <span class="btn-text">+${extraPoints.length}</span>
@@ -615,7 +737,7 @@
                                 ${extraPoints.map((p, pIdx) => `
                                     <button type="button" onclick="window.abrirMapaPonto('${item.protocolo}', ${pIdx + 1}, event)" class="btn-mapa-endereco inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir Ponto #${pIdx + 2} no mapa Mapbox: ${p}">
                                         <span class="material-symbols-outlined text-[15px] text-secondary/80 group-hover/loc:scale-110 transition-transform shrink-0 mt-0.5">location_on</span>
-                                        <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${p}</span>
+                                        <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${this.hlMedicao(p, shl.endereco)}</span>
                                     </button>
                                 `).join('')}
                             </div>
@@ -626,13 +748,13 @@
                     enderecoHtml = `
                         <button type="button" onclick="window.abrirMapaPonto('${item.protocolo}', 0, event)" class="btn-mapa-endereco inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox: ${pText}">
                             <span class="material-symbols-outlined text-[17px] text-secondary group-hover/loc:scale-110 transition-transform shrink-0 mt-0.5">location_on</span>
-                            <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${pText}</span>
+                            <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${this.hlMedicao(pText, shl.endereco)}</span>
                         </button>
                     `;
                 }
 
                 if (item.problema) {
-                    enderecoHtml += `<div class="text-[10px] text-slate-500 break-words leading-tight pl-6 mt-1" title="${item.problema}">${item.problema}</div>`;
+                    enderecoHtml += `<div class="text-[10px] text-slate-500 break-words leading-tight pl-6 mt-1" title="${item.problema}">${this.hlMedicao(item.problema, shl.problema)}</div>`;
                 }
 
                 // Extrai materiais da OS com marca e unidade de medida
@@ -712,7 +834,7 @@
                         <td class="py-3 px-3">
                             <div class="flex items-center gap-1.5 font-bold text-on-surface">
                                 <span class="inline-flex items-center gap-1 text-on-surface group-hover:text-secondary transition-colors" title="OS #${item.protocolo}">
-                                    <span class="group-hover:underline">#${item.protocolo}</span>
+                                    <span class="group-hover:underline">#${this.hlMedicao(item.protocolo, shl.protocolo)}</span>
                                     <span class="material-symbols-outlined text-[15px] text-secondary">open_in_new</span>
                                 </span>
                             </div>
@@ -723,7 +845,7 @@
                             <span class="text-[10px] text-on-surface-variant">Abertura: ${formatShortDate(item.dataAbertura)}</span>
                         </td>
                         <td class="py-3 px-3 font-medium text-on-surface truncate max-w-[140px]" title="${item.operador}">
-                            ${item.operador}
+                            ${this.hlMedicao(item.operador, shl.operador)}
                         </td>
                         <td class="py-3 px-3 min-w-[200px] max-w-[320px]">
                             ${enderecoHtml}
@@ -1759,12 +1881,19 @@
                 this.renderizarTabela();
             });
 
-            // Busca geral no header
+            // Busca geral no header (gerenciada pelo SmartSearchBar quando disponível)
             const headerInput = document.getElementById('inputBuscaMedicaoHeader');
-            if (headerInput) headerInput.addEventListener('input', (e) => {
-                this.filtroBusca = e.target.value;
-                this.renderizarTabela();
-            });
+            if (window.smartSearchBar && typeof window.smartSearchBar.getState === 'function') {
+                this.smartSearchState = window.smartSearchBar.getState();
+            } else if (headerInput) {
+                headerInput.addEventListener('input', (e) => {
+                    this.filtroBusca = e.target.value;
+                    this.smartSearchState = { activeMode: 'auto', liveText: e.target.value || '', chips: [] };
+                    this.renderizarTabela();
+                    if (typeof this.renderMedicaoMensal === 'function' && this.chamadosList?.length) this.renderMedicaoMensal();
+                    if (typeof this.renderMedicaoPorProtocolo === 'function' && this.chamadosList?.length) this.renderMedicaoPorProtocolo();
+                });
+            }
 
             const monthSelect = document.getElementById('medicao-month-select');
             if (monthSelect) {
@@ -2520,6 +2649,9 @@
             const indProt = document.getElementById('medicao-mat-prot-filter-indicator');
             if (indProt) indProt.classList.toggle('hidden', !protSearch && !protPrefix);
 
+            this.medicaoConsolidadoAllItems = medicaoData.items || [];
+
+            const smartActive = this.isSmartSearchActive() && window.SmartSearchEngine && typeof window.SmartSearchEngine.matchMedicaoMaterialItem === 'function';
             const filteredItems = medicaoData.items.filter(item => {
                 if (descFilter) {
                     const descNorm = this.normalizarTexto(item.descricao);
@@ -2540,10 +2672,21 @@
                     if (!hasMatch) return false;
                 }
 
+                if (smartActive) {
+                    const smartRes = window.SmartSearchEngine.matchMedicaoMaterialItem(item, this.smartSearchState);
+                    if (!smartRes.matched) return false;
+                    item._smartHL = smartRes.highlightTerms;
+                } else {
+                    item._smartHL = null;
+                }
+
                 return true;
             });
 
             this.medicaoConsolidadoFilteredItems = filteredItems;
+            this.lastSmartCounts.materiais = filteredItems.length;
+            this.lastSmartCounts.materiaisTotal = (medicaoData.items || []).length;
+            this.updateMedicaoSmartSummary();
 
             tbody.innerHTML = '';
             const tfoot = document.getElementById('medicao-tfoot');
@@ -2585,14 +2728,16 @@
                 let badgeCategory = 'bg-blue-100 text-blue-800 border border-blue-200';
                 if (isHoras) badgeCategory = 'bg-purple-100 text-purple-900 border border-purple-300 font-bold';
 
-                const protList = Array.from(item.protocolosSet).slice(0, 3).join(', ') + (item.protocolosSet.size > 3 ? ` ... (+${item.protocolosSet.size - 3})` : '');
+                const shl = item._smartHL || {};
+                const protListArr = Array.from(item.protocolosSet);
+                const protList = protListArr.slice(0, 3).map(p => this.hlMedicao(p, shl.protocolos)).join(', ') + (item.protocolosSet.size > 3 ? ` ... (+${item.protocolosSet.size - 3})` : '');
 
                 let itemDisplayHtml = '';
                 if (isHoras) {
                     itemDisplayHtml = `
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-amber-50 text-amber-950 border border-amber-300/80 shadow-2xs">
                             <span class="material-symbols-outlined text-amber-700 text-[16px] shrink-0">engineering</span>
-                            <span class="font-semibold text-xs leading-tight">${item.descricao}</span>
+                            <span class="font-semibold text-xs leading-tight">${this.hlMedicao(item.descricao, shl.descricao)}</span>
                         </div>
                     `;
                 } else {
@@ -2603,10 +2748,10 @@
                             <div class="flex flex-col items-start min-w-0 flex-1">
                                 ${temMarca ? `
                                     <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 bg-purple-100 text-purple-800 border border-purple-200 rounded tracking-wide shadow-2xs leading-none mb-1">
-                                        ${item.marca}
+                                        ${this.hlMedicao(item.marca, shl.marca)}
                                     </span>
                                 ` : ''}
-                                <span class="font-semibold text-xs leading-snug text-slate-800 break-words">${item.descricao}</span>
+                                <span class="font-semibold text-xs leading-snug text-slate-800 break-words">${this.hlMedicao(item.descricao, shl.descricao)}</span>
                             </div>
                         </div>
                     `;
@@ -2909,6 +3054,7 @@
             const matFilter = (this.medicaoMaterialFilter || '').toLowerCase().trim();
             const statusFilterList = this.medicaoStatusFilterList || [];
 
+            const glosaMap = new Map((this.dadosMedicaoAtual?.itens || []).map(gi => [gi.protocolo, gi]));
             const filteredProtocols = data.protocolos.filter(os => {
                 if (tipoFilter === 'viaria' && os.isPraca) return false;
                 if (tipoFilter === 'praca' && !os.isPraca) return false;
@@ -2935,17 +3081,37 @@
                     if (!matchMat) return false;
                 }
 
-                if (searchTerm) {
-                    const matchProt = String(os.protocolo || '').toLowerCase().includes(searchTerm);
-                    const matchEnd = String(os.endereco || '').toLowerCase().includes(searchTerm);
-                    const matchTec = String(os.tecnico || '').toLowerCase().includes(searchTerm);
-                    const matchProb = String(os.problema || '').toLowerCase().includes(searchTerm);
-                    const matchMat = os.materiais.some(m => `${m.marca} ${m.descricao}`.toLowerCase().includes(searchTerm));
-                    if (!matchProt && !matchEnd && !matchTec && !matchProb && !matchMat) return false;
+                if (glosaMap.has(os.protocolo)) {
+                    const gi = glosaMap.get(os.protocolo);
+                    os.percentualGlosa = gi.percentualGlosa || 0;
+                    os.infracoes = gi.infracoes || [];
+                } else {
+                    os.percentualGlosa = 0;
+                    os.infracoes = [];
+                }
+
+                if (this.isSmartSearchActive() && window.SmartSearchEngine && typeof window.SmartSearchEngine.matchMedicaoProtocoloItem === 'function') {
+                    const smartRes = window.SmartSearchEngine.matchMedicaoProtocoloItem(os, this.smartSearchState);
+                    if (!smartRes.matched) return false;
+                    os._smartHL = smartRes.highlightTerms;
+                } else {
+                    os._smartHL = null;
+                    if (searchTerm) {
+                        const matchProt = String(os.protocolo || '').toLowerCase().includes(searchTerm);
+                        const matchEnd = String(os.endereco || '').toLowerCase().includes(searchTerm);
+                        const matchTec = String(os.tecnico || '').toLowerCase().includes(searchTerm);
+                        const matchProb = String(os.problema || '').toLowerCase().includes(searchTerm);
+                        const matchMat = os.materiais.some(m => `${m.marca} ${m.descricao}`.toLowerCase().includes(searchTerm));
+                        if (!matchProt && !matchEnd && !matchTec && !matchProb && !matchMat) return false;
+                    }
                 }
 
                 return true;
             });
+
+            this.lastSmartCounts.protocolos = filteredProtocols.length;
+            this.lastSmartCounts.protocolosTotal = (data.protocolos || []).length;
+            this.updateMedicaoSmartSummary();
 
             tbody.innerHTML = '';
             if (filteredProtocols.length === 0) {
@@ -2980,16 +3146,18 @@
                 else if (os.normalizedStatus === 'cancelada' || os.normalizedStatus === 'rejeitada') badgeSt = 'bg-rose-100 text-rose-800 border-rose-200';
                 else if (os.normalizedStatus === 'pendente') badgeSt = 'bg-amber-100 text-amber-800 border-amber-200';
 
+                const shl = os._smartHL || {};
                 const materiaisChips = os.materiais.map(m => {
                     const isHoras = m.isMaoDeObra;
                     const qtdFmt = isHoras ? m.quantidade.toFixed(2) : m.quantidade;
                     const totalFmt = formatCurrency(m.subtotalComBdi);
+                    const matHlTerms = [...(shl.materiais || []), ...(shl.marca || [])];
 
                     if (isHoras) {
                         return `
                             <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-amber-50 text-amber-950 border border-amber-200 shadow-2xs font-medium">
                                 <span class="material-symbols-outlined text-[13px] text-amber-700">engineering</span>
-                                <span>${m.descricao}</span>
+                                <span>${this.hlMedicao(m.descricao, matHlTerms)}</span>
                                 <span class="font-bold text-amber-800 font-mono whitespace-nowrap">(${qtdFmt} ${m.unidade})</span>
                             </div>
                         `;
@@ -2997,8 +3165,8 @@
                         return `
                             <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-surface-container-lowest text-slate-800 border border-outline-variant/60 shadow-2xs group-hover:border-purple-300 transition-colors">
                                 <span class="material-symbols-outlined text-[13px] text-secondary">inventory_2</span>
-                                <span class="font-medium">${m.descricao}</span>
-                                ${m.marca && m.marca !== 'PRÓPRIO' ? `<span class="text-[9px] font-mono px-1 py-0.2 bg-purple-100 text-purple-800 border border-purple-200 rounded shrink-0">${m.marca}</span>` : ''}
+                                <span class="font-medium">${this.hlMedicao(m.descricao, matHlTerms)}</span>
+                                ${m.marca && m.marca !== 'PRÓPRIO' ? `<span class="text-[9px] font-mono px-1 py-0.2 bg-purple-100 text-purple-800 border border-purple-200 rounded shrink-0">${this.hlMedicao(m.marca, matHlTerms)}</span>` : ''}
                                 <span class="font-bold text-secondary font-mono whitespace-nowrap">(${qtdFmt} ${m.unidade})</span>
                             </div>
                         `;
@@ -3014,7 +3182,7 @@
                             <div class="flex items-start gap-1.5 w-full">
                                 <button type="button" onclick="window.abrirMapaPonto('${os.protocolo}', 0, event)" class="btn-mapa-endereco inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors flex-1 min-w-0" title="Clique para abrir Ponto #1 no mapa Mapbox: ${firstPoint}">
                                     <span class="material-symbols-outlined text-[17px] text-secondary group-hover/loc:scale-110 transition-transform shrink-0 mt-0.5">location_on</span>
-                                    <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${firstPoint}</span>
+                                    <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${this.hlMedicao(firstPoint, shl.endereco)}</span>
                                 </button>
                                 <button type="button" class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all cursor-pointer active:scale-95 shrink-0 border border-secondary/20" onclick="window.toggleInlinePoints(this, ${extraPoints.length}, event)" title="Expandir/Recolher pontos da OS">
                                     <span class="btn-text">+${extraPoints.length}</span>
@@ -3025,7 +3193,7 @@
                                 ${extraPoints.map((p, idx) => `
                                     <button type="button" onclick="window.abrirMapaPonto('${os.protocolo}', ${idx + 1}, event)" class="btn-mapa-endereco inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir Ponto #${idx + 2} no mapa Mapbox: ${p}">
                                         <span class="material-symbols-outlined text-[15px] text-secondary/80 group-hover/loc:scale-110 transition-transform shrink-0 mt-0.5">location_on</span>
-                                        <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${p}</span>
+                                        <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${this.hlMedicao(p, shl.endereco)}</span>
                                     </button>
                                 `).join('')}
                             </div>
@@ -3036,18 +3204,18 @@
                     enderecoHtml = `
                         <button type="button" onclick="window.abrirMapaPonto('${os.protocolo}', 0, event)" class="btn-mapa-endereco inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox: ${pText}">
                             <span class="material-symbols-outlined text-[17px] text-secondary group-hover/loc:scale-110 transition-transform shrink-0 mt-0.5">location_on</span>
-                            <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${pText}</span>
+                            <span class="font-medium group-hover/loc:underline text-xs leading-snug break-words text-left flex-1 min-w-0">${this.hlMedicao(pText, shl.endereco)}</span>
                         </button>
                     `;
                 }
                 if (os.problema) {
-                    enderecoHtml += `<div class="text-[10px] text-slate-500 break-words leading-tight pl-6 mt-1" title="${os.problema}">${os.problema}</div>`;
+                    enderecoHtml += `<div class="text-[10px] text-slate-500 break-words leading-tight pl-6 mt-1" title="${os.problema}">${this.hlMedicao(os.problema, shl.problema)}</div>`;
                 }
 
                 tr.innerHTML = `
                     <td class="py-3 px-3 font-mono font-bold text-xs whitespace-nowrap align-top">
                         <span class="text-secondary group-hover:underline font-bold" title="OS #${os.protocolo}">
-                            ${os.protocolo}
+                            ${this.hlMedicao(os.protocolo, shl.protocolo)}
                         </span>
                     </td>
                     <td class="py-3 px-3 whitespace-nowrap align-top">

@@ -5,9 +5,10 @@ class AppHeader extends HTMLElement {
         const oninputAttr = this.getAttribute('oninput') ? `oninput="${this.getAttribute('oninput')}"` : '';
         const debounceMs = parseInt(this.getAttribute('debounce') || '350', 10);
         const searchContext = this.getAttribute('search-context') || 'painel';
-        const isSmartSearch = this.getAttribute('smart-search') === 'true' && typeof window.SmartSearchBar === 'function' && typeof window.SmartSearchEngine === 'object';
+        const hideSearch = this.getAttribute('hide-search') === 'true';
+        const isSmartSearch = !hideSearch && this.getAttribute('smart-search') === 'true' && typeof window.SmartSearchBar === 'function' && typeof window.SmartSearchEngine === 'object';
 
-        const searchBarHtml = isSmartSearch ? `
+        const searchBarHtml = hideSearch ? `<div class="flex-1"></div>` : (isSmartSearch ? `
     <div class="flex-1 flex items-center min-w-0 max-w-2xl mr-4">
         <div class="relative w-full flex items-center gap-1.5" id="smart-search-wrapper">
             <div class="flex-1 min-w-0 flex items-center flex-wrap gap-1.5 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus-within:ring-2 focus-within:ring-secondary focus-within:border-secondary transition-all duration-200 shadow-xs" id="smart-search-box">
@@ -39,7 +40,7 @@ class AppHeader extends HTMLElement {
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
             <input class="w-full pl-10 pr-4 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-secondary transition-colors duration-200" id="${searchId}" placeholder="${placeholder}" type="text" ${oninputAttr}/>
         </div>
-    </div>`;
+    </div>`);
 
         this.innerHTML = `
 <header class="bg-surface dark:bg-surface-container docked full-width top-0 h-16 border-b border-outline-variant dark:border-outline flex justify-between items-center px-container-padding ml-[260px] w-[calc(100%-260px)] z-10 fixed transition-all duration-300" id="top-header">
@@ -76,9 +77,9 @@ class AppHeader extends HTMLElement {
     </div>
 </header>`;
 
-        if (isSmartSearch) {
+        if (!hideSearch && isSmartSearch) {
             window.smartSearchBar = new window.SmartSearchBar({ inputId: searchId, context: searchContext });
-        } else {
+        } else if (!hideSearch) {
             const inputEl = this.querySelector(`#${searchId}`);
             if (inputEl && debounceMs > 0) {
                 let debounceTimer = null;

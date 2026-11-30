@@ -168,6 +168,18 @@ class PracasService {
 
             if (res.error) throw res.error;
 
+            if (praca.id) {
+                const idNum = Number(praca.id);
+                try {
+                    await client
+                        .from('ordens_servico_pracas')
+                        .update({ praca_nome: payload['Nome/Endereço'] })
+                        .eq('praca_id', idNum);
+                } catch (syncErr) {
+                    console.warn('[PracasService] Aviso ao sincronizar nome da praça nas OS:', syncErr);
+                }
+            }
+
             this.invalidarCaches();
             await this.listarPracas(true);
             return res.data;

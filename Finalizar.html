@@ -5154,6 +5154,26 @@
               var diffMs = dtFm.getTime() - dtInc.getTime();
               sessaoAberta.duracao_minutos = Math.max(1, Math.round(diffMs / 60000));
               sessaoAberta.materiais = (carrinhoMateriaisPraca && carrinhoMateriaisPraca.length > 0) ? [...carrinhoMateriaisPraca] : [];
+            } else if (statusFinal === 'Concluída') {
+              // Conclusão direta sem sessão aberta prévia: registra a sessão concluída sem contabilizar tempo
+              historicoSessoes.push({
+                numero: historicoSessoes.length + 1,
+                status: 'CONCLUÍDA',
+                inicio: null,
+                fim: agoraIso,
+                duracao_minutos: 0,
+                qtd_eletricistas: qtdElet,
+                tecnico: usuarioAtual,
+                foto_entrada: null,
+                fotos_andamento: urlsAndamento,
+                foto_saida: fotoEntradaUrl || null,
+                coordenada_inicio: null,
+                precisao_gps_inicio: null,
+                coordenada_fim: coordRegistroMomento || null,
+                precisao_gps_fim: (typeof precisaoRegistroMomento === 'number') ? precisaoRegistroMomento : null,
+                materiais: (carrinhoMateriaisPraca && carrinhoMateriaisPraca.length > 0) ? [...carrinhoMateriaisPraca] : [],
+                descricao_servico: descServicoTexto || null
+              });
             } else if (novoStatus === 'Iniciado') {
               // Se foi solicitado encerrar sessão (Iniciado), mas não há nenhuma sessão aberta no array
               console.error('❌ Tentativa de atualizar praça para "Iniciado" sem sessão aberta no histórico.');

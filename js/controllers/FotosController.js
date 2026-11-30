@@ -15,7 +15,86 @@ class FotosController {
             tipoOs: 'todos',
         };
 
+        this.smartSearchState = { activeMode: 'auto', liveText: '', chips: [] };
         this.lightboxIndex = -1;
+    }
+
+    isSmartSearchActive() {
+        const st = this.smartSearchState;
+        if (!st) return false;
+        const hasChips = Array.isArray(st.chips) && st.chips.length > 0;
+        const hasText = Boolean(String(st.liveText || '').trim());
+        return hasChips || hasText;
+    }
+
+    setSmartSearchState(smartState) {
+        this.smartSearchState = smartState || { activeMode: 'auto', liveText: '', chips: [] };
+        this.applyFilters();
+    }
+
+    hlFoto(text, terms) {
+        const str = String(text ?? '');
+        const fn = window.SmartSearchEngine && (window.SmartSearchEngine.highlightText || window.SmartSearchEngine.highlightMatches);
+        if (!terms || terms.length === 0 || typeof fn !== 'function') {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+        return fn(str, terms);
+    }
+
+    updateFotosSmartSummary() {
+        const box = document.getElementById('fotos-smart-summary');
+        if (!box) return;
+
+        if (!this.isSmartSearchActive()) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+
+        const engine = window.SmartSearchEngine;
+        const st = this.smartSearchState || { activeMode: 'auto', liveText: '', chips: [] };
+        const chipBadges = (st.chips || []).map(c => {
+            const m = engine?.MODES?.[c.mode] || engine?.MODES?.auto || { shortLabel: 'Busca', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' };
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${engine ? engine.escapeHtml(m.shortLabel) : c.mode}: ${engine ? engine.escapeHtml(c.label || c.value) : (c.label || c.value)}</span>`;
+        });
+        if (String(st.liveText || '').trim()) {
+            const modeId = st.activeMode || 'auto';
+            const m = engine?.MODES?.[modeId] || engine?.MODES?.auto || { shortLabel: 'Texto', pillClass: 'bg-sky-50 text-sky-800 border-sky-200' };
+            chipBadges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${modeId !== 'auto' ? `${m.shortLabel}: ` : ''}"${engine ? engine.escapeHtml(st.liveText.trim()) : st.liveText.trim()}"</span>`);
+        }
+
+        const totalFotos = this.photosList.length;
+        const filtradas = this.filteredPhotos.length;
+
+        box.classList.remove('hidden');
+        box.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-secondary/5 border border-secondary/25 rounded-xl px-3.5 py-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center gap-1 font-bold text-secondary shrink-0">
+                        <span class="material-symbols-outlined text-[16px]">filter_alt</span>
+                        <span>Busca Inteligente ativa:</span>
+                    </span>
+                    <div class="flex flex-wrap items-center gap-1">${chipBadges.join('')}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-white border border-outline-variant font-bold text-[11px] text-on-surface">
+                        ${filtradas} de ${totalFotos} foto(s)
+                    </span>
+                    <button type="button" id="fotos-smart-clear-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">close</span>
+                        <span>Limpar</span>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        box.querySelector('#fotos-smart-clear-btn')?.addEventListener('click', () => {
+            if (window.smartSearchBar && typeof window.smartSearchBar.clearAll === 'function') {
+                window.smartSearchBar.clearAll();
+            } else {
+                this.setSmartSearchState({ activeMode: 'auto', liveText: '', chips: [] });
+            }
+        });
     }
 
     async init() {
@@ -183,7 +262,19 @@ class FotosController {
     applyFilters() {
         let result = [...this.photosList];
 
-        // 1. Busca textual (Protocolo, Plaqueta, Endereço, Técnico, Título)
+        // 1. Busca Inteligente do Cabeçalho Superior
+        if (this.isSmartSearchActive() && window.SmartSearchEngine && typeof window.SmartSearchEngine.matchFotoItem === 'function') {
+            result = result.filter(p => {
+                const res = window.SmartSearchEngine.matchFotoItem(p, this.smartSearchState);
+                if (!res.matched) return false;
+                p._smartHL = res.highlightTerms;
+                return true;
+            });
+        } else {
+            result.forEach(p => { p._smartHL = null; });
+        }
+
+        // 1b. Busca textual complementar do painel (Protocolo, Plaqueta, Endereço, Técnico, Título)
         if (this.activeFilters.search && this.activeFilters.search.trim()) {
             const q = this.activeFilters.search.trim().toLowerCase();
             result = result.filter(p => 
@@ -237,6 +328,7 @@ class FotosController {
         }
 
         this.filteredPhotos = result;
+        this.updateFotosSmartSummary();
         this.renderPhotoGrid();
     }
 
@@ -308,6 +400,13 @@ class FotosController {
         if (dtEnd) dtEnd.value = '';
         if (customBox) customBox.classList.add('hidden');
 
+        this.smartSearchState = { activeMode: 'auto', liveText: '', chips: [] };
+        if (window.smartSearchBar && typeof window.smartSearchBar.clearAll === 'function') {
+            window.smartSearchBar.state = { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
+            if (window.smartSearchBar.input) window.smartSearchBar.input.value = '';
+            if (typeof window.smartSearchBar.renderUI === 'function') window.smartSearchBar.renderUI();
+        }
+
         this.setQuickDateFilter('todos');
         this.setCategoryFilter('todos');
     }
@@ -332,6 +431,9 @@ class FotosController {
         if (emptyState) emptyState.classList.add('hidden');
 
         container.innerHTML = this.filteredPhotos.map((photo, index) => {
+            const shl = photo._smartHL || {};
+            const extraTerms = this.activeFilters.search ? [this.activeFilters.search.trim()] : [];
+            const hlTerms = (arr) => [...(arr || []), ...extraTerms].filter(Boolean);
             return `
             <div class="group relative bg-surface-container-lowest border border-outline-variant/60 rounded-2xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer" onclick="window.fotosController.openLightbox(${index})">
                 <!-- Visualizador de Imagem -->
@@ -375,23 +477,23 @@ class FotosController {
                 <div class="p-3.5 flex flex-col justify-between flex-1 gap-2 bg-surface-container-lowest">
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="font-mono text-xs font-bold text-secondary truncate" title="${photo.protocolo}">${photo.protocolo}</span>
+                            <span class="font-mono text-xs font-bold text-secondary truncate" title="${photo.protocolo}">${this.hlFoto(photo.protocolo, hlTerms(shl.protocolo))}</span>
                             <span class="text-[11px] text-on-surface-variant font-medium flex items-center gap-1 shrink-0">
                                 <span class="material-symbols-outlined text-[13px]">calendar_today</span>
                                 ${photo.dataStr}
                             </span>
                         </div>
-                        <h4 class="text-xs font-semibold text-on-surface line-clamp-1" title="${photo.titulo}">${photo.titulo}</h4>
+                        <h4 class="text-xs font-semibold text-on-surface line-clamp-1" title="${photo.titulo}">${this.hlFoto(photo.titulo, hlTerms(shl.titulo))}</h4>
                     </div>
 
                     <div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between text-[11px] text-on-surface-variant gap-2">
                         <div class="flex items-center gap-1 truncate" title="${photo.endereco}">
                             <span class="material-symbols-outlined text-[14px] text-secondary shrink-0">location_on</span>
-                            <span class="truncate font-medium">${photo.endereco}</span>
+                            <span class="truncate font-medium">${this.hlFoto(photo.endereco, hlTerms(shl.endereco))}</span>
                         </div>
                         ${photo.plaqueta && photo.plaqueta !== 'N/A' ? `
                             <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant/60 shrink-0" title="Plaqueta">
-                                ${photo.plaqueta}
+                                ${this.hlFoto(photo.plaqueta, hlTerms(shl.plaqueta))}
                             </span>
                         ` : ''}
                     </div>
@@ -479,7 +581,9 @@ class FotosController {
 
     setupEventListeners() {
         const searchInput = document.getElementById('search-input');
-        if (searchInput) {
+        if (window.smartSearchBar && typeof window.smartSearchBar.getState === 'function') {
+            this.smartSearchState = window.smartSearchBar.getState();
+        } else if (searchInput) {
             searchInput.addEventListener('input', (e) => {
                 this.activeFilters.search = e.target.value;
                 this.applyFilters();

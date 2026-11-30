@@ -9,15 +9,34 @@
             this.inputId = options.inputId || 'search-input';
             this.context = options.context || 'painel';
             this.onChange = typeof options.onChange === 'function' ? options.onChange : null;
-            this.getItems = typeof options.getItems === 'function' ? options.getItems : (() => (
-                window.painelController
-                    ? window.painelController.chamadosList
-                    : (window.auditoriaController ? window.auditoriaController.chamadosList : [])
-            ));
-            this.isManutentor = typeof options.isManutentor === 'function' ? options.isManutentor : (() => (
-                Boolean(window.isManutentorView) ||
-                Boolean(window.auditoriaController && typeof window.auditoriaController.isManutentorUser === 'function' && window.auditoriaController.isManutentorUser())
-            ));
+            this.getItems = typeof options.getItems === 'function' ? options.getItems : (() => {
+                if (this.context === 'plaquetas') {
+                    return typeof window.getPlaquetasSmartItems === 'function' ? (window.getPlaquetasSmartItems() || []) : [];
+                }
+                if (this.context === 'fotos') {
+                    return window.fotosController ? (window.fotosController.chamadosList || []) : (window.chamadosListCache || []);
+                }
+                if (this.context === 'medicao') {
+                    return window.medicaoController ? (window.medicaoController.chamadosList || []) : (window.chamadosListCache || []);
+                }
+                if (this.context === 'auditoria') {
+                    return window.auditoriaController ? (window.auditoriaController.chamadosList || []) : (window.chamadosListCache || []);
+                }
+                return (
+                    window.painelController
+                        ? window.painelController.chamadosList
+                        : (window.auditoriaController
+                            ? window.auditoriaController.chamadosList
+                            : (window.medicaoController
+                                ? (window.medicaoController.chamadosList || [])
+                                : (window.chamadosListCache || [])))
+                );
+            });
+            this.isManutentor = typeof options.isManutentor === 'function' ? options.isManutentor : (() => {
+                if (this.context === 'medicao' || this.context === 'plaquetas') return false;
+                return Boolean(window.isManutentorView) ||
+                    Boolean(window.auditoriaController && typeof window.auditoriaController.isManutentorUser === 'function' && window.auditoriaController.isManutentorUser());
+            });
 
             this.state = {
                 activeMode: 'auto',
@@ -408,10 +427,24 @@
             const snapshot = this.getState();
             if (this.onChange) {
                 this.onChange(snapshot);
+            } else if (this.context === 'plaquetas' && typeof window.plaquetasSmartSearchChanged === 'function') {
+                window.plaquetasSmartSearchChanged(snapshot);
+            } else if (this.context === 'fotos' && window.fotosController && typeof window.fotosController.setSmartSearchState === 'function') {
+                window.fotosController.setSmartSearchState(snapshot);
+            } else if (this.context === 'medicao' && window.medicaoController && typeof window.medicaoController.setSmartSearchState === 'function') {
+                window.medicaoController.setSmartSearchState(snapshot);
+            } else if (this.context === 'auditoria' && window.auditoriaController && typeof window.auditoriaController.setSmartSearchState === 'function') {
+                window.auditoriaController.setSmartSearchState(snapshot);
+            } else if (this.context === 'mapa' && typeof window.mapaSmartSearchChanged === 'function') {
+                window.mapaSmartSearchChanged(snapshot);
             } else if (window.painelController && typeof window.painelController.setSmartSearchState === 'function') {
                 window.painelController.setSmartSearchState(snapshot);
             } else if (window.auditoriaController && typeof window.auditoriaController.setSmartSearchState === 'function') {
                 window.auditoriaController.setSmartSearchState(snapshot);
+            } else if (window.medicaoController && typeof window.medicaoController.setSmartSearchState === 'function') {
+                window.medicaoController.setSmartSearchState(snapshot);
+            } else if (typeof window.mapaSmartSearchChanged === 'function') {
+                window.mapaSmartSearchChanged(snapshot);
             }
         }
 
@@ -507,15 +540,30 @@
         renderPopover() {
             if (!this.popover || !this.isPopoverOpen || !this.engine) return;
 
+            const isMedicao = this.context === 'medicao';
+            const isPlaquetas = this.context === 'plaquetas';
+            const isFotos = this.context === 'fotos';
             const items = this.getItems() || [];
             const isManutentor = this.isManutentor();
             const intent = this.engine.detectQueryIntent(this.state.liveText, this.state.activeMode);
-            const suggestions = this.engine.buildSuggestions(items, this.state.liveText, this.state.activeMode, this.state.chips, isManutentor);
+            let suggestions = isPlaquetas
+                ? this.buildPlaquetasSuggestions(items, this.state.liveText, this.state.activeMode)
+                : this.engine.buildSuggestions(items, this.state.liveText, this.state.activeMode, this.state.chips, isManutentor);
+
+            if (isMedicao && window.medicaoController) {
+                suggestions = this.enrichMedicaoSuggestions(suggestions, this.state.liveText, this.state.activeMode);
+            }
             this.currentSuggestions = suggestions;
 
-            const modesOrder = this.context === 'auditoria'
-                ? ['auto', 'protocolo', 'endereco', 'problema', 'data', 'material', 'tecnico', 'plaqueta', 'status']
-                : ['auto', 'protocolo', 'endereco', 'problema', 'data', 'status', 'tecnico', 'plaqueta'];
+            const modesOrder = isPlaquetas
+                ? ['auto', 'plaqueta', 'empresa', 'material', 'observacao', 'protocolo', 'status', 'data', 'tecnico']
+                : (isFotos
+                    ? ['auto', 'protocolo', 'plaqueta', 'endereco', 'tecnico', 'data', 'problema', 'material', 'status']
+                    : (isMedicao
+                        ? ['auto', 'material', 'marca', 'protocolo', 'glosa', 'tecnico', 'endereco', 'data']
+                        : (this.context === 'auditoria'
+                            ? ['auto', 'protocolo', 'endereco', 'problema', 'data', 'material', 'tecnico', 'plaqueta', 'status']
+                            : ['auto', 'protocolo', 'endereco', 'problema', 'data', 'status', 'tecnico', 'plaqueta'])));
             const modePillsHtml = modesOrder.map(mId => {
                 const m = this.engine.MODES[mId];
                 const isActive = this.state.activeMode === mId;
@@ -541,7 +589,28 @@
             // Presets + Recent History when query is empty
             let presetsAndHistoryHtml = '';
             if (!this.state.liveText.trim()) {
-                const presets = this.context === 'auditoria' ? [
+                const presets = isPlaquetas ? [
+                    { text: 'sem coordenadas', label: 'Sem Coordenadas', icon: 'location_off', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
+                    { text: 'duplicado', label: 'Duplicadas (Obs)', icon: 'content_copy', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
+                    { text: 'inativa', label: 'Desativadas', icon: 'block', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
+                    { text: 'sem rele', label: 'Sem Relé', icon: 'power_off', cls: 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200' },
+                    { text: 'desvio alto', label: 'Desvio > 50m (Aprov.)', icon: 'straighten', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' },
+                    { text: 'conflito', label: 'Conflito Poste (Aprov.)', icon: 'warning', cls: 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }
+                ] : (isFotos ? [
+                    { text: 'hoje', label: 'Fotos de Hoje', icon: 'today', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
+                    { text: 'foto reparo', label: 'Reparo Efetuado', icon: 'build', cls: 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100' },
+                    { text: 'foto problema', label: 'Problema (Antes)', icon: 'report_problem', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
+                    { text: 'foto plaqueta', label: 'Plaqueta do Poste', icon: 'qr_code_2', cls: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100' },
+                    { text: 'praca', label: 'Praças Públicas', icon: 'park', cls: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100' },
+                    { text: '7d', label: 'Últimos 7 dias', icon: 'date_range', cls: 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100' }
+                ] : (isMedicao ? [
+                    { text: 'com glosa', label: 'Com Glosa TR', icon: 'gavel', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
+                    { text: 'sem glosa', label: 'Sem Glosa / Conforme', icon: 'verified', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
+                    { text: 'mao de obra', label: 'Mão de Obra (Horas)', icon: 'engineering', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
+                    { text: 'somente materiais', label: 'Somente Insumos', icon: 'inventory_2', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100' },
+                    { text: '7.6.3', label: 'TR 7.6.3 (Plaqueta)', icon: 'qr_code_2', cls: 'bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100' },
+                    { text: '7.1.4', label: 'TR 7.1.4 (Atraso)', icon: 'schedule', cls: 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }
+                ] : (this.context === 'auditoria' ? [
                     { text: 'concluidas hoje', label: 'Concluídas hoje', icon: 'task_alt', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
                     { text: 'reincidencia', label: 'Reincidência 30d', icon: 'history', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' },
                     { text: 'distancia', label: 'Distância > 100m', icon: 'straighten', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
@@ -553,8 +622,8 @@
                     { text: 'atrasada', label: 'SLA Atrasado', icon: 'warning', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
                     { text: 'vencendo', label: 'Vencendo SLA', icon: 'timer', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
                     { text: 'emergencial', label: 'Emergenciais', icon: 'electric_bolt', cls: 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }
-                ];
-                if (this.context !== 'auditoria' && !isManutentor) {
+                ])));
+                if (!isPlaquetas && !isFotos && !isMedicao && this.context !== 'auditoria' && !isManutentor) {
                     presets.push({ text: 'duplicata', label: 'Duplicatas', icon: 'content_copy', cls: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100' });
                     presets.push({ text: 'reparo recente', label: 'Reincidência', icon: 'history', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' });
                 }
@@ -603,7 +672,7 @@
                     <div class="pt-2">
                         <div class="px-2 pb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">
                             <span>${this.state.liveText.trim() ? 'Sugestões inteligentes (Enter ou clique para fixar)' : 'Filtros por categoria'}</span>
-                            <span>${items.length} OS carregadas</span>
+                            <span>${items.length} ${isPlaquetas ? 'registro(s) carregado(s)' : 'OS carregadas'}</span>
                         </div>
                         <div class="flex flex-col gap-0.5 max-h-56 overflow-y-auto">
                             ${suggestions.map((sug, idx) => {
@@ -642,7 +711,13 @@
                     <div class="pb-2">
                         <div class="flex items-center justify-between mb-1.5 px-1">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Modo de Busca (Gatilhos)</span>
-                            <span class="text-[10px] text-on-surface-variant">Use <code class="font-mono bg-surface-container-high px-1 rounded">p:</code> <code class="font-mono bg-surface-container-high px-1 rounded">e:</code> <code class="font-mono bg-surface-container-high px-1 rounded">prob:</code> <code class="font-mono bg-surface-container-high px-1 rounded">d:</code> ${this.context === 'auditoria' ? '<code class="font-mono bg-surface-container-high px-1 rounded">mat:</code> ' : '<code class="font-mono bg-surface-container-high px-1 rounded">s:</code> '}<code class="font-mono bg-surface-container-high px-1 rounded">tec:</code></span>
+                            <span class="text-[10px] text-on-surface-variant">Use ${isPlaquetas
+                                ? '<code class="font-mono bg-surface-container-high px-1 rounded">pl:</code> <code class="font-mono bg-surface-container-high px-1 rounded">emp:</code> <code class="font-mono bg-surface-container-high px-1 rounded">mat:</code> <code class="font-mono bg-surface-container-high px-1 rounded">obs:</code> <code class="font-mono bg-surface-container-high px-1 rounded">p:</code> <code class="font-mono bg-surface-container-high px-1 rounded">s:</code> <code class="font-mono bg-surface-container-high px-1 rounded">d:</code>'
+                                : (isFotos
+                                    ? '<code class="font-mono bg-surface-container-high px-1 rounded">p:</code> <code class="font-mono bg-surface-container-high px-1 rounded">pl:</code> <code class="font-mono bg-surface-container-high px-1 rounded">e:</code> <code class="font-mono bg-surface-container-high px-1 rounded">tec:</code> <code class="font-mono bg-surface-container-high px-1 rounded">d:</code> <code class="font-mono bg-surface-container-high px-1 rounded">prob:</code> <code class="font-mono bg-surface-container-high px-1 rounded">mat:</code>'
+                                    : (isMedicao
+                                        ? '<code class="font-mono bg-surface-container-high px-1 rounded">mat:</code> <code class="font-mono bg-surface-container-high px-1 rounded">marca:</code> <code class="font-mono bg-surface-container-high px-1 rounded">glosa:</code> <code class="font-mono bg-surface-container-high px-1 rounded">p:</code> <code class="font-mono bg-surface-container-high px-1 rounded">tec:</code> <code class="font-mono bg-surface-container-high px-1 rounded">e:</code> <code class="font-mono bg-surface-container-high px-1 rounded">d:</code>'
+                                        : `<code class="font-mono bg-surface-container-high px-1 rounded">p:</code> <code class="font-mono bg-surface-container-high px-1 rounded">e:</code> <code class="font-mono bg-surface-container-high px-1 rounded">prob:</code> <code class="font-mono bg-surface-container-high px-1 rounded">d:</code> ${this.context === 'auditoria' ? '<code class="font-mono bg-surface-container-high px-1 rounded">mat:</code> ' : '<code class="font-mono bg-surface-container-high px-1 rounded">s:</code> '}<code class="font-mono bg-surface-container-high px-1 rounded">tec:</code>`))}</span>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
                             ${modePillsHtml}
@@ -707,25 +782,234 @@
             }
         }
 
+        enrichMedicaoSuggestions(baseSuggestions, liveText, activeMode) {
+            const list = Array.isArray(baseSuggestions) ? [...baseSuggestions] : [];
+            const ctrl = window.medicaoController;
+            const consolidated = Array.isArray(ctrl?.medicaoConsolidadoAllItems) ? ctrl.medicaoConsolidadoAllItems : [];
+            if (consolidated.length === 0) return list;
+
+            const raw = String(liveText || '').trim();
+            const q = this.engine.cleanStr(raw.replace(/^(mat|material|marca|fab|fabricante|glosa|gl|tr|infracao):/i, ''));
+            const extra = [];
+
+            // Sugestões de Marca / Fabricante quando modo marca ou termo >= 2 chars
+            if (activeMode === 'marca' || (activeMode === 'auto' && q.length >= 2)) {
+                const brandCounts = new Map();
+                consolidated.forEach(m => {
+                    const marca = String(m.marca || '').trim();
+                    if (!marca || marca === 'PRÓPRIO' || marca === 'SERVIÇO / MÃO DE OBRA') return;
+                    if (q && !this.engine.cleanStr(marca).includes(q)) return;
+                    const count = m.qtdOSsSet ? m.qtdOSsSet.size : 1;
+                    brandCounts.set(marca, (brandCounts.get(marca) || 0) + count);
+                });
+                Array.from(brandCounts.entries())
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, activeMode === 'marca' ? 6 : 3)
+                    .forEach(([marca, count]) => {
+                        extra.push({
+                            mode: 'marca',
+                            value: marca,
+                            label: marca,
+                            sublabel: `${count} ocorrência(s) · Marca`,
+                            icon: 'verified'
+                        });
+                    });
+            }
+
+            // Sugestões de Materiais / Insumos do Contrato quando modo material ou auto
+            if (activeMode === 'material' || (activeMode === 'auto' && q.length >= 2)) {
+                consolidated
+                    .filter(m => !q || this.engine.cleanStr(`${m.descricao} ${m.marca || ''}`).includes(q))
+                    .slice(0, activeMode === 'material' ? 6 : 3)
+                    .forEach(m => {
+                        const count = m.qtdOSsSet ? m.qtdOSsSet.size : 1;
+                        extra.push({
+                            mode: 'material',
+                            value: m.descricao,
+                            label: m.descricao,
+                            sublabel: `${m.marca && m.marca !== 'PRÓPRIO' ? `${m.marca} · ` : ''}${count} OS`,
+                            icon: m.isMaoDeObra ? 'engineering' : 'inventory_2'
+                        });
+                    });
+            }
+
+            if (activeMode === 'glosa' && !q) {
+                [
+                    { value: 'com glosa', label: 'Somente com glosa aplicada', sublabel: 'OS penalizadas', icon: 'gavel' },
+                    { value: 'sem glosa', label: 'Sem glosa / Conforme', sublabel: '100% conformes', icon: 'verified' },
+                    { value: '7.1.4', label: 'Item 7.1.4 (Atraso SLA)', sublabel: 'Regra TR', icon: 'schedule' },
+                    { value: '7.6.3', label: 'Item 7.6.3 (Sem Plaqueta)', sublabel: 'Regra TR', icon: 'qr_code_2' },
+                    { value: 'anistiada', label: 'Glosa Anistiada / Relevada', sublabel: 'Fiscalização', icon: 'balance' }
+                ].forEach(g => extra.push({ mode: 'glosa', ...g }));
+            }
+
+            if (extra.length === 0) return list;
+            const seen = new Set(extra.map(e => `${e.mode}:${this.engine.cleanStr(e.value)}`));
+            const merged = [...extra];
+            list.forEach(item => {
+                const k = `${item.mode}:${this.engine.cleanStr(item.value)}`;
+                if (!seen.has(k)) {
+                    seen.add(k);
+                    merged.push(item);
+                }
+            });
+            return merged.slice(0, 8);
+        }
+
+        buildPlaquetasSuggestions(items, liveText, activeMode) {
+            const q = this.engine.cleanStr(String(liveText || '').trim().replace(/^(pl|plaqueta|emp|empresa|mat|material|lum|luminaria|rele|obs|observacao|p|os|s|status|d|data|tec|tecnico):/i, ''));
+            const sugs = [];
+
+            if (activeMode === 'empresa' || (activeMode === 'auto' && !q)) {
+                ['FORTNORT', 'ILUMITERRA'].forEach(emp => {
+                    if (!q || this.engine.cleanStr(emp).includes(q)) {
+                        sugs.push({ mode: 'empresa', value: emp, label: emp, sublabel: 'Empresa cadastrada', icon: 'business' });
+                    }
+                });
+            }
+
+            if (activeMode === 'status' || (activeMode === 'auto' && !q)) {
+                [
+                    { value: 'ativa', label: 'Apenas Ativas', sublabel: 'Status', icon: 'check_circle' },
+                    { value: 'inativa', label: 'Apenas Desativadas', sublabel: 'Status', icon: 'block' },
+                    { value: 'sem coordenadas', label: 'Sem Coordenadas', sublabel: 'Localização', icon: 'location_off' },
+                    { value: 'sem luminaria', label: 'Sem Luminária', sublabel: 'Equipamento', icon: 'lightbulb' },
+                    { value: 'sem rele', label: 'Sem Relé', sublabel: 'Equipamento', icon: 'power_off' }
+                ].forEach(s => {
+                    if (!q || this.engine.cleanStr(`${s.value} ${s.label}`).includes(q)) {
+                        sugs.push({ mode: 'status', ...s });
+                    }
+                });
+            }
+
+            if (activeMode === 'material' || (activeMode === 'auto' && q.length >= 2)) {
+                const presetsMat = ['60W', '100W', '120W', 'PHILIPS', 'OSRAM', 'EXATRON'];
+                const dynamicMats = new Set();
+                items.forEach(it => {
+                    if (it.potencia_luminaria) dynamicMats.add(String(it.potencia_luminaria).trim());
+                    if (it.marca_luminaria) dynamicMats.add(String(it.marca_luminaria).trim());
+                    if (it.marca_rele) dynamicMats.add(String(it.marca_rele).trim());
+                });
+                Array.from(new Set([...dynamicMats, ...presetsMat]))
+                    .filter(val => !q || this.engine.cleanStr(val).includes(q))
+                    .slice(0, 5)
+                    .forEach(val => {
+                        sugs.push({ mode: 'material', value: val, label: val, sublabel: 'Luminária / Relé', icon: 'bolt' });
+                    });
+            }
+
+            if (activeMode === 'observacao') {
+                ['DUPLICADO', 'POSTE', 'TROCA'].forEach(obs => {
+                    if (!q || this.engine.cleanStr(obs).includes(q)) {
+                        sugs.push({ mode: 'observacao', value: obs, label: obs, sublabel: 'Observação', icon: 'info' });
+                    }
+                });
+            }
+
+            if (q.length >= 2 && (activeMode === 'plaqueta' || activeMode === 'auto' || activeMode === 'protocolo' || activeMode === 'tecnico')) {
+                const seen = new Set();
+                items.forEach(it => {
+                    if (sugs.length >= 8) return;
+                    const code = it.identificacao || it.plaquetaId || '';
+                    const emp = it.empresa || it.operador || '';
+                    const osCode = it.ultima_os_manutencao || it.protocolo || it.numero_os || '';
+                    if (activeMode !== 'protocolo' && activeMode !== 'tecnico' && code && this.engine.cleanStr(code).includes(q) && !seen.has('pl:' + code)) {
+                        seen.add('pl:' + code);
+                        sugs.push({ mode: 'plaqueta', value: code, label: code, sublabel: emp || 'Plaqueta', icon: 'qr_code_2' });
+                    } else if ((activeMode === 'protocolo' || activeMode === 'auto') && osCode && this.engine.cleanStr(osCode).includes(q) && !seen.has('os:' + osCode)) {
+                        seen.add('os:' + osCode);
+                        sugs.push({ mode: 'protocolo', value: osCode, label: `#${osCode}`, sublabel: code ? `Plaqueta ${code}` : 'OS vinculada', icon: 'tag' });
+                    }
+                });
+            }
+
+            return sugs.slice(0, 8);
+        }
+
         renderHelpPopover() {
             if (!this.helpPopover) return;
-            this.helpPopover.innerHTML = `
-                <div class="flex flex-col gap-3 text-xs text-on-surface max-h-[75vh] overflow-y-auto">
-                    <div class="flex items-start justify-between gap-2 border-b border-outline-variant/50 pb-2">
-                        <div>
-                            <div class="font-bold text-sm text-on-surface flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[18px] text-secondary">auto_awesome</span>
-                                <span>Como funciona a Busca Inteligente</span>
-                            </div>
-                            <p class="text-[11px] text-on-surface-variant mt-0.5">Digite frases naturais, use prefixos para travar um campo, ou exclua termos com <code class="font-mono bg-surface-container-high px-1 rounded">-</code>.</p>
-                        </div>
-                        <button type="button" id="smart-help-close-btn" class="p-1 rounded hover:bg-surface-container-high text-on-surface-variant cursor-pointer" title="Fechar ajuda">
-                            <span class="material-symbols-outlined text-[16px]">close</span>
-                        </button>
-                    </div>
-
-                    <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">1. Frases naturais &amp; combinações (clique para testar)</div>
+            const isMedicao = this.context === 'medicao';
+            const isPlaquetas = this.context === 'plaquetas';
+            const isFotos = this.context === 'fotos';
+            const naturalExamplesHtml = isFotos ? `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <button type="button" data-help-example="foto reparo hoje" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-emerald-700">foto reparo hoje</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Estágio + data</span>
+                            </button>
+                            <button type="button" data-help-example="foto problema -praca" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-amber-700">foto problema -praca</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Com exclusão (-)</span>
+                            </button>
+                            <button type="button" data-help-example="pl:C0012" data-help-mode="plaqueta" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-violet-700">pl:C0012</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Por plaqueta</span>
+                            </button>
+                            <button type="button" data-help-example="tec:fernando" data-help-mode="tecnico" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-orange-700">tec:fernando</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Por técnico</span>
+                            </button>
+                            <button type="button" data-help-example="praca 7d" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-purple-700">praca 7d</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Praças últimos 7 dias</span>
+                            </button>
+                            <button type="button" data-help-example="foto plaqueta" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-blue-700">foto plaqueta</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Tipo de evidência</span>
+                            </button>
+                        </div>` : (isPlaquetas ? `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <button type="button" data-help-example="C0012 C0013" data-help-mode="plaqueta" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-violet-700">C0012 C0013</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Várias plaquetas</span>
+                            </button>
+                            <button type="button" data-help-example="emp:fortnort -duplicado" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-blue-700">emp:fortnort -duplicado</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Empresa + exclusão</span>
+                            </button>
+                            <button type="button" data-help-example="sem coordenadas" data-help-mode="status" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-amber-700">sem coordenadas</code> · <code class="font-mono font-bold text-rose-700">inativa</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Status / Geo</span>
+                            </button>
+                            <button type="button" data-help-example="120W" data-help-mode="material" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-cyan-800">120W</code> · <code class="font-mono font-bold text-cyan-800">sem rele</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Luminária / Relé</span>
+                            </button>
+                            <button type="button" data-help-example="desvio alto" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-indigo-700">desvio alto</code> · <code class="font-mono font-bold text-orange-700">conflito</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Aprovação de OS</span>
+                            </button>
+                            <button type="button" data-help-example="obs:duplicado" data-help-mode="observacao" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-amber-800">obs:duplicado</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Observações</span>
+                            </button>
+                        </div>` : (isMedicao ? `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <button type="button" data-help-example="com glosa" data-help-mode="glosa" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-rose-700">com glosa</code> · <code class="font-mono font-bold text-emerald-700">sem glosa</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Glosa TR</span>
+                            </button>
+                            <button type="button" data-help-example="marca:philips" data-help-mode="marca" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-purple-700">marca:philips</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Por fabricante</span>
+                            </button>
+                            <button type="button" data-help-example="mao de obra" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-amber-700">mao de obra</code> · <code class="font-mono font-bold text-cyan-700">insumos</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Tipo de custo</span>
+                            </button>
+                            <button type="button" data-help-example="7.6.3" data-help-mode="glosa" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-rose-700">7.6.3</code> · <code class="font-mono font-bold text-rose-700">7.1.4</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Cláusula do TR</span>
+                            </button>
+                            <button type="button" data-help-example="luminaria -led" data-help-mode="material" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-cyan-800">luminaria -led</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Material + exclusão</span>
+                            </button>
+                            <button type="button" data-help-example="anistiada" data-help-mode="glosa" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span><code class="font-mono font-bold text-teal-700">anistiada</code> · <code class="font-mono font-bold text-rose-700">glosa total</code></span>
+                                <span class="text-[10px] text-on-surface-variant">Fiscalização TR</span>
+                            </button>
+                        </div>` : `
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                             <button type="button" data-help-example="concluidas hoje" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
                                 <span><code class="font-mono font-bold text-emerald-700">concluidas hoje</code></span>
@@ -751,11 +1035,76 @@
                                 <span><code class="font-mono font-bold text-teal-700">hoje</code> · <code class="font-mono font-bold text-teal-700">26/11</code> · <code class="font-mono font-bold text-teal-700">01/11 a 15/11</code></span>
                                 <span class="text-[10px] text-on-surface-variant">Datas / Períodos</span>
                             </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">2. Gatilhos por prefixo (trocam o modo na hora — clique para ativar)</div>
+                        </div>`));
+            const prefixButtonsHtml = isPlaquetas ? `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" data-help-prefix="plaqueta" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-violet-50/70 hover:bg-violet-100 border border-violet-200 text-violet-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">pl:</code>
+                                <span class="text-[11px] truncate">Plaqueta</span>
+                            </button>
+                            <button type="button" data-help-prefix="empresa" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-blue-50/70 hover:bg-blue-100 border border-blue-200 text-blue-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">emp:</code>
+                                <span class="text-[11px] truncate">Empresa</span>
+                            </button>
+                            <button type="button" data-help-prefix="material" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">mat:</code> / <code class="font-mono font-bold">lum:</code>
+                                <span class="text-[11px] truncate">Lum. / Relé</span>
+                            </button>
+                            <button type="button" data-help-prefix="observacao" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">obs:</code>
+                                <span class="text-[11px] truncate">Observação</span>
+                            </button>
+                            <button type="button" data-help-prefix="protocolo" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">p:</code> / <code class="font-mono font-bold">os:</code>
+                                <span class="text-[11px] truncate">OS / Prot.</span>
+                            </button>
+                            <button type="button" data-help-prefix="status" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">s:</code>
+                                <span class="text-[11px] truncate">Status / Geo</span>
+                            </button>
+                            <button type="button" data-help-prefix="data" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">d:</code>
+                                <span class="text-[11px] truncate">Data</span>
+                            </button>
+                            <button type="button" data-help-prefix="tecnico" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">tec:</code>
+                                <span class="text-[11px] truncate">Operador</span>
+                            </button>
+                        </div>` : (isMedicao ? `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" data-help-prefix="material" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">mat:</code>
+                                <span class="text-[11px] truncate">Material</span>
+                            </button>
+                            <button type="button" data-help-prefix="marca" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-purple-50/70 hover:bg-purple-100 border border-purple-200 text-purple-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">marca:</code>
+                                <span class="text-[11px] truncate">Marca</span>
+                            </button>
+                            <button type="button" data-help-prefix="glosa" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 border border-rose-200 text-rose-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">glosa:</code>
+                                <span class="text-[11px] truncate">Glosa / TR</span>
+                            </button>
+                            <button type="button" data-help-prefix="protocolo" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">p:</code> / <code class="font-mono font-bold">#</code>
+                                <span class="text-[11px] truncate">Protocolo</span>
+                            </button>
+                            <button type="button" data-help-prefix="tecnico" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">tec:</code>
+                                <span class="text-[11px] truncate">Técnico</span>
+                            </button>
+                            <button type="button" data-help-prefix="endereco" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-sky-50/70 hover:bg-sky-100 border border-sky-200 text-sky-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">e:</code> / <code class="font-mono font-bold">@</code>
+                                <span class="text-[11px] truncate">Endereço</span>
+                            </button>
+                            <button type="button" data-help-prefix="data" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">d:</code>
+                                <span class="text-[11px] truncate">Data</span>
+                            </button>
+                            <button type="button" data-help-prefix="problema" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold">prob:</code> / <code class="font-mono font-bold">!</code>
+                                <span class="text-[11px] truncate">Problema</span>
+                            </button>
+                        </div>` : `
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                             <button type="button" data-help-prefix="protocolo" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
                                 <code class="font-mono font-bold">p:</code> / <code class="font-mono font-bold">#</code>
@@ -789,7 +1138,31 @@
                                 <code class="font-mono font-bold">pl:</code>
                                 <span class="text-[11px] truncate">Plaqueta</span>
                             </button>
+                        </div>`);
+
+            this.helpPopover.innerHTML = `
+                <div class="flex flex-col gap-3 text-xs text-on-surface max-h-[75vh] overflow-y-auto">
+                    <div class="flex items-start justify-between gap-2 border-b border-outline-variant/50 pb-2">
+                        <div>
+                            <div class="font-bold text-sm text-on-surface flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[18px] text-secondary">auto_awesome</span>
+                                <span>Como funciona a Busca Inteligente</span>
+                            </div>
+                            <p class="text-[11px] text-on-surface-variant mt-0.5">Digite frases naturais, use prefixos para travar um campo, ou exclua termos com <code class="font-mono bg-surface-container-high px-1 rounded">-</code>.</p>
                         </div>
+                        <button type="button" id="smart-help-close-btn" class="p-1 rounded hover:bg-surface-container-high text-on-surface-variant cursor-pointer" title="Fechar ajuda">
+                            <span class="material-symbols-outlined text-[16px]">close</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">1. Frases naturais &amp; combinações (clique para testar)</div>
+                        ${naturalExamplesHtml}
+                    </div>
+
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">2. Gatilhos por prefixo (trocam o modo na hora — clique para ativar)</div>
+                        ${prefixButtonsHtml}
                     </div>
 
                     <div class="bg-surface-container-low rounded-lg p-2.5 border border-outline-variant/50 flex flex-col gap-1 text-[11px] text-on-surface-variant">
