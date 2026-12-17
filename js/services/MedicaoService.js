@@ -108,31 +108,54 @@
 
                 if (!errDef && dataDefault) {
                     this.aplicarConfiguracaoPeriodo(dataDefault, false);
+                    return;
                 }
+
+                // 4. Se não houver nem configuração do período nem DEFAULT, reseta para os padrões oficiais do TR
+                this.resetarConfiguracaoParaPadrao();
             } catch (e) {
-                console.warn('⚠️ [MedicaoService] Falha ao carregar configurações do Supabase (usando local):', e);
+                console.warn('⚠️ [MedicaoService] Falha ao carregar configurações do Supabase (usando padrão):', e);
+                this.resetarConfiguracaoParaPadrao();
             }
+        }
+
+        /**
+         * Reseta regras, janela e overrides em memória para os padrões oficiais do TR
+         */
+        resetarConfiguracaoParaPadrao() {
+            this.regras = REGRAS_PADRAO_TR.map(r => ({ ...r }));
+            this.janelaConfig = { diaInicio: 21, diaFim: 20 };
+            this.overrides = {};
         }
 
         /**
          * Aplica em memória os dados de configuração carregados
          */
         aplicarConfiguracaoPeriodo(data, aplicarReunioes = true) {
-            if (!data) return;
+            if (!data) {
+                this.resetarConfiguracaoParaPadrao();
+                return;
+            }
             const defaultsMap = new Map(REGRAS_PADRAO_TR.map(r => [r.id, r]));
 
             if (Array.isArray(data.regras) && data.regras.length > 0) {
                 this.regras = data.regras
                     .filter(r => defaultsMap.has(r.id))
                     .map(r => ({ ...defaultsMap.get(r.id), ...r }));
+            } else {
+                this.regras = REGRAS_PADRAO_TR.map(r => ({ ...r }));
             }
 
             if (data.janela_medicao && data.janela_medicao.diaInicio && data.janela_medicao.diaFim) {
-                this.janelaConfig = data.janela_medicao;
+                this.janelaConfig = { ...data.janela_medicao };
+            } else {
+                this.janelaConfig = { diaInicio: 21, diaFim: 20 };
             }
 
             if (data.overrides && typeof data.overrides === 'object') {
-                this.overrides = { ...this.overrides, ...data.overrides };
+                this.overrides = { ...data.overrides };
+            } else {
+                this.overrides = {};
             }
 
             if (aplicarReunioes && data.reunioes_semanais && Array.isArray(data.reunioes_semanais)) {
@@ -499,7 +522,7 @@
                         const st = (os.normalizedStatus || os.status || '').toLowerCase();
                         const isConc = st.includes('conclu') || st.includes('resolv') || st.includes('fechad');
                         if (!isConc) return false;
-                        const dtRef = os.dataConclusao || os.dataAbertura;
+                        const dtRef = os.dataConclusao;
                         if (!dtRef) return false;
                         const t = (dtRef instanceof Date) ? dtRef.getTime() : new Date(dtRef).getTime();
                         return t >= dtInicioSemanaAnterior.getTime() && t <= dtFimSemanaAnterior.getTime();
@@ -764,9 +787,13 @@
             const ossConcluidas = chamados.filter(os => {
                 const st = (os.normalizedStatus || os.status || '').toLowerCase();
                 const isConc = st.includes('conclu') || st.includes('resolv') || st.includes('fechad');
-                if (!isConc) return false;
+                const isEncerradaComMaterial = (st.includes('cancel') || st.includes('rejeit')) && (
+                    (Array.isArray(os.materiaisConsolidados) && os.materiaisConsolidados.length > 0) ||
+                    (Array.isArray(os.materialsList) && os.materialsList.length > 0)
+                );
+                if (!isConc && !isEncerradaComMaterial) return false;
 
-                const dtRef = os.dataConclusao || os.dataAbertura;
+                const dtRef = os.dataConclusao;
                 if (!dtRef) return false;
                 const t = dtRef.getTime();
                 return t >= startDate.getTime() && t <= endDate.getTime();

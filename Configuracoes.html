@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
@@ -3864,7 +3864,7 @@
         }
 
         async function confirmarExclusaoPraca(id, nome) {
-            if (!confirm(`Tem certeza de que deseja excluir permanentemente a praça "${nome}" do catálogo?`)) {
+            if (!await window.showConfirmModal(`Tem certeza de que deseja excluir permanentemente a praça "${nome}" do catálogo?`)) {
                 return;
             }
 

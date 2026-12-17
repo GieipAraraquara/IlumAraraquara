@@ -1,4 +1,4 @@
-(function() {
+﻿(function() {
     if (window.AuditoriaController) return;
 
 class AuditoriaController {
@@ -554,7 +554,7 @@ class AuditoriaController {
             // Filter for CONCLUDED OSs ('concluida') and REJECTED OSs ('rejeitada' which require audit evaluation)
             // Reopened OSs ('aberta') are excluded even if they retain a past data_conclusao timestamp.
             this.concludedList = this.chamadosList.filter(item => 
-                item.normalizedStatus === 'concluida' || item.normalizedStatus === 'rejeitada'
+                !item.travadaPagamento && (item.normalizedStatus === 'concluida' || item.normalizedStatus === 'rejeitada')
             );
 
             // Ordenar da data mais antiga para a mais nova (ascendente)
@@ -2603,6 +2603,11 @@ class AuditoriaController {
                         </span>
                         ${isAdminUser ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">Painel Admin</span>` : ''}
                     </div>
+                    ${item.travadaPagamento ? `
+                    <div class="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[18px] text-rose-700 shrink-0">lock</span>
+                        <span><strong>OS Paga e Travada Permanentemente</strong>${item.medicaoPeriodoTravado ? ` (Medição ${item.medicaoPeriodoTravado})` : ''}. Materiais, glosas, fechamentos e status não podem mais ser alterados.</span>
+                    </div>` : ''}
                     
                     <div class="flex flex-wrap items-center gap-2 pt-2">
                         ${isManutentorUser ? `
@@ -2617,14 +2622,14 @@ class AuditoriaController {
                             </button>` : '')}
                         ` : ''}
 
-                        ${(!isConcluida && !isJaCancelada && !isJaRejeitada) ? `
+                        ${(!isConcluida && !isJaCancelada && !isJaRejeitada && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.abrirEdicaoOS ? window.abrirEdicaoOS('${item.protocolo || item.id}', event) : (window.painelController && window.painelController.abrirEdicaoOS('${item.protocolo || item.id}', event))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar dados desta Ordem de Serviço">
                                 <span class="material-symbols-outlined text-[16px]">edit</span>
                                 <span>Editar OS</span>
                             </button>
                         ` : ''}
 
-                        ${(isAdminUser || isManutentorUser) ? `
+                        ${((isAdminUser || isManutentorUser) && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_note</span>
                                 <span>Editar Materiais</span>
@@ -2636,7 +2641,7 @@ class AuditoriaController {
                             <span>+ Nova Observação</span>
                         </button>
 
-                        ${isAdminUser ? `
+                        ${(isAdminUser && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.auditoriaController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada da OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
                                 <span>Corrigir Plaqueta</span>
@@ -3081,6 +3086,42 @@ class AuditoriaController {
                                                  </div>
                                              ` : ''}
                                          </div>
+                                         ${(() => {
+                                             const postePlaq = String(p.postePlaquetaVinculada || p.poste_plaqueta_vinculada || '').trim().toUpperCase();
+                                             const plqDigitada = String((p.plaquetaFinal && p.plaquetaFinal !== 'Não informada') ? p.plaquetaFinal : (pIdx === 0 ? (item.plaquetaFinal || '') : '')).trim().toUpperCase();
+                                             const tags = [];
+
+                                             if (postePlaq && postePlaq !== 'NÃO INFORMADA' && postePlaq !== 'SEM PLAQUETA') {
+                                                 const safePostePlaq = postePlaq.replace(/'/g, "\\'");
+                                                 tags.push(`
+                                                     <button type="button"
+                                                         onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta?.('${safePostePlaq}')"
+                                                         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                         title="Ver histórico da plaqueta vinculada ao poste (${postePlaq})">
+                                                         <span class="material-symbols-outlined text-[13px] text-purple-700">history</span>
+                                                         <span>Histórico Poste: ${postePlaq}</span>
+                                                         <span class="material-symbols-outlined text-[11px] text-purple-700">open_in_new</span>
+                                                     </button>
+                                                 `);
+                                             }
+
+                                             if (plqDigitada && plqDigitada !== 'NÃO INFORMADA' && plqDigitada !== 'SEM PLAQUETA' && plqDigitada !== postePlaq) {
+                                                 const safePlqDigitada = plqDigitada.replace(/'/g, "\\'");
+                                                 tags.push(`
+                                                     <button type="button"
+                                                         onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta?.('${safePlqDigitada}')"
+                                                         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                         title="Ver histórico da plaqueta digitada pelo técnico (${plqDigitada})">
+                                                         <span class="material-symbols-outlined text-[13px] text-slate-600">history</span>
+                                                         <span>Histórico Digitada: ${plqDigitada}</span>
+                                                         <span class="material-symbols-outlined text-[11px] text-slate-600">open_in_new</span>
+                                                     </button>
+                                                 `);
+                                             }
+
+                                             if (tags.length === 0) return '';
+                                             return `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${tags.join('')}</div>`;
+                                         })()}
                                          ` : (p.posteNaoEncontrado ? `
                                          <div class="mt-1 px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-[10.5px] text-amber-800 flex items-center gap-1">
                                              <span class="material-symbols-outlined text-amber-600 select-none" style="font-size: 13px; line-height: 1;">info</span>
@@ -3556,10 +3597,12 @@ class AuditoriaController {
                     <span class="material-symbols-outlined text-[18px] text-rose-600">gavel</span>
                     <span>Glosas & Penalidades Contratuais (${(item.glosas || []).length})</span>
                 </span>
+                ${!item.travadaPagamento ? `
                 <button type="button" onclick="window.auditoriaController.abrirModalAplicarGlosa('${item.protocolo || item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[13px]">add</span>
                     <span>Aplicar Glosa</span>
                 </button>
+                ` : ''}
             </div>
 
             <div id="containerListaGlosasOSAuditoria" class="space-y-2">
@@ -3658,7 +3701,7 @@ class AuditoriaController {
         );
 
         if (!item) {
-            alert('Ordem de serviço não encontrada para edição de materiais.');
+            window.showAlertModal('Ordem de serviço não encontrada para edição de materiais.');
             return;
         }
 
@@ -3685,7 +3728,7 @@ class AuditoriaController {
         } catch(e) {}
 
         if (!isAuthorized) {
-            alert('Acesso restrito: Apenas administradores e manutentores podem editar a lista de materiais.');
+            window.showAlertModal('Acesso restrito: Apenas administradores e manutentores podem editar a lista de materiais.');
             return;
         }
 
@@ -3730,7 +3773,7 @@ class AuditoriaController {
 
         // Se estiver offline ou sem catálogo do Supabase, bloqueia a edição para evitar inconsistências
         if (!catalogList || !Array.isArray(catalogList) || catalogList.length === 0) {
-            alert('⚠️ Conexão indisponível ou catálogo de materiais do Supabase (materiais_contrato) inacessível.\n\nPor razões de segurança e consistência dos dados, a edição de materiais exige conexão com o banco de dados.');
+            window.showAlertModal('⚠️ Conexão indisponível ou catálogo de materiais do Supabase (materiais_contrato) inacessível.\n\nPor razões de segurança e consistência dos dados, a edição de materiais exige conexão com o banco de dados.');
             return;
         }
 
@@ -4787,7 +4830,7 @@ class AuditoriaController {
 
         const protocol = item ? (item.protocolo || protocoloOrId) : protocoloOrId;
         if (!protocol) {
-            alert('Protocolo não informado.');
+            window.showAlertModal('Protocolo não informado.');
             return;
         }
 
@@ -4857,7 +4900,7 @@ class AuditoriaController {
             btnSalvar.onclick = async () => {
                 const texto = (txtArea ? txtArea.value : '').trim();
                 if (!texto) {
-                    alert('Por favor, informe o texto da observação antes de salvar.');
+                    window.showAlertModal('Por favor, informe o texto da observação antes de salvar.');
                     if (txtArea) txtArea.focus();
                     return;
                 }
@@ -4885,7 +4928,7 @@ class AuditoriaController {
 
                 } catch (err) {
                     console.error('❌ Erro ao adicionar observação:', err);
-                    alert('Erro ao salvar observação: ' + (err.message || err));
+                    window.showAlertModal('Erro ao salvar observação: ' + (err.message || err));
                     btnSalvar.disabled = false;
                     btnSalvar.innerHTML = `<span class="material-symbols-outlined text-[16px]">save</span><span>Salvar Observação</span>`;
                 }
@@ -4949,7 +4992,7 @@ window.editarMateriaisAdmin = function(id) {
             return window.auditoriaController.abrirModalEdicaoMateriais(id);
         }
     }
-    alert('Funcionalidade de edição de materiais indisponível no momento.');
+    window.showAlertModal('Funcionalidade de edição de materiais indisponível no momento.');
 };
 
 window.abrirDetalhesOSModal = function(id) {
@@ -4983,7 +5026,7 @@ window.abrirDetalhesOSModal = function(id) {
 
 window.confirmarAuditoriaModal = async function(idOrProtocol) {
     if (window.isCurrentUserManutentor && window.isCurrentUserManutentor()) {
-        alert('Ação não permitida para o perfil Manutentor.');
+        window.showAlertModal('Ação não permitida para o perfil Manutentor.');
         return;
     }
     if (!idOrProtocol || !window.auditoriaController) return;
@@ -5046,13 +5089,13 @@ window.confirmarAuditoriaModal = async function(idOrProtocol) {
         }
     } catch (err) {
         console.error('❌ [Auditoria] Erro ao confirmar auditoria:', err);
-        alert('Erro ao confirmar auditoria: ' + (err.message || err));
+        window.showAlertModal('Erro ao confirmar auditoria: ' + (err.message || err));
     }
 };
 
-window.desfazerAuditoriaModal = function(idOrProtocol) {
+window.desfazerAuditoriaModal = async function(idOrProtocol) {
     if (window.isCurrentUserManutentor && window.isCurrentUserManutentor()) {
-        alert('Ação não permitida para o perfil Manutentor.');
+        window.showAlertModal('Ação não permitida para o perfil Manutentor.');
         return;
     }
     if (!idOrProtocol || !window.auditoriaController) return;
@@ -5117,7 +5160,7 @@ window.desfazerAuditoriaModal = function(idOrProtocol) {
             }
         } catch (err) {
             console.error('❌ [Auditoria] Erro ao desfazer auditoria:', err);
-            alert('Erro ao desfazer auditoria: ' + (err.message || err));
+            window.showAlertModal('Erro ao desfazer auditoria: ' + (err.message || err));
         }
     };
 
@@ -5135,7 +5178,7 @@ window.desfazerAuditoriaModal = function(idOrProtocol) {
             }
         });
     } else {
-        if (confirm('Tem certeza que deseja desfazer a conclusão desta auditoria e reabrir os apontamentos?')) {
+        if (await window.showConfirmModal('Tem certeza que deseja desfazer a conclusão desta auditoria e reabrir os apontamentos?')) {
             executar();
         }
     }
@@ -5169,7 +5212,7 @@ if (typeof window.alternarDesconsiderarSessao !== 'function') {
                         iconBgClass: 'bg-rose-100 text-rose-700'
                     });
                 } else {
-                    alert('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar uma sessão.');
+                    window.showAlertModal('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar uma sessão.');
                 }
                 return;
             }
@@ -5277,7 +5320,7 @@ if (typeof window.alternarDesconsiderarSessao !== 'function') {
                 }
             } catch (err) {
                 console.error('❌ Erro ao alternar status da sessão em Auditoria:', err);
-                alert('Erro ao atualizar sessão: ' + (err.message || err));
+                window.showAlertModal('Erro ao atualizar sessão: ' + (err.message || err));
             }
         };
 
@@ -5294,12 +5337,12 @@ if (typeof window.alternarDesconsiderarSessao !== 'function') {
                 onConfirm: (justification) => executarAcao(justification)
             });
         } else {
-            if (confirm(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar a Sessão #${numeroSessao}?` : `Deseja reconsiderar a Sessão #${numeroSessao}?`}`)) {
+            if (await window.showConfirmModal(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar a Sessão #${numeroSessao}?` : `Deseja reconsiderar a Sessão #${numeroSessao}?`}`)) {
                 let motivo = '';
                 if (desconsiderar) {
-                    motivo = prompt('Informe a justificativa (Obrigatória):');
+                    motivo = await window.showPromptModal('Informe a justificativa (Obrigatória):');
                     if (!motivo || !motivo.trim()) {
-                        alert('A justificativa é obrigatória para desconsiderar a sessão.');
+                        window.showAlertModal('A justificativa é obrigatória para desconsiderar a sessão.');
                         return;
                     }
                 }
@@ -5336,7 +5379,7 @@ if (typeof window.alternarDesconsiderarFechamento !== 'function') {
                         iconBgClass: 'bg-rose-100 text-rose-700'
                     });
                 } else {
-                    alert('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar um fechamento.');
+                    window.showAlertModal('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar um fechamento.');
                 }
                 return;
             }
@@ -5432,7 +5475,7 @@ if (typeof window.alternarDesconsiderarFechamento !== 'function') {
                 }
             } catch (err) {
                 console.error('❌ Erro ao alternar status do fechamento em Auditoria:', err);
-                alert('Erro ao atualizar fechamento: ' + (err.message || err));
+                window.showAlertModal('Erro ao atualizar fechamento: ' + (err.message || err));
             }
         };
 
@@ -5449,12 +5492,12 @@ if (typeof window.alternarDesconsiderarFechamento !== 'function') {
                 onConfirm: (justification) => executarAcao(justification)
             });
         } else {
-            if (confirm(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar o Fechamento #${numeroFechamento}?` : `Deseja reconsiderar o Fechamento #${numeroFechamento}?`}`)) {
+            if (await window.showConfirmModal(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar o Fechamento #${numeroFechamento}?` : `Deseja reconsiderar o Fechamento #${numeroFechamento}?`}`)) {
                 let motivo = '';
                 if (desconsiderar) {
-                    motivo = prompt('Informe a justificativa (Obrigatória):');
+                    motivo = await window.showPromptModal('Informe a justificativa (Obrigatória):');
                     if (!motivo || !motivo.trim()) {
-                        alert('A justificativa é obrigatória para desconsiderar o fechamento.');
+                        window.showAlertModal('A justificativa é obrigatória para desconsiderar o fechamento.');
                         return;
                     }
                 }
@@ -5466,7 +5509,7 @@ if (typeof window.alternarDesconsiderarFechamento !== 'function') {
 
 // Helpers globais para ações administrativas (Reabrir, Alterar Prioridade, Rejeitar, Cancelar)
 if (typeof window.reabrirOSAdmin !== 'function') {
-    window.reabrirOSAdmin = function(osId) {
+    window.reabrirOSAdmin = async function(osId) {
         const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || (window.painelController ? window.painelController.chamadosList : []) || []);
         const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
         const protocol = item ? item.protocolo : osId;
@@ -5522,7 +5565,7 @@ if (typeof window.reabrirOSAdmin !== 'function') {
                     window.applyCombinedFilters();
                 }
             } catch(err) {
-                alert('Erro ao reabrir a Ordem de Serviço: ' + (err.message || err));
+                window.showAlertModal('Erro ao reabrir a Ordem de Serviço: ' + (err.message || err));
             }
         };
 
@@ -5542,17 +5585,17 @@ if (typeof window.reabrirOSAdmin !== 'function') {
         } else {
             let just = null;
             while (just === null || just.trim() === '') {
-                just = prompt(`Justificativa obrigatória para reabrir a OS #${protocol}:`);
+                just = await window.showPromptModal(`Justificativa obrigatória para reabrir a OS #${protocol}:`);
                 if (just === null) return;
             }
-            const updateDateChoice = confirm('Deseja atualizar a data de abertura para a data de hoje?\n\n[OK] Sim, atualizar data\n[Cancelar] Não, manter data original');
+            const updateDateChoice = await window.showConfirmModal('Deseja atualizar a data de abertura para a data de hoje?\n\n[OK] Sim, atualizar data\n[Cancelar] Não, manter data original');
             doReopen(just.trim(), updateDateChoice ? 'atualizar' : 'manter');
         }
     };
 }
 
 if (typeof window.alterarPrioridadeOS !== 'function') {
-    window.alterarPrioridadeOS = function(osId, targetPriority = 'Urgente') {
+    window.alterarPrioridadeOS = async function(osId, targetPriority = 'Urgente') {
         const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || (window.painelController ? window.painelController.chamadosList : []) || []);
         const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
         const protocol = item ? item.protocolo : osId;
@@ -5579,7 +5622,7 @@ if (typeof window.alterarPrioridadeOS !== 'function') {
                     window.applyCombinedFilters();
                 }
             } catch(err) {
-                alert('Erro ao atualizar prioridade: ' + (err.message || err));
+                window.showAlertModal('Erro ao atualizar prioridade: ' + (err.message || err));
             }
         };
 
@@ -5604,7 +5647,7 @@ if (typeof window.alterarPrioridadeOS !== 'function') {
                 showJustification: false
             });
         } else {
-            if (confirm(`Deseja alterar a prioridade da OS #${protocol} para ${targetPriority.toUpperCase()}?`)) {
+            if (await window.showConfirmModal(`Deseja alterar a prioridade da OS #${protocol} para ${targetPriority.toUpperCase()}?`)) {
                 doPrioritize();
             }
         }
@@ -5612,7 +5655,7 @@ if (typeof window.alterarPrioridadeOS !== 'function') {
 }
 
 if (typeof window.cancelarOSAdmin !== 'function') {
-    window.cancelarOSAdmin = function(osId) {
+    window.cancelarOSAdmin = async function(osId) {
         const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || (window.painelController ? window.painelController.chamadosList : []) || []);
         const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
         const protocol = item ? item.protocolo : osId;
@@ -5633,7 +5676,7 @@ if (typeof window.cancelarOSAdmin !== 'function') {
                     window.applyCombinedFilters();
                 }
             } catch(err) {
-                alert('Erro ao cancelar a Ordem de Serviço: ' + (err.message || err));
+                window.showAlertModal('Erro ao cancelar a Ordem de Serviço: ' + (err.message || err));
             }
         };
 
@@ -5649,7 +5692,7 @@ if (typeof window.cancelarOSAdmin !== 'function') {
                 onConfirm: doCancel
             });
         } else {
-            let just = prompt(`Justificativa obrigatória para cancelar a OS #${protocol}:`);
+            let just = await window.showPromptModal(`Justificativa obrigatória para cancelar a OS #${protocol}:`);
             if (just && just.trim()) {
                 doCancel(just.trim());
             }

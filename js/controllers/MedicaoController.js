@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MedicaoController.js
  * Controlador da Tela Exclusiva de Medição e Descontos Contratuais
  * Sistema OS - Prefeitura Municipal de Araraquara
@@ -418,6 +418,7 @@
                 this.processarECalcular();
                 if (typeof this.renderMedicaoPorProtocolo === 'function') this.renderMedicaoPorProtocolo();
                 this.atualizarBadgeReunioesSemanais();
+                this.atualizarEstadoBotaoTravaMedicao();
             } catch (e) {
                 console.error('❌ [MedicaoController] Erro ao carregar chamados:', e);
             } finally {
@@ -894,9 +895,15 @@
                         </div>
                     `;
                 } else {
-                    bodyInf.innerHTML = item.infracoes.map(inf => {
+                    const isTravada = Boolean(item.chamado && item.chamado.travadaPagamento);
+                    const bannerTravada = isTravada ? `
+                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2 mb-2">
+                            <span class="material-symbols-outlined text-[18px] text-rose-700 shrink-0">lock</span>
+                            <span><strong>OS Travada Permanentemente</strong> — não é mais permitido anistiar ou alterar glosas.</span>
+                        </div>` : '';
+                    bodyInf.innerHTML = bannerTravada + item.infracoes.map(inf => {
                         return `
-                            <div class="p-3 bg-surface-container-lowest border border-outline-variant/70 rounded-xl space-y-2">
+                            <div class="p-3 bg-surface-container-lowest border border-outline-variant/70 rounded-xl space-y-2 ${isTravada ? 'opacity-80' : ''}">
                                 <div class="flex items-start justify-between gap-2">
                                     <div>
                                         <div class="flex items-center gap-1.5">
@@ -905,14 +912,14 @@
                                         </div>
                                         <p class="text-[11px] text-on-surface-variant mt-0.5">${inf.detalhe}</p>
                                     </div>
-                                    <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none">
-                                        <input type="checkbox" id="checkAnistia_${inf.regraId}" ${inf.anistiado ? 'checked' : ''} class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                                    <label class="flex items-center gap-1.5 text-xs font-semibold ${isTravada ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} select-none">
+                                        <input type="checkbox" id="checkAnistia_${inf.regraId}" ${inf.anistiado ? 'checked' : ''} ${isTravada ? 'disabled' : ''} class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 ${isTravada ? 'cursor-not-allowed' : 'cursor-pointer'}">
                                         <span class="text-[11px]">Relevar Glosa</span>
                                     </label>
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold uppercase text-on-surface-variant block mb-1">Justificativa da Fiscalização / Relevação:</label>
-                                    <input type="text" id="justificativa_${inf.regraId}" value="${inf.justificativa || ''}" placeholder="Ex: Chuva torrencial impediu acesso ou problema resolvido sem troca física..." class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none">
+                                    <input type="text" id="justificativa_${inf.regraId}" value="${inf.justificativa || ''}" ${isTravada ? 'disabled' : ''} placeholder="Ex: Chuva torrencial impediu acesso ou problema resolvido sem troca física..." class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none disabled:bg-slate-100">
                                 </div>
                             </div>
                         `;
@@ -933,6 +940,11 @@
             if (!this.osSelecionadaParaModal) return;
             const item = this.osSelecionadaParaModal;
             const prot = item.protocolo;
+
+            if (item.chamado && item.chamado.travadaPagamento) {
+                window.showAlertModal(`A OS #${prot} já está travada permanentemente após pagamento da medição e não permite alterações de glosa.`);
+                return;
+            }
 
             item.infracoes.forEach(inf => {
                 const chk = document.getElementById(`checkAnistia_${inf.regraId}`);
@@ -984,7 +996,7 @@
 
         abrirModalConfigRegras() {
             if (this.userRole && this.userRole !== 'admin') {
-                alert('Acesso restrito: apenas administradores podem configurar as regras e parâmetros do TR.');
+                window.showAlertModal('Acesso restrito: apenas administradores podem configurar as regras e parâmetros do TR.');
                 return;
             }
             const modal = document.getElementById('modalConfigRegras');
@@ -1267,8 +1279,8 @@
             this.renderMedicaoMensal();
         }
 
-        restaurarRegrasTR() {
-            if (confirm('Deseja restaurar todas as regras para os percentuais padrão estritos do Termo de Referência (TR rev03)?')) {
+        async restaurarRegrasTR() {
+            if (await window.showConfirmModal('Deseja restaurar todas as regras para os percentuais padrão estritos do Termo de Referência (TR rev03)?')) {
                 this.medicaoService.restaurarPadroesTR(this.filtroMesAno);
                 this.fecharModalConfigRegras();
                 this.processarECalcular();
@@ -1282,7 +1294,7 @@
 
         abrirModalReunioesSemanais() {
             if (this.userRole && this.userRole !== 'admin') {
-                alert('Acesso restrito: apenas administradores podem gerenciar reuniões semanais e glosas do TR.');
+                window.showAlertModal('Acesso restrito: apenas administradores podem gerenciar reuniões semanais e glosas do TR.');
                 return;
             }
             const modal = document.getElementById('modalReunioesSemanais');
@@ -1386,7 +1398,7 @@
                         const st = (os.normalizedStatus || os.status || '').toLowerCase();
                         const isConc = st.includes('conclu') || st.includes('resolv') || st.includes('fechad');
                         if (!isConc) return false;
-                        const dtRef = os.dataConclusao || os.dataAbertura;
+                        const dtRef = os.dataConclusao;
                         if (!dtRef) return false;
                         const t = (dtRef instanceof Date) ? dtRef.getTime() : new Date(dtRef).getTime();
                         return t >= dtInicioSemanaAnterior.getTime() && t <= dtFimSemanaAnterior.getTime();
@@ -1641,7 +1653,7 @@
 
         exportarCSV() {
             if (!this.dadosMedicaoAtual || this.dadosMedicaoAtual.itens.length === 0) {
-                alert('Nenhum dado disponível para exportação na competência selecionada.');
+                window.showAlertModal('Nenhum dado disponível para exportação na competência selecionada.');
                 return;
             }
 
@@ -2216,11 +2228,18 @@
             const { startDate, endDate, periodLabelBR } = this.getMedicaoPeriodDates(selectedMonth);
 
             const listToMeasure = (this.chamadosList || []).filter(item => {
-                if (status === 'concluida' && item.normalizedStatus !== 'concluida') {
-                    return false;
+                if (status === 'concluida') {
+                    const isConc = item.normalizedStatus === 'concluida';
+                    const isEncerradaComMaterial = (item.normalizedStatus === 'cancelada' || item.normalizedStatus === 'rejeitada') && (
+                        (Array.isArray(item.materiaisConsolidados) && item.materiaisConsolidados.length > 0) ||
+                        (Array.isArray(item.materialsList) && item.materialsList.length > 0)
+                    );
+                    if (!isConc && !isEncerradaComMaterial) {
+                        return false;
+                    }
                 }
 
-                const refDate = item.dataConclusao || item.dataAbertura;
+                const refDate = item.dataConclusao;
                 if (!refDate) return false;
 
                 const t = (refDate instanceof Date) ? refDate.getTime() : new Date(refDate).getTime();
@@ -2971,11 +2990,18 @@
             const { startDate, endDate, periodLabelBR } = this.getMedicaoPeriodDates(selectedMonth);
 
             const listToMeasure = (this.chamadosList || []).filter(item => {
-                if (status === 'concluida' && item.normalizedStatus !== 'concluida') {
-                    return false;
+                if (status === 'concluida') {
+                    const isConc = item.normalizedStatus === 'concluida';
+                    const isEncerradaComMaterial = (item.normalizedStatus === 'cancelada' || item.normalizedStatus === 'rejeitada') && (
+                        (Array.isArray(item.materiaisConsolidados) && item.materiaisConsolidados.length > 0) ||
+                        (Array.isArray(item.materialsList) && item.materialsList.length > 0)
+                    );
+                    if (!isConc && !isEncerradaComMaterial) {
+                        return false;
+                    }
                 }
 
-                const refDate = item.dataConclusao || item.dataAbertura;
+                const refDate = item.dataConclusao;
                 if (!refDate) return false;
 
                 const t = (refDate instanceof Date) ? refDate.getTime() : new Date(refDate).getTime();
@@ -3018,7 +3044,7 @@
                         normalizedStatus: item.normalizedStatus,
                         dataAbertura: item.dataAbertura,
                         dataConclusao: item.dataConclusao,
-                        dataRefStr: formatShortDate(item.dataConclusao || item.dataAbertura),
+                        dataRefStr: formatShortDate(item.dataConclusao),
                         endereco: addressPoints[0] || item.endereco || item.pracaNome || 'Endereço não informado',
                         points: addressPoints,
                         problema: item.problemaEncontrado || item.problemaInicial || '',
@@ -3214,9 +3240,12 @@
 
                 tr.innerHTML = `
                     <td class="py-3 px-3 font-mono font-bold text-xs whitespace-nowrap align-top">
-                        <span class="text-secondary group-hover:underline font-bold" title="OS #${os.protocolo}">
-                            ${this.hlMedicao(os.protocolo, shl.protocolo)}
-                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-secondary group-hover:underline font-bold" title="OS #${os.protocolo}">
+                                ${this.hlMedicao(os.protocolo, shl.protocolo)}
+                            </span>
+                            ${os.travadaPagamento ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[9.5px] font-bold" title="OS Paga e Travada Permanentemente"><span class="material-symbols-outlined text-[11px]">lock</span>Paga</span>` : ''}
+                        </div>
                     </td>
                     <td class="py-3 px-3 whitespace-nowrap align-top">
                         <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${badgeSt}">
@@ -3703,12 +3732,14 @@
                             `;
                         }
 
+                        const isTravada = Boolean(chamado.travadaPagamento);
                         tr.innerHTML = `
                             <td class="py-2.5 px-3.5 text-center" onclick="event.stopPropagation()">
-                                <input type="checkbox" class="chk-protocolo-lote rounded text-purple-700 focus:ring-purple-600 cursor-pointer" data-protocolo="${chamado.protocolo}" checked onchange="window.medicaoController.atualizarCheckboxSelecionarTodos()" />
+                                <input type="checkbox" class="chk-protocolo-lote rounded text-purple-700 focus:ring-purple-600 ${isTravada ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}" data-protocolo="${chamado.protocolo}" ${isTravada ? 'disabled' : 'checked'} onchange="window.medicaoController.atualizarCheckboxSelecionarTodos()" title="${isTravada ? 'OS Paga e Travada — não pode ser alterada' : 'Selecionar para substituição em lote'}" />
                             </td>
                             <td class="py-2.5 px-3.5 font-mono font-bold text-slate-800 group-hover:text-purple-700 transition-colors">
                                 <span class="underline underline-offset-2 decoration-purple-300">${chamado.protocolo}</span>
+                                ${isTravada ? `<span class="ml-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[9.5px] font-bold"><span class="material-symbols-outlined text-[11px]">lock</span>Paga</span>` : ''}
                             </td>
                             <td class="py-2.5 px-3.5 whitespace-nowrap">
                                 <div class="flex items-center gap-1.5">
@@ -3757,7 +3788,7 @@
 
         async executarSubstituicaoLote() {
             if (!this.selectedMedicaoItem) {
-                alert('Nenhum item selecionado para substituição.');
+                window.showAlertModal('Nenhum item selecionado para substituição.');
                 return;
             }
 
@@ -3771,14 +3802,14 @@
             const qtdPara = inputQtdPara ? (parseInt(inputQtdPara.value, 10) || 1) : 1;
 
             if (!novoMatValue) {
-                alert('Por favor, digite ou selecione o novo material para realizar a substituição em lote.');
+                window.showAlertModal('Por favor, digite ou selecione o novo material para realizar a substituição em lote.');
                 if (inputNovoMat) inputNovoMat.focus();
                 return;
             }
 
             const checkboxes = Array.from(document.querySelectorAll('#tbody-protocolos-item .chk-protocolo-lote:checked'));
             if (checkboxes.length === 0) {
-                alert('Selecione pelo menos um protocolo na lista para aplicar a substituição.');
+                window.showAlertModal('Selecione pelo menos um protocolo na lista para aplicar a substituição.');
                 return;
             }
 
@@ -3792,7 +3823,7 @@
                 `em ${numProtocolos} protocolo(s) selecionado(s)?\n\n` +
                 `Esta alteração atualizará os registros do banco de dados e gravará o histórico de auditamento com seu usuário.`;
 
-            if (!confirm(confirmMsg)) return;
+            if (!await window.showConfirmModal(confirmMsg)) return;
 
             if (btnExecutar) {
                 btnExecutar.disabled = true;
@@ -3806,7 +3837,7 @@
                     const protStr = cb.getAttribute('data-protocolo');
                     const chamado = (this.chamadosList || []).find(c => c.protocolo === protStr || c.id === protStr);
 
-                    if (!chamado) continue;
+                    if (!chamado || chamado.travadaPagamento) continue;
 
                     // 1. Atualiza fechamentos_os (se houver)
                     let alterouFech = false;
@@ -3938,13 +3969,13 @@
                     sucessos++;
                 }
 
-                alert(`✅ Substituição em lote realizada com sucesso em ${sucessos} protocolo(s)!`);
+                window.showAlertModal(`✅ Substituição em lote realizada com sucesso em ${sucessos} protocolo(s)!`);
                 this.fecharModalDetalhesMedicao();
 
                 await this.carregarDados(true);
             } catch (err) {
                 console.error('❌ [MedicaoController] Erro ao executar substituição em lote:', err);
-                alert('⚠️ Ocorreu uma falha ao processar algumas alterações. Verifique o console para detalhes.');
+                window.showAlertModal('⚠️ Ocorreu uma falha ao processar algumas alterações. Verifique o console para detalhes.');
             } finally {
                 if (btnExecutar) {
                     btnExecutar.disabled = false;
@@ -4078,7 +4109,7 @@
             const medicaoData = this.calcularMedicaoMensal();
             const items = this.medicaoConsolidadoFilteredItems || medicaoData.items;
             if (!items || items.length === 0) {
-                alert('Nenhum dado de medição disponível para o mês/filtro selecionado.');
+                window.showAlertModal('Nenhum dado de medição disponível para o mês/filtro selecionado.');
                 return;
             }
 
@@ -4136,7 +4167,7 @@
             const medicaoData = this.calcularMedicaoMensal();
             const items = this.medicaoConsolidadoFilteredItems || medicaoData.items;
             if (!items || items.length === 0) {
-                alert('Nenhum dado de medição disponível para o mês/filtro selecionado.');
+                window.showAlertModal('Nenhum dado de medição disponível para o mês/filtro selecionado.');
                 return;
             }
 
@@ -4221,14 +4252,14 @@
 
         async exportarMedicaoMensalDetalhadaXLSX() {
             if (typeof ExcelJS === 'undefined') {
-                alert('⚠️ A biblioteca ExcelJS não pôde ser carregada. Verifique sua conexão com a internet.');
+                window.showAlertModal('⚠️ A biblioteca ExcelJS não pôde ser carregada. Verifique sua conexão com a internet.');
                 return;
             }
 
             const medicaoData = this.calcularMedicaoMensal();
             const items = this.medicaoConsolidadoFilteredItems || medicaoData.items;
             if (!items || items.length === 0) {
-                alert('Nenhum dado de medição disponível para o mês/filtro selecionado.');
+                window.showAlertModal('Nenhum dado de medição disponível para o mês/filtro selecionado.');
                 return;
             }
 
@@ -4529,7 +4560,7 @@
                 URL.revokeObjectURL(link.href);
             } catch (err) {
                 console.error('❌ [MedicaoController] Erro ao gerar XLSX de medição:', err);
-                alert(`⚠️ Ocorreu um erro ao gerar a planilha Excel: ${err.message}`);
+                window.showAlertModal(`⚠️ Ocorreu um erro ao gerar a planilha Excel: ${err.message}`);
             } finally {
                 this.exibirLoading(false);
             }
@@ -4538,7 +4569,7 @@
         exportarMedicaoPorProtocoloCSV() {
             const data = this.calcularMedicaoPorProtocolo();
             if (!data.protocolos || data.protocolos.length === 0) {
-                alert('Nenhuma ordem de serviço com materiais disponível para o mês selecionado.');
+                window.showAlertModal('Nenhuma ordem de serviço com materiais disponível para o mês selecionado.');
                 return;
             }
 
@@ -4593,6 +4624,250 @@
             const periodLabel = this.filtroMesAno || 'Mes_Atual';
             const dateStr = new Date().toISOString().split('T')[0];
             this.downloadCSV(`Medicao_Mensal_Por_Protocolo_${periodLabel}_${dateStr}.csv`, csvLines.join('\n'));
+        }
+
+        // =========================================================================
+        // TRAVA IRREVERSÍVEL DE MEDIÇÃO PAGA
+        // =========================================================================
+
+        obterOSsConcluidasParaTravaPeriodo() {
+            const { startDate, endDate, periodLabelBR } = this.getMedicaoPeriodDates(this.filtroMesAno);
+            const tStart = startDate.getTime();
+            const tEnd = endDate.getTime();
+
+            const noPeriodo = (this.chamadosList || []).filter(item => {
+                const refDate = item.dataConclusao;
+                if (!refDate) return false;
+                const t = (refDate instanceof Date) ? refDate.getTime() : new Date(refDate).getTime();
+                return t >= tStart && t <= tEnd;
+            });
+
+            const concluidas = noPeriodo.filter(item => {
+                if (item.normalizedStatus === 'concluida') return true;
+                if (item.normalizedStatus === 'cancelada' || item.normalizedStatus === 'rejeitada') {
+                    return (Array.isArray(item.materiaisConsolidados) && item.materiaisConsolidados.length > 0) ||
+                           (Array.isArray(item.materialsList) && item.materialsList.length > 0);
+                }
+                return false;
+            });
+            const naoConcluidas = [];
+            const aTravar = concluidas.filter(item => !item.travadaPagamento);
+            const jaTravadas = concluidas.filter(item => Boolean(item.travadaPagamento));
+
+            return {
+                periodLabelBR,
+                concluidas,
+                naoConcluidas,
+                aTravar,
+                jaTravadas
+            };
+        }
+
+        atualizarEstadoBotaoTravaMedicao() {
+            const btn = document.getElementById('btn-travar-medicao-periodo');
+            const badge = document.getElementById('badge-status-trava-medicao');
+            const isAdmin = !this.userRole || this.userRole === 'admin';
+            const info = this.obterOSsConcluidasParaTravaPeriodo();
+
+            if (badge) {
+                if (info.concluidas.length === 0) {
+                    badge.classList.add('hidden');
+                    badge.classList.remove('inline-flex');
+                } else if (info.aTravar.length === 0 && info.jaTravadas.length > 0) {
+                    badge.className = 'inline-flex h-9 items-center gap-1.5 px-3 rounded-xl text-xs font-bold border bg-rose-50 text-rose-800 border-rose-200 whitespace-nowrap';
+                    badge.innerHTML = `<span class="material-symbols-outlined text-[16px]">lock</span><span>Período Pago (${info.jaTravadas.length}/${info.concluidas.length})</span>`;
+                } else if (info.jaTravadas.length > 0) {
+                    badge.className = 'inline-flex h-9 items-center gap-1.5 px-3 rounded-xl text-xs font-bold border bg-amber-50 text-amber-800 border-amber-200 whitespace-nowrap';
+                    badge.innerHTML = `<span class="material-symbols-outlined text-[16px]">lock_clock</span><span>${info.jaTravadas.length}/${info.concluidas.length} Travadas</span>`;
+                } else {
+                    badge.classList.add('hidden');
+                    badge.classList.remove('inline-flex');
+                }
+            }
+
+            if (btn) {
+                if (isAdmin && info.aTravar.length > 0) {
+                    btn.classList.remove('hidden');
+                    btn.classList.add('inline-flex');
+                } else {
+                    btn.classList.add('hidden');
+                    btn.classList.remove('inline-flex');
+                }
+            }
+        }
+
+        abrirModalTravarMedicao() {
+            if (this.userRole && this.userRole !== 'admin') {
+                window.showAlertModal('Acesso restrito: apenas administradores podem travar uma medição.');
+                return;
+            }
+
+            const info = this.obterOSsConcluidasParaTravaPeriodo();
+            if (info.aTravar.length === 0) {
+                window.showAlertModal('Todas as OSs concluídas deste período já estão travadas ou não há OSs concluídas para travar.');
+                return;
+            }
+
+            const modal = document.getElementById('modalTravarMedicao');
+            const elPeriodo = document.getElementById('modal-travar-periodo-label');
+            const elNovas = document.getElementById('modal-travar-qtd-novas');
+            const elJa = document.getElementById('modal-travar-qtd-ja');
+            const elIgnoradas = document.getElementById('modal-travar-qtd-ignoradas');
+            const input = document.getElementById('input-confirmar-trava-medicao');
+            const btnConfirm = document.getElementById('btn-confirmar-trava-medicao');
+
+            if (elPeriodo) elPeriodo.textContent = `Competência: ${this.filtroMesAno || 'Atual'} (${info.periodLabelBR})`;
+            if (elNovas) elNovas.textContent = String(info.aTravar.length);
+            if (elJa) elJa.textContent = String(info.jaTravadas.length);
+            if (elIgnoradas) elIgnoradas.textContent = String(info.naoConcluidas.length);
+            if (input) input.value = '';
+            if (btnConfirm) {
+                btnConfirm.disabled = true;
+                btnConfirm.innerHTML = `<span class="material-symbols-outlined text-[16px]">lock</span><span>Confirmar Travamento</span>`;
+            }
+
+            if (modal) {
+                this._travaModalInfo = info;
+                this.selecionarAbaListaTrava('novas');
+                modal.classList.remove('hidden');
+                setTimeout(() => { if (input) input.focus(); }, 60);
+            }
+        }
+
+        selecionarAbaListaTrava(aba = 'novas') {
+            this._travaModalAba = aba;
+            const cardNovas = document.getElementById('card-travar-novas');
+            const cardJa = document.getElementById('card-travar-ja');
+            const cardIgn = document.getElementById('card-travar-ignoradas');
+
+            if (cardNovas) {
+                cardNovas.className = aba === 'novas'
+                    ? 'p-3 rounded-xl bg-emerald-50 border-2 border-emerald-500 ring-2 ring-emerald-500/20 cursor-pointer transition-all hover:bg-emerald-100/70 text-center'
+                    : 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer transition-all hover:bg-emerald-100/70 text-center opacity-75';
+            }
+            if (cardJa) {
+                cardJa.className = aba === 'ja'
+                    ? 'p-3 rounded-xl bg-slate-100 border-2 border-slate-500 ring-2 ring-slate-500/20 cursor-pointer transition-all hover:bg-slate-200/70 text-center'
+                    : 'p-3 rounded-xl bg-slate-100 border border-slate-200 cursor-pointer transition-all hover:bg-slate-200/70 text-center opacity-75';
+            }
+            if (cardIgn) {
+                cardIgn.className = aba === 'ignoradas'
+                    ? 'p-3 rounded-xl bg-amber-50 border-2 border-amber-500 ring-2 ring-amber-500/20 cursor-pointer transition-all hover:bg-amber-100/70 text-center'
+                    : 'p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer transition-all hover:bg-amber-100/70 text-center opacity-75';
+            }
+
+            this.renderizarListaModalTrava();
+        }
+
+        renderizarListaModalTrava() {
+            const container = document.getElementById('modal-travar-lista-os');
+            const tituloEl = document.getElementById('modal-travar-lista-titulo');
+            if (!container || !this._travaModalInfo) return;
+
+            const aba = this._travaModalAba || 'novas';
+            const lista = aba === 'novas'
+                ? this._travaModalInfo.aTravar
+                : (aba === 'ja' ? this._travaModalInfo.jaTravadas : this._travaModalInfo.naoConcluidas);
+
+            const titulos = {
+                novas: `OSs que serão travadas (${lista.length})`,
+                ja: `OSs já travadas anteriormente (${lista.length})`,
+                ignoradas: `OSs não concluídas ignoradas (${lista.length})`
+            };
+            if (tituloEl) tituloEl.textContent = titulos[aba] || `OSs (${lista.length})`;
+
+            if (!lista || lista.length === 0) {
+                container.innerHTML = `<div class="py-6 text-center text-slate-400 italic">Nenhuma OS nesta categoria.</div>`;
+                return;
+            }
+
+            const fmtDt = (d) => {
+                if (!d) return '--/--';
+                const dt = d instanceof Date ? d : new Date(d);
+                return isNaN(dt.getTime()) ? '--/--' : dt.toLocaleDateString('pt-BR');
+            };
+
+            container.innerHTML = lista.map(os => {
+                const prot = os.protocolo || os.id || '---';
+                const st = os.statusBadgeLabel || os.rawStatus || os.status || '---';
+                const tipo = os.isPraca ? 'Praça' : 'Viária';
+                const end = os.endereco || os.pracaNome || 'Sem endereço';
+                const dtStr = fmtDt(os.dataConclusao);
+                return `
+                    <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="window.abrirDetalhesOSModal && window.abrirDetalhesOSModal('${prot}')" class="font-mono font-bold text-secondary hover:underline cursor-pointer">#${prot}</button>
+                                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold ${os.isPraca ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${tipo}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">${st}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 truncate mt-0.5" title="${end}">${end}</div>
+                        </div>
+                        <div class="text-[10.5px] font-mono text-slate-500 shrink-0">${dtStr}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        fecharModalTravarMedicao() {
+            const modal = document.getElementById('modalTravarMedicao');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        validarInputConfirmacaoTrava() {
+            const input = document.getElementById('input-confirmar-trava-medicao');
+            const btnConfirm = document.getElementById('btn-confirmar-trava-medicao');
+            if (!input || !btnConfirm) return;
+            const val = String(input.value || '').trim().toUpperCase();
+            btnConfirm.disabled = (val !== 'TRAVAR');
+        }
+
+        async confirmarTravarMedicaoPeriodo() {
+            const info = this.obterOSsConcluidasParaTravaPeriodo();
+            if (info.aTravar.length === 0) {
+                this.fecharModalTravarMedicao();
+                return;
+            }
+
+            const btnConfirm = document.getElementById('btn-confirmar-trava-medicao');
+            if (btnConfirm) {
+                btnConfirm.disabled = true;
+                btnConfirm.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">sync</span><span>Travando...</span>`;
+            }
+
+            try {
+                const repo = (this.chamadosService && this.chamadosService.repository)
+                    ? this.chamadosService.repository
+                    : new window.ChamadosRepository();
+
+                const protocolos = info.aTravar.map(c => c.protocolo).filter(Boolean);
+                const res = await repo.travarOSMedicaoLote(protocolos, this.filtroMesAno);
+                const nowDate = new Date();
+
+                const travadosSet = new Set((res.protocolosTravados || protocolos).map(p => String(p).toUpperCase()));
+                (this.chamadosList || []).forEach(c => {
+                    if (c && c.protocolo && travadosSet.has(String(c.protocolo).toUpperCase())) {
+                        c.travadaPagamento = true;
+                        c.medicaoPeriodoTravado = this.filtroMesAno;
+                        c.travadaEm = nowDate;
+                    }
+                });
+
+                this.fecharModalTravarMedicao();
+                this.atualizarEstadoBotaoTravaMedicao();
+                this.renderMedicaoMensal();
+                this.processarECalcular();
+                if (typeof this.renderMedicaoPorProtocolo === 'function') this.renderMedicaoPorProtocolo();
+
+                window.showAlertModal(`✅ ${res.travadas || protocolos.length} OS(s) concluída(s) travada(s) permanentemente para a medição ${this.filtroMesAno}.`);
+            } catch (err) {
+                console.error('❌ [MedicaoController] Erro ao travar medição:', err);
+                window.showAlertModal('Erro ao travar OSs da medição: ' + (err.message || err));
+                if (btnConfirm) {
+                    btnConfirm.disabled = false;
+                    btnConfirm.innerHTML = `<span class="material-symbols-outlined text-[16px]">lock</span><span>Confirmar Travamento</span>`;
+                }
+            }
         }
 
         exibirLoading(show) {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Modal e fluxo de correção de Plaqueta / Coordenada de OS concluída (somente Admin).
  * Subdivide por Fechamento (fechamentos_os) e seus respectivos Pontos.
  * Atualiza `fechamentos_os` (ou `ordens_servico` como fallback), limpa caches,
@@ -118,7 +118,7 @@
     window.abrirModalCorrigirPlaquetaOS = async function (protocoloOrItem, onSuccessCallback) {
         const client = getSupabaseClient();
         if (!client) {
-            alert('Cliente Supabase não inicializado.');
+            window.showAlertModal('Cliente Supabase não inicializado.');
             return;
         }
 
@@ -152,7 +152,7 @@
             const [resView, resFech] = await Promise.all([
                 client
                     .from('vw_todas_ordens_servico')
-                    .select('id, protocolo, plaqueta_final, coordenada_reparo, pontos_final')
+                    .select('id, protocolo, plaqueta_final, coordenada_reparo, pontos_final, travada_pagamento, medicao_periodo_travado')
                     .eq('protocolo', protClean)
                     .maybeSingle(),
                 client
@@ -164,6 +164,12 @@
 
             if (resView.error) throw resView.error;
             osData = resView.data;
+            if (osData && osData.travada_pagamento === true) {
+                loadingEl.classList.add('hidden');
+                erroEl.textContent = `A OS #${protClean} está travada permanentemente após pagamento da medição${osData.medicao_periodo_travado ? ` (${osData.medicao_periodo_travado})` : ''} e não permite correção de plaqueta.`;
+                erroEl.classList.remove('hidden');
+                return;
+            }
             if (!resFech.error && Array.isArray(resFech.data)) {
                 fechamentos = resFech.data.filter(f => !f.desconsiderado);
             }

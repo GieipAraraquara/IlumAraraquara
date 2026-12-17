@@ -22,10 +22,10 @@ webpush.setVapidDetails(
 );
 
 // 2. Configuração do Cliente Supabase (Importado das configurações centrais)
-const { SUPABASE_URL, SUPABASE_KEY } = require('./js/config/supabaseClient.js');
+const { SUPABASE_URL, SUPABASE_KEY } = require('../js/config/supabaseClient.js');
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const LOCAL_STORAGE_FILE = path.join(__dirname, 'push_subscriptions.json');
+const LOCAL_STORAGE_FILE = path.join(__dirname, '..', 'push_subscriptions.json');
 
 async function dispararNotificacaoAdmin() {
     console.log('===========================================================');

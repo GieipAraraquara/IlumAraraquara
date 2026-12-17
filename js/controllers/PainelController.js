@@ -1,4 +1,4 @@
-(function() {
+﻿(function() {
     if (window.PainelController) return;
 
 class PainelController {
@@ -587,9 +587,9 @@ class PainelController {
         if (item.isPraca) {
             const pracaNome = item.pracaNome || item.bairro || item.endereco || 'Praça Pública';
             tdEndereco.innerHTML = `
-                <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir a localização no mapa Mapbox">
-                    <span class="material-symbols-outlined text-[18px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
-                    <span class="font-medium truncate group-hover/loc:underline" title="${pracaNome}">${hl(pracaNome, 'endereco')}</span>
+                <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir a localização no mapa Mapbox">
+                    <span class="material-symbols-outlined text-[18px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0 mt-0.5">location_on</span>
+                    <span class="font-medium whitespace-normal break-words group-hover/loc:underline" title="${pracaNome}">${hl(pracaNome, 'endereco')}</span>
                 </button>
             `;
         } else {
@@ -598,21 +598,21 @@ class PainelController {
             if (points.length > 1) {
                 tdEndereco.innerHTML = `
                     <div class="flex flex-col gap-1 w-full">
-                        <div class="flex items-center gap-2 whitespace-nowrap w-full">
-                            <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors flex-1 min-w-0" title="Clique para abrir no mapa Mapbox">
-                                <span class="material-symbols-outlined text-[18px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
-                                <span class="font-medium truncate group-hover/loc:underline" title="${points[0]}">${hl(points[0], 'endereco')}</span>
+                        <div class="flex items-start gap-2 w-full">
+                            <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors flex-1 min-w-0" title="Clique para abrir no mapa Mapbox">
+                                <span class="material-symbols-outlined text-[18px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0 mt-0.5">location_on</span>
+                                <span class="font-medium whitespace-normal break-words group-hover/loc:underline" title="${points[0]}">${hl(points[0], 'endereco')}</span>
                             </button>
-                            <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-label-sm font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all cursor-pointer active:scale-95 flex-shrink-0" onclick="window.toggleInlinePoints(this, ${points.length - 1}, event)" title="Expandir/Recolher pontos">
+                            <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-label-sm font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all cursor-pointer active:scale-95 flex-shrink-0 mt-0.5" onclick="window.toggleInlinePoints(this, ${points.length - 1}, event)" title="Expandir/Recolher pontos">
                                 <span class="btn-text">+${points.length - 1}</span>
                                 <span class="material-symbols-outlined text-[14px] btn-icon">expand_more</span>
                             </button>
                         </div>
-                        <div class="extra-points hidden flex-col gap-1 font-medium text-on-surface whitespace-nowrap mt-1 w-full">
+                        <div class="extra-points hidden flex-col gap-1 font-medium text-on-surface mt-1 w-full">
                             ${points.slice(1).map((p, idx) => `
-                                <button onclick="window.abrirMapaPonto('${item.protocolo || item.id}', ${idx + 1}, event)" class="inline-flex items-center gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox">
-                                    <span class="material-symbols-outlined text-[16px] text-secondary/80 group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
-                                    <span class="font-medium truncate group-hover/loc:underline" title="${p}">${hl(p, 'endereco')}</span>
+                                <button onclick="window.abrirMapaPonto('${item.protocolo || item.id}', ${idx + 1}, event)" class="inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox">
+                                    <span class="material-symbols-outlined text-[16px] text-secondary/80 group-hover/loc:scale-110 transition-transform flex-shrink-0 mt-0.5">location_on</span>
+                                    <span class="font-medium whitespace-normal break-words group-hover/loc:underline" title="${p}">${hl(p, 'endereco')}</span>
                                 </button>
                             `).join('')}
                         </div>
@@ -621,9 +621,9 @@ class PainelController {
             } else {
                 const pointText = points[0] || 'Endereço não informado';
                 tdEndereco.innerHTML = `
-                    <button onclick="window.abrirMapaPonto('${item.protocolo || item.id}', 0, event)" class="inline-flex items-center gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox">
-                        <span class="material-symbols-outlined text-[18px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
-                        <span class="font-medium truncate group-hover/loc:underline" title="${pointText}">${hl(pointText, 'endereco')}</span>
+                    <button onclick="window.abrirMapaPonto('${item.protocolo || item.id}', 0, event)" class="inline-flex items-start gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox">
+                        <span class="material-symbols-outlined text-[18px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0 mt-0.5">location_on</span>
+                        <span class="font-medium whitespace-normal break-words group-hover/loc:underline" title="${pointText}">${hl(pointText, 'endereco')}</span>
                     </button>
                 `;
             }
@@ -1169,7 +1169,7 @@ class PainelController {
         if (!cleanMotivo) {
             const msg = 'Nenhum protocolo de reparo recente identificado no motivo.';
             if (window.Toast) window.Toast.show(msg, 'warning');
-            else alert(msg);
+            else window.showAlertModal(msg);
             return;
         }
 
@@ -1456,7 +1456,7 @@ class PainelController {
                         window.applyCombinedFilters();
                     }
                 } catch (err) {
-                    alert('Erro ao atualizar status no Supabase: ' + err.message);
+                    window.showAlertModal('Erro ao atualizar status no Supabase: ' + err.message);
                     await this.loadData(true);
                 }
             }
@@ -1723,7 +1723,7 @@ class PainelController {
             if (window.Toast) {
                 window.Toast.show(`Ordem de Serviço #${cleanId} não encontrada.`, 'warning');
             } else {
-                alert(`Ordem de Serviço #${cleanId} não encontrada.`);
+                window.showAlertModal(`Ordem de Serviço #${cleanId} não encontrada.`);
             }
             return;
         }
@@ -2269,6 +2269,11 @@ class PainelController {
                         </span>
                         ${isAdminUser ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">Painel Admin</span>` : ''}
                     </div>
+                    ${item.travadaPagamento ? `
+                    <div class="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[18px] text-rose-700 shrink-0">lock</span>
+                        <span><strong>OS Paga e Travada Permanentemente</strong>${item.medicaoPeriodoTravado ? ` (Medição ${item.medicaoPeriodoTravado})` : ''}. Materiais, glosas, fechamentos e status não podem mais ser alterados.</span>
+                    </div>` : ''}
                     
                     <div class="flex flex-wrap items-center gap-2 pt-2">
                         ${isManutentorUser ? `
@@ -2283,14 +2288,14 @@ class PainelController {
                             </button>` : '')}
                         ` : ''}
 
-                        ${(!isConcluida && !isJaCancelada && !isJaRejeitada) ? `
+                        ${(!isConcluida && !isJaCancelada && !isJaRejeitada && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.abrirEdicaoOS ? window.abrirEdicaoOS('${item.protocolo || item.id}', event) : (window.painelController && window.painelController.abrirEdicaoOS('${item.protocolo || item.id}', event))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar dados desta Ordem de Serviço">
                                 <span class="material-symbols-outlined text-[16px]">edit</span>
                                 <span>Editar OS</span>
                             </button>
                         ` : ''}
 
-                        ${(isAdminUser || isManutentorUser) ? `
+                        ${((isAdminUser || isManutentorUser) && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_note</span>
                                 <span>Editar Materiais</span>
@@ -2303,7 +2308,7 @@ class PainelController {
                         </button>
 
                         ${isAdminUser ? `
-                            ${isConcluida ? `
+                            ${(isConcluida && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.painelController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada da OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
                                 <span>Corrigir Plaqueta</span>
@@ -2338,7 +2343,7 @@ class PainelController {
                                 </button>`
                             ) : ''}
 
-                            ${(isConcluida || isJaCancelada || isJaRejeitada) ? `
+                            ${((isConcluida || isJaCancelada || isJaRejeitada) && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.reabrirOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">undo</span>
                                 <span>${isJaCancelada ? 'Reabrir OS Cancelada' : (isConcluida ? 'Reabrir OS Concluída' : 'Reabrir OS Rejeitada')}</span>
@@ -2801,7 +2806,7 @@ class PainelController {
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeBg}">
                                     ${isDesconsiderada ? 'DESCONSIDERADA' : (s.status || 'REGISTRADA')}
                                 </span>
-                                ${isDesconsiderada ? (isAdminUser ? `
+                                ${!item.travadaPagamento ? (isDesconsiderada ? (isAdminUser ? `
                                     <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar esta sessão para cálculos de medição">
                                         <span class="material-symbols-outlined text-[12px]">undo</span>
                                         <span>Reconsiderar</span>
@@ -2811,7 +2816,7 @@ class PainelController {
                                         <span class="material-symbols-outlined text-[12px]">block</span>
                                         <span>Desconsiderar</span>
                                     </button>
-                                ` : '')}
+                                ` : '')) : ''}
                             </div>
                         </div>
                         
@@ -3066,7 +3071,7 @@ class PainelController {
                                         📅 ${dataStr} • 👤 ${f.operador || 'Técnico Responsável'}
                                     </span>
                                     ${badgeStatus}
-                                    ${f.id ? (isDesconsiderado ? (isAdminUser ? `
+                                    ${(f.id && !item.travadaPagamento) ? (isDesconsiderado ? (isAdminUser ? `
                                         <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar este fechamento para cálculos de medição">
                                              <span class="material-symbols-outlined text-[12px]">undo</span>
                                              <span>Reconsiderar</span>
@@ -3180,7 +3185,7 @@ class PainelController {
                         <span class="material-symbols-outlined text-[18px] text-rose-600">gavel</span>
                         <span>Glosas & Penalidades Contratuais (${totalGlosasGeral})</span>
                     </span>
-                    ${!isManutentorUser ? `
+                    ${(!isManutentorUser && !item.travadaPagamento) ? `
                     <button type="button" onclick="window.painelController.abrirModalAplicarGlosa('${item.protocolo || item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer">
                         <span class="material-symbols-outlined text-[13px]">add</span>
                         <span>Aplicar Glosa</span>
@@ -3332,7 +3337,7 @@ class PainelController {
         );
 
         if (!item) {
-            alert('Ordem de serviço não encontrada para edição de materiais.');
+            window.showAlertModal('Ordem de serviço não encontrada para edição de materiais.');
             return;
         }
 
@@ -3359,7 +3364,7 @@ class PainelController {
         } catch(e) {}
 
         if (!isAuthorized) {
-            alert('Acesso restrito: Apenas administradores e manutentores podem editar a lista de materiais.');
+            window.showAlertModal('Acesso restrito: Apenas administradores e manutentores podem editar a lista de materiais.');
             return;
         }
 
@@ -3403,7 +3408,7 @@ class PainelController {
         })();
 
         if (!catalogList || !Array.isArray(catalogList) || catalogList.length === 0) {
-            alert('⚠️ Conexão indisponível ou catálogo de materiais do Supabase (materiais_contrato) inacessível.\n\nPor razões de segurança e consistência dos dados, a edição de materiais exige conexão com o banco de dados.');
+            window.showAlertModal('⚠️ Conexão indisponível ou catálogo de materiais do Supabase (materiais_contrato) inacessível.\n\nPor razões de segurança e consistência dos dados, a edição de materiais exige conexão com o banco de dados.');
             return;
         }
 
@@ -4594,7 +4599,7 @@ class PainelController {
 
         const protocol = item ? (item.protocolo || protocoloOrId) : protocoloOrId;
         if (!protocol) {
-            alert('Protocolo não informado.');
+            window.showAlertModal('Protocolo não informado.');
             return;
         }
 
@@ -4664,7 +4669,7 @@ class PainelController {
             btnSalvar.onclick = async () => {
                 const texto = (txtArea ? txtArea.value : '').trim();
                 if (!texto) {
-                    alert('Por favor, informe o texto da observação antes de salvar.');
+                    window.showAlertModal('Por favor, informe o texto da observação antes de salvar.');
                     if (txtArea) txtArea.focus();
                     return;
                 }
@@ -4702,7 +4707,7 @@ class PainelController {
 
                 } catch (err) {
                     console.error('❌ Erro ao adicionar observação:', err);
-                    alert('Erro ao salvar observação: ' + (err.message || err));
+                    window.showAlertModal('Erro ao salvar observação: ' + (err.message || err));
                     btnSalvar.disabled = false;
                     btnSalvar.innerHTML = `<span class="material-symbols-outlined text-[16px]">save</span><span>Salvar Observação</span>`;
                 }
@@ -4766,7 +4771,7 @@ window.editarMateriaisAdmin = function(id) {
             return window.auditoriaController.abrirModalEdicaoMateriais(id);
         }
     }
-    alert('Funcionalidade de edição de materiais indisponível no momento.');
+    window.showAlertModal('Funcionalidade de edição de materiais indisponível no momento.');
 };
 
 window.abrirDetalhesOSModal = function(id) {
@@ -4844,7 +4849,7 @@ window.reloadActiveViewAfterStatusChange = async function(forceRefresh = true) {
     }
 };
 
-window.aprovarOSAdmin = function(osId) {
+window.aprovarOSAdmin = async function(osId) {
     const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
@@ -4857,7 +4862,7 @@ window.aprovarOSAdmin = function(osId) {
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            alert('Erro ao aprovar a Ordem de Serviço: ' + (err.message || err));
+            window.showAlertModal('Erro ao aprovar a Ordem de Serviço: ' + (err.message || err));
         }
     };
 
@@ -4872,13 +4877,13 @@ window.aprovarOSAdmin = function(osId) {
             onConfirm: doApprove
         });
     } else {
-        if (confirm(`Deseja aprovar a OS #${protocol}?`)) {
+        if (await window.showConfirmModal(`Deseja aprovar a OS #${protocol}?`)) {
             doApprove();
         }
     }
 };
 
-window.bloquearOSAdmin = function(osId) {
+window.bloquearOSAdmin = async function(osId) {
     const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
@@ -4900,7 +4905,7 @@ window.bloquearOSAdmin = function(osId) {
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            alert('Erro ao bloquear a Ordem de Serviço: ' + (err.message || err));
+            window.showAlertModal('Erro ao bloquear a Ordem de Serviço: ' + (err.message || err));
         }
     };
 
@@ -4917,13 +4922,13 @@ window.bloquearOSAdmin = function(osId) {
             onConfirm: doBlock
         });
     } else {
-        if (confirm(`Deseja bloquear a OS #${protocol}?`)) {
+        if (await window.showConfirmModal(`Deseja bloquear a OS #${protocol}?`)) {
             doBlock();
         }
     }
 };
 
-window.liberarOSBloqueadaAdmin = function(osId) {
+window.liberarOSBloqueadaAdmin = async function(osId) {
     const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
@@ -4947,7 +4952,7 @@ window.liberarOSBloqueadaAdmin = function(osId) {
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            alert('Erro ao liberar a Ordem de Serviço: ' + (err.message || err));
+            window.showAlertModal('Erro ao liberar a Ordem de Serviço: ' + (err.message || err));
         }
     };
 
@@ -4962,13 +4967,13 @@ window.liberarOSBloqueadaAdmin = function(osId) {
             onConfirm: doRelease
         });
     } else {
-        if (confirm(`Deseja liberar a OS #${protocol}?`)) {
+        if (await window.showConfirmModal(`Deseja liberar a OS #${protocol}?`)) {
             doRelease();
         }
     }
 };
 
-window.reabrirOSAdmin = function(osId) {
+window.reabrirOSAdmin = async function(osId) {
     const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
@@ -5010,7 +5015,7 @@ window.reabrirOSAdmin = function(osId) {
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            alert('Erro ao reabrir a Ordem de Serviço: ' + (err.message || err));
+            window.showAlertModal('Erro ao reabrir a Ordem de Serviço: ' + (err.message || err));
         }
     };
 
@@ -5030,15 +5035,15 @@ window.reabrirOSAdmin = function(osId) {
     } else {
         let just = null;
         while (just === null || just.trim() === '') {
-            just = prompt(`Justificativa obrigatória para reabrir a OS #${protocol}:`);
+            just = await window.showPromptModal(`Justificativa obrigatória para reabrir a OS #${protocol}:`);
             if (just === null) return;
         }
-        const updateDateChoice = confirm('Deseja atualizar a data de abertura para a data de hoje?\n\n[OK] Sim, atualizar data\n[Cancelar] Não, manter data original');
+        const updateDateChoice = await window.showConfirmModal('Deseja atualizar a data de abertura para a data de hoje?\n\n[OK] Sim, atualizar data\n[Cancelar] Não, manter data original');
         doReopen(just.trim(), updateDateChoice ? 'atualizar' : 'manter');
     }
 };
 
-window.alterarPrioridadeOS = function(osId, targetPriority = 'Urgente') {
+window.alterarPrioridadeOS = async function(osId, targetPriority = 'Urgente') {
     const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
@@ -5079,7 +5084,7 @@ window.alterarPrioridadeOS = function(osId, targetPriority = 'Urgente') {
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            alert('Erro ao atualizar prioridade: ' + (err.message || err));
+            window.showAlertModal('Erro ao atualizar prioridade: ' + (err.message || err));
         }
     };
 
@@ -5104,7 +5109,7 @@ window.alterarPrioridadeOS = function(osId, targetPriority = 'Urgente') {
             showJustification: false
         });
     } else {
-        if (confirm(`Deseja alterar a prioridade da OS #${protocol} para ${targetPriority.toUpperCase()}?`)) {
+        if (await window.showConfirmModal(`Deseja alterar a prioridade da OS #${protocol} para ${targetPriority.toUpperCase()}?`)) {
             doPrioritize();
         }
     }
@@ -5114,7 +5119,7 @@ window.priorizarOSUrgente = function(osId) {
     window.alterarPrioridadeOS(osId, 'Urgente');
 };
 
-window.rejeitarOSManutentor = function(osId) {
+window.rejeitarOSManutentor = async function(osId) {
     const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
@@ -5127,7 +5132,7 @@ window.rejeitarOSManutentor = function(osId) {
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            alert('Erro ao rejeitar a Ordem de Serviço: ' + (err.message || err));
+            window.showAlertModal('Erro ao rejeitar a Ordem de Serviço: ' + (err.message || err));
         }
     };
 
@@ -5145,14 +5150,14 @@ window.rejeitarOSManutentor = function(osId) {
     } else {
         let just = null;
         while (just === null || just.trim() === '') {
-            just = prompt(`Justificativa obrigatória para rejeitar a OS #${protocol}:`);
+            just = await window.showPromptModal(`Justificativa obrigatória para rejeitar a OS #${protocol}:`);
             if (just === null) return; // User cancelled prompt
         }
         doReject(just.trim());
     }
 };
 
-window.cancelarOSAdmin = function(osId) {
+window.cancelarOSAdmin = async function(osId) {
     const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
@@ -5165,7 +5170,7 @@ window.cancelarOSAdmin = function(osId) {
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            alert('Erro ao cancelar a Ordem de Serviço: ' + (err.message || err));
+            window.showAlertModal('Erro ao cancelar a Ordem de Serviço: ' + (err.message || err));
         }
     };
 
@@ -5183,7 +5188,7 @@ window.cancelarOSAdmin = function(osId) {
     } else {
         let just = null;
         while (just === null || just.trim() === '') {
-            just = prompt(`Justificativa obrigatória para cancelar a OS #${protocol}:`);
+            just = await window.showPromptModal(`Justificativa obrigatória para cancelar a OS #${protocol}:`);
             if (just === null) return; // User cancelled prompt
         }
         doCancel(just.trim());
@@ -5235,6 +5240,12 @@ document.addEventListener('click', (e) => {
 
 // Global helper para desconsiderar ou reconsiderar uma sessão de trabalho de praça
 window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsiderar) {
+    const _listChk = (window.chamadosListCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const _itemChk = _listChk.find(c => String(c.protocolo || '').toUpperCase() === String(osId || '').toUpperCase() || String(c.id || '') === String(osId));
+    if (_itemChk && _itemChk.travadaPagamento) {
+        if (typeof window.showAlertModal === 'function') window.showAlertModal('Esta OS está travada permanentemente após pagamento da medição e não permite alterar sessões.');
+        return;
+    }
     if (!desconsiderar) {
         let isAdmin = false;
         try {
@@ -5260,7 +5271,7 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
                     iconBgClass: 'bg-rose-100 text-rose-700'
                 });
             } else {
-                alert('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar uma sessão.');
+                window.showAlertModal('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar uma sessão.');
             }
             return;
         }
@@ -5360,7 +5371,7 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
             }
         } catch (err) {
             console.error('❌ Erro ao alternar status da sessão:', err);
-            alert('Erro ao atualizar sessão: ' + (err.message || err));
+            window.showAlertModal('Erro ao atualizar sessão: ' + (err.message || err));
         }
     };
 
@@ -5377,12 +5388,12 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
             onConfirm: (justification) => executarAcao(justification)
         });
     } else {
-        if (confirm(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar a Sessão #${numeroSessao}?` : `Deseja reconsiderar a Sessão #${numeroSessao}?`}`)) {
+        if (await window.showConfirmModal(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar a Sessão #${numeroSessao}?` : `Deseja reconsiderar a Sessão #${numeroSessao}?`}`)) {
             let motivo = '';
             if (desconsiderar) {
-                motivo = prompt('Informe a justificativa (Obrigatória):');
+                motivo = await window.showPromptModal('Informe a justificativa (Obrigatória):');
                 if (!motivo || !motivo.trim()) {
-                    alert('A justificativa é obrigatória para desconsiderar a sessão.');
+                    window.showAlertModal('A justificativa é obrigatória para desconsiderar a sessão.');
                     return;
                 }
             }
@@ -5393,6 +5404,12 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
 
 // Global helper para desconsiderar ou reconsiderar um fechamento de OS (tabela fechamentos_os)
 window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, numeroFechamento, desconsiderar) {
+    const _listChk = (window.chamadosListCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const _itemChk = _listChk.find(c => String(c.protocolo || '').toUpperCase() === String(osId || '').toUpperCase() || String(c.id || '') === String(osId));
+    if (_itemChk && _itemChk.travadaPagamento) {
+        if (typeof window.showAlertModal === 'function') window.showAlertModal('Esta OS está travada permanentemente após pagamento da medição e não permite alterar fechamentos.');
+        return;
+    }
     if (!desconsiderar) {
         let isAdmin = false;
         try {
@@ -5418,7 +5435,7 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
                     iconBgClass: 'bg-rose-100 text-rose-700'
                 });
             } else {
-                alert('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar um fechamento.');
+                window.showAlertModal('Acesso Restrito: Apenas administradores possuem permissão para reconsiderar um fechamento.');
             }
             return;
         }
@@ -5525,7 +5542,7 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
             }
         } catch (err) {
             console.error('❌ Erro ao alternar status do fechamento:', err);
-            alert('Erro ao atualizar fechamento: ' + (err.message || err));
+            window.showAlertModal('Erro ao atualizar fechamento: ' + (err.message || err));
         }
     };
 
@@ -5542,12 +5559,12 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
             onConfirm: (justification) => executarAcao(justification)
         });
     } else {
-        if (confirm(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar o Fechamento #${numeroFechamento}?` : `Deseja reconsiderar o Fechamento #${numeroFechamento}?`}`)) {
+        if (await window.showConfirmModal(`${tituloConfirma}\n\n${desconsiderar ? `Deseja desconsiderar o Fechamento #${numeroFechamento}?` : `Deseja reconsiderar o Fechamento #${numeroFechamento}?`}`)) {
             let motivo = '';
             if (desconsiderar) {
-                motivo = prompt('Informe a justificativa (Obrigatória):');
+                motivo = await window.showPromptModal('Informe a justificativa (Obrigatória):');
                 if (!motivo || !motivo.trim()) {
-                    alert('A justificativa é obrigatória para desconsiderar o fechamento.');
+                    window.showAlertModal('A justificativa é obrigatória para desconsiderar o fechamento.');
                     return;
                 }
             }

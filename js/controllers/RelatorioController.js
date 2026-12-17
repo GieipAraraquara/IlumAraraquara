@@ -1,4 +1,4 @@
-(function() {
+﻿(function() {
     if (window.RelatorioController && window.relatorioController) return;
 
 class RelatorioController {
@@ -1318,7 +1318,7 @@ class RelatorioController {
         const medicaoData = this.calcularMedicaoMensal();
         const items = this.medicaoConsolidadoFilteredItems || medicaoData.items;
         if (!items || items.length === 0) {
-            alert('Nenhum dado de medição disponível para o mês/filtro selecionado.');
+            window.showAlertModal('Nenhum dado de medição disponível para o mês/filtro selecionado.');
             return;
         }
 
@@ -2073,7 +2073,7 @@ class RelatorioController {
     exportarMedicaoPorProtocoloCSV() {
         const data = this.calcularMedicaoPorProtocolo();
         if (!data.protocolos || data.protocolos.length === 0) {
-            alert('Nenhuma ordem de serviço com materiais disponível para o mês selecionado.');
+            window.showAlertModal('Nenhuma ordem de serviço com materiais disponível para o mês selecionado.');
             return;
         }
 
@@ -2704,7 +2704,7 @@ class RelatorioController {
         const input = document.getElementById('input-busca-bairro');
         const btn = document.getElementById('btn-buscar-bairro');
         if (!input || !input.value.trim()) {
-            alert('Por favor, digite o nome do bairro a ser localizado.');
+            window.showAlertModal('Por favor, digite o nome do bairro a ser localizado.');
             return;
         }
 
@@ -2796,7 +2796,7 @@ class RelatorioController {
             }
 
             if (!polyPoints || polyPoints.length < 3) {
-                alert(`Não foi possível localizar o contorno exato do bairro "${bairro}". Verifique o nome ou desenhe a área manualmente no mapa.`);
+                window.showAlertModal(`Não foi possível localizar o contorno exato do bairro "${bairro}". Verifique o nome ou desenhe a área manualmente no mapa.`);
                 return;
             }
 
@@ -2812,7 +2812,7 @@ class RelatorioController {
             }).filter(pt => pt && !isNaN(pt[0]) && !isNaN(pt[1]));
 
             if (this.areaPolygonPoints.length < 3) {
-                alert(`Formato de coordenadas inválido para o bairro "${bairro}". Desenhe a área manualmente no mapa.`);
+                window.showAlertModal(`Formato de coordenadas inválido para o bairro "${bairro}". Desenhe a área manualmente no mapa.`);
                 return;
             }
 
@@ -2836,7 +2836,7 @@ class RelatorioController {
 
         } catch (err) {
             console.error('❌ [RelatorioController] Erro ao buscar contorno do bairro:', err);
-            alert('Ocorreu um erro ao conectar com o serviço de mapas para localizar o bairro.');
+            window.showAlertModal('Ocorreu um erro ao conectar com o serviço de mapas para localizar o bairro.');
         } finally {
             if (btn) {
                 btn.disabled = false;
@@ -3085,7 +3085,7 @@ class RelatorioController {
 
     confirmarFiltroArea() {
         if (!this.areaPolygonPoints || this.areaPolygonPoints.length < 3) {
-            alert('Por favor, desenhe uma área no mapa com pelo menos 3 pontos antes de aplicar o filtro.');
+            window.showAlertModal('Por favor, desenhe uma área no mapa com pelo menos 3 pontos antes de aplicar o filtro.');
             return;
         }
 
@@ -3166,7 +3166,7 @@ class RelatorioController {
     exportarTodosCSV() {
         const dataset = this.chamadosList;
         if (!dataset || dataset.length === 0) {
-            alert('Nenhum registro encontrado para exportar.');
+            window.showAlertModal('Nenhum registro encontrado para exportar.');
             return;
         }
 
@@ -3216,7 +3216,7 @@ class RelatorioController {
     exportarAbertasPendentesCSV() {
         const dataset = this.chamadosList.filter(item => item.normalizedStatus === 'aberto' || item.normalizedStatus === 'em_andamento' || item.normalizedStatus === 'pendente');
         if (dataset.length === 0) {
-            alert('Nenhum chamado em aberto ou pendente para exportar.');
+            window.showAlertModal('Nenhum chamado em aberto ou pendente para exportar.');
             return;
         }
 
@@ -3249,7 +3249,7 @@ class RelatorioController {
     exportarConcluidasCSV() {
         const dataset = this.chamadosList.filter(item => item.normalizedStatus === 'concluida');
         if (dataset.length === 0) {
-            alert('Nenhuma OS concluída para exportar.');
+            window.showAlertModal('Nenhuma OS concluída para exportar.');
             return;
         }
 
@@ -3332,7 +3332,7 @@ class RelatorioController {
 
     exportarFiltradoPersonalizadoCSV() {
         if (!this.filteredList || this.filteredList.length === 0) {
-            alert('Nenhum registro corresponde aos filtros selecionados para exportação.');
+            window.showAlertModal('Nenhum registro corresponde aos filtros selecionados para exportação.');
             return;
         }
 
@@ -3368,7 +3368,7 @@ class RelatorioController {
         });
 
         if (selectedCols.length === 0) {
-            alert('Por favor, selecione pelo menos uma coluna para exportar.');
+            window.showAlertModal('Por favor, selecione pelo menos uma coluna para exportar.');
             return;
         }
 
@@ -3655,7 +3655,7 @@ class RelatorioController {
      */
     async executarSubstituicaoLote() {
         if (!this.selectedMedicaoItem) {
-            alert('Nenhum item selecionado para substituição.');
+            window.showAlertModal('Nenhum item selecionado para substituição.');
             return;
         }
 
@@ -3669,14 +3669,14 @@ class RelatorioController {
         const qtdPara = inputQtdPara ? (parseInt(inputQtdPara.value, 10) || 1) : 1;
 
         if (!novoMatValue) {
-            alert('Por favor, digite ou selecione o novo material para realizar a substituição em lote.');
+            window.showAlertModal('Por favor, digite ou selecione o novo material para realizar a substituição em lote.');
             if (inputNovoMat) inputNovoMat.focus();
             return;
         }
 
         const checkboxes = Array.from(document.querySelectorAll('#tbody-protocolos-item .chk-protocolo-lote:checked'));
         if (checkboxes.length === 0) {
-            alert('Selecione pelo menos um protocolo na lista para aplicar a substituição.');
+            window.showAlertModal('Selecione pelo menos um protocolo na lista para aplicar a substituição.');
             return;
         }
 
@@ -3690,7 +3690,7 @@ class RelatorioController {
             `em ${numProtocolos} protocolo(s) selecionado(s)?\n\n` +
             `Esta alteração atualizará os registros do banco de dados e gravará o histórico de auditamento com seu usuário.`;
 
-        if (!confirm(confirmMsg)) return;
+        if (!await window.showConfirmModal(confirmMsg)) return;
 
         if (btnExecutar) {
             btnExecutar.disabled = true;
@@ -3837,13 +3837,13 @@ class RelatorioController {
                 sucessos++;
             }
 
-            alert(`✅ Substituição em lote realizada com sucesso em ${sucessos} protocolo(s)!`);
+            window.showAlertModal(`✅ Substituição em lote realizada com sucesso em ${sucessos} protocolo(s)!`);
             this.fecharModalDetalhesMedicao();
 
             await this.loadData();
         } catch (err) {
             console.error('❌ [RelatorioController] Erro ao executar substituição em lote:', err);
-            alert('⚠️ Ocorreu uma falha ao processar algumas alterações. Verifique o console para detalhes.');
+            window.showAlertModal('⚠️ Ocorreu uma falha ao processar algumas alterações. Verifique o console para detalhes.');
         } finally {
             if (btnExecutar) {
                 btnExecutar.disabled = false;

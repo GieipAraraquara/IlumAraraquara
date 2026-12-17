@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR" class="h-full">
 <head>
     <meta charset="utf-8" />
@@ -128,11 +128,11 @@
         const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
         if (!isSecureOrigin) {
-          alert('🌐 [Modo de Segurança do Chrome]\n\nO Chrome requer conexões seguras (HTTPS) ou http://localhost:8000 para abrir o prompt de instalação automática.\n\nPara instalar agora neste ambiente, acesse o menu do Chrome (três pontos ⋮ no topo) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');
+          window.showAlertModal('🌐 [Modo de Segurança do Chrome]\n\nO Chrome requer conexões seguras (HTTPS) ou http://localhost:8000 para abrir o prompt de instalação automática.\n\nPara instalar agora neste ambiente, acesse o menu do Chrome (três pontos ⋮ no topo) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');
         } else if (isIOS) {
-          alert('📱 Para instalar no iPhone / iPad:\n\n1. Toque no ícone de Compartilhar 📤 na barra do Safari.\n2. Role para baixo e toque em "Adicionar à Tela de Início" ➕.\n3. Toque em "Adicionar".');
+          window.showAlertModal('📱 Para instalar no iPhone / iPad:\n\n1. Toque no ícone de Compartilhar 📤 na barra do Safari.\n2. Role para baixo e toque em "Adicionar à Tela de Início" ➕.\n3. Toque em "Adicionar".');
         } else {
-          alert('📱 Para instalar o aplicativo:\n\n1. Abra o menu do seu navegador (três pontos ⋮ ou compartilhar).\n2. Selecione "Instalar aplicativo" ou "Adicionar à tela de início".');
+          window.showAlertModal('📱 Para instalar o aplicativo:\n\n1. Abra o menu do seu navegador (três pontos ⋮ ou compartilhar).\n2. Selecione "Instalar aplicativo" ou "Adicionar à tela de início".');
         }
       }
 
@@ -255,6 +255,7 @@
         });
       }
     </script>
+    <script src="js/utils/systemDialog.js"></script>
 </head>
 
 <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-full p-3 sm:p-6 custom-scrollbar">
@@ -5215,7 +5216,7 @@
             status_auditoria: "Pendente"
           };
 
-          if (fotoEntradaUrl) {
+          if (fotoEntradaUrl && novoStatus === 'Em Andamento') {
             payload.foto_entrada = fotoEntradaUrl;
           }
 

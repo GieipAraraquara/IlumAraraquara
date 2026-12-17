@@ -1,4 +1,4 @@
-class FotosController {
+﻿class FotosController {
     constructor() {
         this.repository = new window.ChamadosRepository();
         this.chamadosList = [];
@@ -564,18 +564,18 @@ class FotosController {
         }
     }
 
-    copyPhotoLink() {
+    async copyPhotoLink() {
         if (this.lightboxIndex < 0 || this.lightboxIndex >= this.filteredPhotos.length) return;
         const photo = this.filteredPhotos[this.lightboxIndex];
         const url = photo.urlOriginal || photo.url;
         if (navigator.clipboard) {
             navigator.clipboard.writeText(url).then(() => {
-                alert('Link da foto copiado para a área de transferência!');
-            }).catch(() => {
-                prompt('Copie o link da imagem abaixo:', url);
+                window.showAlertModal('Link da foto copiado para a área de transferência!');
+            }).catch(async () => {
+                await window.showPromptModal('Copie o link da imagem abaixo:', url);
             });
         } else {
-            prompt('Copie o link da imagem abaixo:', url);
+            await window.showPromptModal('Copie o link da imagem abaixo:', url);
         }
     }
 

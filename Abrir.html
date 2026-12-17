@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
   <head>
     <base target="_top">
@@ -108,11 +108,11 @@
         const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
         if (!isSecureOrigin) {
-          alert('🌐 [Modo de Segurança do Chrome]\n\nO Chrome requer conexões seguras (HTTPS) ou http://localhost:8000 para abrir o prompt de instalação automática.\n\nPara instalar agora neste ambiente, acesse o menu do Chrome (três pontos ⋮ no topo) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');
+          window.showAlertModal('🌐 [Modo de Segurança do Chrome]\n\nO Chrome requer conexões seguras (HTTPS) ou http://localhost:8000 para abrir o prompt de instalação automática.\n\nPara instalar agora neste ambiente, acesse o menu do Chrome (três pontos ⋮ no topo) e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');
         } else if (isIOS) {
-          alert('📱 Para instalar no iPhone / iPad:\n\n1. Toque no ícone de Compartilhar 📤 na barra do Safari.\n2. Role para baixo e toque em "Adicionar à Tela de Início" ➕.\n3. Toque em "Adicionar".');
+          window.showAlertModal('📱 Para instalar no iPhone / iPad:\n\n1. Toque no ícone de Compartilhar 📤 na barra do Safari.\n2. Role para baixo e toque em "Adicionar à Tela de Início" ➕.\n3. Toque em "Adicionar".');
         } else {
-          alert('📱 Para instalar o aplicativo:\n\n1. Abra o menu do seu navegador (três pontos ⋮ ou compartilhar).\n2. Selecione "Instalar aplicativo" ou "Adicionar à tela de início".');
+          window.showAlertModal('📱 Para instalar o aplicativo:\n\n1. Abra o menu do seu navegador (três pontos ⋮ ou compartilhar).\n2. Selecione "Instalar aplicativo" ou "Adicionar à tela de início".');
         }
       }
 
@@ -830,7 +830,8 @@
         document.documentElement.classList.add('in-iframe');
       }
     </script>
-  </head>
+      <script src="js/utils/systemDialog.js"></script>
+</head>
   <body class="bg-slate-50 text-slate-900 font-sans">
 
     <div id="modalSucesso" class="modal-overlay" style="z-index: 60000;">
@@ -3026,7 +3027,7 @@
 
       function puxarGpsParaFormulario(tipo, idx) {
         if (!navigator.geolocation) {
-          alert("⚠️ Geolocalização não é suportada ou está desativada no seu navegador.");
+          window.showAlertModal("⚠️ Geolocalização não é suportada ou está desativada no seu navegador.");
           return;
         }
 
@@ -3053,7 +3054,7 @@
             }
           },
           function(err) {
-            alert("⚠️ Não foi possível obter sua localização GPS: " + (err.message || 'Permissão negada ou sinal indisponível.'));
+            window.showAlertModal("⚠️ Não foi possível obter sua localização GPS: " + (err.message || 'Permissão negada ou sinal indisponível.'));
             inputLat.value = "";
             inputLng.value = "";
           },
@@ -3454,7 +3455,7 @@
           if (isGovBrUser) {
             btnSalvar.disabled = false;
             btnSalvar.innerHTML = '<span>Salvar</span><span class="text-lg">⚡</span>';
-            alert("⚠️ Conexão com a internet necessária.\n\nA abertura de OS para cidadãos (gov.br) requer conexão ativa.");
+            window.showAlertModal("⚠️ Conexão com a internet necessária.\n\nA abertura de OS para cidadãos (gov.br) requer conexão ativa.");
             descongelarGpsRapido();
             return;
           }
@@ -4093,7 +4094,7 @@
           pracaOutraState.lat = feature.center[1];
           exibirMiniMapaPracaOutra(pracaOutraState.lat, pracaOutraState.lng, "📍 " + feature.place_name);
         } else {
-          alert("Atenção: Selecione um endereço dentro de Araraquara.");
+          window.showAlertModal("Atenção: Selecione um endereço dentro de Araraquara.");
           input.value = ""; resetarValidacaoPracaOutra(); input.classList.add('input-invalido');
         }
       }
@@ -4650,7 +4651,7 @@
           exibirMiniMapaPonto(pt.latAtual, pt.lngAtual, "📍 " + feature.place_name, idx);
           checarDuplicidadeBackend(pt.latAtual, pt.lngAtual, idx, false);
         } else {
-          alert("Atenção: Selecione um endereço dentro de Araraquara.");
+          window.showAlertModal("Atenção: Selecione um endereço dentro de Araraquara.");
           input.value = ""; resetarValidacaoPonto(idx); input.classList.add('input-invalido');
         }
       }
@@ -5572,17 +5573,38 @@
             // 3. Consultar Ordens de Serviço Viárias CONCLUÍDAS (Reparos Recentes) nos últimos 30 dias
             var dataLimite30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
             var resViariasConcluidas = await client.from('ordens_servico')
-              .select('id, protocolo, status, pontos_inicial, pontos_final, data_abertura, data_fechamento')
+              .select('id, protocolo, status, pontos_inicial, data_abertura, data_fechamento')
               .or('data_fechamento.gte.' + dataLimite30d + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30d + ')')
               .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
 
+            var mapaFechamentosPorProt = {};
             if (resViariasConcluidas.data && resViariasConcluidas.data.length > 0) {
+              var protsConcluidos = resViariasConcluidas.data.map(function(o) { return o.protocolo; }).filter(Boolean);
+              if (protsConcluidos.length > 0) {
+                var resFech = await client.from('fechamentos_os')
+                  .select('protocolo, fotos, data_fechamento, desconsiderado')
+                  .in('protocolo', protsConcluidos)
+                  .neq('desconsiderado', true);
+                if (resFech.data && resFech.data.length > 0) {
+                  resFech.data.forEach(function(f) {
+                    if (!f.protocolo) return;
+                    if (!mapaFechamentosPorProt[f.protocolo]) mapaFechamentosPorProt[f.protocolo] = [];
+                    var fotosArr = Array.isArray(f.fotos) ? f.fotos : [];
+                    fotosArr.forEach(function(ptF) {
+                      if (ptF && typeof ptF === 'object') {
+                        mapaFechamentosPorProt[f.protocolo].push(Object.assign({}, ptF, {
+                          data_reparo: ptF.data_reparo || f.data_fechamento
+                        }));
+                      }
+                    });
+                  });
+                }
+              }
+
               resViariasConcluidas.data.forEach(function(os) {
                 var pontosArray = [];
-                if (Array.isArray(os.pontos_final)) {
-                  pontosArray = pontosArray.concat(os.pontos_final);
-                } else if (typeof os.pontos_final === 'string') {
-                  try { pontosArray = pontosArray.concat(JSON.parse(os.pontos_final)); } catch(e) {}
+                if (os.protocolo && mapaFechamentosPorProt[os.protocolo]) {
+                  pontosArray = pontosArray.concat(mapaFechamentosPorProt[os.protocolo]);
                 }
                 if (Array.isArray(os.pontos_inicial)) {
                   pontosArray = pontosArray.concat(os.pontos_inicial);
@@ -5657,14 +5679,14 @@
 
             // 4. Consultar Ordens de Praças CONCLUÍDAS nos últimos 30 dias
             var resPracasConcluidas = await client.from('ordens_servico_pracas')
-              .select('id, protocolo, status, praca_nome, endereco, coordenada, coordenada_reparo, data_abertura, data_fechamento')
+              .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura, data_fechamento')
               .or('data_fechamento.gte.' + dataLimite30d + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30d + ')')
               .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
 
             if (resPracasConcluidas.data && resPracasConcluidas.data.length > 0) {
               resPracasConcluidas.data.forEach(function(os) {
                 var pLat = null, pLng = null;
-                var coordRef = os.coordenada_reparo || os.coordenada;
+                var coordRef = os.coordenada;
                 if (coordRef) {
                   var parts = coordRef.split(',');
                   if (parts.length >= 2) {
@@ -5784,7 +5806,7 @@
             // Consultar Praças CONCLUÍDAS nos últimos 30 dias (Reparo Recente)
             var dataLimite30dPraca = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
             var resPracasConcluidas = await client.from('ordens_servico_pracas')
-              .select('id, protocolo, status, praca_nome, endereco, coordenada, coordenada_reparo, data_abertura, data_fechamento')
+              .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura, data_fechamento')
               .or('data_fechamento.gte.' + dataLimite30dPraca + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30dPraca + ')')
               .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
 
@@ -6206,7 +6228,7 @@
 
                 var dataLimite30dP = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
                 var resPracasConclCheck = await client.from('ordens_servico_pracas')
-                  .select('id, protocolo, status, praca_nome, endereco, coordenada, coordenada_reparo, data_abertura, data_fechamento')
+                  .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura, data_fechamento')
                   .or('data_fechamento.gte.' + dataLimite30dP + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30dP + ')')
                   .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
 
@@ -6223,7 +6245,7 @@
                     }
 
                     var pLat = null, pLng = null;
-                    var coordRef = osP.coordenada_reparo || osP.coordenada;
+                    var coordRef = osP.coordenada;
                     if (coordRef) {
                       var cParts = coordRef.split(',');
                       if (cParts.length >= 2) {
@@ -6341,7 +6363,7 @@
         if (!navigator.onLine) {
           if (isGovBrUser) {
             resetarBotaoSalvar();
-            alert("⚠️ Conexão com a internet necessária.\n\nA abertura de Ordens de Serviço de Praças para cidadãos (gov.br) requer conexão ativa com a internet.");
+            window.showAlertModal("⚠️ Conexão com a internet necessária.\n\nA abertura de Ordens de Serviço de Praças para cidadãos (gov.br) requer conexão ativa com a internet.");
             msg.innerHTML = '<span class="erro">⚠️ Abertura indisponível offline para usuários cidadãos (gov.br).</span>';
             return;
           }
@@ -6862,7 +6884,7 @@
         if (!navigator.onLine) {
           if (isGovBrUser) {
             resetarBotaoSalvar();
-            alert("⚠️ Conexão com a internet necessária.\n\nA abertura de Ordens de Serviço para cidadãos (gov.br) requer conexão ativa com a internet.");
+            window.showAlertModal("⚠️ Conexão com a internet necessária.\n\nA abertura de Ordens de Serviço para cidadãos (gov.br) requer conexão ativa com a internet.");
             msg.innerHTML = '<span class="erro">⚠️ Abertura indisponível offline para usuários cidadãos (gov.br).</span>';
             return;
           }

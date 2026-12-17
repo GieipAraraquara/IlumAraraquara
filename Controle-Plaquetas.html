@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
@@ -1269,6 +1269,8 @@
     </div>
 </div>
 
+
+
 <!-- MODAL 2: Formulário Completo Editar / Criar Plaqueta -->
 <div id="modal-form-plaqueta" onclick="if (event.target === this) window.fecharFormPlaquetaModal()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modal-form-plaqueta-box" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-lg w-full p-6 text-on-surface transform transition-all duration-300 scale-95 opacity-0">
@@ -1394,6 +1396,8 @@
     </div>
 </div>
 
+
+
 <!-- MODAL MAPA GERAL DE POSTES: Visualização com Clusters dos 40k+ Postes e Plaquetas Vinculadas -->
 <div id="modal-mapa-geral-postes" onclick="if (event.target === this) window.fecharModalMapaGeralPostes()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modal-mapa-geral-postes-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-7xl w-full h-[94vh] max-h-[900px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
@@ -1428,6 +1432,10 @@
                         <button type="button" id="btn-modo-mapa-plaquetas" onclick="window.alternarModoVisualizacaoMapa('plaquetas')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
                             <span class="material-symbols-outlined text-[16px]">sell</span>
                             <span>Plaquetas</span>
+                        </button>
+                        <button type="button" id="btn-modo-mapa-cpfl" onclick="window.alternarModoVisualizacaoMapa('cpfl')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">lightbulb</span>
+                            <span>CPFL</span>
                         </button>
                     </div>
 
@@ -1549,94 +1557,9 @@
     </div>
 </div>
 
-<!-- MODAL 4: HISTÓRICO DE POSIÇÕES DA PLAQUETA COM MAPA DE EVOLUÇÃO -->
-<div id="modal-historico-plaqueta" onclick="if (event.target === this) window.fecharModalHistoricoPlaqueta()" class="fixed inset-0 z-[75000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-    <div id="modal-historico-plaqueta-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-6xl w-full h-[90vh] max-h-[760px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
-        <!-- Header -->
-        <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex-shrink-0">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center flex-shrink-0">
-                    <span class="material-symbols-outlined text-[24px]">route</span>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900" id="historico-modal-titulo">Evolução & Trajetória: Plaqueta #---</h3>
-                        <span id="historico-modal-badge-total" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">0 posições registradas</span>
-                    </div>
-                    <p class="text-xs text-slate-500 font-medium">Linha do tempo visual: acompanhe a evolução geográfica, de onde ela partiu e para onde foi.</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="window.fecharModalHistoricoPlaqueta()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[22px]">close</span>
-                </button>
-            </div>
-        </div>
 
-        <!-- Body Dividido em 2 Colunas: Lista Cronológica à Esquerda e Mapa Interativo de Trajetória à Direita -->
-        <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-            <!-- Coluna 1: Linha do Tempo e Tabela de Registros -->
-            <div class="w-full md:w-1/2 flex flex-col border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50/50">
-                <div class="p-3 bg-white border-b border-slate-200 flex items-center justify-between text-xs">
-                    <span class="font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[16px] text-purple-600">history</span>
-                        <span>Passo a Passo da Trajetória</span>
-                    </span>
-                    <span class="text-[11px] text-slate-500 font-medium">Clique em um ponto para focar no mapa</span>
-                </div>
 
-                <div class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
-                    <div id="historico-loading" class="text-center py-10 text-slate-500 font-medium hidden">
-                        <span class="material-symbols-outlined text-[32px] animate-spin text-purple-600 mb-2">sync</span>
-                        <p>Carregando histórico do Supabase...</p>
-                    </div>
-
-                    <div id="historico-empty" class="text-center py-12 text-slate-500 hidden">
-                        <span class="material-symbols-outlined text-[40px] text-slate-300 mb-2">location_off</span>
-                        <p class="font-bold text-slate-700">Nenhum histórico registrado</p>
-                        <p class="text-xs text-slate-400 mt-1">As alterações de posição desta plaqueta serão gravadas automaticamente aqui.</p>
-                    </div>
-
-                    <!-- Container da Linha do Tempo de Movimentações -->
-                    <div id="historico-timeline-list" class="space-y-2.5">
-                        <!-- Itens gerados dinamicamente via JS -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Coluna 2: Mapa Mapbox da Trajetória com Linhas Conectadas -->
-            <div class="w-full md:w-1/2 flex flex-col bg-slate-100 relative">
-                <!-- Overlay Informativo do Mapa -->
-                <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
-                    <div class="bg-white/90 backdrop-blur-md border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs text-xs pointer-events-auto flex items-center gap-2">
-                        <span class="inline-flex items-center gap-1 font-bold text-slate-800">
-                            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Origem Inicial
-                        </span>
-                        <span class="text-slate-300">&bull;</span>
-                        <span class="inline-flex items-center gap-1 font-bold text-slate-800">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Posição Atual
-                        </span>
-                    </div>
-                    <button type="button" onclick="window.reajustarZoomTrajetoriaPlaqueta()" 
-                            class="bg-white/90 hover:bg-white backdrop-blur-md border border-slate-200 text-slate-700 p-2 rounded-xl shadow-xs text-xs font-bold pointer-events-auto flex items-center gap-1 hover:text-purple-700 transition-all cursor-pointer" 
-                            title="Enquadrar toda a trajetória">
-                        <span class="material-symbols-outlined text-[17px]">zoom_out_map</span>
-                        <span class="hidden sm:inline">Enquadrar Todos</span>
-                    </button>
-                </div>
-
-                <!-- Canvas Mapbox -->
-                <div id="mapa-trajetoria-plaqueta-canvas" class="w-full h-full min-h-[300px]"></div>
-
-                <!-- Rodapé informativo do mapa -->
-                <div class="p-2.5 bg-white border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
-                    <span id="hist-mapa-dist-total">Deslocamento total acumulado: calculando...</span>
-                    <span class="font-medium text-purple-700">Setas indicam o sentido do deslocamento</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- MODAL 4: HISTÓRICO DE POSIÇÕES DA PLAQUETA (carregado via js/utils/historicoPlaquetaModal.js) -->
 
 <!-- MODAL 5: COMPARATIVO NO MAPA (COORDENADA ATUAL VS COORDENADA DA OS) -->
 <div id="modal-comparativo-coords" onclick="if (event.target === this) window.fecharModalComparativoCoords()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
@@ -1824,6 +1747,8 @@
     </div>
 </div>
 
+
+
 <!-- Modal de Visualização do Ponto no Mapbox (Auditoria / MapService) -->
 <div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="fixed inset-0 z-[85000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modal-mapa-ponto-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
@@ -1878,6 +1803,8 @@
     </div>
 </div>
 
+
+
 <!-- Modal de Detalhes da Ordem de Serviço (Auditoria & Evidências) -->
 <div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) window.fecharDetalhesOSModal()" class="fixed inset-0 z-[80000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modalDetalhesOSBox" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface transform transition-all duration-300 scale-95 opacity-0">
@@ -1916,6 +1843,8 @@
         </div>
     </div>
 </div>
+
+
 
 <!-- Modal Galeria de Fotos Cloudinary (Lightbox) -->
 <div id="modalGaleriaFotosCloudinary" onclick="if (event.target === this) window.fecharGaleriaFotosModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[90000] hidden flex-col items-center justify-center p-4 transition-all duration-300">
@@ -1956,6 +1885,8 @@
         </div>
     </div>
 </div>
+
+
 
 <!-- Modal de Confirmação Padrão (Com Fundo Desfocado) -->
 <div id="confirm-modal" onclick="if (event.target === this) window.closeConfirmModal()" class="fixed inset-0 z-[80000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
@@ -2023,6 +1954,195 @@
         </div>
     </div>
 </div>
+
+<!-- Modal de Alerta e Confirmação do Sistema (Substitui alert/confirm nativos) -->
+<div id="system-dialog-modal" class="fixed inset-0 z-[90000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-200">
+    <div id="system-dialog-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-6 text-slate-900 transform transition-all duration-200 scale-95 opacity-0">
+        <div class="flex items-start gap-4">
+            <div id="system-dialog-icon-bg" class="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-blue-100 text-blue-700">
+                <span id="system-dialog-icon" class="material-symbols-outlined text-[24px]">info</span>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 id="system-dialog-title" class="text-base font-bold text-slate-900 mb-1">Aviso</h3>
+                <p id="system-dialog-message" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words"></p>
+            </div>
+        </div>
+        <div class="mt-6 flex items-center justify-end gap-2.5">
+            <button type="button" id="system-dialog-cancel-btn" class="hidden px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                Cancelar
+            </button>
+            <button type="button" id="system-dialog-confirm-btn" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary/90 active:scale-95 transition-all shadow-sm cursor-pointer">
+                OK
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        let activeResolve = null;
+        let activeIsConfirm = false;
+
+        function inferDialogStyle(message, explicitType) {
+            if (explicitType) return explicitType;
+            const msg = String(message || '').toLowerCase();
+            if (msg.includes('✅') || msg.includes('sucesso') || msg.includes('reativada') || msg.includes('atualizada') || msg.includes('salva')) {
+                return 'success';
+            }
+            if (msg.includes('erro') || msg.includes('não foi possível') || msg.includes('indisponível') || msg.includes('falha')) {
+                return 'error';
+            }
+            if (msg.includes('⚠️') || msg.includes('obrigatória') || msg.includes('inválid') || msg.includes('nenhum') || msg.includes('atenção')) {
+                return 'warning';
+            }
+            return 'info';
+        }
+
+        function applyDialogTheme(type, isConfirm) {
+            const iconBg = document.getElementById('system-dialog-icon-bg');
+            const icon = document.getElementById('system-dialog-icon');
+            const confirmBtn = document.getElementById('system-dialog-confirm-btn');
+
+            const themes = {
+                success: {
+                    bg: 'bg-emerald-100 text-emerald-700',
+                    icon: 'check_circle',
+                    btn: 'bg-emerald-600 hover:bg-emerald-700',
+                    title: 'Sucesso'
+                },
+                error: {
+                    bg: 'bg-rose-100 text-rose-700',
+                    icon: 'error',
+                    btn: 'bg-rose-600 hover:bg-rose-700',
+                    title: 'Erro'
+                },
+                warning: {
+                    bg: 'bg-amber-100 text-amber-700',
+                    icon: 'warning',
+                    btn: 'bg-amber-600 hover:bg-amber-700',
+                    title: 'Atenção'
+                },
+                danger: {
+                    bg: 'bg-rose-100 text-rose-700',
+                    icon: 'delete',
+                    btn: 'bg-rose-600 hover:bg-rose-700',
+                    title: 'Confirmar Exclusão'
+                },
+                info: {
+                    bg: 'bg-blue-100 text-blue-700',
+                    icon: isConfirm ? 'help' : 'info',
+                    btn: 'bg-primary hover:bg-primary/90',
+                    title: isConfirm ? 'Confirmação' : 'Aviso'
+                }
+            };
+
+            const t = themes[type] || themes.info;
+            iconBg.className = `w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${t.bg}`;
+            icon.textContent = t.icon;
+            confirmBtn.className = `px-5 py-2 rounded-xl text-sm font-semibold text-white active:scale-95 transition-all shadow-sm cursor-pointer ${t.btn}`;
+            return t.title;
+        }
+
+        function closeDialog(result) {
+            const modal = document.getElementById('system-dialog-modal');
+            const box = document.getElementById('system-dialog-box');
+            if (!modal || !box) return;
+
+            box.classList.remove('scale-100', 'opacity-100');
+            box.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 180);
+
+            document.removeEventListener('keydown', handleKeydown);
+            if (activeResolve) {
+                const resolve = activeResolve;
+                activeResolve = null;
+                resolve(result);
+            }
+        }
+
+        function handleKeydown(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeDialog(activeIsConfirm ? false : undefined);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                closeDialog(activeIsConfirm ? true : undefined);
+            }
+        }
+
+        function openSystemDialog({ message, title, type, isConfirm, confirmText, cancelText }) {
+            return new Promise((resolve) => {
+                if (activeResolve) {
+                    activeResolve(activeIsConfirm ? false : undefined);
+                    activeResolve = null;
+                }
+
+                activeResolve = resolve;
+                activeIsConfirm = isConfirm;
+
+                const modal = document.getElementById('system-dialog-modal');
+                const box = document.getElementById('system-dialog-box');
+                const titleEl = document.getElementById('system-dialog-title');
+                const msgEl = document.getElementById('system-dialog-message');
+                const cancelBtn = document.getElementById('system-dialog-cancel-btn');
+                const confirmBtn = document.getElementById('system-dialog-confirm-btn');
+
+                const resolvedType = inferDialogStyle(message, type);
+                const defaultTitle = applyDialogTheme(resolvedType, isConfirm);
+
+                titleEl.textContent = title || defaultTitle;
+                msgEl.textContent = String(message || '').replace(/^✅\s*/, '').replace(/^⚠️\s*/, '');
+
+                if (isConfirm) {
+                    cancelBtn.classList.remove('hidden');
+                    cancelBtn.textContent = cancelText || 'Cancelar';
+                    confirmBtn.textContent = confirmText || 'Confirmar';
+                } else {
+                    cancelBtn.classList.add('hidden');
+                    confirmBtn.textContent = confirmText || 'OK';
+                }
+
+                cancelBtn.onclick = () => closeDialog(false);
+                confirmBtn.onclick = () => closeDialog(isConfirm ? true : undefined);
+                modal.onclick = (e) => {
+                    if (e.target === modal) closeDialog(isConfirm ? false : undefined);
+                };
+
+                document.addEventListener('keydown', handleKeydown);
+
+                modal.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    box.classList.remove('scale-95', 'opacity-0');
+                    box.classList.add('scale-100', 'opacity-100');
+                    confirmBtn.focus();
+                });
+            });
+        }
+
+        window.showAlertModal = function(message, options = {}) {
+            return openSystemDialog({
+                message,
+                title: options.title,
+                type: options.type,
+                isConfirm: false,
+                confirmText: options.confirmText || 'OK'
+            });
+        };
+
+        window.showConfirmModal = function(message, options = {}) {
+            return openSystemDialog({
+                message,
+                title: options.title,
+                type: options.type || 'warning',
+                isConfirm: true,
+                confirmText: options.confirmText || 'Confirmar',
+                cancelText: options.cancelText || 'Cancelar'
+            });
+        };
+    })();
+</script>
 
 <!-- CONTROLLER E LÓGICA DE GERENCIAMENTO DE PLAQUETAS -->
 <script>
@@ -3432,7 +3552,7 @@
             const newLng = parseFloat(document.getElementById('input-mapa-lng').value);
 
             if (isNaN(newLat) || isNaN(newLng)) {
-                alert("Por favor, informe coordenadas numéricas válidas para Latitude e Longitude.");
+                window.showAlertModal("Por favor, informe coordenadas numéricas válidas para Latitude e Longitude.");
                 return;
             }
 
@@ -3441,7 +3561,7 @@
 
             const client = (typeof obterSupabaseClient === 'function') ? obterSupabaseClient() : window.supabaseClient;
             if (!client) {
-                alert("Erro: Cliente Supabase não encontrado.");
+                window.showAlertModal("Erro: Cliente Supabase não encontrado.");
                 if (btn) { btn.disabled = false; btn.innerText = "Salvar Nova Localização"; }
                 return;
             }
@@ -3468,7 +3588,7 @@
                         .eq('identificacao', plaquetaEmVisualizacaoMap.identificacao);
 
                     if (error) {
-                        alert("Erro ao atualizar coordenadas no Supabase: " + error.message);
+                        window.showAlertModal("Erro ao atualizar coordenadas no Supabase: " + error.message);
                         return;
                     }
                     try {
@@ -3483,11 +3603,11 @@
                     } catch (hErr) { console.warn('Aviso histórico:', hErr); }
                 }
 
-                alert(`✅ Localização da plaqueta #${plaquetaEmVisualizacaoMap.identificacao} atualizada com sucesso!`);
+                window.showAlertModal(`✅ Localização da plaqueta #${plaquetaEmVisualizacaoMap.identificacao} atualizada com sucesso!`);
                 window.fecharMapaPlaquetaModal();
                 carregarPlaquetas(paginaAtual);
             } catch (err) {
-                alert("Erro inesperado: " + err.message);
+                window.showAlertModal("Erro inesperado: " + err.message);
             } finally {
                 if (btn) { btn.disabled = false; btn.innerText = "Salvar Nova Localização"; }
             }
@@ -3569,13 +3689,13 @@
             const ativoVal = document.getElementById('form-input-ativo') ? (document.getElementById('form-input-ativo').value === 'true') : true;
 
             if (!identificacao) {
-                alert("A identificação da plaqueta é obrigatória.");
+                window.showAlertModal("A identificação da plaqueta é obrigatória.");
                 return;
             }
 
             const client = (typeof obterSupabaseClient === 'function') ? obterSupabaseClient() : window.supabaseClient;
             if (!client) {
-                alert("Erro: Conexão Supabase indisponível.");
+                window.showAlertModal("Erro: Conexão Supabase indisponível.");
                 return;
             }
 
@@ -3606,12 +3726,12 @@
                         .maybeSingle();
 
                     if (errBusca) {
-                        alert("Erro ao verificar plaqueta existente: " + errBusca.message);
+                        window.showAlertModal("Erro ao verificar plaqueta existente: " + errBusca.message);
                         return;
                     }
 
                     if (existente) {
-                        alert(`A plaqueta #${identificacao} já existe no cadastro. Use a opção de editar para alterá-la.`);
+                        window.showAlertModal(`A plaqueta #${identificacao} já existe no cadastro. Use a opção de editar para alterá-la.`);
                         return;
                     }
 
@@ -3620,7 +3740,7 @@
                 }
 
                 if (res.error) {
-                    alert("Erro ao salvar plaqueta no Supabase: " + res.error.message);
+                    window.showAlertModal("Erro ao salvar plaqueta no Supabase: " + res.error.message);
                     return;
                 }
 
@@ -3657,12 +3777,12 @@
                     if (!isNaN(lngVal)) itemCache.longitude = lngVal;
                 }
 
-                alert(`✅ Plaqueta ${identificacao} salva com sucesso!`);
+                window.showAlertModal(`✅ Plaqueta ${identificacao} salva com sucesso!`);
                 window.fecharFormPlaquetaModal();
                 carregarPlaquetas(paginaAtual);
 
             } catch(err) {
-                alert("Erro inesperado: " + err.message);
+                window.showAlertModal("Erro inesperado: " + err.message);
             } finally {
                 if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.innerText = "Salvar Plaqueta"; }
             }
@@ -3687,13 +3807,13 @@
             const acaoTexto = novoStatusAtivo ? 'reativar' : 'desativar';
             const acaoIcone = novoStatusAtivo ? '✅' : '🚫';
 
-            if (!confirm(`${acaoIcone} Deseja realmente ${acaoTexto} a plaqueta #${identificacao}?${novoStatusAtivo ? '' : '\n\nPlaquetas desativadas ficam bloqueadas para novas aberturas de OS.'}`)) {
+            if (!await window.showConfirmModal(`${acaoIcone} Deseja realmente ${acaoTexto} a plaqueta #${identificacao}?${novoStatusAtivo ? '' : '\n\nPlaquetas desativadas ficam bloqueadas para novas aberturas de OS.'}`)) {
                 return;
             }
 
             const client = (typeof obterSupabaseClient === 'function') ? obterSupabaseClient() : window.supabaseClient;
             if (!client) {
-                alert("Erro: Conexão Supabase indisponível.");
+                window.showAlertModal("Erro: Conexão Supabase indisponível.");
                 return;
             }
 
@@ -3703,7 +3823,7 @@
                     .eq('identificacao', identificacao);
 
                 if (error) {
-                    alert(`Erro ao ${acaoTexto} plaqueta: ` + error.message);
+                    window.showAlertModal(`Erro ao ${acaoTexto} plaqueta: ` + error.message);
                 } else {
                     // Registrar no histórico se a tabela estiver disponível
                     try {
@@ -3717,11 +3837,11 @@
                         }]);
                     } catch (hErr) { console.warn('Aviso histórico:', hErr); }
 
-                    alert(`Plaqueta #${identificacao} foi ${novoStatusAtivo ? 'reativada' : 'desativada'} com sucesso.`);
+                    window.showAlertModal(`Plaqueta #${identificacao} foi ${novoStatusAtivo ? 'reativada' : 'desativada'} com sucesso.`);
                     carregarPlaquetas(paginaAtual);
                 }
             } catch(e) {
-                alert("Erro: " + e.message);
+                window.showAlertModal("Erro: " + e.message);
             }
         };
 
@@ -3729,7 +3849,7 @@
         // EXCLUSÃO DE PLAQUETA
         // =========================================================================
         window.confirmarExcluirPlaqueta = async function(identificacao) {
-            if (!confirm(`Deseja realmente excluir o registro da plaqueta #${identificacao} da tabela localizacao_plaquetas?`)) {
+            if (!await window.showConfirmModal(`Deseja realmente excluir o registro da plaqueta #${identificacao} da tabela localizacao_plaquetas?`)) {
                 return;
             }
 
@@ -3742,13 +3862,13 @@
                     .eq('identificacao', identificacao);
 
                 if (error) {
-                    alert("Erro ao excluir plaqueta: " + error.message);
+                    window.showAlertModal("Erro ao excluir plaqueta: " + error.message);
                 } else {
-                    alert(`✅ Plaqueta #${identificacao} removida com sucesso.`);
+                    window.showAlertModal(`✅ Plaqueta #${identificacao} removida com sucesso.`);
                     carregarPlaquetas(paginaAtual);
                 }
             } catch(e) {
-                alert("Erro: " + e.message);
+                window.showAlertModal("Erro: " + e.message);
             }
         };
 
@@ -3796,7 +3916,7 @@
 
             if (plaquetasParaExibir.length === 0) {
                 console.warn("⚠️ [MultiMapa] Nenhum registro em plaquetasCache.");
-                alert("Nenhuma plaqueta carregada para exibição no mapa.");
+                window.showAlertModal("Nenhuma plaqueta carregada para exibição no mapa.");
                 return;
             }
 
@@ -3806,7 +3926,7 @@
 
             if (!modal || !modalBox) {
                 console.error("❌ Elementos do modal #modal-mapa-multi-plaquetas não encontrados no DOM.");
-                alert("O elemento do mapa não foi localizado na página.");
+                window.showAlertModal("O elemento do mapa não foi localizado na página.");
                 return;
             }
 
@@ -3954,6 +4074,7 @@
         let modoVisualizacaoMapa = 'postes'; // 'postes' ou 'plaquetas' (garante que nunca se sobreponham)
         let postesMemoriaCache = [];
         let plaquetasMemoriaCache = [];
+        let cpflMemoriaCache = [];
         let filtroPostesAtual = 'todos';
         let filtroPlaquetasAtual = 'todas';
         let filtroPotenciaAtual = 'todas';
@@ -4599,10 +4720,14 @@
             // Se o modo atual não for postes, ignora
             if (modoVisualizacaoMapa !== 'postes') return;
 
-            // Garante que os dados de plaquetas sejam zerados na GPU para nunca sobrepor
+            // Garante que os dados de plaquetas e CPFL sejam zerados na GPU para nunca sobrepor
             const sourcePlaq = mapaGeralPostesInstance.getSource('plaquetas-rede-source');
             if (sourcePlaq) {
                 sourcePlaq.setData({ type: 'FeatureCollection', features: [] });
+            }
+            const sourceCpfl = mapaGeralPostesInstance.getSource('cpfl-rede-source');
+            if (sourceCpfl) {
+                sourceCpfl.setData({ type: 'FeatureCollection', features: [] });
             }
 
             // Se o filtro de potência foi selecionado (diferente de 'todas'), garantir que temos o mapa de potências
@@ -5066,6 +5191,7 @@
 
             const btnPostes = document.getElementById('btn-modo-mapa-postes');
             const btnPlaquetas = document.getElementById('btn-modo-mapa-plaquetas');
+            const btnCpfl = document.getElementById('btn-modo-mapa-cpfl');
             const wrapFiltroPoste = document.getElementById('wrap-filtro-tipo-poste');
             const wrapFiltroPlaqueta = document.getElementById('wrap-filtro-tipo-plaqueta');
             const modalTitulo = document.getElementById('modal-mapa-titulo');
@@ -5076,6 +5202,46 @@
             const legendaConteudo = document.getElementById('legenda-conteudo-dinamico');
             const legendaDica = document.getElementById('legenda-mapa-dica');
             const badgeTotal = document.getElementById('badge-total-postes-mapa');
+
+            if (novoModo === 'cpfl') {
+                if (btnPostes) btnPostes.className = "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer";
+                if (btnPlaquetas) btnPlaquetas.className = "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer";
+                if (btnCpfl) btnCpfl.className = "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs bg-white text-amber-700 cursor-pointer";
+                if (wrapFiltroPoste) wrapFiltroPoste.classList.add('hidden');
+                if (wrapFiltroPlaqueta) wrapFiltroPlaqueta.classList.add('hidden');
+
+                if (modalTitulo) modalTitulo.innerText = "Mapa da Rede CPFL (Potências)";
+                if (modalSubtitulo) modalSubtitulo.innerText = "Luminárias e potências cadastradas no levantamento da CPFL em Araraquara.";
+                if (inputBusca) inputBusca.placeholder = "Buscar potência ou tipo (ex: 100W, Sodio, LED)...";
+                if (btnIrBusca) {
+                    btnIrBusca.className = "bg-amber-600 hover:bg-amber-700 text-white rounded px-2 py-1 flex items-center justify-center transition-colors ml-1.5 cursor-pointer text-[11px] font-bold gap-0.5";
+                }
+                if (legendaTitulo) legendaTitulo.innerText = "Legenda CPFL (Potência)";
+                if (legendaConteudo) {
+                    legendaConteudo.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-amber-500 border border-white shadow-xs inline-block"></span>
+                            <span class="font-medium text-slate-700">Luminária CPFL</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-amber-600 border border-amber-200 flex items-center justify-center text-[9px] font-bold text-white shadow-xs">#</span>
+                            <span class="font-medium text-slate-700">Cluster CPFL (Aproxime)</span>
+                        </div>
+                    `;
+                }
+                if (legendaDica) {
+                    legendaDica.innerText = "💡 Dica: Clique em qualquer ponto CPFL para ver o tipo de lâmpada e potência instalada.";
+                }
+
+                if (cpflMemoriaCache.length === 0) {
+                    await sincronizarCpflGeral();
+                } else {
+                    renderizarCamadaGeojsonCPFL();
+                }
+                return;
+            }
+
+            if (btnCpfl) btnCpfl.className = "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer";
 
             if (novoModo === 'plaquetas') {
                 // UI Toggle: Ativar Plaqueta
@@ -5175,11 +5341,11 @@
 
         window.forcarAtualizacaoPostes = async function() {
             if (modoVisualizacaoMapa === 'plaquetas') {
-                if (confirm('Deseja verificar e atualizar os dados do inventário de plaquetas com o Supabase?')) {
+                if (await window.showConfirmModal('Deseja verificar e atualizar os dados do inventário de plaquetas com o Supabase?')) {
                     await sincronizarPlaquetasGeral(true);
                 }
             } else {
-                if (confirm('Deseja verificar e atualizar os dados da rede de postes com o Supabase?')) {
+                if (await window.showConfirmModal('Deseja verificar e atualizar os dados da rede de postes com o Supabase?')) {
                     await sincronizarPostesBaseAerea(true);
                 }
             }
@@ -5195,10 +5361,163 @@
             renderizarCamadaGeojsonPlaquetas();
         };
 
+        async function sincronizarCpflGeral() {
+            const client = window.getSupabaseClient ? window.getSupabaseClient() : window.supabaseClient;
+            if (!client) return;
+
+            const badgeTotal = document.getElementById('badge-total-postes-mapa');
+            if (badgeTotal) badgeTotal.innerText = 'Carregando CPFL...';
+
+            const todos = [];
+            const pageSize = 1000;
+            let from = 0;
+            let hasMore = true;
+
+            while (hasMore) {
+                const { data, error } = await client
+                    .from('cpfl_luminarias')
+                    .select('id, nome, potencia, latitude, longitude')
+                    .range(from, from + pageSize - 1);
+
+                if (error) {
+                    console.error('❌ [CPFL] Erro ao buscar cpfl_luminarias:', error);
+                    break;
+                }
+                if (data && data.length > 0) {
+                    todos.push(...data);
+                    from += pageSize;
+                    hasMore = data.length === pageSize;
+                    if (badgeTotal) badgeTotal.innerText = `Carregando ${todos.length.toLocaleString('pt-BR')}...`;
+                } else {
+                    hasMore = false;
+                }
+            }
+
+            cpflMemoriaCache = todos;
+            renderizarCamadaGeojsonCPFL();
+        }
+
+        function renderizarCamadaGeojsonCPFL() {
+            if (!mapaGeralPostesInstance || modoVisualizacaoMapa !== 'cpfl') return;
+
+            const sourcePostes = mapaGeralPostesInstance.getSource('postes-rede-source');
+            if (sourcePostes) sourcePostes.setData({ type: 'FeatureCollection', features: [] });
+            const sourcePlaq = mapaGeralPostesInstance.getSource('plaquetas-rede-source');
+            if (sourcePlaq) sourcePlaq.setData({ type: 'FeatureCollection', features: [] });
+
+            let dadosFiltrados = cpflMemoriaCache;
+            if (filtroPotenciaAtual !== 'todas') {
+                if (filtroPotenciaAtual === 'SEM_POTENCIA') {
+                    dadosFiltrados = dadosFiltrados.filter(p => !p.potencia);
+                } else {
+                    const potUpper = filtroPotenciaAtual.toUpperCase();
+                    dadosFiltrados = dadosFiltrados.filter(p => (p.potencia || '').toUpperCase().includes(potUpper) || (p.nome || '').toUpperCase().includes(potUpper));
+                }
+            }
+
+            const badgeTotal = document.getElementById('badge-total-postes-mapa');
+            if (badgeTotal) {
+                badgeTotal.innerText = `${dadosFiltrados.length.toLocaleString('pt-BR')} pontos CPFL`;
+            }
+
+            const features = dadosFiltrados
+                .filter(p => !isNaN(p.latitude) && !isNaN(p.longitude) && p.latitude !== 0 && p.longitude !== 0)
+                .map(p => ({
+                    type: 'Feature',
+                    properties: {
+                        id: p.id,
+                        nome: p.nome || 'Luminária CPFL',
+                        potencia: p.potencia || '',
+                        lat: p.latitude,
+                        lng: p.longitude
+                    },
+                    geometry: { type: 'Point', coordinates: [p.longitude, p.latitude] }
+                }));
+
+            const geojsonData = { type: 'FeatureCollection', features };
+            const source = mapaGeralPostesInstance.getSource('cpfl-rede-source');
+
+            if (source) {
+                source.setData(geojsonData);
+            } else {
+                mapaGeralPostesInstance.addSource('cpfl-rede-source', {
+                    type: 'geojson',
+                    data: geojsonData,
+                    cluster: true,
+                    clusterMaxZoom: 15,
+                    clusterRadius: 50
+                });
+
+                mapaGeralPostesInstance.addLayer({
+                    id: 'clusters-cpfl',
+                    type: 'circle',
+                    source: 'cpfl-rede-source',
+                    filter: ['has', 'point_count'],
+                    paint: {
+                        'circle-color': ['step', ['get', 'point_count'], '#f59e0b', 100, '#d97706', 750, '#b45309'],
+                        'circle-radius': ['step', ['get', 'point_count'], 18, 100, 24, 750, 30],
+                        'circle-stroke-width': 2,
+                        'circle-stroke-color': '#ffffff'
+                    }
+                });
+
+                mapaGeralPostesInstance.addLayer({
+                    id: 'cluster-count-cpfl',
+                    type: 'symbol',
+                    source: 'cpfl-rede-source',
+                    filter: ['has', 'point_count'],
+                    layout: {
+                        'text-field': '{point_count_abbreviated}',
+                        'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'],
+                        'text-size': 12
+                    },
+                    paint: { 'text-color': '#ffffff' }
+                });
+
+                mapaGeralPostesInstance.addLayer({
+                    id: 'unclustered-point-cpfl',
+                    type: 'circle',
+                    source: 'cpfl-rede-source',
+                    filter: ['!', ['has', 'point_count']],
+                    paint: {
+                        'circle-color': '#f59e0b',
+                        'circle-radius': 6,
+                        'circle-stroke-width': 1.5,
+                        'circle-stroke-color': '#ffffff'
+                    }
+                });
+
+                mapaGeralPostesInstance.on('click', 'unclustered-point-cpfl', (e) => {
+                    const props = e.features[0].properties;
+                    const coords = e.features[0].geometry.coordinates.slice();
+                    new mapboxgl.Popup({ offset: 12 })
+                        .setLngLat(coords)
+                        .setHTML(`
+                            <div class="p-1 text-xs">
+                                <div class="font-bold text-amber-700 mb-0.5">⚡ Rede CPFL</div>
+                                <div class="font-semibold text-slate-800">${props.nome}</div>
+                                ${props.potencia ? `<div class="text-slate-600 mt-0.5">Potência: <b>${props.potencia}</b></div>` : ''}
+                                <div class="text-[10px] text-slate-400 mt-1">${Number(props.lat).toFixed(6)}, ${Number(props.lng).toFixed(6)}</div>
+                            </div>
+                        `)
+                        .addTo(mapaGeralPostesInstance);
+                });
+
+                mapaGeralPostesInstance.on('mouseenter', 'unclustered-point-cpfl', () => {
+                    mapaGeralPostesInstance.getCanvas().style.cursor = 'pointer';
+                });
+                mapaGeralPostesInstance.on('mouseleave', 'unclustered-point-cpfl', () => {
+                    mapaGeralPostesInstance.getCanvas().style.cursor = '';
+                });
+            }
+        }
+
         window.aplicarFiltroPotenciaPostes = function(potencia) {
             filtroPotenciaAtual = potencia;
             if (modoVisualizacaoMapa === 'plaquetas') {
                 renderizarCamadaGeojsonPlaquetas();
+            } else if (modoVisualizacaoMapa === 'cpfl') {
+                renderizarCamadaGeojsonCPFL();
             } else {
                 renderizarCamadaGeojsonPostes();
             }
@@ -5210,7 +5529,7 @@
 
             const termo = input.value.trim().toUpperCase();
             if (!termo) {
-                alert('Digite o número da plaqueta ou o ID do poste para localizar.');
+                window.showAlertModal('Digite o número da plaqueta ou o ID do poste para localizar.');
                 return;
             }
 
@@ -5230,14 +5549,14 @@
                 }
 
                 if (!plqEncontrada) {
-                    alert(`Nenhuma plaqueta encontrada com o termo "${termo}".`);
+                    window.showAlertModal(`Nenhuma plaqueta encontrada com o termo "${termo}".`);
                     return;
                 }
 
                 const lat = parseFloat(plqEncontrada.Latitude || plqEncontrada.latitude);
                 const lng = parseFloat(plqEncontrada.Longitude || plqEncontrada.longitude);
                 if (isNaN(lat) || isNaN(lng) || lat === 0) {
-                    alert(`A plaqueta #${plqEncontrada.identificacao} foi encontrada mas não possui coordenadas válidas.`);
+                    window.showAlertModal(`A plaqueta #${plqEncontrada.identificacao} foi encontrada mas não possui coordenadas válidas.`);
                     return;
                 }
 
@@ -5287,14 +5606,14 @@
                 }
 
                 if (!posteEncontrado) {
-                    alert(`Nenhum poste ou plaqueta encontrado com o termo "${termo}".`);
+                    window.showAlertModal(`Nenhum poste ou plaqueta encontrado com o termo "${termo}".`);
                     return;
                 }
 
                 const lat = parseFloat(posteEncontrado.latitude);
                 const lng = parseFloat(posteEncontrado.longitude);
                 if (isNaN(lat) || isNaN(lng) || lat === 0) {
-                    alert(`O poste #${posteEncontrado.id} foi encontrado mas não possui coordenadas geográficas válidas.`);
+                    window.showAlertModal(`O poste #${posteEncontrado.id} foi encontrado mas não possui coordenadas geográficas válidas.`);
                     return;
                 }
 
@@ -5332,431 +5651,7 @@
         // =========================================================================
         // LÓGICA DO MODAL 4: HISTÓRICO DE POSIÇÕES DA PLAQUETA COM MAPA DE TRAJETÓRIA
         // =========================================================================
-        let trajetoriaMapboxInstance = null;
-        let trajetoriaMarkers = [];
-        let trajetoriaCoordsList = [];
-
-        window.abrirModalHistoricoPlaqueta = async function(identificacao) {
-            const modal = document.getElementById('modal-historico-plaqueta');
-            const modalBox = document.getElementById('modal-historico-plaqueta-box');
-            const titulo = document.getElementById('historico-modal-titulo');
-            const badgeTotal = document.getElementById('historico-modal-badge-total');
-            const loading = document.getElementById('historico-loading');
-            const empty = document.getElementById('historico-empty');
-            const listContainer = document.getElementById('historico-timeline-list');
-            const distTotalEl = document.getElementById('hist-mapa-dist-total');
-
-            if (!modal || !modalBox) return;
-
-            const plqFormatada = String(identificacao || '').replace(/^#/, '').trim().toUpperCase();
-            if (titulo) titulo.innerText = `Evolução & Trajetória: Plaqueta #${plqFormatada}`;
-            if (badgeTotal) badgeTotal.innerText = `Buscando...`;
-            if (distTotalEl) distTotalEl.innerText = `Calculando deslocamento...`;
-
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modalBox.classList.remove('scale-95', 'opacity-0');
-                modalBox.classList.add('scale-100', 'opacity-100');
-            }, 30);
-
-            if (loading) loading.classList.remove('hidden');
-            if (empty) empty.classList.add('hidden');
-            if (listContainer) listContainer.innerHTML = '';
-
-            // Limpar marcadores anteriores do mapa de trajetória
-            trajetoriaMarkers.forEach(m => m.remove());
-            trajetoriaMarkers = [];
-            trajetoriaCoordsList = [];
-
-            const client = (typeof obterSupabaseClient === 'function') ? obterSupabaseClient() : window.supabaseClient;
-            if (!client) {
-                if (loading) loading.classList.add('hidden');
-                if (empty) {
-                    empty.classList.remove('hidden');
-                    empty.querySelector('p').innerText = "Erro: Cliente Supabase não disponível.";
-                }
-                return;
-            }
-
-            try {
-                // Buscar todo o histórico ordenado cronologicamente (do mais antigo para o mais novo para traçar o caminho)
-                const idsParaBuscar = [plqFormatada, `#${plqFormatada}`];
-                const { data, error } = await client
-                    .from('historico_localizacao_plaquetas')
-                    .select('*')
-                    .in('identificacao', idsParaBuscar)
-                    .order('created_at', { ascending: true });
-
-                if (loading) loading.classList.add('hidden');
-
-                if (error) {
-                    console.error('❌ Erro ao buscar histórico da plaqueta:', error);
-                    if (empty) {
-                        empty.classList.remove('hidden');
-                        empty.querySelector('.font-bold').innerText = "Falha ao consultar histórico";
-                        empty.querySelector('.text-xs').innerText = error.message;
-                    }
-                    return;
-                }
-
-                if (!data || data.length === 0) {
-                    if (empty) empty.classList.remove('hidden');
-                    if (badgeTotal) badgeTotal.innerText = '0 posições registradas';
-                    if (distTotalEl) distTotalEl.innerText = 'Nenhuma movimentação registrada.';
-                    return;
-                }
-
-                if (badgeTotal) badgeTotal.innerText = `${data.length} ${data.length === 1 ? 'posição registrada' : 'posições registradas'}`;
-
-                // Filtrar apenas registros com coordenadas válidas para a rota
-                const pontosValidos = [];
-                let distanciaAcumuladaMetros = 0;
-
-                data.forEach((item, idx) => {
-                    const lat = parseFloat(item.latitude);
-                    const lng = parseFloat(item.longitude);
-                    const hasCoords = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
-                    if (hasCoords) {
-                        pontosValidos.push({
-                            index: pontosValidos.length + 1,
-                            totalPontos: 0, // atualizado abaixo
-                            id: item.id,
-                            lat: lat,
-                            lng: lng,
-                            data: item.created_at,
-                            usuario: item.usuario || 'Sistema',
-                            origem: item.origem || 'HISTORICO',
-                            numero_os: item.numero_os,
-                            observacao: item.observacao || ''
-                        });
-                    }
-                });
-
-                pontosValidos.forEach(p => p.totalPontos = pontosValidos.length);
-
-                // Calcular distâncias passo a passo
-                for (let k = 1; k < pontosValidos.length; k++) {
-                    const pAnt = pontosValidos[k - 1];
-                    const pAtual = pontosValidos[k];
-                    if (typeof calcularDistanciaHaversine === 'function') {
-                        const d = calcularDistanciaHaversine({ lat: pAnt.lat, lng: pAnt.lng }, { lat: pAtual.lat, lng: pAtual.lng });
-                        pAtual.distanciaDoAnterior = d;
-                        distanciaAcumuladaMetros += d;
-                    }
-                }
-
-                if (distTotalEl) {
-                    if (distanciaAcumuladaMetros < 1000) {
-                        distTotalEl.innerHTML = `Deslocamento acumulado: <strong class="text-purple-700">${distanciaAcumuladaMetros.toFixed(1)}m</strong> (${pontosValidos.length} pontos geográficos)`;
-                    } else {
-                        distTotalEl.innerHTML = `Deslocamento acumulado: <strong class="text-purple-700">${(distanciaAcumuladaMetros / 1000).toFixed(2)}km</strong> (${pontosValidos.length} pontos geográficos)`;
-                    }
-                }
-
-                // Renderizar Itens da Linha do Tempo (ordem cronológica invertida para exibir o mais recente no topo)
-                const registrosDecrescente = [...data].reverse();
-                if (listContainer) {
-                    listContainer.innerHTML = '';
-                    registrosDecrescente.forEach((item, revIdx) => {
-                        const cronoIndex = data.length - revIdx; // 1 = primeira/inicial, data.length = atual
-                        const lat = parseFloat(item.latitude);
-                        const lng = parseFloat(item.longitude);
-                        const hasCoords = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
-
-                        const dtStr = item.created_at ? new Date(item.created_at).toLocaleString('pt-BR') : '---';
-                        const isPrimeiro = (cronoIndex === 1);
-                        const isUltimo = (cronoIndex === data.length);
-
-                        // Encontrar distância deste ponto se houver
-                        const pontoCorrespondente = pontosValidos.find(p => p.id === item.id);
-                        let distBadge = '';
-                        if (pontoCorrespondente && pontoCorrespondente.distanciaDoAnterior !== undefined) {
-                            const dVal = pontoCorrespondente.distanciaDoAnterior;
-                            const dStr = dVal < 1000 ? `${dVal.toFixed(1)}m` : `${(dVal / 1000).toFixed(2)}km`;
-                            distBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${dVal > 15 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'}">
-                                <span class="material-symbols-outlined text-[11px]">straighten</span> Desvio: ${dStr}
-                            </span>`;
-                        }
-
-                        let dotCor = 'bg-purple-600 ring-purple-100';
-                        let labelPosicao = `Movimentação #${cronoIndex}`;
-                        if (isPrimeiro) {
-                            dotCor = 'bg-blue-600 ring-blue-100';
-                            labelPosicao = `Origem Inicial (Cadastro)`;
-                        } else if (isUltimo) {
-                            dotCor = 'bg-emerald-600 ring-emerald-100';
-                            labelPosicao = `Posição Atual (Mais recente)`;
-                        }
-
-                        const cardEl = document.createElement('div');
-                        cardEl.id = `hist-card-ponto-${cronoIndex}`;
-                        cardEl.className = `p-3 rounded-xl border transition-all cursor-pointer shadow-2xs group ${isUltimo ? 'bg-emerald-50/70 border-emerald-300 hover:bg-emerald-100/70' : isPrimeiro ? 'bg-blue-50/60 border-blue-200 hover:bg-blue-100/60' : 'bg-white border-slate-200 hover:border-purple-300 hover:bg-purple-50/40'}`;
-                        cardEl.onclick = () => {
-                            if (hasCoords) {
-                                window.focarPontoTrajetoriaNoMapa(lng, lat, cronoIndex);
-                            }
-                        };
-
-                        // Extrair número da OS caso não venha explícito em item.numero_os mas esteja na observação
-                        const osFromObsMatch = item.observacao ? item.observacao.match(/OS\s*#?([A-Za-z0-9_-]+)/i) : null;
-                        const osEfetiva = item.numero_os || (osFromObsMatch ? osFromObsMatch[1] : null);
-
-                        // Formatação rica da observação (com links clicáveis para OS e destaque para Postes)
-                        let observacaoFormatada = '';
-                        if (item.observacao) {
-                            let obsTextoSeguro = String(item.observacao)
-                                .replace(/&/g, '&amp;')
-                                .replace(/</g, '&lt;')
-                                .replace(/>/g, '&gt;');
-
-                            // Transformar menções a OS em tags com botão interativo
-                            obsTextoSeguro = obsTextoSeguro.replace(/\(OS\s*#?([A-Za-z0-9_-]+)\)/gi, (match, osNum) => {
-                                return `(<button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${osNum}');" class="inline-flex items-center gap-0.5 font-mono font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer" title="Inspecionar OS #${osNum}"><span class="material-symbols-outlined text-[11px]">visibility</span>OS #${osNum}</button>)`;
-                            });
-
-                            // Destacar menções a Poste Aéreo
-                            obsTextoSeguro = obsTextoSeguro.replace(/Poste Aéreo\s*#?(\d+)/gi, '<strong class="text-indigo-700 font-semibold">Poste Aéreo #$1</strong>');
-
-                            observacaoFormatada = obsTextoSeguro;
-                        }
-
-                        cardEl.innerHTML = `
-                            <div class="flex items-start gap-2.5">
-                                <div class="w-6 h-6 rounded-full ${dotCor} ring-4 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">
-                                    ${cronoIndex}
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center justify-between gap-1 flex-wrap">
-                                        <span class="font-bold text-slate-900 text-xs">${labelPosicao}</span>
-                                        <span class="text-[11px] text-slate-500 font-medium">${dtStr}</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-                                        ${osEfetiva ? `
-                                            <button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${osEfetiva}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono text-[11px] font-bold border border-blue-200 hover:border-blue-300 transition-all cursor-pointer shadow-2xs group/os" title="Clique para abrir detalhes completos e fotos da OS #${osEfetiva}">
-                                                <span class="material-symbols-outlined text-[13px] group-hover/os:scale-110 transition-transform">receipt_long</span>
-                                                <span>#${osEfetiva}</span>
-                                                <span class="material-symbols-outlined text-[12px] opacity-70 group-hover/os:opacity-100">open_in_new</span>
-                                            </button>
-                                        ` : ''}
-                                        <span class="inline-flex items-center gap-1 text-[11px] text-slate-600 font-medium">
-                                            <span class="material-symbols-outlined text-[13px] text-slate-400">person</span> ${item.usuario || 'Sistema'}
-                                        </span>
-                                        ${distBadge}
-                                    </div>
-                                    <div class="mt-1 text-[11px] font-mono text-slate-500 flex items-center justify-between">
-                                        <span>${hasCoords ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'Sem coordenadas'}</span>
-                                        ${hasCoords ? `<span class="material-symbols-outlined text-[15px] text-purple-600 opacity-60 group-hover:opacity-100 transition-opacity" title="Visualizar este ponto no mapa">center_focus_strong</span>` : ''}
-                                    </div>
-                                    ${observacaoFormatada ? `
-                                        <div class="text-[11px] text-slate-700 mt-1.5 break-words bg-white/85 p-2 rounded-lg border border-slate-200/80 shadow-2xs leading-relaxed">
-                                            ${observacaoFormatada}
-                                        </div>
-                                    ` : ''}
-                                </div>
-                            </div>
-                        `;
-                        listContainer.appendChild(cardEl);
-                    });
-                }
-
-                // Inicializar e Renderizar o Mapa Mapbox de Trajetória
-                setTimeout(() => {
-                    window.renderizarMapaTrajetoriaPlaqueta(pontosValidos);
-                }, 100);
-
-            } catch (err) {
-                console.error('❌ Exceção histórico com mapa:', err);
-                if (loading) loading.classList.add('hidden');
-                if (empty) empty.classList.remove('hidden');
-            }
-        };
-
-        window.renderizarMapaTrajetoriaPlaqueta = function(pontosValidos) {
-            const canvasEl = document.getElementById('mapa-trajetoria-plaqueta-canvas');
-            if (!canvasEl) return;
-
-            trajetoriaCoordsList = pontosValidos || [];
-
-            if (trajetoriaCoordsList.length === 0) {
-                return;
-            }
-
-            // Ponto central padrão
-            const pCentro = [trajetoriaCoordsList[trajetoriaCoordsList.length - 1].lng, trajetoriaCoordsList[trajetoriaCoordsList.length - 1].lat];
-
-            if (!trajetoriaMapboxInstance) {
-                mapboxgl.accessToken = MAPBOX_TOKEN;
-                trajetoriaMapboxInstance = new mapboxgl.Map({
-                    container: 'mapa-trajetoria-plaqueta-canvas',
-                    style: 'mapbox://styles/mapbox/streets-v12',
-                    center: pCentro,
-                    zoom: 16
-                });
-                trajetoriaMapboxInstance.addControl(new mapboxgl.NavigationControl({ showCompass: true }), 'top-right');
-            } else {
-                trajetoriaMapboxInstance.jumpTo({ center: pCentro, zoom: 16 });
-                trajetoriaMapboxInstance.resize();
-            }
-
-            trajetoriaMapboxInstance.on('load', () => {
-                desenharLinhasTrajetoria();
-            });
-
-            if (trajetoriaMapboxInstance.isStyleLoaded()) {
-                desenharLinhasTrajetoria();
-            }
-
-            function desenharLinhasTrajetoria() {
-                // Limpar marcadores anteriores
-                trajetoriaMarkers.forEach(m => m.remove());
-                trajetoriaMarkers = [];
-
-                const bounds = new mapboxgl.LngLatBounds();
-                const lineCoordinates = [];
-
-                trajetoriaCoordsList.forEach((pt, idx) => {
-                    const isPrimeiro = (idx === 0);
-                    const isUltimo = (idx === trajetoriaCoordsList.length - 1);
-                    const coords = [pt.lng, pt.lat];
-                    lineCoordinates.push(coords);
-                    bounds.extend(coords);
-
-                    // Criar elemento HTML personalizado para o marcador com o número da etapa
-                    const elMarker = document.createElement('div');
-                    elMarker.className = 'cursor-pointer group transition-transform duration-200 hover:scale-125';
-
-                    let corPin = '#9333ea'; // Roxo padrão
-                    let borderPin = '#ffffff';
-                    if (isPrimeiro) {
-                        corPin = '#2563eb'; // Azul (origem)
-                    } else if (isUltimo) {
-                        corPin = '#059669'; // Verde (atual)
-                    }
-
-                    elMarker.innerHTML = `
-                        <div style="background-color: ${corPin}; border: 2.5px solid ${borderPin}; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);" 
-                             class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold ring-2 ring-black/10">
-                            ${pt.index}
-                        </div>
-                    `;
-
-                    // Extrair OS caso presente
-                    const mapOsMatch = pt.observacao ? pt.observacao.match(/OS\s*#?([A-Za-z0-9_-]+)/i) : null;
-                    const mapOsEfetiva = pt.numero_os || (mapOsMatch ? mapOsMatch[1] : null);
-
-                    // Popup com detalhes
-                    const popupHtml = `
-                        <div class="p-2 text-xs font-sans text-slate-800 space-y-1.5">
-                            <div class="font-bold text-slate-900 border-b pb-1 flex items-center justify-between gap-2">
-                                <span>Ponto #${pt.index} ${isPrimeiro ? '(Origem)' : isUltimo ? '(Atual)' : ''}</span>
-                                <span class="text-[10px] text-slate-500">${pt.data ? new Date(pt.data).toLocaleDateString('pt-BR') : ''}</span>
-                            </div>
-                            ${mapOsEfetiva ? `
-                                <div class="pt-0.5">
-                                    <button type="button" onclick="window.abrirDetalhesOSModal('${mapOsEfetiva}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-bold text-[11px] border border-blue-200 cursor-pointer shadow-2xs" title="Abrir Detalhes e Fotos da OS">
-                                        <span class="material-symbols-outlined text-[13px]">receipt_long</span>
-                                        <span>OS #${mapOsEfetiva}</span>
-                                        <span class="material-symbols-outlined text-[11px]">open_in_new</span>
-                                    </button>
-                                </div>
-                            ` : ''}
-                            <div class="text-[11px] text-slate-600">Por: <strong>${pt.usuario}</strong></div>
-                            ${pt.distanciaDoAnterior !== undefined ? `<div class="text-purple-700 font-bold text-[10.5px]">Deslocamento: ${pt.distanciaDoAnterior.toFixed(1)}m</div>` : ''}
-                            ${pt.observacao ? `<div class="text-[10.5px] text-slate-600 bg-slate-50 p-1 rounded border border-slate-200 mt-1">${pt.observacao}</div>` : ''}
-                        </div>
-                    `;
-
-                    const popup = new mapboxgl.Popup({ offset: 15 }).setHTML(popupHtml);
-
-                    const marker = new mapboxgl.Marker({ element: elMarker })
-                        .setLngLat(coords)
-                        .setPopup(popup)
-                        .addTo(trajetoriaMapboxInstance);
-
-                    trajetoriaMarkers.push(marker);
-                });
-
-                // Desenhar a linha conectando os pontos no mapa com GeoJSON
-                const geojsonLine = {
-                    type: 'Feature',
-                    properties: {},
-                    geometry: {
-                        type: 'LineString',
-                        coordinates: lineCoordinates
-                    }
-                };
-
-                const sourceId = 'trajetoria-line-source';
-                const layerId = 'trajetoria-line-layer';
-                const arrowLayerId = 'trajetoria-arrow-layer';
-
-                if (trajetoriaMapboxInstance.getSource(sourceId)) {
-                    trajetoriaMapboxInstance.getSource(sourceId).setData(geojsonLine);
-                } else {
-                    trajetoriaMapboxInstance.addSource(sourceId, {
-                        type: 'geojson',
-                        data: geojsonLine
-                    });
-
-                    // Linha contínua com gradiente
-                    trajetoriaMapboxInstance.addLayer({
-                        id: layerId,
-                        type: 'line',
-                        source: sourceId,
-                        layout: {
-                            'line-join': 'round',
-                            'line-cap': 'round'
-                        },
-                        paint: {
-                            'line-color': '#7c3aed',
-                            'line-width': 3.5,
-                            'line-dasharray': [2, 1]
-                        }
-                    });
-                }
-
-                // Ajustar zoom aos limites dos pontos
-                if (trajetoriaCoordsList.length > 1) {
-                    trajetoriaMapboxInstance.fitBounds(bounds, { padding: 60, maxZoom: 17 });
-                }
-            }
-        };
-
-        window.focarPontoTrajetoriaNoMapa = function(lng, lat, pontoIndex) {
-            if (!trajetoriaMapboxInstance) return;
-            trajetoriaMapboxInstance.flyTo({ center: [lng, lat], zoom: 17.5, essential: true });
-
-            // Abrir popup correspondente
-            if (trajetoriaMarkers && trajetoriaMarkers[pontoIndex - 1]) {
-                trajetoriaMarkers[pontoIndex - 1].togglePopup();
-            }
-
-            // Destacar o card selecionado na lista
-            document.querySelectorAll('#historico-timeline-list > div').forEach(card => card.classList.remove('ring-2', 'ring-purple-600'));
-            const cardAlvo = document.getElementById(`hist-card-ponto-${pontoIndex}`);
-            if (cardAlvo) {
-                cardAlvo.classList.add('ring-2', 'ring-purple-600');
-            }
-        };
-
-        window.reajustarZoomTrajetoriaPlaqueta = function() {
-            if (!trajetoriaMapboxInstance || !trajetoriaCoordsList || trajetoriaCoordsList.length === 0) return;
-            const bounds = new mapboxgl.LngLatBounds();
-            trajetoriaCoordsList.forEach(pt => bounds.extend([pt.lng, pt.lat]));
-            trajetoriaMapboxInstance.fitBounds(bounds, { padding: 60, maxZoom: 17 });
-        };
-
-        window.fecharModalHistoricoPlaqueta = function() {
-            const modal = document.getElementById('modal-historico-plaqueta');
-            const modalBox = document.getElementById('modal-historico-plaqueta-box');
-            if (!modal || !modalBox) return;
-
-            modalBox.classList.remove('scale-100', 'opacity-100');
-            modalBox.classList.add('scale-95', 'opacity-0');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 200);
-        };
+        // Modal de Histórico de Plaqueta movido para js/utils/historicoPlaquetaModal.js
 
         // =========================================================================
         // MÓDULO: APROVAÇÃO DE COORDENADAS DE OS CONCLUÍDAS (AUDITORIA GEODÉSICA)
@@ -7032,7 +6927,7 @@
                 && !item.temDesvioAlto;
 
             if (!isCalibracaoFina) {
-                const confirmar = confirm(`Deseja aprovar a coordenada da OS #${item.protocolo} para a Plaqueta #${item.plaquetaId}?\n\n` +
+                const confirmar = await window.showConfirmModal(`Deseja aprovar a coordenada da OS #${item.protocolo} para a Plaqueta #${item.plaquetaId}?\n\n` +
                                           `Coordenada Atual: ${item.coordCadastradaRaw}\n` +
                                           `Nova Coordenada: ${item.coordReparoRaw}\n` +
                                           `Desvio: ${item.distanciaMetros} metros`);
@@ -7045,7 +6940,7 @@
         async function executarAprovacao(item, coordOverride = null, posteAereoId = null, options = {}) {
             const client = (typeof obterSupabaseClient === 'function') ? obterSupabaseClient() : window.supabaseClient;
             if (!client) {
-                alert("Erro: Cliente Supabase indisponível.");
+                window.showAlertModal("Erro: Cliente Supabase indisponível.");
                 return false;
             }
 
@@ -7129,7 +7024,7 @@
                         .maybeSingle();
 
                     if (insErr) {
-                        alert(`Erro ao cadastrar registro de plaqueta #${item.plaquetaId}: ` + insErr.message);
+                        window.showAlertModal(`Erro ao cadastrar registro de plaqueta #${item.plaquetaId}: ` + insErr.message);
                         return false;
                     }
 
@@ -7184,7 +7079,7 @@
 
                     const { error: errUpdate } = await queryUpdate;
                     if (errUpdate && !rpcSucesso) {
-                        alert(`Erro ao atualizar plaqueta #${item.plaquetaId}: ` + errUpdate.message);
+                        window.showAlertModal(`Erro ao atualizar plaqueta #${item.plaquetaId}: ` + errUpdate.message);
                         return false;
                     }
                 }
@@ -7303,7 +7198,7 @@
 
                 return true;
             } catch (err) {
-                alert("Erro inesperado: " + err.message);
+                window.showAlertModal("Erro inesperado: " + err.message);
                 return false;
             }
         }
@@ -7366,7 +7261,7 @@
             const selecionados = filaAprovacaoCache.filter(i => i.selecionado);
             if (selecionados.length === 0) return;
 
-            const confirmar = confirm(`Confirma a aprovação de ${selecionados.length} coordenadas selecionadas no banco de dados?`);
+            const confirmar = await window.showConfirmModal(`Confirma a aprovação de ${selecionados.length} coordenadas selecionadas no banco de dados?`);
             if (!confirmar) return;
 
             const btn = document.getElementById('btn-aprovar-lote-coord');
@@ -7378,7 +7273,7 @@
                 if (ok) sucessos++;
             }
 
-            alert(`✅ ${sucessos} de ${selecionados.length} plaqueta(s) atualizada(s) com sucesso!`);
+            window.showAlertModal(`✅ ${sucessos} de ${selecionados.length} plaqueta(s) atualizada(s) com sucesso!`);
             atualizarBotaoAprovarLote();
         };
 
@@ -8379,7 +8274,7 @@
             }
 
             if (!targetLat || !targetLng) {
-                alert("Nenhum poste com coordenadas selecionado para o Street View.");
+                window.showAlertModal("Nenhum poste com coordenadas selecionado para o Street View.");
                 return;
             }
 
@@ -8734,7 +8629,7 @@
                 }
             } catch (err) {
                 console.error("❌ Falha na aprovação comparativa:", err);
-                alert("Erro ao salvar no banco: " + (err.message || err));
+                window.showAlertModal("Erro ao salvar no banco: " + (err.message || err));
             } finally {
                 if (btn) btn.disabled = false;
                 if (lbl) lbl.innerText = originalText;
@@ -8762,7 +8657,7 @@
                         window.fecharModalComparativoCoords();
                     } catch (err) {
                         console.error("❌ Erro ao descartar do modal:", err);
-                        alert("Erro ao descartar: " + (err.message || err));
+                        window.showAlertModal("Erro ao descartar: " + (err.message || err));
                     } finally {
                         if (btn) btn.disabled = false;
                     }
@@ -8798,7 +8693,7 @@
                     await window.auditoriaController.abrirDetalhesOSModal(clean);
                 } catch (err) {
                     console.error("❌ Erro ao abrir modal de detalhes da OS:", err);
-                    alert("Não foi possível carregar os detalhes da OS #" + clean);
+                    window.showAlertModal("Não foi possível carregar os detalhes da OS #" + clean);
                 }
             }
         };
@@ -8839,7 +8734,7 @@
             }
 
             if (!listFotos || listFotos.length === 0) {
-                alert("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
+                window.showAlertModal("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
                 return;
             }
 
@@ -9060,7 +8955,7 @@
 
                 if (error) {
                     console.error("❌ Erro ao consultar histórico de plaquetas:", error);
-                    alert("Erro ao buscar histórico de movimentações: " + error.message);
+                    window.showAlertModal("Erro ao buscar histórico de movimentações: " + error.message);
                     return;
                 }
 
@@ -9665,14 +9560,14 @@
         window.abrirModalComparativoDoHistorico = async function(itemId) {
             const histItem = histCache.find(i => String(i.id) === String(itemId));
             if (!histItem) {
-                alert("Registro de histórico não localizado.");
+                window.showAlertModal("Registro de histórico não localizado.");
                 return;
             }
 
             const itemLat = parseFloat(histItem.latitude);
             const itemLng = parseFloat(histItem.longitude);
             if (isNaN(itemLat) || isNaN(itemLng) || itemLat === 0 || itemLng === 0) {
-                alert("Este histórico não possui coordenadas válidas para exibir no mapa.");
+                window.showAlertModal("Este histórico não possui coordenadas válidas para exibir no mapa.");
                 return;
             }
 
@@ -10241,5 +10136,6 @@
 
     })();
 </script>
+<script src="js/utils/historicoPlaquetaModal.js"></script>
 </body>
 </html>

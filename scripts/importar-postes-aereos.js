@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SHP_PATH = path.join(__dirname, 'Delimitações - Postes Elétricos', 'POSTE_REDE_ELETRICA.shp');
+const SHP_PATH = path.join(__dirname, '..', 'data', 'Delimitações - Postes Elétricos', 'POSTE_REDE_ELETRICA.shp');
 const SUPABASE_REST_URL = 'http://localhost:8001/rest/v1/postes_base_aerea';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE2NDE3NjkyMDAsImV4cCI6MTc5OTUzNTYwMH0.ICKUfcc29vSnq8wme0GuMujaROsH5T-RlNtJVcAzFb4';
 

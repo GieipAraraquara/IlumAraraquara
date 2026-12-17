@@ -1,3 +1,11 @@
+﻿(function () {
+    if (!window.showAlertModal && !document.querySelector('script[src*="systemDialog.js"]')) {
+        const s = document.createElement('script');
+        s.src = 'js/utils/systemDialog.js';
+        document.head.appendChild(s);
+    }
+})();
+
 class AppHeader extends HTMLElement {
     async connectedCallback() {
         const placeholder = this.getAttribute('placeholder') || 'Buscar OS por Protocolo, Plaqueta ou Endereço...';
@@ -154,7 +162,7 @@ window.solicitarNotificacoesPush = async function(event) {
 
     const res = await window.PushNotificationService.subscribeUser();
     if (res.success) {
-        alert(`🔔 Notificações Ativadas com Sucesso!\n\nEste dispositivo está registrado para receber notificações da categoria: ${(res.role || 'admin').toUpperCase()}`);
+        window.showAlertModal(`🔔 Notificações Ativadas com Sucesso!\n\nEste dispositivo está registrado para receber notificações da categoria: ${(res.role || 'admin').toUpperCase()}`);
     }
     // Caso o usuário recuse ou cancele, o processo é encerrado silenciosamente sem exibir alertas incômodos.
 };

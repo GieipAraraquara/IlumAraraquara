@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
@@ -223,6 +223,15 @@
                 <button type="button" id="btn-config-regras-tr" onclick="window.medicaoController.abrirModalConfigRegras()" class="h-9 hidden items-center gap-1.5 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/80 hover:border-secondary text-on-surface font-semibold text-xs transition-all shadow-xs active:scale-95 cursor-pointer whitespace-nowrap" title="Configurar Regras e Percentuais do TR">
                     <span class="material-symbols-outlined text-[18px] text-secondary">tune</span>
                     <span>Parâmetros TR</span>
+                </button>
+
+                <!-- Badge de Status de Travamento do Período -->
+                <span id="badge-status-trava-medicao" class="hidden h-9 items-center gap-1.5 px-3 rounded-xl text-xs font-bold border whitespace-nowrap"></span>
+
+                <!-- Botão Travar OSs - Exclusivo Admin -->
+                <button type="button" id="btn-travar-medicao-periodo" onclick="window.medicaoController.abrirModalTravarMedicao()" class="h-9 hidden items-center gap-1.5 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-all shadow-md active:scale-95 cursor-pointer whitespace-nowrap" title="Travar permanentemente todas as OSs concluídas desta medição após o pagamento">
+                    <span class="material-symbols-outlined text-[18px]">lock</span>
+                    <span>Travar OSs</span>
                 </button>
 
                 <!-- Botão Unificado de Exportação de Medição -->
@@ -650,7 +659,7 @@
             }
 
             if (!listFotos || listFotos.length === 0) {
-                alert("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
+                window.showAlertModal("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
                 return;
             }
 
@@ -1019,6 +1028,77 @@
     </div>
 
     <!-- Modal de Detalhamento & Substituição de Item em Lote na Medição -->
+    <!-- Modal Confirmar Travamento Irreversível da Medição -->
+    <div id="modalTravarMedicao" onclick="if (event.target === this) window.medicaoController.fecharModalTravarMedicao()" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-[55000] hidden items-center justify-center p-4 flex">
+        <div class="bg-surface-container-lowest border border-rose-300/80 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in-up">
+            <div class="px-6 py-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <span class="material-symbols-outlined text-[22px]">lock</span>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-rose-950">Travar permanentemente OSs</h3>
+                        <p id="modal-travar-periodo-label" class="text-xs font-semibold text-rose-800">Competência: ---</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.medicaoController.fecharModalTravarMedicao()" class="p-1.5 rounded-lg text-rose-700 hover:bg-rose-200/60 transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 text-xs text-on-surface">
+                <div class="grid grid-cols-2 gap-2.5 text-center">
+                    <button type="button" id="card-travar-novas" onclick="window.medicaoController.selecionarAbaListaTrava('novas')" class="p-3 rounded-xl bg-emerald-50 border-2 border-emerald-500 ring-2 ring-emerald-500/20 cursor-pointer transition-all hover:bg-emerald-100/70 text-center">
+                        <div class="text-[10px] font-bold uppercase text-emerald-800">Serão Travadas</div>
+                        <div id="modal-travar-qtd-novas" class="text-xl font-extrabold text-emerald-700 font-mono mt-0.5">0</div>
+                    </button>
+                    <button type="button" id="card-travar-ja" onclick="window.medicaoController.selecionarAbaListaTrava('ja')" class="p-3 rounded-xl bg-slate-100 border border-slate-200 cursor-pointer transition-all hover:bg-slate-200/70 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-600">Já Travadas</div>
+                        <div id="modal-travar-qtd-ja" class="text-xl font-extrabold text-slate-700 font-mono mt-0.5">0</div>
+                    </button>
+                </div>
+
+                <!-- Lista Dinâmica de OSs da Categoria Selecionada -->
+                <div class="border border-outline-variant/70 rounded-xl overflow-hidden bg-surface-container-lowest">
+                    <div class="px-3 py-2 bg-slate-50 border-b border-outline-variant/60 flex items-center justify-between gap-2">
+                        <span id="modal-travar-lista-titulo" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">OSs que serão travadas (0)</span>
+                        <span class="text-[10px] text-slate-500">Clique no protocolo para ver detalhes</span>
+                    </div>
+                    <div id="modal-travar-lista-os" class="max-h-48 overflow-y-auto divide-y divide-outline-variant/40 text-xs">
+                        <!-- Preenchido dinamicamente via JS -->
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1.5 leading-relaxed">
+                    <div class="font-bold flex items-center gap-1.5 text-rose-800">
+                        <span class="material-symbols-outlined text-[18px]">warning</span>
+                        <span>Ação 100% Irreversível</span>
+                    </div>
+                    <p>
+                        Apenas as OSs <strong>concluídas</strong> desta medição serão travadas. Após a confirmação, <strong>nunca mais</strong> será possível alterar materiais, quantidades, glosas, fechamentos, plaqueta ou status dessas OSs (nem mesmo diretamente no banco de dados).
+                    </p>
+                </div>
+
+                <div id="modal-travar-input-container" class="space-y-1.5">
+                    <label for="input-confirmar-trava-medicao" class="block font-bold text-slate-700">
+                        Digite <span class="font-mono px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">TRAVAR</span> para confirmar:
+                    </label>
+                    <input type="text" id="input-confirmar-trava-medicao" autocomplete="off" oninput="window.medicaoController.validarInputConfirmacaoTrava()" placeholder="Digite TRAVAR" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:ring-2 focus:ring-rose-500 focus:border-transparent outline-none bg-white" />
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-surface-container-low border-t border-outline-variant/60 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="window.medicaoController.fecharModalTravarMedicao()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
+                    Cancelar
+                </button>
+                <button type="button" id="btn-confirmar-trava-medicao" disabled onclick="window.medicaoController.confirmarTravarMedicaoPeriodo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">lock</span>
+                    <span>Confirmar Travamento</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-detalhes-medicao" onclick="if (event.target === this) window.medicaoController.fecharModalDetalhesMedicao()" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden transition-opacity duration-300">
         <div class="bg-surface-container-lowest border border-outline-variant/80 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden m-4 animate-fade-in-up">
             <!-- Header do Modal -->

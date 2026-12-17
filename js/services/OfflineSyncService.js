@@ -428,6 +428,9 @@ class OfflineSyncService {
       console.log('📊 [ProcessItem Supabase Response]:', updateRes);
 
       if (updateRes.error) {
+        if (updateRes.error.message && updateRes.error.message.includes('BLOQUEIO_IRREVERSIVEL')) {
+          return { success: false, travada: true, error: updateRes.error.message };
+        }
         console.warn('⚠️ Falha no update em ordens_servico, tentando tabela fallback chamados...', updateRes.error);
         let fallbackRes = await supabaseClient.from('chamados').update(payloadAtualViaria).eq('protocolo', item.protocolo);
         console.log('📊 [ProcessItem Chamados Fallback Response]:', fallbackRes);
@@ -536,7 +539,13 @@ class OfflineSyncService {
 
       console.log('📊 [ProcessItem Supabase Praça Response]:', updateRes);
 
-      if (updateRes.error) return { success: false, error: updateRes.error.message };
+      if (updateRes.error) {
+        return {
+          success: false,
+          travada: Boolean(updateRes.error.message && updateRes.error.message.includes('BLOQUEIO_IRREVERSIVEL')),
+          error: updateRes.error.message
+        };
+      }
 
       if (fechExplicitPraca || payload.status === 'Concluída') {
         await this._syncFechamentoOffline(supabaseClient, item.protocolo, payload, fechExplicitPraca);

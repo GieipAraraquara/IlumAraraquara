@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
@@ -941,7 +941,7 @@
         }
 
         if (!listFotos || listFotos.length === 0) {
-            alert("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
+            window.showAlertModal("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
             return;
         }
 
@@ -1217,7 +1217,7 @@
                         window.location.reload();
                     }
                 } catch(err) {
-                    alert('Erro ao atualizar banco de dados: ' + err.message);
+                    window.showAlertModal('Erro ao atualizar banco de dados: ' + err.message);
                 }
             }
         });
@@ -1252,7 +1252,7 @@
                         window.location.reload();
                     }
                 } catch(err) {
-                    alert('Erro ao atualizar banco de dados: ' + err.message);
+                    window.showAlertModal('Erro ao atualizar banco de dados: ' + err.message);
                 }
             }
         });
@@ -1303,7 +1303,7 @@
                         window.location.reload();
                     }
                 } catch(err) {
-                    alert('Erro ao atualizar banco de dados: ' + err.message);
+                    window.showAlertModal('Erro ao atualizar banco de dados: ' + err.message);
                 }
             }
         });

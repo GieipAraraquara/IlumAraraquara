@@ -170,6 +170,14 @@ class ChamadoModel {
         this.historicoSessoes = data.historico_sessoes || data.historico_sessao || data.sessoes || data.historico || null;
         this.tempoTotalMinutos = data.tempo_total_minutos !== undefined && data.tempo_total_minutos !== null ? parseInt(data.tempo_total_minutos, 10) : null;
         this.textoAuditoriaOCR = (lastActiveFech ? cleanVal(lastActiveFech.texto_auditoria_ocr) : '') || data.texto_auditoria_ocr || (ptsFinal && ptsFinal[0]?.texto_auditoria_ocr) || '';
+        this.travadaPagamento = Boolean(data.travada_pagamento === true || data.travada_pagamento === 'true');
+        this.medicaoPeriodoTravado = cleanVal(data.medicao_periodo_travado);
+        this.travadaEm = data.travada_em ? new Date(data.travada_em) : null;
+        this.travadaPor = cleanVal(data.travada_por);
+    }
+
+    get isTravada() {
+        return Boolean(this.travadaPagamento);
     }
 
     /**
@@ -613,7 +621,7 @@ class ChamadoModel {
                     duracao_minutos: dur,
                     qtd_eletricistas: parseInt(s.qtd_eletricistas, 10) || this.qtdEletricistas || 1,
                     tecnico: s.tecnico || this.operadorFinalizacao || this.operador || '',
-                    foto_entrada: s.foto_entrada || s.foto || (idx === 0 ? this.fotoEntrada : null),
+                    foto_entrada: s.foto_entrada || s.foto || (idx === 0 && s.inicio && this.fotoEntrada && this.fotoEntrada !== s.foto_saida ? this.fotoEntrada : null),
                     fotos_andamento: Array.isArray(s.fotos_andamento) ? s.fotos_andamento : (s.fotos_andamento ? [s.fotos_andamento] : []),
                     foto_saida: s.foto_saida || null,
                     coordenada_inicio: s.coordenada_inicio || s.coordenada || s.gps_inicio || null,
@@ -767,7 +775,8 @@ class ChamadoModel {
         };
 
         // 1. Foto de entrada (Praça Pública ou chamado direto)
-        if (this.fotoEntrada) {
+        const fotoEntradaEhSaidaSessao = this.fotoEntrada && Array.isArray(this.sessoesList) && this.sessoesList.some(s => s && s.foto_saida === this.fotoEntrada && !s.foto_entrada);
+        if (this.fotoEntrada && !fotoEntradaEhSaidaSessao) {
             pushItem(this.fotoEntrada, 'Foto de Entrada', { origem: 'Praça Pública' });
         }
 

@@ -174,7 +174,8 @@ class PracasService {
                     await client
                         .from('ordens_servico_pracas')
                         .update({ praca_nome: payload['Nome/Endereço'] })
-                        .eq('praca_id', idNum);
+                        .eq('praca_id', idNum)
+                        .neq('travada_pagamento', true);
                 } catch (syncErr) {
                     console.warn('[PracasService] Aviso ao sincronizar nome da praça nas OS:', syncErr);
                 }

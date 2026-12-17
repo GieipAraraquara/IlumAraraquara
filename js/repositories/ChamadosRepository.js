@@ -45,7 +45,8 @@ class ChamadosRepository {
             'glosas', 'praca_nome', 'problemas', 'endereco', 'coordenada', 'plaqueta_inicial',
             'plaqueta_final', 'coordenada_reparo', 'qtd_eletricistas',
             'tempo_total_minutos', 'foto_entrada', 'observacao_final', 'justificativa_status', 'tipo_os', 'pontos_inicial',
-            'materiais', 'historico_sessoes', 'pontos_final', 'texto_auditoria_ocr', 'anexo_plaqueta_divergente'
+            'materiais', 'historico_sessoes', 'pontos_final', 'texto_auditoria_ocr', 'anexo_plaqueta_divergente',
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por'
         ].join(',');
     }
 
@@ -58,7 +59,8 @@ class ChamadosRepository {
             'quantidade', 'descricao', 'data_abertura', 'data_fechamento',
             'cpf_solicitante', 'municipe_nome', 'user_id', 'user_email', 'origem_login',
             'operador', 'status_auditoria', 'data_conclusao_auditoria',
-            'motivo_aprovacao', 'justificativa_status', 'glosas', 'pontos_inicial'
+            'motivo_aprovacao', 'justificativa_status', 'glosas', 'pontos_inicial',
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por'
         ].join(',');
     }
 
@@ -74,7 +76,8 @@ class ChamadosRepository {
             'pontos_final', 'motivo_aprovacao', 'operador_finalizacao', 'texto_auditoria_ocr',
             'glosas', 'praca_nome', 'problemas', 'endereco', 'coordenada', 'plaqueta_inicial',
             'plaqueta_final', 'coordenada_reparo', 'qtd_eletricistas', 'historico_sessoes',
-            'tempo_total_minutos', 'foto_entrada', 'observacao_final', 'justificativa_status', 'tipo_os', 'anexo_plaqueta_divergente'
+            'tempo_total_minutos', 'foto_entrada', 'observacao_final', 'justificativa_status', 'tipo_os', 'anexo_plaqueta_divergente',
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por'
         ].join(',');
     }
 
@@ -823,10 +826,145 @@ class ChamadosRepository {
     }
 
     /**
+     * Verifica se uma OS já está travada permanentemente por pagamento de medição.
+     * Lança erro descritivo caso esteja travada.
+     */
+    async verificarOSTravada(idOrProtocol) {
+        const strVal = String(idOrProtocol || '').replace(/^#/, '').trim();
+        if (!strVal) return null;
+
+        const client = this.getClient();
+        const isNumeric = /^\d+$/.test(strVal);
+        const tablesToCheck = [this.primaryTable, this.pracasTable];
+
+        for (const tableName of tablesToCheck) {
+            try {
+                let query = client
+                    .from(tableName)
+                    .select('id, protocolo, status, travada_pagamento, medicao_periodo_travado, travada_em, travada_por');
+
+                if (isNumeric) {
+                    query = query.or(`id.eq.${strVal},protocolo.eq.${strVal}`);
+                } else {
+                    query = query.eq('protocolo', strVal);
+                }
+
+                const { data, error } = await query.limit(1);
+                if (!error && data && data.length > 0 && data[0].travada_pagamento === true) {
+                    const row = data[0];
+                    const periodo = row.medicao_periodo_travado ? ` (Medição ${row.medicao_periodo_travado})` : '';
+                    throw new Error(`OS #${row.protocolo || strVal} está travada permanentemente após pagamento${periodo} e não pode mais ser alterada.`);
+                }
+            } catch (e) {
+                if (e && e.message && e.message.includes('travada permanentemente')) {
+                    throw e;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Trava em lote OSs concluídas de um período de medição (ação 100% irreversível).
+     * @param {Array<string>} protocolos
+     * @param {string} periodoStr - Ex: '2026-12'
+     * @param {string} [usuarioNome='']
+     */
+    async travarOSMedicaoLote(protocolos = [], periodoStr = '', usuarioNome = '') {
+        const client = this.getClient();
+        const listaUnica = Array.from(new Set(
+            (protocolos || [])
+                .map(p => String(p || '').replace(/^#/, '').trim())
+                .filter(Boolean)
+        ));
+
+        if (listaUnica.length === 0) {
+            return { travadas: 0, protocolosTravados: [] };
+        }
+
+        let usuario = String(usuarioNome || '').trim();
+        if (!usuario) {
+            if (window.AuthGuard && typeof window.AuthGuard.getUsuarioAtual === 'function') {
+                usuario = window.AuthGuard.getUsuarioAtual();
+            } else {
+                usuario = window.currentUserName || localStorage.getItem('usuario_nome') || localStorage.getItem('user_email') || 'Administrador';
+            }
+        }
+
+        const nowIso = new Date().toISOString();
+        const payload = {
+            travada_pagamento: true,
+            medicao_periodo_travado: periodoStr || null,
+            travada_em: nowIso,
+            travada_por: usuario
+        };
+
+        const protocolosTravados = [];
+        const CHUNK_SIZE = 40;
+
+        for (let i = 0; i < listaUnica.length; i += CHUNK_SIZE) {
+            const chunk = listaUnica.slice(i, i + CHUNK_SIZE);
+            const pracasChunk = chunk.filter(p => p.toUpperCase().startsWith('P') && !p.toUpperCase().startsWith('IP'));
+            const viariasChunk = chunk.filter(p => !(p.toUpperCase().startsWith('P') && !p.toUpperCase().startsWith('IP')));
+
+            if (viariasChunk.length > 0) {
+                const { data, error } = await client
+                    .from(this.primaryTable)
+                    .update(payload)
+                    .in('protocolo', viariasChunk)
+                    .neq('travada_pagamento', true)
+                    .or('status.ilike.%conclu%,status.ilike.%cancel%,status.ilike.%rejeit%')
+                    .select('protocolo');
+
+                if (error) throw error;
+                if (Array.isArray(data)) {
+                    data.forEach(r => { if (r.protocolo) protocolosTravados.push(r.protocolo); });
+                }
+            }
+
+            if (pracasChunk.length > 0) {
+                const { data, error } = await client
+                    .from(this.pracasTable)
+                    .update(payload)
+                    .in('protocolo', pracasChunk)
+                    .neq('travada_pagamento', true)
+                    .or('status.ilike.%conclu%,status.ilike.%cancel%,status.ilike.%rejeit%')
+                    .select('protocolo');
+
+                if (error) throw error;
+                if (Array.isArray(data)) {
+                    data.forEach(r => { if (r.protocolo) protocolosTravados.push(r.protocolo); });
+                }
+            }
+        }
+
+        if (window.LogsRepository && protocolosTravados.length > 0) {
+            for (const prot of protocolosTravados) {
+                const isPraca = prot.toUpperCase().startsWith('P') && !prot.toUpperCase().startsWith('IP');
+                window.LogsRepository.registrarLog({
+                    protocolo: prot,
+                    tabelaOrigem: isPraca ? this.pracasTable : this.primaryTable,
+                    tipoAcao: 'TRAVA_PAGAMENTO_MEDICAO',
+                    descricao: `OS travada permanentemente após pagamento da medição (${periodoStr || 'N/A'})`,
+                    dadosNovos: payload,
+                    origemTela: 'Medicao'
+                }).catch(err => console.warn('⚠️ [ChamadosRepository] Falha ao registrar log de trava:', err));
+            }
+        }
+
+        this.clearCache();
+        return {
+            travadas: protocolosTravados.length,
+            protocolosTravados
+        };
+    }
+
+    /**
      * Updates status for an OS across ordens_servico and ordens_servico_pracas
      */
     async updateStatus(idOrProtocol, newStatus, justification = '', updateDate = true) {
         try {
+            await this.verificarOSTravada(idOrProtocol);
             const client = this.getClient();
             const updatePayload = {
                 status: newStatus,
@@ -975,6 +1113,7 @@ class ChamadosRepository {
      */
     async updatePriority(idOrProtocol, newPriority = 'Urgente') {
         try {
+            await this.verificarOSTravada(idOrProtocol);
             const client = this.getClient();
             const updatePayload = { prioridade: newPriority };
 
@@ -1044,6 +1183,7 @@ class ChamadosRepository {
      */
     async updateProblem(id, newProblem) {
         try {
+            await this.verificarOSTravada(id);
             const client = this.getClient();
             const tablesToTry = [this.primaryTable, this.pracasTable];
             let updatedData = null;
@@ -1074,6 +1214,7 @@ class ChamadosRepository {
      */
     async updateStatusAuditoria(idOrProtocol, newStatusAuditoria) {
         try {
+            await this.verificarOSTravada(idOrProtocol);
             const client = this.getClient();
             const isConcluded = newStatusAuditoria === 'Concluída' || newStatusAuditoria === 'Concluida';
             const updatePayload = {
@@ -1155,6 +1296,7 @@ class ChamadosRepository {
      */
     async salvarNovoFechamento(protocolo, dadosFechamento) {
         try {
+            await this.verificarOSTravada(protocolo);
             const client = this.getClient();
             const protUpper = String(protocolo || '').trim().toUpperCase();
 
@@ -1214,6 +1356,7 @@ class ChamadosRepository {
      */
     async updateMaterial(protocoloOrId, novosMateriais, fechamentoId = null, numFechamento = null, historicoSessoesAtualizado = null, origemTela = null) {
         try {
+            await this.verificarOSTravada(protocoloOrId);
             const client = this.getClient();
             const protStr = String(protocoloOrId || '').trim();
 
@@ -1507,6 +1650,7 @@ class ChamadosRepository {
      */
     async updateHistoricoSessoes(protocoloOrId, novoHistoricoSessoes, metaLog = {}) {
         try {
+            await this.verificarOSTravada(protocoloOrId);
             const client = this.getClient();
             const protStr = String(protocoloOrId || '').trim();
             const isNumeric = /^\d+$/.test(protStr);
@@ -1595,6 +1739,7 @@ class ChamadosRepository {
      */
     async alternarDesconsiderarFechamento(fechamentoId, protocolo, desconsiderar, motivo = '', metaLog = {}) {
         try {
+            await this.verificarOSTravada(protocolo);
             const client = this.getClient();
             let usuarioAtual = metaLog.usuario;
             if (!usuarioAtual) {

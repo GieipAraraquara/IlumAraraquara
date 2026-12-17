@@ -1148,6 +1148,15 @@
     /**
      * Evaluates a single criterion ({ mode, value }) against a ChamadoModel item.
      */
+    function parseMultiProtocolTokens(tokensOrStr) {
+        const parts = Array.isArray(tokensOrStr)
+            ? tokensOrStr.map(t => cleanStr(t)).filter(Boolean)
+            : String(tokensOrStr || '').split(/[\s,;]+/).map(t => cleanStr(t)).filter(Boolean);
+        if (parts.length <= 1) return null;
+        const looksLikeProtocol = (t) => /^[pi][a-z0-9]{3,}$/i.test(t) || /^\d{4,}$/.test(t);
+        return parts.every(looksLikeProtocol) ? parts : null;
+    }
+
     function evaluateCriterion(item, mode, rawValue, fmt) {
         const val = String(rawValue || '').trim();
         if (!val) return { matched: true, score: 0, matchedFields: [], highlightTermsByField: {} };
@@ -1190,20 +1199,25 @@
         let score = 0;
 
         if (mode === 'protocolo') {
-            if (protClean === q) {
-                score = 100;
-                matchedFields.push('protocolo');
-                highlights.protocolo.push(val);
-            } else if (protClean.startsWith(q)) {
-                score = 80;
-                matchedFields.push('protocolo');
-                highlights.protocolo.push(val);
-            } else if (protClean.includes(q)) {
-                score = 60;
-                matchedFields.push('protocolo');
-                highlights.protocolo.push(val);
+            const parts = val.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+            for (const part of parts) {
+                const pq = cleanStr(part);
+                if (!pq) continue;
+                if (protClean === pq) {
+                    score = Math.max(score, 100);
+                    matchedFields.push('protocolo');
+                    highlights.protocolo.push(part);
+                } else if (protClean.startsWith(pq)) {
+                    score = Math.max(score, 80);
+                    matchedFields.push('protocolo');
+                    highlights.protocolo.push(part);
+                } else if (protClean.includes(pq)) {
+                    score = Math.max(score, 60);
+                    matchedFields.push('protocolo');
+                    highlights.protocolo.push(part);
+                }
             }
-            return { matched: matchedFields.length > 0, score, matchedFields, highlightTermsByField: highlights };
+            return { matched: matchedFields.length > 0, score, matchedFields: Array.from(new Set(matchedFields)), highlightTermsByField: highlights };
         }
 
         if (mode === 'plaqueta') {
@@ -1360,13 +1374,30 @@
                 }
             }
 
-            // 5. Check remaining positive tokens (AND)
-            for (const token of comp.remainingTokens) {
-                const tokRes = matchSingleTokenAllFields(item, token, fmt, highlights);
-                if (!tokRes.matched) {
+            // 5. Check remaining positive tokens (OR if multiple protocol codes, else AND)
+            const multiProtComp = parseMultiProtocolTokens(comp.remainingTokens);
+            if (multiProtComp) {
+                const protClean = cleanStr(fmt(item.protocolo));
+                let anyHit = false;
+                for (const pq of multiProtComp) {
+                    if (protClean === pq || protClean.startsWith(pq) || protClean.includes(pq)) {
+                        anyHit = true;
+                        totalScore += (protClean === pq ? 100 : 70);
+                        matchedFields.push('protocolo');
+                        highlights.protocolo.push(pq);
+                    }
+                }
+                if (!anyHit) {
                     return { matched: false, score: 0, matchedFields: [], highlightTermsByField: highlights };
                 }
-                totalScore += tokRes.score;
+            } else {
+                for (const token of comp.remainingTokens) {
+                    const tokRes = matchSingleTokenAllFields(item, token, fmt, highlights);
+                    if (!tokRes.matched) {
+                        return { matched: false, score: 0, matchedFields: [], highlightTermsByField: highlights };
+                    }
+                    totalScore += tokRes.score;
+                }
             }
 
             return {
@@ -1377,9 +1408,23 @@
             };
         }
 
-        // Standard multi-token AND search
-        const tokens = q.split(/\s+/).filter(Boolean);
+        // Standard multi-token search (OR if multiple protocol codes, else AND)
+        const tokens = q.split(/[\s,;]+/).filter(Boolean);
         if (tokens.length === 0) return { matched: true, score: 0, matchedFields: [], highlightTermsByField: highlights };
+
+        const multiProtStd = parseMultiProtocolTokens(tokens);
+        if (multiProtStd) {
+            const protClean = cleanStr(fmt(item.protocolo));
+            let bestScore = 0;
+            for (const pq of multiProtStd) {
+                if (protClean === pq || protClean.startsWith(pq) || protClean.includes(pq)) {
+                    bestScore = Math.max(bestScore, protClean === pq ? 100 : 70);
+                    matchedFields.push('protocolo');
+                    highlights.protocolo.push(pq);
+                }
+            }
+            return { matched: matchedFields.length > 0, score: bestScore, matchedFields: Array.from(new Set(matchedFields)), highlightTermsByField: highlights };
+        }
 
         let totalScore = 0;
         for (const token of tokens) {
@@ -2025,13 +2070,18 @@
                 return false;
             }
             if (mode === 'protocolo') {
-                const hit = protocols.some(p => {
-                    const pNorm = cleanStr(p);
-                    if (q === 'p' || q === 'i') return pNorm.startsWith(q);
-                    return pNorm.includes(q);
-                });
-                if (hit) { hl.protocolos.push(val); return true; }
-                return false;
+                const parts = val.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+                let anyHit = false;
+                for (const part of parts) {
+                    const pq = cleanStr(part);
+                    const hit = protocols.some(p => {
+                        const pNorm = cleanStr(p);
+                        if (pq === 'p' || pq === 'i') return pNorm.startsWith(pq);
+                        return pNorm.includes(pq);
+                    });
+                    if (hit) { anyHit = true; hl.protocolos.push(part); }
+                }
+                return anyHit;
             }
             if (mode === 'glosa') {
                 if (evalGlosaQuery(q)) { hl.glosa.push(val); return true; }
@@ -2058,7 +2108,16 @@
 
             const tokens = (comp.remainingTokens.length > 0 || comp.specialTags.length > 0 || comp.exclusions.length > 0)
                 ? comp.remainingTokens
-                : q.split(/\s+/).filter(Boolean);
+                : q.split(/[\s,;]+/).filter(Boolean);
+
+            const multiProt = parseMultiProtocolTokens(tokens);
+            if (multiProt) {
+                let anyHit = false;
+                for (const pq of multiProt) {
+                    if (protocols.some(p => cleanStr(p).includes(pq))) { anyHit = true; hl.protocolos.push(pq); }
+                }
+                return anyHit;
+            }
 
             for (const tok of tokens) {
                 let hit = false;
@@ -2134,9 +2193,14 @@
                 return false;
             }
             if (mode === 'protocolo') {
-                const hit = (q === 'p' || q === 'i') ? protNorm.startsWith(q) : protNorm.includes(q);
-                if (hit) hl.protocolo.push(val);
-                return hit;
+                const parts = val.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+                let anyHit = false;
+                for (const part of parts) {
+                    const pq = cleanStr(part);
+                    const hit = (pq === 'p' || pq === 'i') ? protNorm.startsWith(pq) : protNorm.includes(pq);
+                    if (hit) { anyHit = true; hl.protocolo.push(part); }
+                }
+                return anyHit;
             }
             if (mode === 'endereco') {
                 const hit = endNorm.includes(q) || ptsNorm.some(p => p.includes(q));
@@ -2242,9 +2306,14 @@
             const q = cleanStr(val);
 
             if (mode === 'protocolo') {
-                const hit = (q === 'p' || q === 'i') ? protNorm.startsWith(q) : (protNorm.includes(q) || tipoNorm.includes(q));
-                if (hit) hl.protocolo.push(val);
-                return hit;
+                const parts = val.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+                let anyHit = false;
+                for (const part of parts) {
+                    const pq = cleanStr(part);
+                    const hit = (pq === 'p' || pq === 'i') ? protNorm.startsWith(pq) : (protNorm.includes(pq) || tipoNorm.includes(pq));
+                    if (hit) { anyHit = true; hl.protocolo.push(part); }
+                }
+                return anyHit;
             }
             if (mode === 'tecnico') {
                 if (opNorm.includes(q)) { hl.operador.push(val); return true; }
@@ -2659,9 +2728,14 @@
             const q = cleanStr(val);
 
             if (mode === 'protocolo') {
-                const hit = (q === 'p' || q === 'i') ? protNorm.startsWith(q) : protNorm.includes(q);
-                if (hit) hl.protocolo.push(val);
-                return hit;
+                const parts = val.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+                let anyHit = false;
+                for (const part of parts) {
+                    const pq = cleanStr(part);
+                    const hit = (pq === 'p' || pq === 'i') ? protNorm.startsWith(pq) : protNorm.includes(pq);
+                    if (hit) { anyHit = true; hl.protocolo.push(part); }
+                }
+                return anyHit;
             }
             if (mode === 'plaqueta') {
                 const chPlaqs = chamado ? cleanStr(`${chamado.plaquetaInicial || ''} ${chamado.plaquetaFinal || ''}`) : '';

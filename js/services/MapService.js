@@ -1,4 +1,4 @@
-(function() {
+﻿(function() {
     if (window.MapServiceLoaded) return;
     window.MapServiceLoaded = true;
 
@@ -20,7 +20,7 @@ window.abrirNavegacaoExterna = function(tipo, event) {
         if (btn && btn.href && btn.href !== '#' && !btn.href.endsWith('#')) {
             window.open(btn.href, '_blank');
         } else {
-            alert('Navegação indisponível para esta localização.');
+            window.showAlertModal('Navegação indisponível para esta localização.');
         }
     }
 };
@@ -111,6 +111,13 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
     }
     const cleanId = String(osId || '').replace(/^#/, '').trim().toUpperCase();
 
+    if (!item && window.currentModalItem) {
+        const curP = String(window.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+        const curId = String(window.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
+        if (curP === cleanId || curId === cleanId) {
+            item = window.currentModalItem;
+        }
+    }
     if (!item && window.auditoriaController) {
         if (window.auditoriaController.currentModalItem) {
             const curP = String(window.auditoriaController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
@@ -488,6 +495,9 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
                     center: [lng, lat],
                     zoom: 16
                 });
+                window.sharedMapInstance.once('load', () => {
+                    if (window.sharedMapInstance) window.sharedMapInstance.resize();
+                });
                 window.sharedMapInstance.on('error', (e) => {
                     if (e && e.error && String(e.error.message || '').includes('glyphs > 65535')) {
                         return; // Aviso cosmético de glyphs Unicode fora do BMP em POIs do mapa base
@@ -502,6 +512,10 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
                     zoom: 16,
                     essential: true
                 });
+            }
+
+            if (typeof window.renderizarCpflEntornoNoMapa === 'function') {
+                window.renderizarCpflEntornoNoMapa(window.sharedMapInstance, lat, lng, 200);
             }
 
             if (window.sharedMapMarker) {
@@ -537,6 +551,9 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
                 .addTo(window.sharedMapInstance);
 
             window.sharedMapInstance.resize();
+            setTimeout(() => {
+                if (window.sharedMapInstance) window.sharedMapInstance.resize();
+            }, 220);
         }
     }, 150);
 };
@@ -587,6 +604,13 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
     }
     const cleanId = String(osId || '').replace(/^#/, '').trim().toUpperCase();
 
+    if (!item && window.currentModalItem) {
+        const curP = String(window.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+        const curId = String(window.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
+        if (curP === cleanId || curId === cleanId) {
+            item = window.currentModalItem;
+        }
+    }
     if (!item && window.auditoriaController) {
         if (window.auditoriaController.currentModalItem) {
             const curP = String(window.auditoriaController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
@@ -939,6 +963,10 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
             window.sharedMapInstance.addControl(new mapboxgl.FullscreenControl(), 'top-right');
         } else {
             window.sharedMapInstance.resize();
+        }
+
+        if (typeof window.renderizarCpflEntornoNoMapa === 'function') {
+            window.renderizarCpflEntornoNoMapa(window.sharedMapInstance, firstM.lat, firstM.lng, 250);
         }
 
         // Limpar marcador individual anterior
@@ -1332,5 +1360,95 @@ window.isPointInPolygon = function(point, vs) {
         if (intersect) inside = !inside;
     }
     return inside;
+};
+
+/**
+ * Consulta pontos da CPFL no Supabase dentro de um raio (bounding box) ao redor da OS
+ * e os renderiza no mapa compartilhado (AuditoriaController / PainelController).
+ */
+window.renderizarCpflEntornoNoMapa = async function(mapInstance, lat, lng, raioMetros = 200) {
+    if (!mapInstance || isNaN(lat) || isNaN(lng)) return;
+
+    const client = window.getSupabaseClient ? window.getSupabaseClient() : window.supabaseClient;
+    if (!client) return;
+
+    const deltaLat = raioMetros / 111320;
+    const deltaLng = raioMetros / (111320 * Math.cos(lat * Math.PI / 180));
+
+    try {
+        const { data, error } = await client
+            .from('cpfl_luminarias')
+            .select('id, nome, potencia, latitude, longitude')
+            .gte('latitude', lat - deltaLat)
+            .lte('latitude', lat + deltaLat)
+            .gte('longitude', lng - deltaLng)
+            .lte('longitude', lng + deltaLng)
+            .limit(300);
+
+        if (error || !data) return;
+
+        const features = data.map(p => ({
+            type: 'Feature',
+            properties: {
+                id: p.id,
+                nome: p.nome || 'Luminária CPFL',
+                potencia: p.potencia || '',
+                lat: p.latitude,
+                lng: p.longitude
+            },
+            geometry: { type: 'Point', coordinates: [p.longitude, p.latitude] }
+        }));
+
+        const geojson = { type: 'FeatureCollection', features };
+
+        const aplicarCamada = () => {
+            const existing = mapInstance.getSource('cpfl-entorno-source');
+            if (existing) {
+                existing.setData(geojson);
+                return;
+            }
+            mapInstance.addSource('cpfl-entorno-source', { type: 'geojson', data: geojson });
+            mapInstance.addLayer({
+                id: 'cpfl-entorno-layer',
+                type: 'circle',
+                source: 'cpfl-entorno-source',
+                paint: {
+                    'circle-color': '#f59e0b',
+                    'circle-radius': 6,
+                    'circle-stroke-width': 1.5,
+                    'circle-stroke-color': '#ffffff',
+                    'circle-opacity': 0.85
+                }
+            });
+            mapInstance.on('click', 'cpfl-entorno-layer', (e) => {
+                const props = e.features[0].properties;
+                const coords = e.features[0].geometry.coordinates.slice();
+                new mapboxgl.Popup({ offset: 10 })
+                    .setLngLat(coords)
+                    .setHTML(`
+                        <div class="p-1 text-xs">
+                            <div class="font-bold text-amber-700">⚡ CPFL (Entorno)</div>
+                            <div class="font-semibold text-slate-800">${props.nome}</div>
+                            ${props.potencia ? `<div class="text-slate-600">Potência: <b>${props.potencia}</b></div>` : ''}
+                        </div>
+                    `)
+                    .addTo(mapInstance);
+            });
+            mapInstance.on('mouseenter', 'cpfl-entorno-layer', () => {
+                mapInstance.getCanvas().style.cursor = 'pointer';
+            });
+            mapInstance.on('mouseleave', 'cpfl-entorno-layer', () => {
+                mapInstance.getCanvas().style.cursor = '';
+            });
+        };
+
+        if (mapInstance.isStyleLoaded()) {
+            aplicarCamada();
+        } else {
+            mapInstance.once('load', aplicarCamada);
+        }
+    } catch (err) {
+        console.warn('⚠️ [MapService] Erro ao carregar entorno CPFL:', err);
+    }
 };
 })();

@@ -637,7 +637,7 @@
         const osObj = list.find(o => String(o.protocolo || "").toUpperCase() === String(protocolo || "").toUpperCase() || String(o.id || "") === String(protocolo));
         
         if (!osObj || !osObj.fotosEvidencias || osObj.fotosEvidencias.length === 0) {
-            alert("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
+            window.showAlertModal("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
             return;
         }
 
@@ -905,7 +905,7 @@
                         window.location.reload();
                     }
                 } catch(err) {
-                    alert('Erro ao atualizar banco de dados: ' + err.message);
+                    window.showAlertModal('Erro ao atualizar banco de dados: ' + err.message);
                 }
             }
         });
@@ -940,7 +940,7 @@
                         window.location.reload();
                     }
                 } catch(err) {
-                    alert('Erro ao atualizar banco de dados: ' + err.message);
+                    window.showAlertModal('Erro ao atualizar banco de dados: ' + err.message);
                 }
             }
         });
@@ -991,7 +991,7 @@
                         window.location.reload();
                     }
                 } catch(err) {
-                    alert('Erro ao atualizar banco de dados: ' + err.message);
+                    window.showAlertModal('Erro ao atualizar banco de dados: ' + err.message);
                 }
             }
         });
@@ -2212,7 +2212,7 @@
 
     window.confirmarEnvioRotaAoMapaPainel = function() {
         if (!window.selectedOSsParaRotaPainel || window.selectedOSsParaRotaPainel.size === 0) {
-            alert("Selecione ao menos 1 Ordem de Serviço para traçar a rota no mapa.");
+            window.showAlertModal("Selecione ao menos 1 Ordem de Serviço para traçar a rota no mapa.");
             return;
         }
 
@@ -2221,7 +2221,7 @@
         // Valida se há coordenadas disponíveis
         const comCoords = items.filter(it => !isNaN(it.lat) && !isNaN(it.lng) && it.lat !== 0 && it.lng !== 0);
         if (comCoords.length === 0) {
-            alert("As OSs selecionadas não possuem coordenadas de latitude/longitude válidas para traçar a rota.");
+            window.showAlertModal("As OSs selecionadas não possuem coordenadas de latitude/longitude válidas para traçar a rota.");
             return;
         }
 

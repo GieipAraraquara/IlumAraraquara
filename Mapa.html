@@ -23,10 +23,11 @@
     <script src="js/repositories/ChamadosRepository.js?v=30"></script>
     <script src="js/repositories/LogsRepository.js?v=30"></script>
     <script src="js/services/ChamadosService.js?v=36"></script>
-    <script src="js/services/MapService.js?v=77"></script>
+    <script src="js/services/MapService.js?v=78"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/services/PerimetrosBloqueadosService.js?v=1"></script>
     <script src="js/utils/SmartSearchEngine.js?v=3"></script>
+    <script src="js/utils/confirmModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
     <script src="js/controllers/PainelController.js?v=51"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
@@ -443,6 +444,21 @@
                     <span class="sm:hidden">Bloqueadas</span>
                     <span id="badge-total-perimetros-mapa" class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-800 font-extrabold">0</span>
                 </button>
+
+                <button type="button" id="btn-extra-mapa-postes" onclick="window.toggleCamadaExtraMapa('postes')" title="Mostrar/Ocultar Postes" class="glass-overlay px-2.5 py-1.5 rounded-xl shadow-md border border-outline-variant/60 text-xs font-bold text-slate-700 hover:text-purple-700 flex items-center gap-1 transition-all cursor-pointer backdrop-blur-md">
+                    <span class="material-symbols-outlined text-[15px]">electric_bolt</span>
+                    <span class="hidden md:inline">Postes</span>
+                </button>
+
+                <button type="button" id="btn-extra-mapa-plaquetas" onclick="window.toggleCamadaExtraMapa('plaquetas')" title="Mostrar/Ocultar Plaquetas" class="glass-overlay px-2.5 py-1.5 rounded-xl shadow-md border border-outline-variant/60 text-xs font-bold text-slate-700 hover:text-teal-700 flex items-center gap-1 transition-all cursor-pointer backdrop-blur-md">
+                    <span class="material-symbols-outlined text-[15px]">sell</span>
+                    <span class="hidden md:inline">Plaquetas</span>
+                </button>
+
+                <button type="button" id="btn-extra-mapa-cpfl" onclick="window.toggleCamadaExtraMapa('cpfl')" title="Mostrar/Ocultar Rede CPFL (Potências)" class="glass-overlay px-2.5 py-1.5 rounded-xl shadow-md border border-outline-variant/60 text-xs font-bold text-slate-700 hover:text-amber-700 flex items-center gap-1 transition-all cursor-pointer backdrop-blur-md">
+                    <span class="material-symbols-outlined text-[15px]">lightbulb</span>
+                    <span class="hidden md:inline">CPFL</span>
+                </button>
             </div>
         </div>
 
@@ -749,6 +765,29 @@
             <textarea id="modal-justification-input" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/80 focus:border-primary focus:ring-1 focus:ring-primary outline-none text-body-md text-on-surface placeholder:text-on-surface-variant/50 resize-none transition-colors text-xs" placeholder="Informe o motivo ou observação..."></textarea>
         </div>
 
+        <!-- Opção de Atualização de Data (ex: ao reabrir OS) -->
+        <div id="modal-date-option-container" class="mt-4 pt-3 border-t border-outline-variant/40 hidden">
+            <label class="block text-label-sm font-medium text-on-surface-variant mb-2">
+                Data de Abertura da OS:
+            </label>
+            <div class="space-y-2">
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-low hover:bg-surface-container-high transition-colors cursor-pointer text-xs text-on-surface">
+                    <input type="radio" name="modal-reopen-date-opt" value="atualizar" checked class="mt-0.5 text-primary focus:ring-primary cursor-pointer">
+                    <div>
+                        <span class="font-semibold block text-primary">Atualizar para a data e hora atual</span>
+                        <span class="text-[11px] text-on-surface-variant leading-tight block mt-0.5">Define o momento atual como nova data de abertura (redefine prazos de atendimento).</span>
+                    </div>
+                </label>
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-low hover:bg-surface-container-high transition-colors cursor-pointer text-xs text-on-surface">
+                    <input type="radio" name="modal-reopen-date-opt" value="manter" class="mt-0.5 text-primary focus:ring-primary cursor-pointer">
+                    <div>
+                        <span class="font-semibold block">Manter a data de abertura original</span>
+                        <span class="text-[11px] text-on-surface-variant leading-tight block mt-0.5">Preserva a data original em que a OS foi aberta no sistema.</span>
+                    </div>
+                </label>
+            </div>
+        </div>
+
         <div class="mt-6 flex items-center justify-end gap-3">
             <button id="modal-cancel-btn" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-label-md font-medium text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer">
                 Cancelar
@@ -1023,12 +1062,12 @@
         const endVal = document.getElementById('mapa-range-end')?.value;
 
         if (!startVal || !endVal) {
-            alert('Por favor, selecione as datas de início e fim.');
+            window.showAlertModal('Por favor, selecione as datas de início e fim.');
             return;
         }
 
         if (new Date(startVal) > new Date(endVal)) {
-            alert('A data de início não pode ser maior que a data de fim.');
+            window.showAlertModal('A data de início não pode ser maior que a data de fim.');
             return;
         }
 
@@ -2542,7 +2581,7 @@
                     }
                 });
             } else {
-                alert("⚠️ Atenção: É obrigatório informar o número do imóvel para abrir uma Ordem de Serviço (ex: Rua Voluntários da Pátria, 1400).\n\nPor favor, digite o número no endereço para continuar.");
+                window.showAlertModal("⚠️ Atenção: É obrigatório informar o número do imóvel para abrir uma Ordem de Serviço (ex: Rua Voluntários da Pátria, 1400).\n\nPor favor, digite o número no endereço para continuar.");
             }
             return;
         }
@@ -2722,7 +2761,7 @@
                     showCancelBtn: false
                 });
             } else {
-                alert('Apenas usuários administradores têm permissão para abrir novas Ordens de Serviço.');
+                window.showAlertModal('Apenas usuários administradores têm permissão para abrir novas Ordens de Serviço.');
             }
             return;
         }
@@ -2747,7 +2786,7 @@
                     }
                 });
             } else {
-                alert("⚠️ Atenção: É necessário informar o número do imóvel para abrir a Ordem de Serviço (ex: Rua Voluntários da Pátria, 1400).\n\nPor favor, informe o endereço completo com o número no campo de busca.");
+                window.showAlertModal("⚠️ Atenção: É necessário informar o número do imóvel para abrir a Ordem de Serviço (ex: Rua Voluntários da Pátria, 1400).\n\nPor favor, informe o endereço completo com o número no campo de busca.");
             }
             return;
         }
@@ -2760,7 +2799,7 @@
             window.parent.abrirModalNovaOS(dadosLoc);
         } else {
             try { sessionStorage.setItem('os_pre_fill_data', JSON.stringify(dadosLoc)); } catch(e) {}
-            alert(`Iniciando abertura de OS para a localização: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+            window.showAlertModal(`Iniciando abertura de OS para a localização: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
         }
     }
 
@@ -3453,11 +3492,12 @@
                 confirmBtnClass: 'bg-blue-600 hover:bg-blue-700 text-white',
                 confirmText: 'Reabrir OS',
                 requireJustification: true,
-                onConfirm: async (justification) => {
+                showDateOption: true,
+                onConfirm: async (justification, dateOption) => {
                     osReversaoPendente = protocolo;
                     const obsEl = document.getElementById('obsModalReversao');
                     if (obsEl) obsEl.value = justification;
-                    await executarReversaoOSConfirmado();
+                    await executarReversaoOSConfirmado(dateOption);
                 }
             });
             return;
@@ -3476,21 +3516,22 @@
         osReversaoPendente = null;
     }
 
-    async function executarReversaoOSConfirmado() {
+    async function executarReversaoOSConfirmado(dateOption = 'atualizar') {
         if (!osReversaoPendente) return;
         if (currentUserRole !== 'admin') {
-            alert("Apenas administradores possuem permissão para realizar esta alteração.");
+            window.showAlertModal("Apenas administradores possuem permissão para realizar esta alteração.");
             fecharModalReversao();
             return;
         }
         const prot = osReversaoPendente;
         const obs = document.getElementById('obsModalReversao') ? document.getElementById('obsModalReversao').value.trim() : '';
         if (!obs) {
-            alert("Por favor, informe a justificativa para reverter a Ordem de Serviço.");
+            window.showAlertModal("Por favor, informe a justificativa para reverter a Ordem de Serviço.");
             return;
         }
         fecharModalReversao();
 
+        const updateDate = (dateOption !== 'manter');
         const osEncontrada = dadosOSsAbertasCache ? dadosOSsAbertasCache.find(o => String(o.protocolo || "").toUpperCase() === String(prot).toUpperCase()) : null;
 
         // Atualização Otimista da Interface
@@ -3498,9 +3539,17 @@
             osEncontrada.status = "Aberta";
             osEncontrada.rawStatus = "Aberta";
             osEncontrada.normalizedStatus = "aberto";
+            if (updateDate) {
+                const nowIso = new Date().toISOString();
+                osEncontrada.dataAbertura = nowIso;
+                if (osEncontrada.rawRow) osEncontrada.rawRow.data_abertura = nowIso;
+            }
             if (osEncontrada._originalModel) {
                 osEncontrada._originalModel.rawStatus = "Aberta";
                 osEncontrada._originalModel.normalizedStatus = "aberto";
+                if (updateDate) {
+                    osEncontrada._originalModel.dataAbertura = new Date().toISOString();
+                }
             }
             const dataHora = new Date().toLocaleString('pt-BR');
             const logLinha = `${dataHora} - Reaberta: ${obs || "Sem justificativa"}`;
@@ -3517,10 +3566,10 @@
             const targetIdOrProtocol = osEncontrada ? (osEncontrada.protocolo || osEncontrada.id) : prot;
             if (targetIdOrProtocol) {
                 if (window.chamadosService && typeof window.chamadosService.changeChamadoStatus === 'function') {
-                    await window.chamadosService.changeChamadoStatus(targetIdOrProtocol, 'aberto', obs);
+                    await window.chamadosService.changeChamadoStatus(targetIdOrProtocol, 'aberto', obs, updateDate);
                 } else if (window.ChamadosRepository) {
                     const repo = new window.ChamadosRepository();
-                    await repo.updateStatus(targetIdOrProtocol, 'Aberta', obs);
+                    await repo.updateStatus(targetIdOrProtocol, 'Aberta', obs, updateDate);
                 }
             }
         } catch(e) {
@@ -3529,125 +3578,7 @@
     }
 
     var pendingActionCallback = null;
-
-    window.showConfirmModal = function({ title, message, icon, iconBgClass, confirmBtnClass, confirmText, onConfirm, showJustification = true, requireJustification = false, showCancelBtn = true }) {
-        const modal = document.getElementById('confirm-modal');
-        const modalBox = document.getElementById('confirm-modal-box');
-        const modalIconBg = document.getElementById('modal-icon-bg');
-        const modalIcon = document.getElementById('modal-icon');
-        const modalTitle = document.getElementById('modal-title');
-        const modalMessage = document.getElementById('modal-message');
-        const modalConfirmBtn = document.getElementById('modal-confirm-btn');
-        const modalCancelBtn = document.getElementById('modal-cancel-btn') || (modalConfirmBtn ? modalConfirmBtn.previousElementSibling : null);
-        const modalJustificationInput = document.getElementById('modal-justification-input');
-        const justificationContainer = document.getElementById('modal-justification-container') || (modalJustificationInput ? modalJustificationInput.closest('.mt-4') : null);
-
-        if (!modal || !modalBox) return;
-
-        if (modalCancelBtn) {
-            if (showCancelBtn === false) {
-                modalCancelBtn.classList.add('hidden');
-            } else {
-                modalCancelBtn.classList.remove('hidden');
-            }
-        }
-
-        if (modalTitle) modalTitle.textContent = title || 'Confirmar Ação';
-        if (modalMessage) modalMessage.innerHTML = message || 'Deseja prosseguir?';
-        if (modalIcon) modalIcon.textContent = icon || 'help';
-        if (modalIconBg) modalIconBg.className = `w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${iconBgClass || 'bg-primary/10 text-primary'}`;
-        if (modalConfirmBtn) {
-            modalConfirmBtn.className = `px-6 py-2 rounded-xl text-label-md font-semibold ${confirmBtnClass || 'bg-primary text-white hover:bg-primary/90'} active:scale-95 transition-all shadow-sm cursor-pointer`;
-            modalConfirmBtn.textContent = confirmText || 'Confirmar';
-        }
-
-        if (justificationContainer) {
-            if (showJustification === false) {
-                justificationContainer.classList.add('hidden');
-            } else {
-                justificationContainer.classList.remove('hidden');
-            }
-
-            const labelBadge = justificationContainer.querySelector('label span');
-            if (labelBadge) {
-                if (requireJustification) {
-                    labelBadge.textContent = '(Obrigatório)';
-                    labelBadge.className = 'text-xs text-rose-600 font-bold ml-1';
-                } else {
-                    labelBadge.textContent = '(Opcional)';
-                    labelBadge.className = 'text-xs opacity-60 font-normal ml-1';
-                }
-            }
-
-            let errorMsg = justificationContainer.querySelector('.modal-justification-error');
-            if (!errorMsg) {
-                errorMsg = document.createElement('p');
-                errorMsg.className = 'modal-justification-error text-[11px] text-rose-600 font-semibold mt-1 hidden flex items-center gap-1';
-                errorMsg.innerHTML = '<span class="material-symbols-outlined text-[14px]">error</span><span>Por favor, informe a justificativa para prosseguir.</span>';
-                justificationContainer.appendChild(errorMsg);
-            }
-            errorMsg.classList.add('hidden');
-        }
-
-        if (modalJustificationInput) {
-            modalJustificationInput.value = '';
-            modalJustificationInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
-            modalJustificationInput.oninput = () => {
-                const err = justificationContainer ? justificationContainer.querySelector('.modal-justification-error') : null;
-                if (err) err.classList.add('hidden');
-                modalJustificationInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
-            };
-        }
-
-        if (modalConfirmBtn) {
-            modalConfirmBtn.onclick = () => {
-                const justification = (modalJustificationInput && showJustification !== false) ? modalJustificationInput.value.trim() : '';
-
-                if (requireJustification && showJustification !== false && !justification) {
-                    if (modalJustificationInput) {
-                        modalJustificationInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-300');
-                        modalJustificationInput.focus();
-                    }
-                    const err = justificationContainer ? justificationContainer.querySelector('.modal-justification-error') : null;
-                    if (err) err.classList.remove('hidden');
-                    return;
-                }
-
-                if (typeof pendingActionCallback === 'function') {
-                    pendingActionCallback(justification);
-                }
-                window.closeConfirmModal();
-            };
-        }
-
-        pendingActionCallback = onConfirm;
-
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        setTimeout(() => {
-            modalBox.classList.remove('scale-95', 'opacity-0');
-            modalBox.classList.add('scale-100', 'opacity-100');
-            if (showJustification !== false && modalJustificationInput) modalJustificationInput.focus();
-        }, 10);
-    };
-
-    window.closeConfirmModal = function() {
-        const modal = document.getElementById('confirm-modal');
-        const modalBox = document.getElementById('confirm-modal-box');
-        if (!modal || !modalBox) return;
-
-        modalBox.classList.remove('scale-100', 'opacity-100');
-        modalBox.classList.add('scale-95', 'opacity-0');
-
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            const modalConfirmBtn = document.getElementById('modal-confirm-btn');
-            const modalCancelBtn = document.getElementById('modal-cancel-btn') || (modalConfirmBtn ? modalConfirmBtn.previousElementSibling : null);
-            if (modalCancelBtn) modalCancelBtn.classList.remove('hidden');
-            pendingActionCallback = null;
-        }, 200);
-    };
+    // showConfirmModal / closeConfirmModal carregados via js/utils/confirmModal.js
 
     var osPrioridadePendente = null;
 
@@ -3708,7 +3639,7 @@
     async function executarTrocaPrioridadeConfirmada() {
         if (!osPrioridadePendente) return;
         if (currentUserRole !== 'admin') {
-            alert("Apenas administradores possuem permissão para realizar esta alteração.");
+            window.showAlertModal("Apenas administradores possuem permissão para realizar esta alteração.");
             fecharModalConfirmacaoPrioridade();
             return;
         }
@@ -3808,14 +3739,14 @@
     async function executarCancelamentoOSConfirmado() {
         if (!osCancelamentoPendente) return;
         if (currentUserRole !== 'admin') {
-            alert("Apenas administradores possuem permissão para realizar esta alteração.");
+            window.showAlertModal("Apenas administradores possuem permissão para realizar esta alteração.");
             fecharModalCancelamento();
             return;
         }
         const prot = osCancelamentoPendente;
         const obs = document.getElementById('obsModalCancelamento') ? document.getElementById('obsModalCancelamento').value.trim() : '';
         if (!obs) {
-            alert("Por favor, informe a justificativa para cancelar a Ordem de Serviço.");
+            window.showAlertModal("Por favor, informe a justificativa para cancelar a Ordem de Serviço.");
             return;
         }
         fecharModalCancelamento();
@@ -3874,7 +3805,7 @@
         const osObj = dadosOSsAbertasCache ? dadosOSsAbertasCache.find(o => String(o.protocolo || "").toUpperCase() === String(protocolo).toUpperCase()) : null;
         const fotos = obterFotosEvidenciasOS(osObj);
         if (!fotos || fotos.length === 0) {
-            alert("Nenhuma foto disponível para esta Ordem de Serviço.");
+            window.showAlertModal("Nenhuma foto disponível para esta Ordem de Serviço.");
             return;
         }
 
@@ -4314,7 +4245,7 @@
 
     async function calcularERenderizarRotaViaria() {
         if (!dadosOSsAbertasCache || dadosOSsAbertasCache.length === 0) {
-            alert("Nenhuma Ordem de Serviço disponível para roteirização.");
+            window.showAlertModal("Nenhuma Ordem de Serviço disponível para roteirização.");
             return;
         }
 
@@ -4390,7 +4321,7 @@
             }
 
             if (candidatosViarios.length === 0) {
-                alert("Nenhuma Ordem de Serviço concluída com coordenadas válidas foi encontrada para auditar.");
+                window.showAlertModal("Nenhuma Ordem de Serviço concluída com coordenadas válidas foi encontrada para auditar.");
                 return;
             }
         } else {
@@ -4420,14 +4351,14 @@
             });
 
             if (candidatosViarios.length === 0) {
-                alert("Nenhum protocolo viário em aberto foi localizado no filtro atual.");
+                window.showAlertModal("Nenhum protocolo viário em aberto foi localizado no filtro atual.");
                 return;
             }
         }
 
         if (modoEscopoRota === 'regiao') {
             if (!desenhoRegiaoState.pontos || desenhoRegiaoState.pontos.length < 3) {
-                alert("Por favor, desenhe a área no mapa (mínimo 3 pontos) antes de gerar a rota por região.");
+                window.showAlertModal("Por favor, desenhe a área no mapa (mínimo 3 pontos) antes de gerar a rota por região.");
                 return;
             }
             candidatosViarios = candidatosViarios.filter(item => {
@@ -4435,7 +4366,7 @@
             });
 
             if (candidatosViarios.length === 0) {
-                alert("Nenhum protocolo viário foi encontrado dentro da área delimitada.");
+                window.showAlertModal("Nenhum protocolo viário foi encontrado dentro da área delimitada.");
                 return;
             }
         }
@@ -4478,7 +4409,7 @@
         }
 
         if (sequenciaRota.length === 0) {
-            alert("Não foi possível gerar uma sequência válida para a rota.");
+            window.showAlertModal("Não foi possível gerar uma sequência válida para a rota.");
             return;
         }
 
@@ -4895,7 +4826,7 @@
                 setTimeout(() => { btnText.innerText = orig; }, 2500);
             }
         }).catch(err => {
-            alert("Link da rota: " + rotaViariaAtual.googleMapsUrl);
+            window.showAlertModal("Link da rota: " + rotaViariaAtual.googleMapsUrl);
         });
     }
 
@@ -5264,7 +5195,7 @@
     async function calcularERenderizarRotaOperador() {
         const lista = dadosOSsAbertasCache || window.chamadosListCache || [];
         if (!lista || lista.length === 0) {
-            alert("Nenhuma Ordem de Serviço carregada no mapa para analisar rotas.");
+            window.showAlertModal("Nenhuma Ordem de Serviço carregada no mapa para analisar rotas.");
             return;
         }
 
@@ -6247,5 +6178,101 @@
     </div>
 </div>
 
+<script>
+    const _camadasExtrasMapa = {
+        postes: { ativo: false, cache: null, sourceId: 'extra-postes-source', clusterId: 'extra-postes-clusters', countId: 'extra-postes-count', pointId: 'extra-postes-points', cor: '#7c3aed', tabela: 'postes_base_aerea', campos: 'id, id_plaqueta_vinculada, latitude, longitude' },
+        plaquetas: { ativo: false, cache: null, sourceId: 'extra-plaquetas-source', clusterId: 'extra-plaquetas-clusters', countId: 'extra-plaquetas-count', pointId: 'extra-plaquetas-points', cor: '#0d9488', tabela: 'plaquetas', campos: 'id, numero_plaqueta, luminaria, potencia, latitude, longitude' },
+        cpfl: { ativo: false, cache: null, sourceId: 'extra-cpfl-source', clusterId: 'extra-cpfl-clusters', countId: 'extra-cpfl-count', pointId: 'extra-cpfl-points', cor: '#f59e0b', tabela: 'cpfl_luminarias', campos: 'id, nome, potencia, latitude, longitude' }
+    };
+
+    window.toggleCamadaExtraMapa = async function(tipo) {
+        const cfg = _camadasExtrasMapa[tipo];
+        if (!cfg || !mapOSsInstance) return;
+
+        cfg.ativo = !cfg.ativo;
+        const btn = document.getElementById(`btn-extra-mapa-${tipo}`);
+        if (btn) {
+            if (cfg.ativo) {
+                btn.classList.add('ring-2', 'ring-offset-1', tipo === 'postes' ? 'ring-purple-500' : tipo === 'plaquetas' ? 'ring-teal-500' : 'ring-amber-500', 'bg-white');
+            } else {
+                btn.classList.remove('ring-2', 'ring-offset-1', 'ring-purple-500', 'ring-teal-500', 'ring-amber-500', 'bg-white');
+            }
+        }
+
+        if (!cfg.ativo) {
+            const src = mapOSsInstance.getSource(cfg.sourceId);
+            if (src) src.setData({ type: 'FeatureCollection', features: [] });
+            return;
+        }
+
+        if (!cfg.cache) {
+            const client = window.getSupabaseClient ? window.getSupabaseClient() : window.supabaseClient;
+            if (!client) return;
+            if (btn) btn.style.opacity = '0.6';
+
+            const todos = [];
+            const pageSize = 1000;
+            let from = 0;
+            let hasMore = true;
+            while (hasMore) {
+                const { data, error } = await client.from(cfg.tabela).select(cfg.campos).range(from, from + pageSize - 1);
+                if (error) { console.error(`❌ [Mapa] Erro ao carregar ${tipo}:`, error); break; }
+                if (data && data.length > 0) {
+                    todos.push(...data);
+                    from += pageSize;
+                    hasMore = data.length === pageSize;
+                } else {
+                    hasMore = false;
+                }
+            }
+            cfg.cache = todos;
+            if (btn) btn.style.opacity = '1';
+        }
+
+        const features = (cfg.cache || [])
+            .filter(p => !isNaN(parseFloat(p.latitude)) && !isNaN(parseFloat(p.longitude)) && parseFloat(p.latitude) !== 0 && parseFloat(p.longitude) !== 0)
+            .map(p => ({
+                type: 'Feature',
+                properties: {
+                    id: p.id,
+                    titulo: tipo === 'cpfl' ? (p.nome || 'Luminária CPFL') : tipo === 'plaquetas' ? `Plaqueta ${p.numero_plaqueta || p.id}` : `Poste #${p.id}`,
+                    detalhe: tipo === 'cpfl' ? (p.potencia ? `Potência: ${p.potencia}` : '') : tipo === 'plaquetas' ? `${p.luminaria || ''} ${p.potencia || ''}`.trim() : (p.id_plaqueta_vinculada ? `Plaquetas: ${p.id_plaqueta_vinculada}` : 'Sem plaqueta'),
+                    lat: parseFloat(p.latitude),
+                    lng: parseFloat(p.longitude)
+                },
+                geometry: { type: 'Point', coordinates: [parseFloat(p.longitude), parseFloat(p.latitude)] }
+            }));
+
+        const geojson = { type: 'FeatureCollection', features };
+        const src = mapOSsInstance.getSource(cfg.sourceId);
+        if (src) {
+            src.setData(geojson);
+        } else {
+            mapOSsInstance.addSource(cfg.sourceId, { type: 'geojson', data: geojson, cluster: true, clusterMaxZoom: 15, clusterRadius: 45 });
+            mapOSsInstance.addLayer({
+                id: cfg.clusterId, type: 'circle', source: cfg.sourceId, filter: ['has', 'point_count'],
+                paint: { 'circle-color': cfg.cor, 'circle-radius': ['step', ['get', 'point_count'], 15, 100, 20, 750, 26], 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff', 'circle-opacity': 0.85 }
+            });
+            mapOSsInstance.addLayer({
+                id: cfg.countId, type: 'symbol', source: cfg.sourceId, filter: ['has', 'point_count'],
+                layout: { 'text-field': '{point_count_abbreviated}', 'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'], 'text-size': 11 },
+                paint: { 'text-color': '#ffffff' }
+            });
+            mapOSsInstance.addLayer({
+                id: cfg.pointId, type: 'circle', source: cfg.sourceId, filter: ['!', ['has', 'point_count']],
+                paint: { 'circle-color': cfg.cor, 'circle-radius': 5.5, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff' }
+            });
+            mapOSsInstance.on('click', cfg.pointId, (e) => {
+                const props = e.features[0].properties;
+                new mapboxgl.Popup({ offset: 10 })
+                    .setLngLat(e.features[0].geometry.coordinates.slice())
+                    .setHTML(`<div class="p-1 text-xs"><div class="font-bold text-slate-800">${props.titulo}</div>${props.detalhe ? `<div class="text-slate-600 mt-0.5">${props.detalhe}</div>` : ''}</div>`)
+                    .addTo(mapOSsInstance);
+            });
+            mapOSsInstance.on('mouseenter', cfg.pointId, () => { mapOSsInstance.getCanvas().style.cursor = 'pointer'; });
+            mapOSsInstance.on('mouseleave', cfg.pointId, () => { mapOSsInstance.getCanvas().style.cursor = ''; });
+        }
+    };
+</script>
 </body>
 </html>
