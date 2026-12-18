@@ -99,6 +99,9 @@ class PainelController {
         }
 
         const tbodyMain = document.querySelector('#os-table tbody');
+        if (!window.isManutentorView && window.prorrogacoesController) {
+            window.prorrogacoesController.carregarTabelaGestor();
+        }
         const tbodyPendentes = document.querySelector('#pendentes-os-table tbody');
         const noResultsRowMain = document.getElementById('no-audit-results');
         const noResultsRowPendentes = document.getElementById('no-pendentes-results');
@@ -204,6 +207,9 @@ class PainelController {
      */
     renderTable() {
         const tbodyMain = document.querySelector('#os-table tbody');
+        if (!window.isManutentorView && window.prorrogacoesController) {
+            window.prorrogacoesController.carregarTabelaGestor();
+        }
         const tbodyPendentes = document.querySelector('#pendentes-os-table tbody');
         const containerPendentes = document.getElementById('container-pendentes-aprovacao');
         const noResultsRowMain = document.getElementById('no-audit-results');
@@ -782,11 +788,18 @@ class PainelController {
             </button>
         ` : '';
 
+        const prorrogarButtonHtml = (isManutentorView && !isConcluida && !isCancelada && !isRejeitada && !item.travadaPagamento) ? `
+            <button class="text-amber-600 hover:bg-amber-50 p-1 rounded transition-all duration-200 active:scale-90 cursor-pointer" onclick="event.stopPropagation(); window.prorrogacoesController?.abrirModalSolicitacaoIndividual('${item.protocolo || item.id}')" title="Solicitar Prorrogação / Justificativa">
+                <span class="material-symbols-outlined text-[20px]">more_time</span>
+            </button>
+        ` : '';
+
         tdAcoes.innerHTML = `
             <div class="flex items-center justify-center gap-1 action-buttons">
                 ${approveButtonHtml}
                 ${unblockButtonHtml}
                 ${blockButtonHtml}
+                ${prorrogarButtonHtml}
                 ${rejectButtonHtml}
                 <button class="btn-complete text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'concluida', event)" title="Concluir / Finalizar OS">
                     <span class="material-symbols-outlined text-[20px]">task_alt</span>
@@ -1749,7 +1762,8 @@ class PainelController {
             const dataConc = item.dataConclusao ? item.dataConclusao.toLocaleDateString('pt-BR') : 'Em aberto';
             const sla = item.calcularSLA ? item.calcularSLA() : null;
             const slaText = sla ? ` | SLA: ${sla.label}` : '';
-            elSub.innerText = `Abertura: ${dataAb} | Conclusão: ${dataConc}${slaText}`;
+            const prorrogText = item.diasProrrogados > 0 ? ` (+${item.diasProrrogados}d prorrogado)` : '';
+            elSub.innerText = `Abertura: ${dataAb} | Conclusão: ${dataConc}${slaText}${prorrogText}`;
         }
 
         const elStatusBadge = document.getElementById('detalheModalStatusBadge');
@@ -2299,6 +2313,13 @@ class PainelController {
                             <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_note</span>
                                 <span>Editar Materiais</span>
+                            </button>
+                        ` : ''}
+
+                        ${(isManutentorUser && !isConcluida && !isJaCancelada && !isJaRejeitada && !item.travadaPagamento) ? `
+                            <button type="button" onclick="window.prorrogacoesController?.abrirModalSolicitacaoIndividual('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Solicitar prorrogação de prazo ou justificar atraso">
+                                <span class="material-symbols-outlined text-[16px]">more_time</span>
+                                <span>Solicitar Prorrogação</span>
                             </button>
                         ` : ''}
 

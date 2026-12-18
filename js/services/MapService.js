@@ -1362,11 +1362,44 @@ window.isPointInPolygon = function(point, vs) {
     return inside;
 };
 
+window.isCpflEntornoVisivel = function() {
+    try {
+        return localStorage.getItem('cpflEntornoVisivel') !== 'false';
+    } catch (e) {
+        return true;
+    }
+};
+
+window.atualizarBotaoCpflEntorno = function() {
+    const btn = document.getElementById('modal-mapa-btn-cpfl');
+    if (!btn) return;
+    const visivel = window.isCpflEntornoVisivel();
+    btn.setAttribute('aria-pressed', String(visivel));
+    btn.title = visivel ? 'Ocultar pontos CPFL no mapa' : 'Mostrar pontos CPFL no mapa';
+    if (visivel) {
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 active:scale-95 transition-all cursor-pointer';
+    } else {
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-400 hover:bg-slate-200 border border-slate-200 active:scale-95 transition-all cursor-pointer';
+    }
+};
+
+window.toggleCpflEntornoNoMapa = function() {
+    const novoEstado = !window.isCpflEntornoVisivel();
+    try {
+        localStorage.setItem('cpflEntornoVisivel', String(novoEstado));
+    } catch (e) {}
+    if (window.sharedMapInstance && window.sharedMapInstance.getLayer && window.sharedMapInstance.getLayer('cpfl-entorno-layer')) {
+        window.sharedMapInstance.setLayoutProperty('cpfl-entorno-layer', 'visibility', novoEstado ? 'visible' : 'none');
+    }
+    window.atualizarBotaoCpflEntorno();
+};
+
 /**
  * Consulta pontos da CPFL no Supabase dentro de um raio (bounding box) ao redor da OS
  * e os renderiza no mapa compartilhado (AuditoriaController / PainelController).
  */
 window.renderizarCpflEntornoNoMapa = async function(mapInstance, lat, lng, raioMetros = 200) {
+    window.atualizarBotaoCpflEntorno();
     if (!mapInstance || isNaN(lat) || isNaN(lng)) return;
 
     const client = window.getSupabaseClient ? window.getSupabaseClient() : window.supabaseClient;
@@ -1402,9 +1435,13 @@ window.renderizarCpflEntornoNoMapa = async function(mapInstance, lat, lng, raioM
         const geojson = { type: 'FeatureCollection', features };
 
         const aplicarCamada = () => {
+            const visibilidade = window.isCpflEntornoVisivel() ? 'visible' : 'none';
             const existing = mapInstance.getSource('cpfl-entorno-source');
             if (existing) {
                 existing.setData(geojson);
+                if (mapInstance.getLayer('cpfl-entorno-layer')) {
+                    mapInstance.setLayoutProperty('cpfl-entorno-layer', 'visibility', visibilidade);
+                }
                 return;
             }
             mapInstance.addSource('cpfl-entorno-source', { type: 'geojson', data: geojson });
@@ -1412,6 +1449,9 @@ window.renderizarCpflEntornoNoMapa = async function(mapInstance, lat, lng, raioM
                 id: 'cpfl-entorno-layer',
                 type: 'circle',
                 source: 'cpfl-entorno-source',
+                layout: {
+                    visibility: visibilidade
+                },
                 paint: {
                     'circle-color': '#f59e0b',
                     'circle-radius': 6,

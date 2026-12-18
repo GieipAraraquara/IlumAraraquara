@@ -165,6 +165,36 @@ class CloudinaryService {
     }
 
     /**
+     * Gera nome padronizado para fotos de prorrogação de prazo / justificativa de atraso.
+     * - Individual: inclui o protocolo no nome (ex: [I-1042] [PRORROGACAO] [CHUVA] [DEZEMBRO] [2026] DD-MM-YYYY_HH-mm-ss IMG1)
+     * - Geral (lote): usa identificador sequencial (ex: [PRORROGACAO_GERAL] [CHUVA] [DEZEMBRO] [2026] DD-MM-YYYY_HH-mm-ss IMG1)
+     */
+    gerarNomePadraoProrrogacao(escopo, protocolo, motivo, indiceImg = 1) {
+        const dataAtual = new Date();
+        const meses = ["JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+        const mesEscrito = meses[dataAtual.getMonth()];
+        const ano4Digitos = dataAtual.getFullYear();
+
+        const dia = ("0" + dataAtual.getDate()).slice(-2);
+        const mes = ("0" + (dataAtual.getMonth() + 1)).slice(-2);
+        const ano = dataAtual.getFullYear();
+        const hora = ("0" + dataAtual.getHours()).slice(-2);
+        const min = ("0" + dataAtual.getMinutes()).slice(-2);
+        const sec = ("0" + dataAtual.getSeconds()).slice(-2);
+        const dataHoraFormatada = `${dia}-${mes}-${ano}_${hora}-${min}-${sec}`;
+
+        const mot = (motivo || "JUSTIFICATIVA").toUpperCase().trim().slice(0, 28);
+        const idx = Math.max(1, Number(indiceImg) || 1);
+
+        if (escopo === 'individual' && protocolo) {
+            const prot = String(protocolo).toUpperCase().trim();
+            return `${prot}_PRORROGACAO_${mot}_${mesEscrito}_${ano4Digitos}_${dataHoraFormatada}_IMG${idx}`;
+        }
+
+        return `PRORROGACAO_GERAL_${mot}_${mesEscrito}_${ano4Digitos}_${dataHoraFormatada}_IMG${idx}`;
+    }
+
+    /**
      * Uploads a single image (Base64 data URL, Blob, or File) to Cloudinary via Unsigned Upload
      * @param {File|Blob|string} imageInput - Image file or Base64 string
      * @param {string} [customFolder] - Optional subfolder in Cloudinary

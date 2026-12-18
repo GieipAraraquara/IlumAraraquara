@@ -206,16 +206,18 @@
         });
     };
 
-    window.showConfirmModal = function (message, options = {}) {
-        return openSystemDialog({
-            message,
-            title: options.title,
-            type: options.type || 'warning',
-            mode: 'confirm',
-            confirmText: options.confirmText || 'Confirmar',
-            cancelText: options.cancelText || 'Cancelar'
-        });
-    };
+    if (typeof window.showConfirmModal !== 'function') {
+        window.showConfirmModal = function (message, options = {}) {
+            return openSystemDialog({
+                message,
+                title: options.title,
+                type: options.type || 'warning',
+                mode: 'confirm',
+                confirmText: options.confirmText || 'Confirmar',
+                cancelText: options.cancelText || 'Cancelar'
+            });
+        };
+    }
 
     window.showPromptModal = function (message, defaultValue = '', options = {}) {
         return openSystemDialog({

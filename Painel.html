@@ -26,6 +26,11 @@
     <script src="js/utils/SmartSearchEngine.js?v=3"></script>
     <script src="js/utils/confirmModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
+    <script src="js/config/cloudinaryConfig.js"></script>
+    <script src="js/services/CloudinaryService.js"></script>
+    <script src="js/repositories/ProrrogacoesRepository.js?v=1"></script>
+    <script src="js/services/ProrrogacoesService.js?v=1"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=1"></script>
     <script src="js/controllers/PainelController.js?v=53"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js?v=33"></script>
@@ -200,6 +205,33 @@
             <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Tempo Médio de Resolução</div>
             <div class="font-headline-lg text-headline-lg text-secondary overflow-visible"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div>
             <div class="flex items-center gap-1 mt-2 text-[#059669]"><span class="material-symbols-outlined text-[16px]">trending_down</span><span class="font-label-sm text-label-sm">-0.5 dias vs mês anterior</span></div>
+        </div>
+    </div>
+
+    <!-- Tabela Nova: Pedidos de Prorrogação / Justificativa -->
+    <div id="container-pedidos-prorrogacao" class="hidden grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto mb-card-gap opacity-0 animate-fade-in-up [animation-delay:525ms]">
+        <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline-variant bg-[#F8FAFC]/80 flex justify-between items-center flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-indigo-600 text-[20px]">more_time</span>
+                    <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Pedidos de Prorrogação / Justificativa</h3>
+                    <span id="badge-count-prorrogacoes" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">0</span>
+                </div>
+            </div>
+            <div class="w-full overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant">
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Escopo / Protocolos</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Solicitado em</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Motivo & Prazo</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-center">Provas</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-pedidos-prorrogacao" class="font-data-tabular text-data-tabular text-on-surface"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -913,6 +945,46 @@
         <!-- Thumbnails Strip -->
         <div id="galeriaModalThumbnailsStrip" class="flex items-center gap-2 px-4 py-3 bg-slate-950/95 border-t border-slate-800 overflow-x-auto">
             <!-- Thumbnails geradas via JS -->
+        </div>
+    </div>
+</div>
+
+<!-- Modal Analisar Prorrogação (Gestor) -->
+<div id="modalAnalisarProrrogacao" onclick="if (event.target === this) window.prorrogacoesController.fecharModalAnalise()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
+    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70">
+            <div>
+                <h3 id="analise-prorrog-titulo" class="font-headline-sm text-base font-bold text-on-surface">Analisar Prorrogação</h3>
+                <p id="analise-prorrog-meta" class="text-xs text-on-surface-variant mt-0.5"></p>
+            </div>
+            <button type="button" onclick="window.prorrogacoesController.fecharModalAnalise()" class="text-on-surface-variant hover:text-on-surface p-1.5 rounded-full hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-[22px]">close</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-4">
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Justificativa da Empresa</div>
+                <p id="analise-prorrog-justificativa" class="text-xs text-on-surface bg-surface-container-low p-3 rounded-xl border border-outline-variant/50"></p>
+            </div>
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Protocolos Incluídos</div>
+                <div id="analise-prorrog-protocolos" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 bg-surface-container-low/50 rounded-xl border border-outline-variant/40"></div>
+            </div>
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Provas Anexadas (clique para ampliar)</div>
+                <div id="analise-prorrog-fotos" class="flex items-center gap-2 flex-wrap"></div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Observação do Gestor (obrigatório ao rejeitar)</label>
+                <textarea id="analise-prorrog-obs" rows="2" placeholder="Observação opcional para aprovação ou motivo da rejeição..." class="w-full text-xs border border-outline-variant rounded-lg px-3 py-2 bg-surface-container-lowest outline-none focus:ring-1 focus:ring-secondary"></textarea>
+            </div>
+        </div>
+
+        <div class="px-6 py-3.5 border-t border-outline-variant/60 bg-surface-container-low/50 flex items-center justify-end gap-2">
+            <button type="button" onclick="window.prorrogacoesController.fecharModalAnalise()" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
+            <button type="button" onclick="window.prorrogacoesController.decidirAnalise(false)" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer">Rejeitar</button>
+            <button type="button" onclick="window.prorrogacoesController.decidirAnalise(true)" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Aprovar Prorrogação</button>
         </div>
     </div>
 </div>

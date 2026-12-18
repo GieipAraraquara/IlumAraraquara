@@ -6,6 +6,9 @@ class RelatorioController {
         this.chamadosList = [];
         this.filteredList = [];
         this.charts = {};
+        this.timelineGranularity = 'day'; // 'day' ou 'week'
+        this.bairrosStatusFilter = 'all'; // 'all', 'aberta', 'concluida'
+        this.bairrosGeoJson = null;
         this.activeTab = 'geral'; // 'geral' ou 'medicao'
         this.activeFilters = {
             search: '',
@@ -285,7 +288,10 @@ class RelatorioController {
     async loadData() {
         try {
             console.log('🔄 [RelatorioController] Buscando chamados do serviço...');
-            await this.carregarMateriaisContrato();
+            await Promise.all([
+                this.carregarMateriaisContrato(),
+                this.carregarBairrosGeoJson()
+            ]);
             let list = await this.service.getChamadosList();
             
             if (!Array.isArray(list)) list = [];
@@ -521,6 +527,188 @@ class RelatorioController {
         if (elBadgeCount) elBadgeCount.textContent = `${total} registro(s) filtrados`;
     }
 
+    setTimelineGranularity(granularity) {
+        this.timelineGranularity = granularity === 'week' ? 'week' : 'day';
+        const btnDay = document.getElementById('btn-timeline-day');
+        const btnWeek = document.getElementById('btn-timeline-week');
+        const activeCls = 'px-2.5 py-1 text-[11px] font-bold rounded-md bg-secondary text-white transition-all cursor-pointer';
+        const inactiveCls = 'px-2.5 py-1 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer';
+        if (btnDay) btnDay.className = this.timelineGranularity === 'day' ? activeCls : inactiveCls;
+        if (btnWeek) btnWeek.className = this.timelineGranularity === 'week' ? activeCls : inactiveCls;
+        this.renderTimelineChart();
+    }
+
+    setBairrosStatusFilter(status) {
+        this.bairrosStatusFilter = ['aberta', 'concluida'].includes(status) ? status : 'all';
+        const activeCls = 'px-2.5 py-1 text-[11px] font-bold rounded-md bg-secondary text-white transition-all cursor-pointer';
+        const inactiveCls = 'px-2.5 py-1 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer';
+        ['all', 'aberta', 'concluida'].forEach(st => {
+            const btn = document.getElementById(`btn-bairros-${st}`);
+            if (btn) btn.className = this.bairrosStatusFilter === st ? activeCls : inactiveCls;
+        });
+        this.renderBairrosChart();
+    }
+
+    async carregarBairrosGeoJson() {
+        if (this.bairrosGeoJson) return this.bairrosGeoJson;
+        try {
+            const resp = await fetch('data/bairros_regionais.geojson');
+            if (resp.ok) {
+                this.bairrosGeoJson = await resp.json();
+                console.log(`✅ [RelatorioController] ${this.bairrosGeoJson.features?.length || 0} bairros regionais carregados.`);
+            }
+        } catch (e) {
+            console.warn('⚠️ [RelatorioController] Falha ao carregar bairros_regionais.geojson:', e);
+        }
+        return this.bairrosGeoJson;
+    }
+
+    pointInRing(lon, lat, ring) {
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const xi = ring[i][0], yi = ring[i][1];
+            const xj = ring[j][0], yj = ring[j][1];
+            const intersect = ((yi > lat) !== (yj > lat)) &&
+                (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+            if (intersect) inside = !inside;
+        }
+        return inside;
+    }
+
+    findBairroByCoords(lat, lng) {
+        if (!this.bairrosGeoJson || !Array.isArray(this.bairrosGeoJson.features)) return null;
+        for (const feat of this.bairrosGeoJson.features) {
+            const geom = feat.geometry;
+            if (!geom) continue;
+            let matched = false;
+            if (geom.type === 'Polygon' && Array.isArray(geom.coordinates) && geom.coordinates[0]) {
+                matched = this.pointInRing(lng, lat, geom.coordinates[0]);
+            } else if (geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+                matched = geom.coordinates.some(poly => poly[0] && this.pointInRing(lng, lat, poly[0]));
+            }
+            if (matched) {
+                const props = feat.properties || {};
+                const rawName = (props.STRING || props.nome || '').trim();
+                if (!rawName) return null;
+                // Converte "BRASILIA (JD)" -> "JD BRASILIA"
+                const parenMatch = rawName.match(/^(.+?)\s*\(([^)]+)\)$/);
+                if (parenMatch) {
+                    return `${parenMatch[2].trim()} ${parenMatch[1].trim()}`;
+                }
+                return rawName;
+            }
+        }
+        return null;
+    }
+
+    parseLatLngFromItem(item) {
+        const tryParse = (val) => {
+            if (!val) return null;
+            if (typeof val === 'object' && val.lat != null && val.lng != null) {
+                const la = Number(val.lat), ln = Number(val.lng);
+                if (!isNaN(la) && !isNaN(ln) && la !== 0 && ln !== 0) return { lat: la, lng: ln };
+            }
+            if (typeof val === 'string') {
+                const m = val.match(/(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/);
+                if (m) {
+                    const la = Number(m[1]), ln = Number(m[2]);
+                    if (!isNaN(la) && !isNaN(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) {
+                        return { lat: la, lng: ln };
+                    }
+                }
+            }
+            return null;
+        };
+
+        const candidatos = [
+            item.lat != null && item.lng != null ? { lat: item.lat, lng: item.lng } : null,
+            item.coordenadaReparo,
+            item.coordenadaInicial,
+            item.coordenadas,
+            Array.isArray(item.pontos) && item.pontos[0] ? (item.pontos[0].coordenadaFinal || item.pontos[0].coordenadaInicial) : null,
+            item.rawRow ? (item.rawRow.coordenada_reparo || item.rawRow.coordenada_inicial || item.rawRow.coordenadas) : null
+        ];
+
+        for (const c of candidatos) {
+            const parsed = tryParse(c);
+            if (parsed) return parsed;
+        }
+        return null;
+    }
+
+    extractBairroRegional(item) {
+        // 1. Cruzamento exato por coordenada com os polígonos dos bairros regionais
+        if (this.bairrosGeoJson) {
+            const coords = this.parseLatLngFromItem(item);
+            if (coords) {
+                const bairroGeo = this.findBairroByCoords(coords.lat, coords.lng);
+                if (bairroGeo) return bairroGeo;
+            }
+        }
+        const rawBairro = (item.bairro || (item.rawRow && item.rawRow.bairro) || '').trim();
+        const pontoEnd = (Array.isArray(item.pontos) && item.pontos[0]) ? (item.pontos[0].enderecoInicial || item.pontos[0].enderecoFinal || '') : '';
+        const endereco = (item.endereco || pontoEnd || (item.rawRow && item.rawRow.endereco) || '').trim();
+        const referencia = (item.referencia || (item.rawRow && item.rawRow.referencia) || '').trim();
+        const pracaNome = (item.pracaNome || (item.rawRow && item.rawRow.praca_nome) || '').trim();
+        const textoCompleto = `${rawBairro} | ${endereco} | ${referencia} | ${pracaNome}`;
+
+        const limparNome = (nome) => {
+            return nome
+                .replace(/\b\d{5}-?\d{3}\b/g, '')
+                .replace(/\s*[-–,]\s*(SP|MG|RJ|PR|SC|RS|BA|GO|DF|ES|PE|CE|PA|MA|MT|MS|PB|RN|AL|PI|SE|TO|RO|AC|AP|RR)\b.*$/i, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        };
+
+        const isGenerico = (b) => {
+            const norm = b.toLowerCase();
+            return !norm || norm === 'centro' || norm === 'zona rural' || norm === 'não informado' || norm === 'nao informado';
+        };
+
+        // Prioriza nomes regionais explícitos no endereço/referência quando o bairro veio genérico (ex: "Centro" do Google)
+        const regionalRegex = /\b((?:Vila|Jardim|Jd\.?|Parque|Pq\.?|Conjunto|Conj\.?|Residencial|Res\.?|Loteamento|Lot\.?|Distrito|Núcleo|Nucleo|Bairro|Chácara|Chacara|Recanto|Portal|Alto|Morada|Cidade)\s+[A-ZÀ-Úa-zà-ú0-9]+(?:\s+[A-ZÀ-Úa-zà-ú0-9]+){0,3})/i;
+        if (isGenerico(rawBairro)) {
+            const matchRef = `${endereco} ${referencia} ${pracaNome}`.match(regionalRegex);
+            if (matchRef && matchRef[1]) {
+                return limparNome(matchRef[1]);
+            }
+        }
+
+        if (rawBairro) {
+            return limparNome(rawBairro);
+        }
+
+        // 1. Tenta extrair do padrão "Rua X, 123 - Bairro, Cidade"
+        const matchHifen = endereco.match(/\s[-–]\s([^,-]+)(?:,|$)/);
+        if (matchHifen && matchHifen[1]) {
+            const candidato = limparNome(matchHifen[1]);
+            if (candidato && !/^\d+$/.test(candidato)) return candidato;
+        }
+
+        // 2. Tenta extrair do padrão separado por vírgulas (ex: "Rua X, 123, Bairro, Cidade - UF")
+        if (endereco.includes(',')) {
+            const partes = endereco.split(',').map(p => limparNome(p)).filter(Boolean);
+            // Ignora a primeira parte (logradouro) e números puros; pega o primeiro candidato plausível de bairro
+            for (let i = 1; i < partes.length; i++) {
+                const p = partes[i];
+                if (!/^\d+[a-zA-Z]?$/.test(p) && !/^(SP|MG|RJ|PR|SC|RS|Brasil)$/i.test(p) && p.length > 2) {
+                    return p;
+                }
+            }
+        }
+
+        const matchTexto = textoCompleto.match(regionalRegex);
+        if (matchTexto && matchTexto[1]) {
+            return limparNome(matchTexto[1]);
+        }
+
+        if (pracaNome) {
+            return limparNome(pracaNome);
+        }
+
+        return 'Não informado';
+    }
+
     renderCharts() {
         if (typeof Chart === 'undefined') return;
 
@@ -613,92 +801,7 @@ class RelatorioController {
         }
 
         // 3. Chart Evolução Temporal (Line)
-        const ctxTimeline = document.getElementById('chart-timeline');
-        if (ctxTimeline) {
-            const dateMap = {};
-
-            const getFormatInfo = (d) => {
-                if (!d) return null;
-                const dateObj = (d instanceof Date) ? d : new Date(d);
-                if (isNaN(dateObj.getTime())) return null;
-                const y = dateObj.getFullYear();
-                const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-                const day = String(dateObj.getDate()).padStart(2, '0');
-                return {
-                    isoKey: `${y}-${m}-${day}`,
-                    label: `${day}/${m}`
-                };
-            };
-
-            this.filteredList.forEach(item => {
-                // Contabilizar Abertura na data de abertura da OS
-                if (item.dataAbertura) {
-                    const infoAbertura = getFormatInfo(item.dataAbertura);
-                    if (infoAbertura) {
-                        if (!dateMap[infoAbertura.isoKey]) {
-                            dateMap[infoAbertura.isoKey] = { label: infoAbertura.label, abertas: 0, concluidas: 0 };
-                        }
-                        dateMap[infoAbertura.isoKey].abertas++;
-                    }
-                }
-
-                // Contabilizar Conclusão na data de conclusão real (dataConclusao)
-                if (item.normalizedStatus === 'concluida') {
-                    const dateConc = item.dataConclusao || item.dataAbertura;
-                    if (dateConc) {
-                        const infoConclusao = getFormatInfo(dateConc);
-                        if (infoConclusao) {
-                            if (!dateMap[infoConclusao.isoKey]) {
-                                dateMap[infoConclusao.isoKey] = { label: infoConclusao.label, abertas: 0, concluidas: 0 };
-                            }
-                            dateMap[infoConclusao.isoKey].concluidas++;
-                        }
-                    }
-                }
-            });
-
-            // Ordenação estritamente cronológica por chave ISO YYYY-MM-DD
-            const sortedIsoKeys = Object.keys(dateMap).sort();
-            const recentKeys = sortedIsoKeys.slice(-10);
-
-            const sortedLabels = recentKeys.map(k => dateMap[k].label);
-            const abertasData = recentKeys.map(k => dateMap[k].abertas);
-            const concluidasData = recentKeys.map(k => dateMap[k].concluidas);
-
-            if (this.charts.timelineChart) this.charts.timelineChart.destroy();
-            this.charts.timelineChart = new Chart(ctxTimeline, {
-                type: 'line',
-                data: {
-                    labels: sortedLabels.length > 0 ? sortedLabels : ['Sem Dados'],
-                    datasets: [
-                        {
-                            label: 'Abertas / Registradas',
-                            data: abertasData.length > 0 ? abertasData : [0],
-                            borderColor: '#3b82f6',
-                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                            fill: true,
-                            tension: 0.3,
-                            borderWidth: 3
-                        },
-                        {
-                            label: 'Concluídas / Atendidas',
-                            data: concluidasData.length > 0 ? concluidasData : [0],
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                            fill: true,
-                            tension: 0.3,
-                            borderWidth: 3
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } } },
-                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-                }
-            });
-        }
+        this.renderTimelineChart();
 
         // 4. Chart Praça vs Viária (Pie)
         const ctxTipo = document.getElementById('chart-tipo-iluminacao');
@@ -730,6 +833,186 @@ class RelatorioController {
                 }
             });
         }
+
+        // 5. Chart Top 10 Bairros / Regiões (Horizontal Bar)
+        this.renderBairrosChart();
+    }
+
+    renderTimelineChart() {
+        const ctxTimeline = document.getElementById('chart-timeline');
+        if (!ctxTimeline) return;
+        const dateMap = {};
+
+        const getFormatInfo = (d) => {
+            if (!d) return null;
+            const dateObj = (d instanceof Date) ? d : new Date(d);
+            if (isNaN(dateObj.getTime())) return null;
+
+            if (this.timelineGranularity === 'week') {
+                const dayOfWeek = dateObj.getDay();
+                const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+                const monday = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + diffToMonday);
+                const y = monday.getFullYear();
+                const m = String(monday.getMonth() + 1).padStart(2, '0');
+                const day = String(monday.getDate()).padStart(2, '0');
+                return {
+                    isoKey: `${y}-${m}-${day}`,
+                    label: `Sem ${day}/${m}`
+                };
+            }
+
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return {
+                isoKey: `${y}-${m}-${day}`,
+                label: `${day}/${m}`
+            };
+        };
+
+        this.filteredList.forEach(item => {
+            if (item.dataAbertura) {
+                const infoAbertura = getFormatInfo(item.dataAbertura);
+                if (infoAbertura) {
+                    if (!dateMap[infoAbertura.isoKey]) {
+                        dateMap[infoAbertura.isoKey] = { label: infoAbertura.label, abertas: 0, concluidas: 0 };
+                    }
+                    dateMap[infoAbertura.isoKey].abertas++;
+                }
+            }
+
+            if (item.normalizedStatus === 'concluida') {
+                const dateConc = item.dataConclusao || item.dataAbertura;
+                if (dateConc) {
+                    const infoConclusao = getFormatInfo(dateConc);
+                    if (infoConclusao) {
+                        if (!dateMap[infoConclusao.isoKey]) {
+                            dateMap[infoConclusao.isoKey] = { label: infoConclusao.label, abertas: 0, concluidas: 0 };
+                        }
+                        dateMap[infoConclusao.isoKey].concluidas++;
+                    }
+                }
+            }
+        });
+
+        const sortedIsoKeys = Object.keys(dateMap).sort();
+        const recentKeys = sortedIsoKeys.slice(-10);
+
+        const sortedLabels = recentKeys.map(k => dateMap[k].label);
+        const abertasData = recentKeys.map(k => dateMap[k].abertas);
+        const concluidasData = recentKeys.map(k => dateMap[k].concluidas);
+
+        if (this.charts.timelineChart) this.charts.timelineChart.destroy();
+        this.charts.timelineChart = new Chart(ctxTimeline, {
+            type: 'line',
+            data: {
+                labels: sortedLabels.length > 0 ? sortedLabels : ['Sem Dados'],
+                datasets: [
+                    {
+                        label: 'Abertas / Registradas',
+                        data: abertasData.length > 0 ? abertasData : [0],
+                        borderColor: '#00246a',
+                        backgroundColor: 'rgba(0, 36, 106, 0.12)',
+                        fill: true,
+                        tension: 0.35
+                    },
+                    {
+                        label: 'Concluídas',
+                        data: concluidasData.length > 0 ? concluidasData : [0],
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                        fill: true,
+                        tension: 0.35
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#e2e8f0' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    renderBairrosChart() {
+        const ctxBairros = document.getElementById('chart-bairros');
+        if (!ctxBairros) return;
+
+        const bairroCounts = {};
+        this.filteredList.forEach(item => {
+            const bairro = this.extractBairroRegional(item);
+            if (!bairroCounts[bairro]) {
+                bairroCounts[bairro] = { total: 0, concluidas: 0, encerradasOutros: 0 };
+            }
+            bairroCounts[bairro].total++;
+            if (item.normalizedStatus === 'concluida') {
+                bairroCounts[bairro].concluidas++;
+            } else if (item.normalizedStatus === 'rejeitada' || item.normalizedStatus === 'cancelada') {
+                bairroCounts[bairro].encerradasOutros++;
+            }
+        });
+
+        const sortedBairros = Object.entries(bairroCounts)
+            .sort((a, b) => b[1].total - a[1].total)
+            .slice(0, 10);
+
+        if (this.charts.bairrosChart) this.charts.bairrosChart.destroy();
+        this.charts.bairrosChart = new Chart(ctxBairros, {
+            type: 'bar',
+            data: {
+                labels: sortedBairros.length > 0 ? sortedBairros.map(x => x[0]) : ['Sem Dados'],
+                datasets: [
+                    {
+                        label: 'Concluídas',
+                        data: sortedBairros.length > 0 ? sortedBairros.map(x => x[1].concluidas) : [0],
+                        backgroundColor: '#059669',
+                        borderRadius: 4,
+                        barPercentage: 0.55,
+                        stack: 'fechadas',
+                        grouped: false,
+                        order: 1
+                    },
+                    {
+                        label: 'Rejeitadas / Canceladas',
+                        data: sortedBairros.length > 0 ? sortedBairros.map(x => x[1].encerradasOutros) : [0],
+                        backgroundColor: '#f59e0b',
+                        borderRadius: 4,
+                        barPercentage: 0.55,
+                        stack: 'fechadas',
+                        grouped: false,
+                        order: 1
+                    },
+                    {
+                        label: 'Total de OS',
+                        data: sortedBairros.length > 0 ? sortedBairros.map(x => x[1].total) : [0],
+                        backgroundColor: 'rgba(0, 36, 106, 0.2)',
+                        borderColor: '#00246a',
+                        borderWidth: 1.5,
+                        borderRadius: 6,
+                        barPercentage: 0.85,
+                        stack: 'total',
+                        grouped: false,
+                        order: 2
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+                },
+                scales: {
+                    x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#e2e8f0' } },
+                    y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Inter', size: 11, weight: '600' } } }
+                }
+            }
+        });
     }
 
     // =========================================================================
@@ -799,12 +1082,7 @@ class RelatorioController {
         try {
             const client = window.supabaseClient || (typeof obterSupabaseClient === 'function' ? obterSupabaseClient() : null);
             if (client) {
-                const colunas = 'id, codigo, "Marca", marca, "Material/Serviço", "Material", "Serviço", descricao, nome, material, "Unidade de Medida", "Unidade", unidade, valor_unitario';
-                let resMat = await client.from('materiais_contrato').select(colunas);
-                if (resMat.error && resMat.error.message && resMat.error.message.includes('column')) {
-                    resMat = await client.from('materiais_contrato').select('id, codigo, marca, descricao, unidade, valor_unitario');
-                }
-                const { data, error } = resMat;
+                const { data, error } = await client.from('materiais_contrato').select('*');
                 if (!error && Array.isArray(data) && data.length > 0) {
                     this.materiaisContratoCache = data;
                     try { localStorage.setItem('os_cached_materiais_raw', JSON.stringify(data)); } catch(e){}
@@ -3382,26 +3660,6 @@ class RelatorioController {
 
         const dateStr = new Date().toISOString().split('T')[0];
         this.downloadCSV(`Relatorio_OS_Filtrado_Personalizado_${dateStr}.csv`, csvLines.join('\n'));
-    }
-
-    /**
-     * Carrega a lista oficial de materiais do contrato Supabase (tabela materiais_contrato)
-     */
-    async carregarMateriaisContrato() {
-        try {
-            const client = window.supabaseClient || (typeof window.obterSupabaseClient === 'function' ? window.obterSupabaseClient() : null);
-            if (!client) return;
-
-            const { data, error } = await client
-                .from('materiais_contrato')
-                .select('*');
-
-            if (!error && data && data.length > 0) {
-                this.materiaisContratoCache = data;
-            }
-        } catch (e) {
-            console.warn('⚠️ [RelatorioController] Falha ao carregar materiais_contrato:', e);
-        }
     }
 
     /**

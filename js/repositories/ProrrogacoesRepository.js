@@ -1,0 +1,124 @@
+(function() {
+    if (window.ProrrogacoesRepository) return;
+
+    class ProrrogacoesRepository {
+        constructor() {
+            this.tableName = 'solicitacoes_prorrogacao';
+        }
+
+        getClient() {
+            if (!window.supabaseClient) {
+                throw new Error('Supabase client não está inicializado.');
+            }
+            return window.supabaseClient;
+        }
+
+        async listarPendentes() {
+            const client = this.getClient();
+            const { data, error } = await client
+                .from(this.tableName)
+                .select('*')
+                .eq('status', 'pendente')
+                .order('criado_em', { ascending: false });
+
+            if (error) throw error;
+            return data || [];
+        }
+
+        async listarPorProtocolo(protocolo) {
+            if (!protocolo) return [];
+            const client = this.getClient();
+            const { data, error } = await client
+                .from(this.tableName)
+                .select('*')
+                .contains('protocolos', [String(protocolo).trim()])
+                .order('criado_em', { ascending: false });
+
+            if (error) throw error;
+            return data || [];
+        }
+
+        async criar(payload) {
+            const client = this.getClient();
+            const { data, error } = await client
+                .from(this.tableName)
+                .insert([payload])
+                .select()
+                .single();
+
+            if (error) throw error;
+            return data;
+        }
+
+        async decidir(id, { status, aprovadorNome, aprovadorEmail, observacaoGestor }) {
+            const client = this.getClient();
+            const { data, error } = await client
+                .from(this.tableName)
+                .update({
+                    status,
+                    aprovador_nome: aprovadorNome || null,
+                    aprovador_email: aprovadorEmail || null,
+                    observacao_gestor: observacaoGestor || null,
+                    decidido_em: new Date().toISOString()
+                })
+                .eq('id', id)
+                .select()
+                .single();
+
+            if (error) throw error;
+            return data;
+        }
+
+        /**
+         * Soma diasAdicionais na coluna dias_prorrogados apenas dos protocolos informados.
+         * OS travadas para pagamento são ignoradas com segurança.
+         */
+        async aplicarDiasProrrogadosNasOS(protocolos = [], diasAdicionais = 0) {
+            const lista = (Array.isArray(protocolos) ? protocolos : [])
+                .map(p => String(p || '').trim())
+                .filter(Boolean);
+            const dias = Math.max(0, parseInt(diasAdicionais, 10) || 0);
+            if (lista.length === 0 || dias === 0) return { atualizadas: 0 };
+
+            const client = this.getClient();
+            const tabelas = ['ordens_servico', 'ordens_servico_pracas'];
+            let atualizadas = 0;
+
+            for (const tabela of tabelas) {
+                const { data: rows, error: errSel } = await client
+                    .from(tabela)
+                    .select('id, protocolo, dias_prorrogados, travada_pagamento')
+                    .in('protocolo', lista);
+
+                if (errSel) {
+                    console.warn(`[ProrrogacoesRepository] Erro ao consultar ${tabela}:`, errSel);
+                    continue;
+                }
+
+                for (const row of (rows || [])) {
+                    if (row.travada_pagamento === true) continue;
+                    const novoTotal = Math.max(0, Number(row.dias_prorrogados || 0)) + dias;
+                    const { error: errUpd } = await client
+                        .from(tabela)
+                        .update({ dias_prorrogados: novoTotal })
+                        .eq('id', row.id);
+
+                    if (!errUpd) {
+                        atualizadas++;
+                    } else {
+                        console.warn(`[ProrrogacoesRepository] Erro ao atualizar ${tabela} #${row.protocolo}:`, errUpd);
+                    }
+                }
+            }
+
+            if (window.chamadosRepository && typeof window.chamadosRepository.clearCache === 'function') {
+                window.chamadosRepository.clearCache();
+            }
+
+            return { atualizadas };
+        }
+    }
+
+    window.ProrrogacoesRepository = ProrrogacoesRepository;
+    window.prorrogacoesRepository = new ProrrogacoesRepository();
+})();

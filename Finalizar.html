@@ -5592,8 +5592,12 @@
                     </div>
                 </div>
 
-                <!-- Ações do Cabeçalho: Botões Waze / Google Maps e Fechar -->
+                <!-- Ações do Cabeçalho: Botões CPFL / Waze / Google Maps e Fechar -->
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                    <button id="modal-mapa-btn-cpfl" type="button" onclick="window.toggleCpflEntornoNoMapa && window.toggleCpflEntornoNoMapa()" title="Ocultar pontos CPFL no mapa" aria-pressed="true" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 active:scale-95 transition-all cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px]">lightbulb</span>
+                        <span class="text-[11px] sm:text-xs">CPFL</span>
+                    </button>
                     <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 active:scale-95 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[16px] text-blue-600">map</span>
                         <span class="text-[11px] sm:text-xs">Maps</span>

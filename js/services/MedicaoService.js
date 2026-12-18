@@ -686,7 +686,9 @@
             const rAtraso = this.regras.find(r => r.id === 'atraso_execucao');
             if (rAtraso && rAtraso.ativo && dtAbertura && dtConclusao) {
                 const isSimples = prob.includes('lampada') || prob.includes('lâmpada') || prob.includes('rele') || prob.includes('relé');
-                let diasTolerancia = isSimples ? (Number(rAtraso.prazoDiasCorretivaSimples) || 3) : (Number(rAtraso.prazoDiasCorretivaGeral) || 2);
+                const baseTolerancia = isSimples ? (Number(rAtraso.prazoDiasCorretivaSimples) || 3) : (Number(rAtraso.prazoDiasCorretivaGeral) || 2);
+                const diasProrrogados = Math.max(0, Number(os.diasProrrogados || os.rawRow?.dias_prorrogados || 0));
+                const diasTolerancia = baseTolerancia + diasProrrogados;
                 let diasPassados = isSimples ? this.calcularDiasCorridos(dtAbertura, dtConclusao) : this.calcularDiasUteis(dtAbertura, dtConclusao);
                 let diasAtraso = Math.max(0, diasPassados - diasTolerancia);
 
@@ -697,6 +699,7 @@
 
                     const isAnistiado = osOverrides['atraso_execucao']?.ignorarGlosa;
                     const msgLimite = diasAtraso > limite ? ` (limitado ao teto de ${limite}d úteis)` : '';
+                    const msgProrrog = diasProrrogados > 0 ? ` (${baseTolerancia}d + ${diasProrrogados}d prorrogados)` : '';
                     infracoes.push({
                         regraId: 'atraso_execucao',
                         nome: rAtraso.nome,
@@ -708,7 +711,7 @@
                         percentualGlosa: perc,
                         anistiado: Boolean(isAnistiado),
                         justificativa: osOverrides['atraso_execucao']?.justificativa || '',
-                        detalhe: `${diasAtraso} dia(s) de atraso além da tolerância (${diasTolerancia}d)${msgLimite}. Glosa: ${perc}%.`
+                        detalhe: `${diasAtraso} dia(s) de atraso além da tolerância (${diasTolerancia}d${msgProrrog})${msgLimite}. Glosa: ${perc}%.`
                     });
                 }
             }

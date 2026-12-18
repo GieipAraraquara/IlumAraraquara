@@ -46,7 +46,7 @@ class ChamadosRepository {
             'plaqueta_final', 'coordenada_reparo', 'qtd_eletricistas',
             'tempo_total_minutos', 'foto_entrada', 'observacao_final', 'justificativa_status', 'tipo_os', 'pontos_inicial',
             'materiais', 'historico_sessoes', 'pontos_final', 'texto_auditoria_ocr', 'anexo_plaqueta_divergente',
-            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por'
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados'
         ].join(',');
     }
 
@@ -60,7 +60,7 @@ class ChamadosRepository {
             'cpf_solicitante', 'municipe_nome', 'user_id', 'user_email', 'origem_login',
             'operador', 'status_auditoria', 'data_conclusao_auditoria',
             'motivo_aprovacao', 'justificativa_status', 'glosas', 'pontos_inicial',
-            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por'
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados'
         ].join(',');
     }
 
@@ -77,7 +77,7 @@ class ChamadosRepository {
             'glosas', 'praca_nome', 'problemas', 'endereco', 'coordenada', 'plaqueta_inicial',
             'plaqueta_final', 'coordenada_reparo', 'qtd_eletricistas', 'historico_sessoes',
             'tempo_total_minutos', 'foto_entrada', 'observacao_final', 'justificativa_status', 'tipo_os', 'anexo_plaqueta_divergente',
-            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por'
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados'
         ].join(',');
     }
 

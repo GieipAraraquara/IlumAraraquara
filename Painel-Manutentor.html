@@ -25,6 +25,11 @@
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/utils/SmartSearchEngine.js?v=3"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
+    <script src="js/config/cloudinaryConfig.js"></script>
+    <script src="js/services/CloudinaryService.js"></script>
+    <script src="js/repositories/ProrrogacoesRepository.js?v=1"></script>
+    <script src="js/services/ProrrogacoesService.js?v=1"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=1"></script>
     <script src="js/controllers/PainelController.js?v=53"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
@@ -140,10 +145,16 @@
             <h2 class="font-headline-md text-headline-md text-on-surface mb-2">Visão Geral do Manutentor</h2>
             <p class="font-body-md text-body-md text-on-surface-variant">Acompanhamento e finalização de ordens de serviço</p>
         </div>
-        <button onclick="abrirModalFinalizarOS()" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-label-md text-label-md font-semibold flex items-center gap-2 hover:bg-emerald-700 transition-all shadow-sm active:scale-95 cursor-pointer" title="Finalizar Ordem de Serviço">
-            <span class="material-symbols-outlined text-[20px]">task_alt</span>
-            <span>Finalizar Ordem de Serviço</span>
-        </button>
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <button onclick="window.prorrogacoesController.abrirModalSolicitacaoGeral()" class="bg-amber-600 text-white px-4 py-2.5 rounded-xl font-label-md text-label-md font-semibold flex items-center gap-2 hover:bg-amber-700 transition-all shadow-sm active:scale-95 cursor-pointer" title="Solicitar prorrogação de prazo em lote para várias OS">
+                <span class="material-symbols-outlined text-[20px]">more_time</span>
+                <span>Prorrogação Geral</span>
+            </button>
+            <button onclick="abrirModalFinalizarOS()" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-label-md text-label-md font-semibold flex items-center gap-2 hover:bg-emerald-700 transition-all shadow-sm active:scale-95 cursor-pointer" title="Finalizar Ordem de Serviço">
+                <span class="material-symbols-outlined text-[20px]">task_alt</span>
+                <span>Finalizar Ordem de Serviço</span>
+            </button>
+        </div>
     </div>
 
     <!-- KPI Grid -->
@@ -569,10 +580,96 @@
         </div>
 
         <!-- Footer -->
-        <div class="px-6 py-3 border-t border-outline-variant/60 bg-surface-container-low/50 flex items-center justify-between flex-shrink-0">
+        <div class="px-6 py-3 border-t border-outline-variant/60 bg-surface-container-low/50 flex items-center justify-between flex-shrink-0 gap-2">
             <button type="button" onclick="fecharDetalhesOSModal()" class="px-5 py-2 rounded-xl text-label-md font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container transition-colors cursor-pointer ml-auto">
                 Fechar
             </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Solicitar Prorrogação / Justificativa de Atraso -->
+<div id="modalSolicitarProrrogacao" onclick="if (event.target === this) window.prorrogacoesController.fecharModalSolicitacao()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
+    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[24px]">more_time</span>
+                </div>
+                <div>
+                    <h3 id="prorrog-modal-titulo" class="font-headline-sm text-base font-bold text-on-surface">Solicitar Prorrogação</h3>
+                    <p id="prorrog-modal-subtitulo" class="text-xs text-on-surface-variant">Preencha os dados e anexe uma imagem de prova.</p>
+                </div>
+            </div>
+            <button type="button" onclick="window.prorrogacoesController.fecharModalSolicitacao()" class="text-on-surface-variant hover:text-on-surface p-1.5 rounded-full hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-[22px]">close</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-on-surface-variant mb-1">Tipo de Solicitação</label>
+                    <select id="prorrog-tipo" class="w-full text-xs border border-outline-variant rounded-lg px-3 py-2.5 bg-surface-container-lowest outline-none focus:ring-1 focus:ring-secondary">
+                        <option value="prorrogacao">Prorrogação de Prazo (Antes do vencimento)</option>
+                        <option value="justificativa_atraso">Justificativa de Atraso (Já vencida)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-on-surface-variant mb-1">Dias Extras Solicitados</label>
+                    <input type="number" id="prorrog-dias" min="1" max="30" value="2" class="w-full text-xs border border-outline-variant rounded-lg px-3 py-2.5 bg-surface-container-lowest outline-none focus:ring-1 focus:ring-secondary" />
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-on-surface-variant mb-1">Motivo</label>
+                <select id="prorrog-motivo" onchange="window.prorrogacoesController.atualizarDicaProva()" class="w-full text-xs border border-outline-variant rounded-lg px-3 py-2.5 bg-surface-container-lowest outline-none focus:ring-1 focus:ring-secondary">
+                    <option value="Condições Climáticas (Chuva/Alagamento)">Condições Climáticas (Chuva/Alagamento)</option>
+                    <option value="Falta de Material / Peça Específica">Falta de Material / Peça Específica</option>
+                    <option value="Local Fechado / Acesso Impedido">Local Fechado / Acesso Impedido</option>
+                    <option value="Dependência de Terceiros (Concessionária)">Dependência de Terceiros (Concessionária)</option>
+                    <option value="Outros">Outros</option>
+                </select>
+                <p id="prorrog-dica-prova" class="mt-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"></p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-on-surface-variant mb-1">Justificativa Detalhada</label>
+                <textarea id="prorrog-justificativa" rows="3" placeholder="Descreva o motivo e os detalhes..." class="w-full text-xs border border-outline-variant rounded-lg px-3 py-2 bg-surface-container-lowest outline-none focus:ring-1 focus:ring-secondary"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-on-surface-variant mb-1">Provas (Somente Imagens)</label>
+                <label class="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-outline-variant rounded-xl cursor-pointer hover:border-secondary hover:bg-secondary/5 transition-colors">
+                    <span class="material-symbols-outlined text-[20px] text-secondary">add_a_photo</span>
+                    <span class="text-xs font-semibold text-on-surface">Selecionar ou tirar foto (máx. 5 imagens)</span>
+                    <input id="prorrog-input-fotos" type="file" accept="image/*" multiple class="hidden" onchange="window.prorrogacoesController.onSelecionarFotos(this.files)" />
+                </label>
+                <div id="prorrog-preview-fotos" class="flex items-center gap-2 flex-wrap mt-2.5"></div>
+            </div>
+
+            <div id="prorrog-area-lote" class="hidden space-y-2 border border-outline-variant/60 rounded-xl p-3.5 bg-surface-container-low/40">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-on-surface-variant">OS Afetadas</span>
+                    <span id="prorrog-lote-contador" class="text-xs font-bold text-secondary">0 OS selecionada(s)</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" onclick="window.prorrogacoesController.selecionarPresetLote('24h')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high text-on-surface hover:bg-secondary/10 hover:text-secondary cursor-pointer">Abertas nas últimas 24h</button>
+                    <button type="button" onclick="window.prorrogacoesController.selecionarPresetLote('48h')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high text-on-surface hover:bg-secondary/10 hover:text-secondary cursor-pointer">Abertas nas últimas 48h</button>
+                    <button type="button" onclick="window.prorrogacoesController.selecionarPresetLote('72h')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high text-on-surface hover:bg-secondary/10 hover:text-secondary cursor-pointer">Abertas nas últimas 72h</button>
+                    <button type="button" onclick="window.prorrogacoesController.selecionarPresetLote('todas')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high text-on-surface hover:bg-secondary/10 hover:text-secondary cursor-pointer">Todas em aberto</button>
+                    <button type="button" onclick="window.prorrogacoesController.selecionarPresetLote('nenhuma')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high text-on-surface-variant hover:bg-surface-container cursor-pointer">Limpar seleção</button>
+                </div>
+                <input type="text" id="prorrog-lote-busca" oninput="window.prorrogacoesController.renderizarListaLote()" placeholder="Filtrar por protocolo..." class="w-full text-xs border border-outline-variant rounded-lg px-3 py-2 bg-surface-container-lowest outline-none focus:ring-1 focus:ring-secondary" />
+                <div id="prorrog-lote-lista" class="max-h-44 overflow-y-auto border border-outline-variant/50 rounded-lg bg-surface-container-lowest"></div>
+            </div>
+
+            <div id="prorrog-status-envio" class="hidden text-xs font-semibold text-secondary bg-secondary/10 px-3 py-2 rounded-lg"></div>
+        </div>
+
+        <div class="px-6 py-3.5 border-t border-outline-variant/60 bg-surface-container-low/50 flex items-center justify-end gap-2">
+            <button type="button" onclick="window.prorrogacoesController.fecharModalSolicitacao()" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
+            <button type="button" id="btn-enviar-prorrogacao" onclick="window.prorrogacoesController.enviarSolicitacao()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-secondary hover:bg-secondary-container hover:text-on-secondary-container cursor-pointer">Enviar Solicitação</button>
         </div>
     </div>
 </div>

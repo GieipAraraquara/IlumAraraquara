@@ -8,6 +8,7 @@ class ChamadoModel {
         this.dataAbertura = data.data_abertura ? new Date(data.data_abertura) : new Date();
         this.rawStatus = data.status || 'Aberta';
         this.prioridade = data.prioridade || 'Normal';
+        this.diasProrrogados = Math.max(0, Number(data.dias_prorrogados || 0));
         this.rawRow = data;
         const cleanVal = (val) => {
             if (val === null || val === undefined) return '';
@@ -2037,6 +2038,23 @@ class ChamadoModel {
             }
         } else {
             dataLimite.setTime(dataLimite.getTime() + (prazoHoras * 3600 * 1000));
+        }
+
+        // Soma dias prorrogados aprovados para esta OS específica
+        const diasProrrogados = Math.max(0, Number(this.diasProrrogados || 0));
+        if (diasProrrogados > 0) {
+            if (tipoContagem === 'uteis') {
+                let diasExtUteis = diasProrrogados;
+                while (diasExtUteis > 0) {
+                    dataLimite.setDate(dataLimite.getDate() + 1);
+                    const diaSemana = dataLimite.getDay();
+                    if (diaSemana !== 0 && diaSemana !== 6) {
+                        diasExtUteis--;
+                    }
+                }
+            } else {
+                dataLimite.setTime(dataLimite.getTime() + (diasProrrogados * 24 * 3600 * 1000));
+            }
         }
 
         const agora = new Date();
