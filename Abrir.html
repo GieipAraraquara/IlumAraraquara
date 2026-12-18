@@ -830,7 +830,8 @@
         document.documentElement.classList.add('in-iframe');
       }
     </script>
-      <script src="js/utils/systemDialog.js"></script>
+      <script src="js/utils/modalManager.js"></script>
+<script src="js/utils/systemDialog.js"></script>
 </head>
   <body class="bg-slate-50 text-slate-900 font-sans">
 
@@ -1036,6 +1037,15 @@
                   <span>Observação do Solicitante</span>
                 </strong>
                 <div id="resConsultaObservacao" class="text-slate-700 bg-white p-2 rounded-lg border border-slate-200/60 text-[11.5px] leading-relaxed italic"></div>
+              </div>
+
+              <!-- Observações Complementares -->
+              <div id="boxResConsultaObservacaoComplementar" class="hidden bg-indigo-50/70 p-3 rounded-xl border border-indigo-200/80 shadow-2xs space-y-1">
+                <strong class="text-indigo-700 font-bold flex items-center gap-1.5 text-xs">
+                  <span class="material-symbols-outlined text-[15px]">note_add</span>
+                  <span>Observações Complementares</span>
+                </strong>
+                <div id="resConsultaObservacaoComplementar" class="text-slate-700 bg-white p-2 rounded-lg border border-indigo-200/60 text-[11.5px] leading-relaxed italic whitespace-pre-line"></div>
               </div>
 
               <!-- Motivo do Cancelamento / Rejeição -->
@@ -7314,6 +7324,8 @@
           var boxPontos = document.getElementById('boxPontosManutencao');
           var boxObs = document.getElementById('boxResConsultaObservacao');
           var elObs = document.getElementById('resConsultaObservacao');
+          var boxObsComp = document.getElementById('boxResConsultaObservacaoComplementar');
+          var elObsComp = document.getElementById('resConsultaObservacaoComplementar');
           var boxConc = document.getElementById('boxResConsultaConclusao');
           var elConc = document.getElementById('resConsultaConclusao');
           var boxCanc = document.getElementById('boxResConsultaCancelamento');
@@ -7628,6 +7640,25 @@
             boxConc.classList.remove('hidden');
           } else if (boxConc) {
             boxConc.classList.add('hidden');
+          }
+
+          // Observações Complementares
+          var obsCompTexto = '';
+          if (chamado && chamado.observacaoFinal && !isCanceladaStatus && !isRejeitadaStatus) {
+            obsCompTexto = chamado.observacaoFinal;
+          } else {
+            obsCompTexto = row.observacoes_complementares || row.observacao_complementar || row.observacoes || (!isCanceladaStatus && !isRejeitadaStatus ? (row.observacao_final || '') : '') || '';
+          }
+          obsCompTexto = (obsCompTexto || '').trim();
+          var obsTextoTrim = (obsTexto || '').trim();
+          var conclusaoTextoTrim = (conclusaoTexto || '').trim();
+          var motivoCancTrim = (motivoCancelamentoTexto || '').trim();
+
+          if (obsCompTexto && obsCompTexto !== obsTextoTrim && obsCompTexto !== conclusaoTextoTrim && obsCompTexto !== motivoCancTrim && boxObsComp && elObsComp) {
+            elObsComp.textContent = obsCompTexto;
+            boxObsComp.classList.remove('hidden');
+          } else if (boxObsComp) {
+            boxObsComp.classList.add('hidden');
           }
 
           if (resBox) resBox.classList.remove('hidden');

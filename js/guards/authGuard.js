@@ -449,6 +449,7 @@ window.AuthGuard = {
 
             const overlay = document.createElement('div');
             overlay.id = 'authGuardOfflineOverlay';
+            overlay.setAttribute('data-modal-no-esc', 'true');
             overlay.className = 'fixed inset-0 z-[99999] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 text-white font-sans animate-fade-in';
             
             let buttonsHtml = buttons.map((b, idx) => `

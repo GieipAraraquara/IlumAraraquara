@@ -121,20 +121,32 @@
             return criado;
         }
 
-        async aprovarSolicitacao(solicitacao, observacaoGestor = '') {
+        async aprovarSolicitacao(solicitacao, observacaoGestor = '', diasAprovados = null) {
             if (!solicitacao || !solicitacao.id) throw new Error('Solicitação inválida.');
             const usuario = this.getUsuarioAtual();
+            const solicitado = Math.max(1, parseInt(solicitacao.dias_solicitados, 10) || 1);
+            const dias = diasAprovados !== null && diasAprovados !== undefined
+                ? parseInt(diasAprovados, 10)
+                : solicitado;
+
+            if (isNaN(dias) || dias < 1 || dias > solicitado) {
+                throw new Error(`Informe entre 1 e ${solicitado} dia(s) para aprovação.`);
+            }
+
+            const obsFinal = dias < solicitado
+                ? `[Aprovação parcial: ${dias} de ${solicitado}d] ${observacaoGestor ? String(observacaoGestor).trim() : ''}`.trim()
+                : (observacaoGestor ? String(observacaoGestor).trim() : null);
 
             const atualizada = await this.repository.decidir(solicitacao.id, {
                 status: 'aprovada',
                 aprovadorNome: usuario.nome,
                 aprovadorEmail: usuario.email,
-                observacaoGestor: observacaoGestor ? String(observacaoGestor).trim() : null
+                observacaoGestor: obsFinal
             });
 
             await this.repository.aplicarDiasProrrogadosNasOS(
                 solicitacao.protocolos || [],
-                solicitacao.dias_solicitados || 0
+                dias
             );
 
             return atualizada;

@@ -25,6 +25,7 @@
     <script src="js/services/ConfiguracoesService.js?v=1"></script>
     <script src="js/utils/SmartSearchEngine.js?v=3"></script>
     <script src="js/utils/confirmModal.js"></script>
+    <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
@@ -242,6 +243,7 @@
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-amber-600 text-[20px]">pending_actions</span>
                     <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Pendentes para aprovação</h3>
+                    <span id="badge-count-pendentes" class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700">0</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" class="btn-toggle-modo-rota-painel inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold border transition-all cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-emerald-500/15 hover:text-emerald-700 hover:border-emerald-500/40 active:scale-95 shadow-sm" onclick="window.toggleModoRotaPainel()" title="Ativar seleção de OSs para criar uma rota no mapa">
@@ -871,7 +873,7 @@
 </div>
 
 <!-- Modal Detalhes OS Auditoria/Painel -->
-<div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+<div id="modalDetalhesOSAuditoria" style="z-index: 65000;" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modalDetalhesOSBox" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
@@ -909,48 +911,10 @@
     </div>
 </div>
 
-<!-- Modal Galeria de Fotos Cloudinary (Lightbox) -->
-<div id="modalGaleriaFotosCloudinary" onclick="if (event.target === this) fecharGaleriaFotosModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[70000] hidden flex-col items-center justify-center p-4 transition-all duration-300">
-    <div class="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-slate-900 rounded-2xl overflow-hidden border border-slate-700/60 shadow-2xl">
-        <!-- Header -->
-        <div class="flex items-center justify-between px-5 py-3.5 bg-slate-950/80 border-b border-slate-800 text-white">
-            <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-amber-400 text-xl">photo_camera</span>
-                <div>
-                    <h3 id="galeriaModalProtocolo" class="text-sm font-bold text-white leading-tight">Fotos da OS #---</h3>
-                    <p id="galeriaModalTituloFoto" class="text-[11px] text-slate-400 font-medium">Estágio / Ponto</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-3">
-                <span id="galeriaModalCounter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">1 / 1</span>
-                <button type="button" onclick="fecharGaleriaFotosModal()" class="text-slate-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-slate-800 cursor-pointer">
-                    <span class="material-symbols-outlined text-2xl">close</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- Canvas Principal -->
-        <div class="relative flex-1 flex items-center justify-center p-4 bg-slate-950/90 min-h-[350px] max-h-[70vh] select-none">
-            <button type="button" id="btnGaleriaPrev" onclick="navegarGaleriaFotos(-1)" class="absolute left-4 z-10 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center cursor-pointer">
-                <span class="material-symbols-outlined text-2xl">chevron_left</span>
-            </button>
-            
-            <img id="galeriaModalImgPrincipal" src="" alt="Evidência Cloudinary" class="max-w-full max-h-[65vh] object-contain rounded-lg shadow-2xl transition-opacity duration-200" />
-            
-            <button type="button" id="btnGaleriaNext" onclick="navegarGaleriaFotos(1)" class="absolute right-4 z-10 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center cursor-pointer">
-                <span class="material-symbols-outlined text-2xl">chevron_right</span>
-            </button>
-        </div>
-
-        <!-- Thumbnails Strip -->
-        <div id="galeriaModalThumbnailsStrip" class="flex items-center gap-2 px-4 py-3 bg-slate-950/95 border-t border-slate-800 overflow-x-auto">
-            <!-- Thumbnails geradas via JS -->
-        </div>
-    </div>
-</div>
+<!-- Modal Galeria de Fotos Cloudinary carregado via js/utils/galeriaFotosModal.js -->
 
 <!-- Modal Analisar Prorrogação (Gestor) -->
-<div id="modalAnalisarProrrogacao" onclick="if (event.target === this) window.prorrogacoesController.fecharModalAnalise()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
+<div id="modalAnalisarProrrogacao" style="z-index: 62000;" onclick="if (event.target === this) window.prorrogacoesController.fecharModalAnalise()" class="fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface">
         <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70">
             <div>
@@ -974,6 +938,10 @@
             <div>
                 <div class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Provas Anexadas (clique para ampliar)</div>
                 <div id="analise-prorrog-fotos" class="flex items-center gap-2 flex-wrap"></div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Dias a Aprovar (pode aprovar parcialmente um período menor)</label>
+                <input type="number" id="analise-prorrog-dias-aprovados" min="1" max="30" value="1" class="w-32 text-xs font-bold border border-outline-variant rounded-lg px-3 py-2 bg-surface-container-lowest outline-none focus:ring-1 focus:ring-secondary" />
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Observação do Gestor (obrigatório ao rejeitar)</label>
@@ -1004,111 +972,10 @@
         }, 200);
     };
 
-    window.abrirGaleriaFotosModal = function(protocolo, indexInicial) {
-        let listFotos = [];
-        let titleProt = 'Fotos da OS';
-
-        if (Array.isArray(protocolo)) {
-            listFotos = protocolo;
-            titleProt = 'Evidência Fotográfica';
-        } else {
-            const list = (window.chamadosListCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : [])) || [];
-            const osObj = list.find(o => String(o.protocolo || "").toUpperCase() === String(protocolo || "").toUpperCase() || String(o.id || "") === String(protocolo));
-            
-            if (osObj && osObj.fotosEvidencias && osObj.fotosEvidencias.length > 0) {
-                listFotos = osObj.fotosEvidencias;
-                titleProt = `Fotos da OS #${osObj.protocolo}`;
-            }
-        }
-
-        if (!listFotos || listFotos.length === 0) {
-            window.showAlertModal("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
-            return;
-        }
-
-        galeriaFotosAtualList = listFotos;
-        galeriaFotosIndexAtual = (typeof indexInicial === 'number' && indexInicial >= 0) ? indexInicial : 0;
-
-        const elModal = document.getElementById('modalGaleriaFotosCloudinary');
-        if (!elModal) return;
-
-        const elProt = document.getElementById('galeriaModalProtocolo');
-        if (elProt) elProt.innerText = titleProt;
-
-        window.renderizarFotoModalAtual();
-
-        elModal.classList.remove('hidden');
-        elModal.classList.add('flex');
-    };
-
-    window.renderizarFotoModalAtual = function() {
-        if (!galeriaFotosAtualList || galeriaFotosAtualList.length === 0) return;
-        if (galeriaFotosIndexAtual < 0) galeriaFotosIndexAtual = 0;
-        if (galeriaFotosIndexAtual >= galeriaFotosAtualList.length) galeriaFotosIndexAtual = galeriaFotosAtualList.length - 1;
-
-        const foto = galeriaFotosAtualList[galeriaFotosIndexAtual];
-
-        const imgEl = document.getElementById('galeriaModalImgPrincipal');
-        const tituloEl = document.getElementById('galeriaModalTituloFoto');
-        const counterEl = document.getElementById('galeriaModalCounter');
-        const linkCloudinaryEl = document.getElementById('galeriaModalLinkCloudinary');
-        const stripEl = document.getElementById('galeriaModalThumbnailsStrip');
-
-        if (imgEl) imgEl.src = foto.url;
-        if (tituloEl) tituloEl.innerText = foto.titulo || `Evidência Fotográfica ${galeriaFotosIndexAtual + 1}`;
-        if (counterEl) counterEl.innerText = `${galeriaFotosIndexAtual + 1} / ${galeriaFotosAtualList.length}`;
-        if (linkCloudinaryEl) linkCloudinaryEl.href = foto.url;
-
-        if (stripEl) {
-            stripEl.innerHTML = '';
-            galeriaFotosAtualList.forEach((f, idx) => {
-                const isSelected = idx === galeriaFotosIndexAtual;
-                const thumbDiv = document.createElement('div');
-                thumbDiv.className = `w-14 h-10 rounded-lg overflow-hidden border-2 cursor-pointer transition-all flex-shrink-0 ${isSelected ? 'border-amber-400 scale-105 shadow-md' : 'border-slate-700 opacity-60 hover:opacity-100'}`;
-                thumbDiv.onclick = (e) => {
-                    e.stopPropagation();
-                    galeriaFotosIndexAtual = idx;
-                    window.renderizarFotoModalAtual();
-                };
-                thumbDiv.innerHTML = `<img src="${f.url}" class="w-full h-full object-cover" alt="Thumb ${idx+1}" />`;
-                stripEl.appendChild(thumbDiv);
-            });
-        }
-
-        const btnPrev = document.getElementById('btnGaleriaPrev');
-        const btnNext = document.getElementById('btnGaleriaNext');
-        if (btnPrev && btnNext) {
-            if (galeriaFotosAtualList.length <= 1) {
-                btnPrev.style.display = 'none';
-                btnNext.style.display = 'none';
-            } else {
-                btnPrev.style.display = 'flex';
-                btnNext.style.display = 'flex';
-            }
-        }
-    };
-
-    window.navegarGaleriaFotos = function(delta) {
-        if (!galeriaFotosAtualList || galeriaFotosAtualList.length <= 1) return;
-        galeriaFotosIndexAtual = (galeriaFotosIndexAtual + delta + galeriaFotosAtualList.length) % galeriaFotosAtualList.length;
-        window.renderizarFotoModalAtual();
-    };
-
-    window.fecharGaleriaFotosModal = function() {
-        const elModal = document.getElementById('modalGaleriaFotosCloudinary');
-        if (elModal) {
-            elModal.classList.add('hidden');
-            elModal.classList.remove('flex');
-        }
-    };
+    // abrirGaleriaFotosModal / fecharGaleriaFotosModal / navegarGaleriaFotos carregados via js/utils/galeriaFotosModal.js
 
     document.addEventListener('keydown', (e) => {
         const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
-        if (modalGaleria && !modalGaleria.classList.contains('hidden')) {
-            if (e.key === 'Escape') window.fecharGaleriaFotosModal();
-            if (e.key === 'ArrowLeft') window.navegarGaleriaFotos(-1);
-            if (e.key === 'ArrowRight') window.navegarGaleriaFotos(1);
-        }
         const modalDetalhes = document.getElementById('modalDetalhesOSAuditoria');
         if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && (modalGaleria ? modalGaleria.classList.contains('hidden') : true)) {
             if (e.key === 'Escape') window.fecharDetalhesOSModal();

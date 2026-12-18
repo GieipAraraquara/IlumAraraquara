@@ -289,13 +289,45 @@ class ChamadosService {
             throw new Error(`Sessão #${numeroSessao} não foi localizada no histórico.`);
         }
 
-        return await this.repository.updateHistoricoSessoes(protocoloOrId, sessoesAtualizadas, {
+        const resultado = await this.repository.updateHistoricoSessoes(protocoloOrId, sessoesAtualizadas, {
             numeroSessao: numTarget,
             desconsiderar: Boolean(desconsiderar),
             motivo: motivo,
             usuario: usuarioAtual,
             origemTela: origemTela
         });
+
+        // Encaminha notificação in-app para a equipe de manutentores
+        if (window.NotificacoesService && typeof window.NotificacoesService.criarNotificacao === 'function') {
+            const protocoloReal = String(chamado.protocolo || protocoloOrId || '').replace(/^#/, '').trim();
+            const motivoLimpo = String(motivo || '').trim();
+            const tituloNotif = desconsiderar
+                ? `Sessão #${numTarget} desconsiderada`
+                : `Sessão #${numTarget} reconsiderada`;
+            const mensagemNotif = desconsiderar
+                ? `A Sessão #${numTarget} da OS #${protocoloReal} foi desconsiderada (${origemTela}).${motivoLimpo ? ` Motivo: ${motivoLimpo}` : ''}`
+                : `A Sessão #${numTarget} da OS #${protocoloReal} foi reconsiderada (${origemTela}) e voltou a contar na medição.`;
+
+            window.NotificacoesService.criarNotificacao({
+                tipo: desconsiderar ? 'sessao_desconsiderada' : 'sessao_reconsiderada',
+                titulo: tituloNotif,
+                mensagem: mensagemNotif,
+                severidade: desconsiderar ? 'warning' : 'success',
+                destinatarioRole: 'manutentor',
+                protocolo: protocoloReal,
+                linkDestino: `Painel-Manutentor.html?protocolo=${encodeURIComponent(protocoloReal)}`,
+                autorNome: usuarioAtual,
+                metadata: {
+                    entidade: 'sessao',
+                    numero: numTarget,
+                    desconsiderar: Boolean(desconsiderar),
+                    motivo: motivoLimpo || null,
+                    origem_tela: origemTela
+                }
+            });
+        }
+
+        return resultado;
     }
 
     /**
@@ -319,7 +351,7 @@ class ChamadosService {
             usuarioAtual = window.currentUserName || localStorage.getItem('usuario_nome') || localStorage.getItem('user_nome') || localStorage.getItem('user_email') || 'Administrador';
         }
 
-        return await this.repository.alternarDesconsiderarFechamento(
+        const resultado = await this.repository.alternarDesconsiderarFechamento(
             fechamentoId,
             protocolo,
             Boolean(desconsiderar),
@@ -330,6 +362,40 @@ class ChamadosService {
                 origemTela: origemTela
             }
         );
+
+        // Encaminha notificação in-app para a equipe de manutentores
+        if (window.NotificacoesService && typeof window.NotificacoesService.criarNotificacao === 'function') {
+            const protocoloReal = String(protocolo || '').replace(/^#/, '').trim();
+            const numFech = numeroFechamento || 1;
+            const motivoLimpo = String(motivo || '').trim();
+            const tituloNotif = desconsiderar
+                ? `Fechamento #${numFech} desconsiderado`
+                : `Fechamento #${numFech} reconsiderado`;
+            const mensagemNotif = desconsiderar
+                ? `O Fechamento #${numFech} da OS #${protocoloReal} foi desconsiderado (${origemTela}).${motivoLimpo ? ` Motivo: ${motivoLimpo}` : ''}`
+                : `O Fechamento #${numFech} da OS #${protocoloReal} foi reconsiderado (${origemTela}) e voltou a contar na medição.`;
+
+            window.NotificacoesService.criarNotificacao({
+                tipo: desconsiderar ? 'fechamento_desconsiderado' : 'fechamento_reconsiderado',
+                titulo: tituloNotif,
+                mensagem: mensagemNotif,
+                severidade: desconsiderar ? 'warning' : 'success',
+                destinatarioRole: 'manutentor',
+                protocolo: protocoloReal,
+                linkDestino: `Painel-Manutentor.html?protocolo=${encodeURIComponent(protocoloReal)}`,
+                autorNome: usuarioAtual,
+                metadata: {
+                    entidade: 'fechamento',
+                    fechamento_id: fechamentoId,
+                    numero: numFech,
+                    desconsiderar: Boolean(desconsiderar),
+                    motivo: motivoLimpo || null,
+                    origem_tela: origemTela
+                }
+            });
+        }
+
+        return resultado;
     }
 
     /**

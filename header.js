@@ -4,6 +4,11 @@
         s.src = 'js/utils/systemDialog.js';
         document.head.appendChild(s);
     }
+    if (!window.NotificacoesService && !document.querySelector('script[src*="NotificacoesService.js"]')) {
+        const s = document.createElement('script');
+        s.src = 'js/services/NotificacoesService.js?v=1';
+        document.head.appendChild(s);
+    }
 })();
 
 class AppHeader extends HTMLElement {
@@ -54,10 +59,49 @@ class AppHeader extends HTMLElement {
 <header class="bg-surface dark:bg-surface-container docked full-width top-0 h-16 border-b border-outline-variant dark:border-outline flex justify-between items-center px-container-padding ml-[260px] w-[calc(100%-260px)] z-10 fixed transition-all duration-300" id="top-header">
     ${searchBarHtml}
     <div class="flex items-center gap-4">
-        <button onclick="window.solicitarNotificacoesPush(event)" class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer relative" title="Ativar/Gerenciar Notificações Push">
-            <span class="material-symbols-outlined">notifications</span>
-            <span id="push-status-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white hidden" title="Notificações Pendentes"></span>
-        </button>
+        <!-- Central de Notificações In-App -->
+        <div class="relative inline-block text-left" id="notifications-menu-container">
+            <button type="button" onclick="window.toggleNotificationsDropdown(event)" id="notifications-bell-btn" class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer relative" title="Notificações do Sistema" aria-label="Notificações do Sistema">
+                <span class="material-symbols-outlined">notifications</span>
+                <span id="notifications-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center leading-none border-2 border-surface shadow-xs">0</span>
+            </button>
+
+            <!-- Dropdown da Central de Notificações -->
+            <div class="hidden absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 overflow-hidden" id="notifications-dropdown">
+                <div class="px-4 py-3 border-b border-outline-variant/60 bg-surface-container-low/60 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="material-symbols-outlined text-[19px] text-secondary">notifications_active</span>
+                        <h3 class="text-sm font-bold text-on-surface truncate">Notificações</h3>
+                        <span id="notifications-header-count" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-error/10 text-error">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" id="notifications-mark-all-btn" onclick="window.marcarTodasNotificacoesLidas(event)" class="hidden text-[11px] font-semibold text-secondary hover:bg-secondary/10 px-2 py-1 rounded-md transition-colors cursor-pointer" title="Marcar todas como lidas">
+                            Ler todas
+                        </button>
+                        <button type="button" onclick="window.recarregarNotificacoesHeader(event)" class="p-1 rounded-md text-on-surface-variant hover:text-secondary hover:bg-surface-container-highest transition-colors cursor-pointer flex items-center justify-center" title="Atualizar notificações">
+                            <span class="material-symbols-outlined text-[17px]" id="notifications-refresh-icon">refresh</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Abas de Filtro -->
+                <div class="px-3 py-2 border-b border-outline-variant/40 flex items-center gap-1.5 bg-surface-container-lowest">
+                    <button type="button" id="notif-filter-nao-lidas" onclick="window.definirFiltroNotificacoes('nao_lidas', event)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-secondary/10 text-secondary transition-colors cursor-pointer">
+                        Não lidas
+                    </button>
+                    <button type="button" id="notif-filter-todas" onclick="window.definirFiltroNotificacoes('todas', event)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer">
+                        Todas
+                    </button>
+                </div>
+
+                <!-- Lista de Notificações -->
+                <div id="notifications-list" class="max-h-[400px] overflow-y-auto divide-y divide-outline-variant/40">
+                    <div class="p-6 text-center text-xs text-on-surface-variant">
+                        Carregando notificações...
+                    </div>
+                </div>
+            </div>
+        </div>
         <button class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer" title="Ajuda">
             <span class="material-symbols-outlined">help</span>
         </button>
@@ -105,6 +149,29 @@ class AppHeader extends HTMLElement {
         }
 
         await this.initUserProfile();
+        this.initNotificationsCenter();
+    }
+
+    initNotificationsCenter() {
+        const start = async () => {
+            if (!window.NotificacoesService) return;
+            await window._notificacoesCenter.init();
+        };
+
+        if (window.NotificacoesService) {
+            start();
+        } else {
+            let tentativas = 0;
+            const timer = setInterval(() => {
+                tentativas++;
+                if (window.NotificacoesService) {
+                    clearInterval(timer);
+                    start();
+                } else if (tentativas >= 30) {
+                    clearInterval(timer);
+                }
+            }, 150);
+        }
     }
 
     async initUserProfile() {
@@ -133,13 +200,15 @@ class AppHeader extends HTMLElement {
 // Global helper to toggle user profile dropdown menu
 window.toggleUserDropdown = function(event) {
     if (event) event.stopPropagation();
+    const notifDropdown = document.getElementById('notifications-dropdown');
+    if (notifDropdown) notifDropdown.classList.add('hidden');
     const dropdown = document.getElementById('user-profile-dropdown');
     if (dropdown) {
         dropdown.classList.toggle('hidden');
     }
 };
 
-// Close user dropdown when clicking anywhere outside
+// Close dropdowns when clicking anywhere outside
 if (!window._userDropdownClickListenerBound) {
     window._userDropdownClickListenerBound = true;
     document.addEventListener('click', (e) => {
@@ -148,22 +217,345 @@ if (!window._userDropdownClickListenerBound) {
         if (dropdown && container && !container.contains(e.target)) {
             dropdown.classList.add('hidden');
         }
+
+        const notifContainer = document.getElementById('notifications-menu-container');
+        const notifDropdown = document.getElementById('notifications-dropdown');
+        if (notifDropdown && notifContainer && !notifContainer.contains(e.target)) {
+            notifDropdown.classList.add('hidden');
+        }
     });
 }
 
 customElements.define('app-header', AppHeader);
 
-// Global helper para solicitar/gerenciar notificações Web Push
+// =========================================================================
+// CENTRAL DE NOTIFICAÇÕES IN-APP (Sino no Cabeçalho)
+// =========================================================================
+window._notificacoesCenter = {
+    itens: [],
+    filtro: 'nao_lidas',
+    tabelaAusente: false,
+    carregando: false,
+    iniciado: false,
+    ultimoRefreshMs: 0,
+
+    escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    getEstiloSeveridade(notif) {
+        const tipo = String(notif?.tipo || '').toLowerCase();
+        const sev = String(notif?.severidade || 'info').toLowerCase();
+
+        if (tipo.includes('desconsiderad')) {
+            return {
+                icon: 'block',
+                bgClass: 'bg-rose-100 text-rose-700',
+                badgeClass: 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+        }
+        if (tipo.includes('reconsiderad')) {
+            return {
+                icon: 'undo',
+                bgClass: 'bg-emerald-100 text-emerald-700',
+                badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            };
+        }
+        if (sev === 'error') {
+            return { icon: 'error', bgClass: 'bg-rose-100 text-rose-700', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' };
+        }
+        if (sev === 'warning') {
+            return { icon: 'warning', bgClass: 'bg-amber-100 text-amber-700', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' };
+        }
+        if (sev === 'success') {
+            return { icon: 'check_circle', bgClass: 'bg-emerald-100 text-emerald-700', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        }
+        return { icon: 'notifications', bgClass: 'bg-secondary/10 text-secondary', badgeClass: 'bg-secondary/10 text-secondary border-secondary/20' };
+    },
+
+    async init() {
+        if (this.iniciado) {
+            this.render();
+            return;
+        }
+        this.iniciado = true;
+
+        await this.carregar(true);
+
+        if (window.NotificacoesService && typeof window.NotificacoesService.iniciarTempoReal === 'function') {
+            window.NotificacoesService.iniciarTempoReal((nova) => {
+                if (!nova || !nova.id) return;
+                const jaExiste = this.itens.some(item => item.id === nova.id);
+                if (!jaExiste) {
+                    this.itens.unshift(nova);
+                    if (this.itens.length > 50) this.itens.pop();
+                    this.render();
+                    this.exibirToast(nova);
+                }
+            });
+        }
+
+        // Atualização leve ao retornar para a aba (máximo 1x a cada 60s para preservar egress)
+        if (!window._notificacoesFocusBound) {
+            window._notificacoesFocusBound = true;
+            window.addEventListener('focus', () => {
+                const agora = Date.now();
+                if (agora - this.ultimoRefreshMs > 60000) {
+                    this.carregar(false);
+                }
+            });
+        }
+    },
+
+    async carregar(force = false) {
+        if (!window.NotificacoesService) return;
+        if (this.carregando && !force) return;
+
+        this.carregando = true;
+        this.ultimoRefreshMs = Date.now();
+        const refreshIcon = document.getElementById('notifications-refresh-icon');
+        if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+        try {
+            const res = await window.NotificacoesService.listarNotificacoes({ limite: 30 });
+            this.itens = res.itens || [];
+            this.tabelaAusente = Boolean(res.tabelaAusente);
+        } finally {
+            this.carregando = false;
+            if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            this.render();
+        }
+    },
+
+    render() {
+        const badgeEl = document.getElementById('notifications-badge');
+        const headerCountEl = document.getElementById('notifications-header-count');
+        const markAllBtn = document.getElementById('notifications-mark-all-btn');
+        const listEl = document.getElementById('notifications-list');
+        const btnTodas = document.getElementById('notif-filter-todas');
+        const btnNaoLidas = document.getElementById('notif-filter-nao-lidas');
+
+        const naoLidas = this.itens.reduce((acc, n) => acc + (n.lida ? 0 : 1), 0);
+
+        if (badgeEl) {
+            if (naoLidas > 0) {
+                badgeEl.textContent = naoLidas > 99 ? '99+' : String(naoLidas);
+                badgeEl.classList.remove('hidden');
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+        }
+
+        if (headerCountEl) {
+            if (naoLidas > 0) {
+                headerCountEl.textContent = `${naoLidas} nova${naoLidas > 1 ? 's' : ''}`;
+                headerCountEl.classList.remove('hidden');
+            } else {
+                headerCountEl.classList.add('hidden');
+            }
+        }
+
+        if (markAllBtn) {
+            if (naoLidas > 0) {
+                markAllBtn.classList.remove('hidden');
+            } else {
+                markAllBtn.classList.add('hidden');
+            }
+        }
+
+        if (btnTodas && btnNaoLidas) {
+            if (this.filtro === 'todas') {
+                btnTodas.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-secondary/10 text-secondary transition-colors cursor-pointer';
+                btnNaoLidas.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer';
+            } else {
+                btnNaoLidas.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-secondary/10 text-secondary transition-colors cursor-pointer';
+                btnTodas.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer';
+            }
+        }
+
+        if (!listEl) return;
+
+        if (this.tabelaAusente) {
+            listEl.innerHTML = `
+                <div class="p-6 text-center">
+                    <span class="material-symbols-outlined text-[32px] text-amber-500 mb-1">database</span>
+                    <p class="text-xs font-semibold text-on-surface">Tabela de notificações pendente</p>
+                    <p class="text-[11px] text-on-surface-variant mt-1">Execute o script <code class="font-mono bg-surface-container-high px-1 py-0.5 rounded">scripts/sql/03_notificacoes_sistema.sql</code> no banco para ativar a central.</p>
+                </div>`;
+            return;
+        }
+
+        const filtrados = this.filtro === 'nao_lidas'
+            ? this.itens.filter(n => !n.lida)
+            : this.itens;
+
+        if (filtrados.length === 0) {
+            listEl.innerHTML = `
+                <div class="p-8 text-center">
+                    <span class="material-symbols-outlined text-[36px] text-on-surface-variant/40 mb-1.5">notifications_off</span>
+                    <p class="text-xs font-semibold text-on-surface-variant">${this.filtro === 'nao_lidas' ? 'Nenhuma notificação não lida' : 'Nenhuma notificação por enquanto'}</p>
+                    <p class="text-[11px] text-on-surface-variant/75 mt-1">Alertas do sistema aparecerão aqui automaticamente.</p>
+                </div>`;
+            return;
+        }
+
+        listEl.innerHTML = filtrados.map((n) => {
+            const estilo = this.getEstiloSeveridade(n);
+            const tempo = window.NotificacoesService ? window.NotificacoesService.formatarTempoRelativo(n.criado_em) : '';
+            const tituloSafe = this.escapeHtml(n.titulo);
+            const mensagemSafe = this.escapeHtml(n.mensagem);
+            const autorSafe = n.autor_nome ? this.escapeHtml(n.autor_nome) : '';
+            const protSafe = n.protocolo ? this.escapeHtml(n.protocolo) : '';
+            const unreadBg = n.lida ? 'bg-surface-container-lowest hover:bg-surface-container-low/70' : 'bg-secondary/5 hover:bg-secondary/10';
+
+            return `
+                <button type="button" onclick="window.abrirNotificacaoItem('${this.escapeHtml(n.id)}', event)" class="w-full text-left px-4 py-3 transition-colors cursor-pointer flex items-start gap-3 ${unreadBg}">
+                    <div class="w-8 h-8 rounded-lg ${estilo.bgClass} flex items-center justify-center shrink-0 mt-0.5">
+                        <span class="material-symbols-outlined text-[18px]">${estilo.icon}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs ${n.lida ? 'font-medium text-on-surface/90' : 'font-bold text-on-surface'} leading-snug">${tituloSafe}</p>
+                            ${!n.lida ? '<span class="w-2 h-2 rounded-full bg-secondary shrink-0 mt-1" title="Não lida"></span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed break-words">${mensagemSafe}</p>
+                        <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1.5 text-[10px] text-on-surface-variant/80">
+                            ${protSafe ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border font-mono font-semibold ${estilo.badgeClass}">OS #${protSafe}</span>` : ''}
+                            ${autorSafe ? `<span class="truncate max-w-[150px]">Por: ${autorSafe}</span>` : ''}
+                            ${tempo ? `<span class="ml-auto shrink-0">${this.escapeHtml(tempo)}</span>` : ''}
+                        </div>
+                    </div>
+                </button>`;
+        }).join('');
+    },
+
+    async abrirItem(id) {
+        const notif = this.itens.find(n => n.id === id);
+        if (!notif) return;
+
+        if (!notif.lida) {
+            notif.lida = true;
+            this.render();
+            if (window.NotificacoesService) {
+                window.NotificacoesService.marcarComoLida(id);
+            }
+        }
+
+        const dropdown = document.getElementById('notifications-dropdown');
+        if (dropdown) dropdown.classList.add('hidden');
+
+        if (notif.protocolo && typeof window.abrirDetalhesOSModal === 'function') {
+            window.abrirDetalhesOSModal(notif.protocolo);
+            return;
+        }
+
+        if (notif.link_destino) {
+            window.location.href = notif.link_destino;
+        } else if (notif.protocolo) {
+            const ctx = window.NotificacoesService ? await window.NotificacoesService.getContextoUsuario() : null;
+            const destinoBase = ctx && ctx.role === 'manutentor' ? 'Painel-Manutentor.html' : 'Painel.html';
+            window.location.href = `${destinoBase}?protocolo=${encodeURIComponent(notif.protocolo)}`;
+        }
+    },
+
+    async marcarTodas() {
+        const naoLidasIds = this.itens.filter(n => !n.lida).map(n => n.id);
+        if (naoLidasIds.length === 0) return;
+
+        this.itens.forEach(n => { n.lida = true; });
+        this.render();
+
+        if (window.NotificacoesService) {
+            await window.NotificacoesService.marcarTodasComoLidas(naoLidasIds);
+        }
+    },
+
+    exibirToast(notif) {
+        const existing = document.getElementById('sistema-notificacao-toast');
+        if (existing) existing.remove();
+
+        const estilo = this.getEstiloSeveridade(notif);
+        const toast = document.createElement('div');
+        toast.id = 'sistema-notificacao-toast';
+        toast.className = 'fixed bottom-5 right-5 z-[9999] w-80 max-w-[calc(100vw-2rem)] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl p-3.5 flex items-start gap-3 transition-all duration-300';
+        toast.innerHTML = `
+            <div class="w-9 h-9 rounded-lg ${estilo.bgClass} flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">${estilo.icon}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                    <p class="text-xs font-bold text-on-surface leading-snug">${this.escapeHtml(notif.titulo)}</p>
+                    <button type="button" onclick="this.closest('#sistema-notificacao-toast')?.remove()" class="text-on-surface-variant hover:text-on-surface p-0.5 -mt-0.5 cursor-pointer" aria-label="Fechar">
+                        <span class="material-symbols-outlined text-[16px]">close</span>
+                    </button>
+                </div>
+                <p class="text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">${this.escapeHtml(notif.mensagem)}</p>
+                ${notif.protocolo ? `<button type="button" onclick="window.abrirNotificacaoItem('${this.escapeHtml(notif.id)}', event); this.closest('#sistema-notificacao-toast')?.remove();" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-secondary hover:underline cursor-pointer"><span>Abrir OS #${this.escapeHtml(notif.protocolo)}</span><span class="material-symbols-outlined text-[14px]">open_in_new</span></button>` : ''}
+            </div>
+        `;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            if (toast && toast.parentNode) {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }
+        }, 8000);
+    }
+};
+
+window.toggleNotificationsDropdown = function(event) {
+    if (event) event.stopPropagation();
+    const userDropdown = document.getElementById('user-profile-dropdown');
+    if (userDropdown) userDropdown.classList.add('hidden');
+
+    const dropdown = document.getElementById('notifications-dropdown');
+    if (!dropdown) return;
+
+    const vaiAbrir = dropdown.classList.contains('hidden');
+    dropdown.classList.toggle('hidden');
+    if (vaiAbrir && window._notificacoesCenter) {
+        window._notificacoesCenter.carregar(false);
+    }
+};
+
+window.definirFiltroNotificacoes = function(filtro, event) {
+    if (event) event.stopPropagation();
+    if (!window._notificacoesCenter) return;
+    window._notificacoesCenter.filtro = filtro;
+    window._notificacoesCenter.render();
+};
+
+window.recarregarNotificacoesHeader = function(event) {
+    if (event) event.stopPropagation();
+    if (window._notificacoesCenter) {
+        window._notificacoesCenter.carregar(true);
+    }
+};
+
+window.marcarTodasNotificacoesLidas = function(event) {
+    if (event) event.stopPropagation();
+    if (window._notificacoesCenter) {
+        window._notificacoesCenter.marcarTodas();
+    }
+};
+
+window.abrirNotificacaoItem = function(id, event) {
+    if (event) event.stopPropagation();
+    if (window._notificacoesCenter) {
+        window._notificacoesCenter.abrirItem(id);
+    }
+};
+
+// Mantido para retrocompatibilidade caso alguma tela chame diretamente
 window.solicitarNotificacoesPush = async function(event) {
     if (event) event.stopPropagation();
-    if (!window.PushNotificationService) {
-        return;
-    }
-
-    const res = await window.PushNotificationService.subscribeUser();
-    if (res.success) {
-        window.showAlertModal(`🔔 Notificações Ativadas com Sucesso!\n\nEste dispositivo está registrado para receber notificações da categoria: ${(res.role || 'admin').toUpperCase()}`);
-    }
-    // Caso o usuário recuse ou cancele, o processo é encerrado silenciosamente sem exibir alertas incômodos.
+    window.toggleNotificationsDropdown(event);
 };
 

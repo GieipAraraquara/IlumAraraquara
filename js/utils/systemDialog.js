@@ -116,6 +116,8 @@
     function handleKeydown(e) {
         if (e.key === 'Escape') {
             e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
             closeDialog(activeMode === 'confirm' ? false : (activeMode === 'prompt' ? null : undefined));
         } else if (e.key === 'Enter') {
             e.preventDefault();

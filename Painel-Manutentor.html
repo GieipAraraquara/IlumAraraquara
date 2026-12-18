@@ -550,7 +550,7 @@
 </div>
 
 <!-- Modal Detalhes OS Auditoria/Painel -->
-<div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+<div id="modalDetalhesOSAuditoria" style="z-index: 65000;" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modalDetalhesOSBox" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
@@ -589,7 +589,7 @@
 </div>
 
 <!-- Modal Solicitar Prorrogação / Justificativa de Atraso -->
-<div id="modalSolicitarProrrogacao" onclick="if (event.target === this) window.prorrogacoesController.fecharModalSolicitacao()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
+<div id="modalSolicitarProrrogacao" style="z-index: 62000;" onclick="if (event.target === this) window.prorrogacoesController.fecharModalSolicitacao()" class="fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface">
         <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70">
             <div class="flex items-center gap-3">

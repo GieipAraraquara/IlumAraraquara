@@ -1,3 +1,13 @@
+// Carregamento automático do Gerenciador Global de Pilha de Modais (z-index + ESC)
+(function ensureModalStackManagerLoaded() {
+    if (window.ModalStackManager && window.ModalStackManager.__initialized) return;
+    if (document.querySelector('script[src*="modalManager.js"]')) return;
+    const s = document.createElement('script');
+    s.src = 'js/utils/modalManager.js';
+    s.async = false;
+    document.head.appendChild(s);
+})();
+
 class AppSidebar extends HTMLElement {
     _scheduleRender() {
         if (this._renderPending) return;
@@ -186,7 +196,7 @@ function garantirModalNovaOSNoDOM() {
 
     const modalContainer = document.createElement('div');
     modalContainer.id = 'modal-abertura-os';
-    modalContainer.className = 'fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300';
+    modalContainer.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-md transition-opacity duration-300';
     modalContainer.innerHTML = `
         <div id="modal-abertura-os-box" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full h-[92vh] max-h-[850px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
@@ -216,7 +226,7 @@ function garantirModalFinalizarOSNoDOM() {
 
     const modalContainer = document.createElement('div');
     modalContainer.id = 'modal-finalizar-os';
-    modalContainer.className = 'fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300';
+    modalContainer.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-md transition-opacity duration-300';
     modalContainer.innerHTML = `
         <div id="modal-finalizar-os-box" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-4xl w-full h-[92vh] max-h-[880px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
@@ -754,6 +764,9 @@ window.navigateSPA = async function(targetUrl, pushState = true) {
             newModals.forEach(modal => {
                 document.body.appendChild(modal.cloneNode(true));
             });
+            if (window.ModalStackManager && typeof window.ModalStackManager.rescan === 'function') {
+                window.ModalStackManager.rescan();
+            }
         }
 
         // Limpar mapa antigo se estiver navegando para fora da página de mapa

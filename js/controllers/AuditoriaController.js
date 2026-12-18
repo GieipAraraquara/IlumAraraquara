@@ -3227,6 +3227,17 @@ class AuditoriaController {
                     const fEntIdx = fotoEnt && item.fotosEvidencias ? item.fotosEvidencias.findIndex(f => f.url === fotoEnt) : -1;
                     const fSaiIdx = fotoSai && item.fotosEvidencias ? item.fotosEvidencias.findIndex(f => f.url === fotoSai) : -1;
 
+                    const fotosSessao = [];
+                    if (fotoEnt) fotosSessao.push({ url: fotoEnt, titulo: `Sessão #${s.numero || 1} — Foto de Entrada` });
+                    if (s.fotos_andamento && Array.isArray(s.fotos_andamento)) {
+                        s.fotos_andamento.forEach((fAnd, faIdx) => {
+                            if (fAnd) fotosSessao.push({ url: fAnd, titulo: `Sessão #${s.numero || 1} — Foto do Andamento #${faIdx + 1}` });
+                        });
+                    }
+                    if (fotoSai) fotosSessao.push({ url: fotoSai, titulo: `Sessão #${s.numero || 1} — Foto de Saída` });
+                    const sessaoFotosPayload = JSON.stringify(fotosSessao).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                    const tituloSessaoModal = `OS #${item.protocolo || item.id} — Sessão #${s.numero || 1}`.replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+
                     return `
                     <div class="p-3 rounded-xl ${isDesconsiderada ? 'bg-slate-100/70 border border-dashed border-rose-300 opacity-80' : 'bg-surface-container-lowest border border-outline-variant/40 shadow-2xs'} flex flex-col justify-between space-y-2">
                         <div class="flex items-center justify-between gap-1 border-b ${isDesconsiderada ? 'border-rose-200' : 'border-slate-100'} pb-1.5 flex-wrap">
@@ -3393,7 +3404,7 @@ class AuditoriaController {
                         ${(fotoEnt || fotoSai || (s.fotos_andamento && s.fotos_andamento.length > 0)) ? `
                         <div class="pt-1.5 border-t border-slate-100 space-y-1.5">
                             ${fotoEnt ? `
-                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fEntIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fEntIdx})` : `window.open('${fotoEnt}', '_blank')`}">
+                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fEntIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fEntIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, 0, '${tituloSessaoModal}')`}">
                                 <div class="w-10 h-8 rounded-md overflow-hidden border border-slate-200 bg-slate-900 flex-shrink-0 relative">
                                     <img src="${fotoEnt}" alt="Foto Entrada Sessão #${s.numero}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                                 </div>
@@ -3407,8 +3418,9 @@ class AuditoriaController {
 
                             ${(s.fotos_andamento && Array.isArray(s.fotos_andamento)) ? s.fotos_andamento.map((fAnd, faIdx) => {
                                 const fAndIdx = item.fotosEvidencias ? item.fotosEvidencias.findIndex(f => f.url === fAnd) : -1;
+                                const sessaoAndIdx = fotosSessao.findIndex(f => f.url === fAnd);
                                 return `
-                                <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fAndIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fAndIdx})` : `window.open('${fAnd}', '_blank')`}">
+                                <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fAndIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fAndIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, ${sessaoAndIdx >= 0 ? sessaoAndIdx : 0}, '${tituloSessaoModal}')`}">
                                     <div class="w-10 h-8 rounded-md overflow-hidden border border-slate-200 bg-slate-900 flex-shrink-0 relative">
                                         <img src="${fAnd}" alt="Foto Andamento #${faIdx + 1} Sessão #${s.numero}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                                     </div>
@@ -3422,7 +3434,7 @@ class AuditoriaController {
                             }).join('') : ''}
 
                             ${fotoSai ? `
-                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fSaiIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fSaiIdx})` : `window.open('${fotoSai}', '_blank')`}">
+                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fSaiIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fSaiIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, ${Math.max(0, fotosSessao.length - 1)}, '${tituloSessaoModal}')`}">
                                 <div class="w-10 h-8 rounded-md overflow-hidden border border-slate-200 bg-slate-900 flex-shrink-0 relative">
                                     <img src="${fotoSai}" alt="Foto Encerramento Sessão #${s.numero}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                                 </div>

@@ -836,6 +836,12 @@ class RelatorioController {
 
         // 5. Chart Top 10 Bairros / Regiões (Horizontal Bar)
         this.renderBairrosChart();
+
+        // 6. Chart Distribuição de SLA (Histograma)
+        this.renderSLAChart();
+
+        // 7. Chart Pareto de Materiais Mais Utilizados (Top 10)
+        this.renderParetoMateriaisChart();
     }
 
     renderTimelineChart() {
@@ -1010,6 +1016,180 @@ class RelatorioController {
                 scales: {
                     x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#e2e8f0' } },
                     y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Inter', size: 11, weight: '600' } } }
+                }
+            }
+        });
+    }
+
+    renderSLAChart() {
+        const ctxSla = document.getElementById('chart-sla');
+        if (!ctxSla) return;
+
+        const buckets = {
+            ate24: 0,
+            de24a48: 0,
+            de48a72: 0,
+            acima72: 0
+        };
+
+        this.filteredList.forEach(item => {
+            if (item.normalizedStatus !== 'concluida') return;
+            if (!item.dataAbertura || !item.dataConclusao) return;
+
+            const inicio = new Date(item.dataAbertura).getTime();
+            const fim = new Date(item.dataConclusao).getTime();
+            if (isNaN(inicio) || isNaN(fim) || fim < inicio) return;
+
+            const diffHoras = (fim - inicio) / (1000 * 60 * 60);
+            if (diffHoras <= 24) buckets.ate24++;
+            else if (diffHoras <= 48) buckets.de24a48++;
+            else if (diffHoras <= 72) buckets.de48a72++;
+            else buckets.acima72++;
+        });
+
+        const totalConcluidas = buckets.ate24 + buckets.de24a48 + buckets.de48a72 + buckets.acima72;
+
+        if (this.charts.slaChart) this.charts.slaChart.destroy();
+        this.charts.slaChart = new Chart(ctxSla, {
+            type: 'bar',
+            data: {
+                labels: ['Até 24h', '24h – 48h', '48h – 72h', '> 72h'],
+                datasets: [{
+                    label: 'OS Concluídas',
+                    data: [buckets.ate24, buckets.de24a48, buckets.de48a72, buckets.acima72],
+                    backgroundColor: ['#059669', '#2563eb', '#f59e0b', '#dc2626'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const val = ctx.parsed.y || 0;
+                                const pct = totalConcluidas > 0 ? ((val / totalConcluidas) * 100).toFixed(1) : '0.0';
+                                return ` ${val} OS (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#e2e8f0' } },
+                    x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11, weight: '600' } } }
+                }
+            }
+        });
+    }
+
+    renderParetoMateriaisChart() {
+        const ctxPareto = document.getElementById('chart-pareto-materiais');
+        if (!ctxPareto) return;
+
+        const matCounts = {};
+        const addMaterial = (mItem) => {
+            if (!mItem) return;
+            let rawNome = typeof mItem === 'string' ? mItem : (mItem.nome || mItem.descricao || mItem.material || '');
+            let qtd = typeof mItem === 'object' ? (Number(mItem.qtd || mItem.quantidade) || 1) : 1;
+
+            if (typeof mItem === 'string') {
+                const matchX = rawNome.match(/\(x(\d+)\)/i);
+                if (matchX) {
+                    qtd = parseInt(matchX[1], 10) || 1;
+                    rawNome = rawNome.replace(/\(x\d+\)/gi, '').trim();
+                }
+            }
+
+            rawNome = String(rawNome || '').trim();
+            if (!rawNome || rawNome === '---' || rawNome.toLowerCase() === 'nenhum') return;
+
+            let nomeFinal = rawNome;
+            if (typeof this.resolveMarcaEMaterial === 'function') {
+                const resolved = this.resolveMarcaEMaterial(rawNome);
+                if (resolved && resolved.desc) nomeFinal = resolved.desc;
+            }
+            if (nomeFinal.length > 38) nomeFinal = nomeFinal.substring(0, 35) + '...';
+
+            matCounts[nomeFinal] = (matCounts[nomeFinal] || 0) + qtd;
+        };
+
+        this.filteredList.forEach(item => {
+            if (Array.isArray(item.fechamentosList) && item.fechamentosList.length > 0) {
+                item.fechamentosList.forEach(fech => {
+                    if (Array.isArray(fech.materiais)) fech.materiais.forEach(addMaterial);
+                });
+            } else if (Array.isArray(item.materiais) && item.materiais.length > 0) {
+                item.materiais.forEach(addMaterial);
+            } else if (Array.isArray(item.materialsList) && item.materialsList.length > 0) {
+                item.materialsList.forEach(addMaterial);
+            } else if (item.materialUtilizado) {
+                String(item.materialUtilizado).split('|').forEach(s => addMaterial(s.trim()));
+            }
+        });
+
+        const sortedAll = Object.entries(matCounts).sort((a, b) => b[1] - a[1]);
+        const totalGeral = sortedAll.reduce((acc, cur) => acc + cur[1], 0);
+        const top10 = sortedAll.slice(0, 10);
+
+        let acumulado = 0;
+        const pctAcumulada = top10.map(([, qtd]) => {
+            acumulado += qtd;
+            return totalGeral > 0 ? Number(((acumulado / totalGeral) * 100).toFixed(1)) : 0;
+        });
+
+        if (this.charts.paretoMateriaisChart) this.charts.paretoMateriaisChart.destroy();
+        this.charts.paretoMateriaisChart = new Chart(ctxPareto, {
+            data: {
+                labels: top10.length > 0 ? top10.map(x => x[0]) : ['Sem Dados'],
+                datasets: [
+                    {
+                        type: 'line',
+                        label: '% Acumulado',
+                        data: top10.length > 0 ? pctAcumulada : [0],
+                        borderColor: '#f59e0b',
+                        backgroundColor: '#f59e0b',
+                        borderWidth: 2.5,
+                        tension: 0.25,
+                        yAxisID: 'y1',
+                        order: 1
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Quantidade',
+                        data: top10.length > 0 ? top10.map(x => x[1]) : [0],
+                        backgroundColor: '#00246a',
+                        borderRadius: 6,
+                        yAxisID: 'y',
+                        order: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        position: 'left',
+                        ticks: { precision: 0 },
+                        grid: { color: '#e2e8f0' }
+                    },
+                    y1: {
+                        beginAtZero: true,
+                        max: 100,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { callback: (v) => `${v}%` }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { family: 'Inter', size: 10, weight: '600' } }
+                    }
                 }
             }
         });

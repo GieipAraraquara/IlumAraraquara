@@ -169,7 +169,7 @@
                 return `
                     <div class="flex items-center gap-2.5 px-3 py-2 hover:bg-surface-container-low rounded-lg border-b border-outline-variant/30 last:border-b-0">
                         <input type="checkbox" ${checked} onchange="window.prorrogacoesController.toggleProtocoloLote('${prot}', this.checked)" class="w-4 h-4 rounded text-secondary focus:ring-secondary cursor-pointer" />
-                        <button type="button" onclick="window.abrirModalDetalhesPrincipal ? window.abrirModalDetalhesPrincipal('${prot}') : window.painelController?.abrirModalDetalhesPrincipal('${prot}')" class="text-xs font-bold text-secondary hover:underline cursor-pointer text-left">
+                        <button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${prot}')" class="text-xs font-bold text-secondary hover:underline cursor-pointer text-left">
                             #${prot}
                         </button>
                     </div>
@@ -290,9 +290,10 @@
                 tbody.innerHTML = this.pendentesCache.map(item => {
                     const isLote = item.escopo === 'lote' || (item.protocolos && item.protocolos.length > 1);
                     const qtd = (item.protocolos || []).length;
+                    const protUnico = (item.protocolos || [])[0] || '-';
                     const escopoBadge = isLote
                         ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Em Lote (${qtd} OS)</span>`
-                        : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">#${(item.protocolos || [])[0] || '-'}</span>`;
+                        : `<button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${protUnico}')" class="font-bold text-secondary hover:underline cursor-pointer text-left">${protUnico}</button>`;
 
                     const dataFmt = item.criado_em ? new Date(item.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '--';
                     const fotos = Array.isArray(item.fotos) ? item.fotos : [];
@@ -388,11 +389,16 @@
                 `Solicitado por ${item.solicitante_nome || 'Manutentor'} • ${item.motivo} • +${item.dias_solicitados} dia(s)`;
             document.getElementById('analise-prorrog-justificativa').textContent = item.justificativa || '';
             document.getElementById('analise-prorrog-obs').value = '';
+            const elDiasAprov = document.getElementById('analise-prorrog-dias-aprovados');
+            if (elDiasAprov) {
+                elDiasAprov.max = String(item.dias_solicitados || 1);
+                elDiasAprov.value = String(item.dias_solicitados || 1);
+            }
 
             const elProts = document.getElementById('analise-prorrog-protocolos');
             if (elProts) {
                 elProts.innerHTML = (item.protocolos || []).map(p =>
-                    `<span class="px-2 py-0.5 rounded bg-surface-container-high text-xs font-semibold text-on-surface">#${p}</span>`
+                    `<button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${p}')" class="px-2 py-0.5 rounded bg-surface-container-high text-xs font-semibold text-secondary hover:underline cursor-pointer">${p}</button>`
                 ).join('');
             }
 
@@ -420,7 +426,8 @@
 
             try {
                 if (aprovado) {
-                    await service.aprovarSolicitacao(this.solicitacaoEmAnalise, obs);
+                    const diasAprovados = document.getElementById('analise-prorrog-dias-aprovados')?.value;
+                    await service.aprovarSolicitacao(this.solicitacaoEmAnalise, obs, diasAprovados);
                 } else {
                     await service.rejeitarSolicitacao(this.solicitacaoEmAnalise, obs);
                 }
