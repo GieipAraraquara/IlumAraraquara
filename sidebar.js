@@ -1,11 +1,18 @@
-// Carregamento automático do Gerenciador Global de Pilha de Modais (z-index + ESC)
-(function ensureModalStackManagerLoaded() {
-    if (window.ModalStackManager && window.ModalStackManager.__initialized) return;
-    if (document.querySelector('script[src*="modalManager.js"]')) return;
-    const s = document.createElement('script');
-    s.src = 'js/utils/modalManager.js';
-    s.async = false;
-    document.head.appendChild(s);
+// Carregamento automático do Gerenciador Global de Pilha de Modais, Zoom de Imagens e Galeria Unificada
+(function ensureGlobalModalUtilitiesLoaded() {
+    const scripts = [
+        { match: 'modalManager.js', src: 'js/utils/modalManager.js', ready: () => window.ModalStackManager && window.ModalStackManager.__initialized },
+        { match: 'imageZoom.js', src: 'js/utils/imageZoom.js', ready: () => window.ImageZoomViewer && window.ImageZoomViewer.__initialized },
+        { match: 'galeriaFotosModal.js', src: 'js/utils/galeriaFotosModal.js', ready: () => typeof window.abrirGaleriaFotosModal === 'function' }
+    ];
+    for (const item of scripts) {
+        if (item.ready()) continue;
+        if (document.querySelector(`script[src*="${item.match}"]`)) continue;
+        const s = document.createElement('script');
+        s.src = item.src;
+        s.async = false;
+        document.head.appendChild(s);
+    }
 })();
 
 class AppSidebar extends HTMLElement {

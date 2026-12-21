@@ -114,8 +114,12 @@ class PainelController {
         }
 
         const tbodyMain = document.querySelector('#os-table tbody');
-        if (!window.isManutentorView && window.prorrogacoesController) {
-            window.prorrogacoesController.carregarTabelaGestor();
+        if (window.prorrogacoesController) {
+            if (!window.isManutentorView) {
+                window.prorrogacoesController.carregarTabelaGestor();
+            } else {
+                window.prorrogacoesController.carregarStatusManutentor();
+            }
         }
         const tbodyPendentes = document.querySelector('#pendentes-os-table tbody');
         const noResultsRowMain = document.getElementById('no-audit-results');
@@ -222,8 +226,12 @@ class PainelController {
      */
     renderTable() {
         const tbodyMain = document.querySelector('#os-table tbody');
-        if (!window.isManutentorView && window.prorrogacoesController) {
-            window.prorrogacoesController.carregarTabelaGestor();
+        if (window.prorrogacoesController) {
+            if (!window.isManutentorView) {
+                window.prorrogacoesController.carregarTabelaGestor();
+            } else {
+                window.prorrogacoesController.carregarStatusManutentor();
+            }
         }
         const tbodyPendentes = document.querySelector('#pendentes-os-table tbody');
         const containerPendentes = document.getElementById('container-pendentes-aprovacao');
@@ -749,11 +757,26 @@ class PainelController {
             if (isPendente) badgeClass = 'bg-surface-container-high text-on-surface';
             const statusHighlightRing = (hlTerms.status && hlTerms.status.length > 0) ? 'ring-2 ring-emerald-400/80' : '';
 
+            let prorrogBadgeHtml = '';
+            if (isManutentorView) {
+                const protKey = String(item.protocolo || '').trim().toUpperCase();
+                const prInfo = window.prorrogacoesPorProtocolo ? window.prorrogacoesPorProtocolo[protKey] : null;
+                if (prInfo && prInfo.status === 'pendente') {
+                    prorrogBadgeHtml = `<div class="mt-1"><span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200" title="Aguardando decisão do gestor">Prorrogação pendente</span></div>`;
+                } else if (item.diasProrrogados > 0) {
+                    prorrogBadgeHtml = `<div class="mt-1"><span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200" title="Prazo estendido">+${item.diasProrrogados}d prorrogado</span></div>`;
+                } else if (prInfo && prInfo.status === 'rejeitada') {
+                    const obsTitle = prInfo.observacaoGestor ? `Motivo: ${String(prInfo.observacaoGestor).replace(/"/g, '&quot;')}` : 'Pedido rejeitado pelo gestor';
+                    prorrogBadgeHtml = `<div class="mt-1"><span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200" title="${obsTitle}">Prorrogação negada</span></div>`;
+                }
+            }
+
             tdStatus.innerHTML = `
                 <span class="status-badge px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-flex items-center justify-center gap-1 text-center w-[150px] max-w-full truncate transition-colors ${badgeClass} ${statusHighlightRing}" data-status="${item.normalizedStatus}">
                     ${isBloqueada ? '<span class="material-symbols-outlined text-[14px]">lock</span>' : ''}
                     <span>${hl(item.statusBadgeLabel, 'status')}</span>
                 </span>
+                ${prorrogBadgeHtml}
             `;
         }
 
@@ -1854,8 +1877,73 @@ class PainelController {
 
         try {
             if (containerSecao) containerSecao.classList.remove('hidden');
-            const logs = await window.LogsRepository.buscarLogsPorProtocolo(protocolo);
-            if (!logs || logs.length === 0) {
+            const protStr = String(protocolo || '').trim();
+            const [logsRes, prorrogRes] = await Promise.allSettled([
+                window.LogsRepository.buscarLogsPorProtocolo(protocolo),
+                (window.supabaseClient && protStr)
+                    ? window.supabaseClient
+                        .from('solicitacoes_prorrogacao')
+                        .select('*')
+                        .contains('protocolos', [protStr])
+                        .order('criado_em', { ascending: false })
+                    : Promise.resolve({ data: [] })
+            ]);
+            const logs = logsRes.status === 'fulfilled' ? (logsRes.value || []) : [];
+            const prorrogacoes = (prorrogRes.status === 'fulfilled' && prorrogRes.value && Array.isArray(prorrogRes.value.data))
+                ? prorrogRes.value.data
+                : [];
+
+            const prorrogacoesHtml = prorrogacoes.map(pr => {
+                const st = String(pr.status || 'pendente').toLowerCase();
+                const stBadge = st === 'aprovada'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : (st === 'rejeitada' ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-amber-100 text-amber-800 border-amber-300');
+                const stLabel = st === 'aprovada' ? 'PRORROGAÇÃO APROVADA' : (st === 'rejeitada' ? 'PRORROGAÇÃO REJEITADA' : 'PRORROGAÇÃO PENDENTE');
+                const tipoLabel = pr.tipo === 'justificativa_atraso' ? 'Justificativa de Atraso' : 'Prorrogação de Prazo';
+                const escopoBadge = pr.escopo === 'lote'
+                    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Lote (${(pr.protocolos || []).length} OS)</span>`
+                    : '';
+                const dataCriado = pr.criado_em ? new Date(pr.criado_em).toLocaleString('pt-BR') : 'Data n/d';
+                const dataDecidido = pr.decidido_em ? new Date(pr.decidido_em).toLocaleString('pt-BR') : '';
+                const fotos = Array.isArray(pr.fotos) ? pr.fotos : [];
+                const fotosHtml = fotos.length > 0 ? `
+                    <div class="flex items-center gap-1.5 flex-wrap pt-1">
+                        ${fotos.map((url, idx) => `
+                            <button type="button" onclick="window.prorrogacoesController?.verProvas ? window.prorrogacoesController.verProvasHistorico('${pr.id}') : window.open('${url}', '_blank')" title="Abrir prova ${idx + 1}" class="block w-14 h-14 rounded-lg overflow-hidden border border-outline-variant/60 hover:opacity-90 cursor-pointer">
+                                <img src="${url}" alt="Prova ${idx + 1}" class="w-full h-full object-cover" />
+                            </button>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                const nomeSolic = (pr.solicitante_nome && pr.solicitante_nome !== 'Usuário') ? pr.solicitante_nome : (pr.solicitante_email || pr.solicitante_nome || 'Manutentor');
+                const nomeAprov = (pr.aprovador_nome && pr.aprovador_nome !== 'Usuário') ? pr.aprovador_nome : (pr.aprovador_email || pr.aprovador_nome || '');
+                return `
+                    <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-indigo-200/80 space-y-1.5 shadow-2xs text-[11px]">
+                        <div class="flex items-center justify-between gap-2 border-b border-outline-variant/20 pb-1 flex-wrap">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${stBadge}">${stLabel}</span>
+                                ${escopoBadge}
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-secondary/10 text-secondary">+${pr.dias_solicitados || 0}d solicitados</span>
+                            </div>
+                            <span class="font-mono text-on-surface-variant text-[10px] flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[12px]">schedule</span>
+                                ${dataCriado}
+                            </span>
+                        </div>
+                        <div class="text-on-surface font-semibold">${tipoLabel} — ${pr.motivo || 'Motivo não informado'}</div>
+                        ${pr.justificativa ? `<div class="text-on-surface-variant bg-surface-container-low/70 p-2 rounded border border-outline-variant/30 leading-relaxed">${pr.justificativa}</div>` : ''}
+                        ${pr.observacao_gestor ? `<div class="text-[10.5px] p-2 rounded bg-slate-50 border border-slate-200/80 text-slate-700"><b>Decisão do Gestor:</b> ${pr.observacao_gestor}</div>` : ''}
+                        ${fotosHtml}
+                        <div class="flex items-center justify-between flex-wrap gap-1 text-[10px] text-on-surface-variant/80 pt-1 border-t border-slate-100">
+                            <span>👤 <b>Solicitante:</b> ${nomeSolic}</span>
+                            ${nomeAprov ? `<span>✅ <b>Gestor:</b> ${nomeAprov}${dataDecidido ? ` (${dataDecidido})` : ''}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if ((!logs || logs.length === 0) && !prorrogacoesHtml) {
                 listEl.innerHTML = `
                     <div class="py-3 px-3 bg-surface-container-lowest rounded-lg border border-outline-variant/30 text-center text-on-surface-variant text-[11px] italic">
                         Nenhuma alteração ou observação registrada ainda neste protocolo.
@@ -1914,7 +2002,7 @@ class PainelController {
                 }).filter(Boolean);
             };
 
-            listEl.innerHTML = logs.map(log => {
+            listEl.innerHTML = prorrogacoesHtml + logs.map(log => {
                 const dataStr = log.created_at ? new Date(log.created_at).toLocaleString('pt-BR') : 'Data n/d';
                 const badgeCls = mapAcaoBadge[log.tipo_acao] || 'bg-slate-100 text-slate-800 border-slate-300';
                 const userStr = log.usuario_nome || log.usuario_email || 'Sistema / Anônimo';
@@ -4153,6 +4241,18 @@ class PainelController {
             // Persistir no Supabase
             await this.salvarGlosasNoBanco(prot, glosasAtuais);
 
+            if (window.NotificacoesService && typeof window.NotificacoesService.notificarGlosa === 'function') {
+                window.NotificacoesService.notificarGlosa({
+                    acao: 'aplicada',
+                    protocolo: prot,
+                    nomeGlosa: novaGlosa.nome,
+                    percentual: perc,
+                    artigoTR: novaGlosa.artigoTR,
+                    motivo: motivo,
+                    origemTela: 'Painel'
+                });
+            }
+
             // Atualizar modelo em memória
             if (item) item.glosas = glosasAtuais;
 
@@ -4219,6 +4319,18 @@ class PainelController {
             try {
                 await this.salvarGlosasNoBanco(prot, glosas);
                 item.glosas = glosas;
+
+                if (window.NotificacoesService && typeof window.NotificacoesService.notificarGlosa === 'function') {
+                    window.NotificacoesService.notificarGlosa({
+                        acao: anistiar ? 'anistiada' : 'reativada',
+                        protocolo: prot,
+                        nomeGlosa: glosa.nome || 'Glosa Contratual',
+                        percentual: glosa.percentual || 0,
+                        artigoTR: glosa.artigoTR || '',
+                        motivo: justificativa,
+                        origemTela: 'Painel'
+                    });
+                }
 
                 if (window.LogsRepository) {
                     const logsRepo = typeof window.LogsRepository === 'function' ? new window.LogsRepository() : window.LogsRepository;
@@ -4300,6 +4412,17 @@ class PainelController {
             try {
                 // 1. Salva override no MedicaoService (localStorage e memória)
                 medService.salvarOverrideOS(prot, regraId, !anistiar, justificativa);
+
+                if (window.NotificacoesService && typeof window.NotificacoesService.notificarGlosa === 'function') {
+                    window.NotificacoesService.notificarGlosa({
+                        acao: anistiar ? 'anistiada' : 'reativada',
+                        protocolo: prot,
+                        nomeGlosa: nomeRegra,
+                        percentual: perc,
+                        motivo: justificativa,
+                        origemTela: 'Painel'
+                    });
+                }
 
                 // 2. Se a OS tiver glosa persistida em ordens_servico no Supabase com o mesmo id, sincroniza também
                 const list = (this.chamadosList || window.chamadosListCache || []);

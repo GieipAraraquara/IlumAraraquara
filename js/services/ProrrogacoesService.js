@@ -7,22 +7,43 @@
             this.cloudinaryService = cloudinaryService || (window.CloudinaryService ? new window.CloudinaryService() : null);
         }
 
-        getUsuarioAtual() {
-            let nome = localStorage.getItem('user_name') || localStorage.getItem('operador_nome') || '';
-            let email = localStorage.getItem('user_email') || '';
-            try {
-                const rawUser = localStorage.getItem('supabase_user') || localStorage.getItem('user_data');
-                if (rawUser) {
-                    const parsed = JSON.parse(rawUser);
-                    nome = nome || parsed.nome || parsed.name || parsed.full_name || parsed.email || '';
-                    email = email || parsed.email || '';
-                }
-            } catch (e) {}
-            return { nome: nome || 'Usuário', email: email || '' };
+        async getUsuarioAtual() {
+            let nome = '';
+            let email = '';
+
+            if (window.LogsRepository && typeof window.LogsRepository.getCurrentUserInfo === 'function') {
+                try {
+                    const info = await window.LogsRepository.getCurrentUserInfo();
+                    if (info) {
+                        nome = info.nome || '';
+                        email = info.email || '';
+                    }
+                } catch (e) {}
+            }
+
+            if (!email && window.supabaseClient && window.supabaseClient.auth) {
+                try {
+                    const { data } = await window.supabaseClient.auth.getSession();
+                    const u = data?.session?.user;
+                    if (u) {
+                        email = u.email || '';
+                        nome = nome || u.user_metadata?.full_name || u.user_metadata?.name || '';
+                    }
+                } catch (e) {}
+            }
+
+            nome = nome || window.currentUserName || localStorage.getItem('usuario_nome') || localStorage.getItem('user_name') || localStorage.getItem('operador') || localStorage.getItem('operador_nome') || '';
+            email = email || localStorage.getItem('user_email') || localStorage.getItem('supabase_user_email') || '';
+
+            return { nome: nome || email || 'Usuário', email: email || '' };
         }
 
         async listarPendentes() {
             return await this.repository.listarPendentes();
+        }
+
+        async listarTodas({ limite = 100 } = {}) {
+            return await this.repository.listarTodas({ limite });
         }
 
         async listarPorProtocolo(protocolo) {
@@ -91,7 +112,7 @@
                 throw new Error('Falha ao enviar as imagens de prova.');
             }
 
-            const usuario = this.getUsuarioAtual();
+            const usuario = await this.getUsuarioAtual();
             const payload = {
                 tipo: tipo === 'justificativa_atraso' ? 'justificativa_atraso' : 'prorrogacao',
                 escopo: escopoNorm,
@@ -123,7 +144,7 @@
 
         async aprovarSolicitacao(solicitacao, observacaoGestor = '', diasAprovados = null) {
             if (!solicitacao || !solicitacao.id) throw new Error('Solicitação inválida.');
-            const usuario = this.getUsuarioAtual();
+            const usuario = await this.getUsuarioAtual();
             const solicitado = Math.max(1, parseInt(solicitacao.dias_solicitados, 10) || 1);
             const dias = diasAprovados !== null && diasAprovados !== undefined
                 ? parseInt(diasAprovados, 10)
@@ -141,13 +162,38 @@
                 status: 'aprovada',
                 aprovadorNome: usuario.nome,
                 aprovadorEmail: usuario.email,
-                observacaoGestor: obsFinal
+                observacaoGestor: obsFinal,
+                diasAprovados: dias
             });
 
             await this.repository.aplicarDiasProrrogadosNasOS(
                 solicitacao.protocolos || [],
                 dias
             );
+
+            if (window.NotificacoesService && typeof window.NotificacoesService.criarNotificacao === 'function') {
+                const prots = Array.isArray(solicitacao.protocolos) ? solicitacao.protocolos : [];
+                const isLote = solicitacao.escopo === 'lote' || prots.length > 1;
+                const escopoTxt = isLote ? `Lote de ${prots.length} OS` : `OS #${prots[0] || '-'}`;
+                const parcial = dias < solicitado;
+                const obsExtra = observacaoGestor ? ` Obs: ${String(observacaoGestor).trim()}` : '';
+
+                window.NotificacoesService.criarNotificacao({
+                    tipo: parcial ? 'prorrogacao_parcial' : 'prorrogacao_aprovada',
+                    titulo: parcial
+                        ? `Prorrogação parcial (+${dias} de ${solicitado}d) — ${escopoTxt}`
+                        : `Prorrogação aprovada (+${dias}d) — ${escopoTxt}`,
+                    mensagem: parcial
+                        ? `Seu pedido (${solicitacao.motivo}) para ${escopoTxt} foi aprovado parcialmente: ${dias} de ${solicitado} dia(s).${obsExtra}`
+                        : `Seu pedido (${solicitacao.motivo}) para ${escopoTxt} foi aprovado (+${dias} dia(s)).${obsExtra}`,
+                    severidade: parcial ? 'warning' : 'success',
+                    destinatarioRole: 'manutentor',
+                    protocolo: !isLote && prots[0] ? prots[0] : null,
+                    linkDestino: 'Painel-Manutentor.html?prorrogacaoTab=aprovadas',
+                    autorNome: usuario.nome,
+                    metadata: { solicitacao_id: solicitacao.id, escopo: solicitacao.escopo, dias_solicitados: solicitado, dias_aprovados: dias }
+                });
+            }
 
             return atualizada;
         }
@@ -157,14 +203,36 @@
             if (!observacaoGestor || String(observacaoGestor).trim().length < 3) {
                 throw new Error('Informe o motivo da rejeição para registro.');
             }
-            const usuario = this.getUsuarioAtual();
+            const usuario = await this.getUsuarioAtual();
+            const obsLimpa = String(observacaoGestor).trim();
 
-            return await this.repository.decidir(solicitacao.id, {
+            const atualizada = await this.repository.decidir(solicitacao.id, {
                 status: 'rejeitada',
                 aprovadorNome: usuario.nome,
                 aprovadorEmail: usuario.email,
-                observacaoGestor: String(observacaoGestor).trim()
+                observacaoGestor: obsLimpa,
+                diasAprovados: 0
             });
+
+            if (window.NotificacoesService && typeof window.NotificacoesService.criarNotificacao === 'function') {
+                const prots = Array.isArray(solicitacao.protocolos) ? solicitacao.protocolos : [];
+                const isLote = solicitacao.escopo === 'lote' || prots.length > 1;
+                const escopoTxt = isLote ? `Lote de ${prots.length} OS` : `OS #${prots[0] || '-'}`;
+
+                window.NotificacoesService.criarNotificacao({
+                    tipo: 'prorrogacao_rejeitada',
+                    titulo: `Prorrogação rejeitada — ${escopoTxt}`,
+                    mensagem: `Seu pedido (${solicitacao.motivo}) para ${escopoTxt} foi rejeitado. Motivo: ${obsLimpa}`,
+                    severidade: 'error',
+                    destinatarioRole: 'manutentor',
+                    protocolo: !isLote && prots[0] ? prots[0] : null,
+                    linkDestino: 'Painel-Manutentor.html?prorrogacaoTab=rejeitadas',
+                    autorNome: usuario.nome,
+                    metadata: { solicitacao_id: solicitacao.id, escopo: solicitacao.escopo }
+                });
+            }
+
+            return atualizada;
         }
     }
 

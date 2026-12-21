@@ -950,9 +950,22 @@
                 const chk = document.getElementById(`checkAnistia_${inf.regraId}`);
                 const inp = document.getElementById(`justificativa_${inf.regraId}`);
                 if (chk) {
+                    const estavaAnistiada = Boolean(inf.anistiado);
                     const anistiar = chk.checked;
                     const justificativa = inp ? inp.value.trim() : '';
                     this.medicaoService.salvarOverrideOS(prot, inf.regraId, !anistiar, justificativa);
+
+                    if (anistiar !== estavaAnistiada && window.NotificacoesService && typeof window.NotificacoesService.notificarGlosa === 'function') {
+                        window.NotificacoesService.notificarGlosa({
+                            acao: anistiar ? 'anistiada' : 'reativada',
+                            protocolo: prot,
+                            nomeGlosa: inf.artigoTR || inf.nome || inf.regraId || 'Glosa Contratual',
+                            percentual: inf.percentualGlosa || inf.percentual || 0,
+                            artigoTR: inf.artigoTR || '',
+                            motivo: justificativa,
+                            origemTela: 'Medição'
+                        });
+                    }
                 }
             });
 

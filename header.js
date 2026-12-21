@@ -266,6 +266,55 @@ window._notificacoesCenter = {
                 badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
             };
         }
+        if (tipo === 'prorrogacao_aprovada') {
+            return {
+                icon: 'more_time',
+                bgClass: 'bg-emerald-100 text-emerald-700',
+                badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            };
+        }
+        if (tipo === 'prorrogacao_parcial') {
+            return {
+                icon: 'more_time',
+                bgClass: 'bg-amber-100 text-amber-700',
+                badgeClass: 'bg-amber-50 text-amber-700 border-amber-200'
+            };
+        }
+        if (tipo === 'prorrogacao_rejeitada') {
+            return {
+                icon: 'event_busy',
+                bgClass: 'bg-rose-100 text-rose-700',
+                badgeClass: 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+        }
+        if (tipo === 'os_reaberta' || tipo.includes('reabert')) {
+            return {
+                icon: 'replay',
+                bgClass: 'bg-blue-100 text-blue-700',
+                badgeClass: 'bg-blue-50 text-blue-700 border-blue-200'
+            };
+        }
+        if (tipo === 'glosa_aplicada') {
+            return {
+                icon: 'gavel',
+                bgClass: 'bg-rose-100 text-rose-700',
+                badgeClass: 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+        }
+        if (tipo === 'glosa_anistiada') {
+            return {
+                icon: 'verified',
+                bgClass: 'bg-emerald-100 text-emerald-700',
+                badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            };
+        }
+        if (tipo === 'glosa_reativada') {
+            return {
+                icon: 'gavel',
+                bgClass: 'bg-amber-100 text-amber-700',
+                badgeClass: 'bg-amber-50 text-amber-700 border-amber-200'
+            };
+        }
         if (sev === 'error') {
             return { icon: 'error', bgClass: 'bg-rose-100 text-rose-700', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' };
         }
@@ -448,6 +497,18 @@ window._notificacoesCenter = {
 
         const dropdown = document.getElementById('notifications-dropdown');
         if (dropdown) dropdown.classList.add('hidden');
+
+        if (String(notif.tipo || '').startsWith('prorrogacao_')) {
+            const aba = notif.tipo === 'prorrogacao_rejeitada' ? 'rejeitadas' : 'aprovadas';
+            if (window.prorrogacoesController && typeof window.prorrogacoesController.abrirModalAcompanhamento === 'function' && document.getElementById('modalAcompanharProrrogacoes')) {
+                window.prorrogacoesController.abrirModalAcompanhamento(aba);
+                return;
+            }
+            if (notif.link_destino) {
+                window.location.href = notif.link_destino;
+                return;
+            }
+        }
 
         if (notif.protocolo && typeof window.abrirDetalhesOSModal === 'function') {
             window.abrirDetalhesOSModal(notif.protocolo);

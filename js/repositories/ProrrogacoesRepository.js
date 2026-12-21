@@ -25,6 +25,18 @@
             return data || [];
         }
 
+        async listarTodas({ limite = 100 } = {}) {
+            const client = this.getClient();
+            const { data, error } = await client
+                .from(this.tableName)
+                .select('*')
+                .order('criado_em', { ascending: false })
+                .limit(limite);
+
+            if (error) throw error;
+            return data || [];
+        }
+
         async listarPorProtocolo(protocolo) {
             if (!protocolo) return [];
             const client = this.getClient();
@@ -50,17 +62,21 @@
             return data;
         }
 
-        async decidir(id, { status, aprovadorNome, aprovadorEmail, observacaoGestor }) {
+        async decidir(id, { status, aprovadorNome, aprovadorEmail, observacaoGestor, diasAprovados = null }) {
             const client = this.getClient();
+            const payload = {
+                status,
+                aprovador_nome: aprovadorNome || null,
+                aprovador_email: aprovadorEmail || null,
+                observacao_gestor: observacaoGestor || null,
+                decidido_em: new Date().toISOString()
+            };
+            if (diasAprovados !== null && diasAprovados !== undefined) {
+                payload.dias_aprovados = parseInt(diasAprovados, 10);
+            }
             const { data, error } = await client
                 .from(this.tableName)
-                .update({
-                    status,
-                    aprovador_nome: aprovadorNome || null,
-                    aprovador_email: aprovadorEmail || null,
-                    observacao_gestor: observacaoGestor || null,
-                    decidido_em: new Date().toISOString()
-                })
+                .update(payload)
                 .eq('id', id)
                 .select()
                 .single();

@@ -339,6 +339,63 @@
         },
 
         /**
+         * Helper padronizado para notificar manutentores sobre glosas (aplicada, anistiada ou reativada)
+         */
+        async notificarGlosa({
+            acao = 'aplicada',
+            protocolo,
+            nomeGlosa = 'Glosa Contratual',
+            percentual = 0,
+            artigoTR = '',
+            motivo = '',
+            origemTela = 'Sistema'
+        } = {}) {
+            const protocoloReal = String(protocolo || '').replace(/^#/, '').trim();
+            if (!protocoloReal) return { success: false, reason: 'missing_protocolo' };
+
+            const nomeLimpo = String(nomeGlosa || 'Glosa Contratual').trim();
+            const percNum = Number(percentual) || 0;
+            const percTexto = percNum > 0 ? ` (-${percNum}%)` : '';
+            const motivoLimpo = String(motivo || '').trim();
+
+            let tipo = 'glosa_aplicada';
+            let severidade = 'error';
+            let titulo = `Glosa aplicada${percTexto}`;
+            let mensagem = `Glosa "${nomeLimpo}"${percTexto} aplicada na OS #${protocoloReal} (${origemTela}).${motivoLimpo ? ` Motivo: ${motivoLimpo}` : ''}`;
+
+            if (acao === 'anistiada') {
+                tipo = 'glosa_anistiada';
+                severidade = 'success';
+                titulo = `Glosa anistiada${percTexto}`;
+                mensagem = `A glosa "${nomeLimpo}"${percTexto} da OS #${protocoloReal} foi anistiada (${origemTela}).${motivoLimpo ? ` Justificativa: ${motivoLimpo}` : ''}`;
+            } else if (acao === 'reativada') {
+                tipo = 'glosa_reativada';
+                severidade = 'warning';
+                titulo = `Glosa reativada${percTexto}`;
+                mensagem = `A glosa "${nomeLimpo}"${percTexto} da OS #${protocoloReal} foi reativada (${origemTela}).`;
+            }
+
+            return await this.criarNotificacao({
+                tipo,
+                titulo,
+                mensagem,
+                severidade,
+                destinatarioRole: 'manutentor',
+                protocolo: protocoloReal,
+                linkDestino: `Painel-Manutentor.html?protocolo=${encodeURIComponent(protocoloReal)}`,
+                metadata: {
+                    entidade: 'glosa',
+                    acao,
+                    nome_glosa: nomeLimpo,
+                    percentual: percNum,
+                    artigo_tr: artigoTR || null,
+                    motivo: motivoLimpo || null,
+                    origem_tela: origemTela
+                }
+            });
+        },
+
+        /**
          * Formata timestamp ISO em texto amigável em português
          */
         formatarTempoRelativo(isoString) {

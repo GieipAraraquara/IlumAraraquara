@@ -16,7 +16,10 @@
             this.protocolosSelecionados = new Set();
             this.arquivosSelecionados = [];
             this.pendentesCache = [];
+            this.todasCache = [];
+            this.abaAcompanhamento = 'pendentes';
             this.solicitacaoEmAnalise = null;
+            this._tabParamChecked = false;
         }
 
         getService() {
@@ -245,6 +248,7 @@
                 });
 
                 this.fecharModalSolicitacao();
+                await this.carregarStatusManutentor();
                 if (typeof window.showAlertModal === 'function') {
                     window.showAlertModal(`Solicitação enviada com sucesso para ${protocolos.length} OS! Aguardando aprovação do gestor.`);
                 } else {
@@ -327,8 +331,8 @@
             }
         }
 
-        verProvas(id) {
-            const item = this.pendentesCache.find(p => p.id === id);
+        verProvas(id, indexInicial = 0) {
+            const item = this.pendentesCache.find(p => p.id === id) || this.todasCache.find(p => p.id === id);
             if (!item || !Array.isArray(item.fotos) || item.fotos.length === 0) return;
 
             const modal = document.getElementById('modalGaleriaFotosCloudinary');
@@ -339,12 +343,12 @@
             const elStrip = document.getElementById('galeriaModalThumbnailsStrip');
 
             if (!modal || !imgPrincipal) {
-                window.open(item.fotos[0], '_blank');
+                window.open(item.fotos[indexInicial] || item.fotos[0], '_blank');
                 return;
             }
 
             const fotos = item.fotos;
-            let idxAtual = 0;
+            let idxAtual = Math.max(0, Math.min(fotos.length - 1, Number(indexInicial) || 0));
             const tituloEscopo = item.escopo === 'lote'
                 ? `Prorrogação em Lote (${(item.protocolos || []).length} OS)`
                 : `Prorrogação #${(item.protocolos || [])[0]}`;
@@ -353,7 +357,7 @@
                 idxAtual = (idx + fotos.length) % fotos.length;
                 imgPrincipal.src = fotos[idxAtual];
                 if (elProt) elProt.textContent = tituloEscopo;
-                if (elTitulo) elTitulo.textContent = `Prova ${idxAtual + 1} — ${item.motivo}`;
+                if (elTitulo) elTitulo.textContent = `Prova ${idxAtual + 1} — ${item.motivo || 'Prorrogação'}`;
                 if (elCounter) elCounter.textContent = `${idxAtual + 1} / ${fotos.length}`;
                 if (elStrip) {
                     elStrip.innerHTML = fotos.map((url, i) => `
@@ -370,7 +374,7 @@
             if (btnPrev) btnPrev.onclick = () => atualizar(idxAtual - 1);
             if (btnNext) btnNext.onclick = () => atualizar(idxAtual + 1);
 
-            atualizar(0);
+            atualizar(idxAtual);
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -406,7 +410,7 @@
             if (elFotos) {
                 const fotos = Array.isArray(item.fotos) ? item.fotos : [];
                 elFotos.innerHTML = fotos.map((url, idx) => `
-                    <img src="${url}" onclick="window.prorrogacoesController.verProvas('${item.id}')" alt="Prova ${idx + 1}" class="w-24 h-24 object-cover rounded-lg border border-outline-variant cursor-pointer hover:opacity-90" />
+                    <img src="${url}" onclick="window.prorrogacoesController.verProvas('${item.id}', ${idx})" alt="Prova ${idx + 1}" class="w-24 h-24 object-cover rounded-lg border border-outline-variant cursor-pointer hover:opacity-90" />
                 `).join('');
             }
 
@@ -449,6 +453,211 @@
                 } else {
                     alert(err.message || 'Erro ao processar decisão.');
                 }
+            }
+        }
+
+        // ==================== ACOMPANHAMENTO DO MANUTENTOR ====================
+
+        async carregarStatusManutentor() {
+            const service = this.getService();
+            if (!service) return;
+
+            try {
+                const todas = await service.listarTodas({ limite: 100 });
+                this.todasCache = Array.isArray(todas) ? todas : [];
+
+                const mapa = {};
+                // Percorre do mais recente para o mais antigo para priorizar o estado atual
+                for (const pr of this.todasCache) {
+                    const prots = Array.isArray(pr.protocolos) ? pr.protocolos : [];
+                    for (const p of prots) {
+                        const key = String(p || '').trim().toUpperCase();
+                        if (!key || mapa[key]) continue;
+                        mapa[key] = {
+                            id: pr.id,
+                            status: String(pr.status || 'pendente').toLowerCase(),
+                            diasSolicitados: Number(pr.dias_solicitados || 0),
+                            diasAprovados: pr.dias_aprovados !== null && pr.dias_aprovados !== undefined ? Number(pr.dias_aprovados) : null,
+                            motivo: pr.motivo || '',
+                            observacaoGestor: pr.observacao_gestor || ''
+                        };
+                    }
+                }
+                window.prorrogacoesPorProtocolo = mapa;
+
+                const pendentesCount = this.todasCache.filter(x => x.status === 'pendente').length;
+                const badgeEl = document.getElementById('badge-meus-pedidos-prorrogacao');
+                if (badgeEl) {
+                    if (pendentesCount > 0) {
+                        badgeEl.textContent = String(pendentesCount);
+                        badgeEl.classList.remove('hidden');
+                    } else {
+                        badgeEl.classList.add('hidden');
+                    }
+                }
+
+                // Se chegou por clique de notificação (?prorrogacaoTab=...)
+                if (!this._tabParamChecked && document.getElementById('modalAcompanharProrrogacoes')) {
+                    this._tabParamChecked = true;
+                    const params = new URLSearchParams(window.location.search);
+                    const tab = params.get('prorrogacaoTab');
+                    if (tab && ['pendentes', 'aprovadas', 'rejeitadas'].includes(tab)) {
+                        this.abrirModalAcompanhamento(tab);
+                    }
+                }
+            } catch (err) {
+                console.warn('[ProrrogacoesController] Erro ao carregar status do manutentor:', err);
+            }
+        }
+
+        async abrirModalAcompanhamento(abaInicial = 'pendentes') {
+            const modal = document.getElementById('modalAcompanharProrrogacoes');
+            if (!modal) return;
+            this.abaAcompanhamento = ['pendentes', 'aprovadas', 'rejeitadas'].includes(abaInicial) ? abaInicial : 'pendentes';
+            modal.classList.remove('hidden');
+            await this.carregarStatusManutentor();
+            this.trocarAbaAcompanhamento(this.abaAcompanhamento);
+        }
+
+        fecharModalAcompanhamento() {
+            const modal = document.getElementById('modalAcompanharProrrogacoes');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        trocarAbaAcompanhamento(aba) {
+            this.abaAcompanhamento = aba;
+            const estilosAtivos = {
+                pendentes: 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer flex items-center gap-1.5',
+                aprovadas: 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer flex items-center gap-1.5',
+                rejeitadas: 'px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200 cursor-pointer flex items-center gap-1.5'
+            };
+            const estiloInativo = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant hover:bg-surface-container-high cursor-pointer flex items-center gap-1.5';
+
+            ['pendentes', 'aprovadas', 'rejeitadas'].forEach(nome => {
+                const btn = document.getElementById(`tab-acomp-${nome}`);
+                if (btn) btn.className = nome === aba ? estilosAtivos[nome] : estiloInativo;
+            });
+
+            this.renderizarAcompanhamento();
+        }
+
+        renderizarAcompanhamento() {
+            const container = document.getElementById('acomp-prorrog-lista');
+            if (!container) return;
+
+            const grupos = {
+                pendentes: this.todasCache.filter(x => x.status === 'pendente'),
+                aprovadas: this.todasCache.filter(x => x.status === 'aprovada'),
+                rejeitadas: this.todasCache.filter(x => x.status === 'rejeitada')
+            };
+
+            ['pendentes', 'aprovadas', 'rejeitadas'].forEach(nome => {
+                const cEl = document.getElementById(`count-acomp-${nome}`);
+                if (cEl) cEl.textContent = String(grupos[nome].length);
+            });
+
+            const lista = grupos[this.abaAcompanhamento] || [];
+            if (lista.length === 0) {
+                container.innerHTML = `<div class="text-xs text-on-surface-variant text-center py-10 italic">Nenhuma solicitação nesta aba.</div>`;
+                return;
+            }
+
+            container.innerHTML = lista.map(pr => {
+                const prots = Array.isArray(pr.protocolos) ? pr.protocolos : [];
+                const isLote = pr.escopo === 'lote' || prots.length > 1;
+                const dataCriado = pr.criado_em ? new Date(pr.criado_em).toLocaleString('pt-BR') : '--';
+                const dataDec = pr.decidido_em ? new Date(pr.decidido_em).toLocaleString('pt-BR') : '';
+                const fotos = Array.isArray(pr.fotos) ? pr.fotos : [];
+
+                const diasSol = Number(pr.dias_solicitados || 0);
+                const diasApr = pr.dias_aprovados !== null && pr.dias_aprovados !== undefined ? Number(pr.dias_aprovados) : (pr.status === 'aprovada' ? diasSol : 0);
+                const isParcial = pr.status === 'aprovada' && diasApr < diasSol;
+
+                let badgePrazo = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-secondary/10 text-secondary">Solicitado: +${diasSol}d</span>`;
+                if (pr.status === 'aprovada') {
+                    badgePrazo = isParcial
+                        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Pedido: ${diasSol}d → Aprovado: +${diasApr}d (parcial)</span>`
+                        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Aprovado: +${diasApr}d</span>`;
+                } else if (pr.status === 'rejeitada') {
+                    badgePrazo = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Rejeitado (${diasSol}d solicitados)</span>`;
+                }
+
+                const protsHtml = prots.slice(0, 12).map(p =>
+                    `<button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${p}')" class="px-2 py-0.5 rounded bg-surface-container-high text-[11px] font-semibold text-secondary hover:underline cursor-pointer">${p}</button>`
+                ).join('') + (prots.length > 12 ? `<span class="text-[11px] text-on-surface-variant">+${prots.length - 12} mais</span>` : '');
+
+                const nomeAprov = (pr.aprovador_nome && pr.aprovador_nome !== 'Usuário') ? pr.aprovador_nome : (pr.aprovador_email || '');
+
+                return `
+                    <div class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/60 space-y-2.5 shadow-sm">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                ${isLote ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Em Lote (${prots.length} OS)</span>` : ''}
+                                ${badgePrazo}
+                            </div>
+                            <span class="text-[11px] font-mono text-on-surface-variant">${dataCriado}</span>
+                        </div>
+                        <div class="text-xs font-bold text-on-surface">${pr.motivo || 'Motivo não informado'}</div>
+                        ${pr.justificativa ? `<div class="text-xs text-on-surface-variant bg-surface-container-low/60 p-2.5 rounded-lg border border-outline-variant/30">${pr.justificativa}</div>` : ''}
+                        <div class="flex items-center gap-1.5 flex-wrap">${protsHtml}</div>
+                        ${pr.observacao_gestor ? `
+                            <div class="text-xs p-2.5 rounded-lg ${pr.status === 'rejeitada' ? 'bg-rose-50 border border-rose-200 text-rose-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-900'}">
+                                <b>Retorno do Gestor${nomeAprov ? ` (${nomeAprov})` : ''}:</b> ${pr.observacao_gestor}
+                                ${dataDec ? `<div class="text-[10px] opacity-80 mt-0.5">Respondido em ${dataDec}</div>` : ''}
+                            </div>
+                        ` : (pr.status !== 'pendente' && dataDec ? `<div class="text-[11px] text-on-surface-variant">Respondido${nomeAprov ? ` por <b>${nomeAprov}</b>` : ''} em ${dataDec}</div>` : '')}
+                        <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                            <div>
+                                ${fotos.length > 0 ? `
+                                    <button type="button" onclick="window.prorrogacoesController.verProvasHistorico('${pr.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-secondary/10 hover:text-secondary cursor-pointer">
+                                        <span class="material-symbols-outlined text-[15px]">photo_library</span>
+                                        <span>Ver provas (${fotos.length})</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                            ${pr.status === 'rejeitada' ? `
+                                <button type="button" onclick="window.prorrogacoesController.reenviarSolicitacaoRejeitada('${pr.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[15px]">refresh</span>
+                                    <span>Solicitar novamente</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        verProvasHistorico(id) {
+            const item = this.todasCache.find(p => p.id === id) || this.pendentesCache.find(p => p.id === id);
+            if (!item) return;
+            const prev = this.pendentesCache;
+            this.pendentesCache = [item, ...this.pendentesCache];
+            this.verProvas(id);
+            this.pendentesCache = prev;
+        }
+
+        reenviarSolicitacaoRejeitada(id) {
+            const item = this.todasCache.find(p => p.id === id);
+            if (!item) return;
+            this.fecharModalAcompanhamento();
+            const prots = Array.isArray(item.protocolos) ? item.protocolos : [];
+            if (item.escopo === 'lote' || prots.length > 1) {
+                this.escopoAtual = 'lote';
+                this.protocolosSelecionados = new Set(prots.map(p => String(p).trim()));
+                this.arquivosSelecionados = [];
+                this._prepararModalSolicitacao({
+                    titulo: 'Reenviar Prorrogação Geral (em Lote)',
+                    subtitulo: 'Revise a justificativa e anexe novas imagens de prova.',
+                    tipoPadrao: item.tipo || 'prorrogacao',
+                    mostrarSeletorLote: true
+                });
+            } else {
+                this.abrirModalSolicitacaoIndividual(prots[0]);
+            }
+            const elMotivo = document.getElementById('prorrog-motivo');
+            if (elMotivo && item.motivo) {
+                elMotivo.value = item.motivo;
+                this.atualizarDicaProva();
             }
         }
     }

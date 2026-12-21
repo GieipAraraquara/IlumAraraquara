@@ -889,45 +889,7 @@
     </div>
 </div>
 
-<!-- MODAL GALERIA DE FOTOS CLOUDINARY -->
-<div id="modalGaleriaFotosCloudinary" onclick="if (event.target === this) fecharGaleriaFotosModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[70000] hidden flex-col items-center justify-center p-4 transition-all duration-300">
-    <div class="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-slate-900 rounded-2xl overflow-hidden border border-slate-700/60 shadow-2xl">
-        <!-- Modal Header -->
-        <div class="flex items-center justify-between px-5 py-3.5 bg-slate-950/80 border-b border-slate-800 text-white">
-            <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-amber-400 text-xl">photo_camera</span>
-                <div>
-                    <h3 id="galeriaModalProtocolo" class="text-sm font-bold text-white leading-tight">Fotos da OS #---</h3>
-                    <p id="galeriaModalTituloFoto" class="text-[11px] text-slate-400 font-medium">Estágio / Ponto</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-3">
-                <span id="galeriaModalCounter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">1 / 1</span>
-                <button type="button" onclick="fecharGaleriaFotosModal()" class="text-slate-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-slate-800">
-                    <span class="material-symbols-outlined text-2xl">close</span>
-                </button>
-            </div>
-        </div>
 
-        <!-- Main Image Stage -->
-        <div class="relative flex-1 flex items-center justify-center p-4 bg-slate-950/90 min-h-[350px] max-h-[70vh] select-none">
-            <button type="button" id="btnGaleriaPrev" onclick="navegarGaleriaFotos(-1)" class="absolute left-4 z-10 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center">
-                <span class="material-symbols-outlined text-2xl">chevron_left</span>
-            </button>
-            
-            <img id="galeriaModalImgPrincipal" src="" alt="Evidência Cloudinary" class="max-w-full max-h-[65vh] object-contain rounded-lg shadow-2xl transition-opacity duration-200" />
-            
-            <button type="button" id="btnGaleriaNext" onclick="navegarGaleriaFotos(1)" class="absolute right-4 z-10 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center">
-                <span class="material-symbols-outlined text-2xl">chevron_right</span>
-            </button>
-        </div>
-
-        <!-- Footer Thumbnail Strip -->
-        <div id="galeriaModalThumbnailsStrip" class="flex items-center gap-2 px-4 py-3 bg-slate-950/95 border-t border-slate-800 overflow-x-auto">
-            <!-- Dynamic thumbnails -->
-        </div>
-    </div>
-</div>
 
 <!-- LÓGICA DE DADOS E EVENTOS DO MAPA -->
 <script>
@@ -3804,7 +3766,7 @@
     var galeriaFotosIndexAtual = 0;
     var galeriaProtocoloAtual = "";
 
-    function abrirGaleriaFotosModal(protocolo, indexInicial) {
+    function _legacyAbrirGaleriaFotosModal(protocolo, indexInicial) {
         const osObj = dadosOSsAbertasCache ? dadosOSsAbertasCache.find(o => String(o.protocolo || "").toUpperCase() === String(protocolo).toUpperCase()) : null;
         const fotos = obterFotosEvidenciasOS(osObj);
         if (!fotos || fotos.length === 0) {
@@ -3877,13 +3839,13 @@
         }
     }
 
-    function navegarGaleriaFotos(delta) {
+    function _legacyNavegarGaleriaFotos(delta) {
         if (!galeriaFotosAtualList || galeriaFotosAtualList.length <= 1) return;
         galeriaFotosIndexAtual = (galeriaFotosIndexAtual + delta + galeriaFotosAtualList.length) % galeriaFotosAtualList.length;
         renderizarFotoModalAtual();
     }
 
-    function fecharGaleriaFotosModal() {
+    function _legacyFecharGaleriaFotosModal() {
         const elModal = document.getElementById('modalGaleriaFotosCloudinary');
         if (elModal) {
             elModal.classList.add('hidden');
@@ -5952,7 +5914,7 @@
         return '';
     };
 
-    window.abrirGaleriaFotosModal = function(protocolo, indexInicial) {
+    if (typeof window.abrirGaleriaFotosModal !== "function") window.abrirGaleriaFotosModal = function(protocolo, indexInicial) {
         let fotosList = [];
         let tituloOS = '';
 
@@ -6000,7 +5962,7 @@
         }
     };
 
-    window.fecharGaleriaFotosModal = function() {
+    if (typeof window.fecharGaleriaFotosModal !== "function") window.fecharGaleriaFotosModal = function() {
         const modal = document.getElementById('modalGaleriaFotosCloudinary');
         if (modal) {
             modal.classList.add('hidden');
@@ -6008,7 +5970,7 @@
         }
     };
 
-    window.navegarGaleriaFotos = function(delta) {
+    if (typeof window.navegarGaleriaFotos !== "function") window.navegarGaleriaFotos = function(delta) {
         if (!galeriaFotosAtualList || galeriaFotosAtualList.length === 0) return;
         let novo = galeriaFotosIndexAtual + delta;
         if (novo < 0) novo = galeriaFotosAtualList.length - 1;

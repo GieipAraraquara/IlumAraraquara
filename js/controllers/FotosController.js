@@ -542,6 +542,14 @@
             btnVerOs.setAttribute('onclick', `window.fotosController.closeLightbox(); window.abrirDetalhesOSModal('${photo.protocolo}')`);
         }
 
+        if (window.ImageZoomViewer) {
+            const viewportEl = document.getElementById('lightbox-viewport');
+            if (viewportEl && imgEl) {
+                this.lightboxZoom = window.ImageZoomViewer.attach(viewportEl, imgEl, { showToolbar: true });
+                if (this.lightboxZoom) this.lightboxZoom.reset(false);
+            }
+        }
+
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     }
@@ -549,6 +557,7 @@
     closeLightbox() {
         const modal = document.getElementById('modal-foto-lightbox');
         if (modal) modal.classList.add('hidden');
+        if (this.lightboxZoom) this.lightboxZoom.reset(false);
         document.body.classList.remove('overflow-hidden');
     }
 

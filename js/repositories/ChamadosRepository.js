@@ -850,10 +850,13 @@ class ChamadosRepository {
                 }
 
                 const { data, error } = await query.limit(1);
-                if (!error && data && data.length > 0 && data[0].travada_pagamento === true) {
+                if (!error && data && data.length > 0) {
                     const row = data[0];
-                    const periodo = row.medicao_periodo_travado ? ` (Medição ${row.medicao_periodo_travado})` : '';
-                    throw new Error(`OS #${row.protocolo || strVal} está travada permanentemente após pagamento${periodo} e não pode mais ser alterada.`);
+                    if (row.travada_pagamento === true) {
+                        const periodo = row.medicao_periodo_travado ? ` (Medição ${row.medicao_periodo_travado})` : '';
+                        throw new Error(`OS #${row.protocolo || strVal} está travada permanentemente após pagamento${periodo} e não pode mais ser alterada.`);
+                    }
+                    return row;
                 }
             } catch (e) {
                 if (e && e.message && e.message.includes('travada permanentemente')) {
@@ -964,7 +967,7 @@ class ChamadosRepository {
      */
     async updateStatus(idOrProtocol, newStatus, justification = '', updateDate = true) {
         try {
-            await this.verificarOSTravada(idOrProtocol);
+            const osAnterior = await this.verificarOSTravada(idOrProtocol);
             const client = this.getClient();
             const updatePayload = {
                 status: newStatus,
@@ -1077,27 +1080,63 @@ class ChamadosRepository {
                     console.warn(`⚠️ [ChamadosRepository] Nenhum registro encontrado para atualizar com ID/Protocolo = "${idOrProtocol}".`);
                     throw new Error(`Nenhum registro encontrado no banco de dados para a OS (${idOrProtocol}).`);
                 }
-            } else if (window.LogsRepository) {
+            } else {
                 const rec = updatedData[0];
                 const prot = rec.protocolo || strVal;
-                const actualTable = isPraca ? this.pracasTable : this.primaryTable;
-                const tipoAcao = (newStatus === 'Concluída' || newStatus === 'Concluida')
-                    ? 'FINALIZACAO'
-                    : (newStatus === 'Cancelada'
-                        ? 'CANCELAMENTO'
-                        : (newStatus === 'Aberta' && justification ? 'REABERTURA' : 'ALTERACAO_STATUS'));
 
-                window.LogsRepository.registrarLog({
-                    protocolo: prot,
-                    tabelaOrigem: actualTable,
-                    tipoAcao: tipoAcao,
-                    descricao: `Status alterado para "${newStatus}"${justification ? ' (Justificativa: ' + justification + ')' : ''}`,
-                    dadosNovos: {
-                        status: newStatus,
-                        justificativa: justification || null
-                    },
-                    origemTela: 'Painel'
-                }).catch(err => console.warn('⚠️ [ChamadosRepository] Falha ao registrar log de status:', err));
+                if (window.LogsRepository) {
+                    const actualTable = isPraca ? this.pracasTable : this.primaryTable;
+                    const tipoAcao = (newStatus === 'Concluída' || newStatus === 'Concluida')
+                        ? 'FINALIZACAO'
+                        : (newStatus === 'Cancelada'
+                            ? 'CANCELAMENTO'
+                            : (newStatus === 'Aberta' && justification ? 'REABERTURA' : 'ALTERACAO_STATUS'));
+
+                    window.LogsRepository.registrarLog({
+                        protocolo: prot,
+                        tabelaOrigem: actualTable,
+                        tipoAcao: tipoAcao,
+                        descricao: `Status alterado para "${newStatus}"${justification ? ' (Justificativa: ' + justification + ')' : ''}`,
+                        dadosNovos: {
+                            status: newStatus,
+                            justificativa: justification || null
+                        },
+                        origemTela: 'Painel'
+                    }).catch(err => console.warn('⚠️ [ChamadosRepository] Falha ao registrar log de status:', err));
+                }
+
+                // Notifica manutentores quando uma OS é reaberta (Concluída/Cancelada/Rejeitada/Em Andamento -> Aberta)
+                const statusAnteriorRaw = String(osAnterior?.status || '').trim();
+                const statusAnteriorNorm = statusAnteriorRaw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const ehReabertura = newStatus === 'Aberta' && (
+                    statusAnteriorNorm
+                        ? !['aberta', 'aberto', 'pendente', 'bloqueada', 'bloqueado'].includes(statusAnteriorNorm)
+                        : Boolean(justification)
+                );
+
+                if (ehReabertura && window.NotificacoesService && typeof window.NotificacoesService.criarNotificacao === 'function') {
+                    const protocoloReal = String(prot || '').replace(/^#/, '').trim();
+                    const justLimpa = String(justification || '').trim();
+                    const statusAnteriorInfo = statusAnteriorRaw ? ` (anteriormente ${statusAnteriorRaw})` : '';
+                    const mensagemNotif = `A OS #${protocoloReal}${statusAnteriorInfo} foi reaberta e voltou para Em aberto.${justLimpa ? ` Justificativa: ${justLimpa}` : ''}`;
+
+                    window.NotificacoesService.criarNotificacao({
+                        tipo: 'os_reaberta',
+                        titulo: `OS #${protocoloReal} reaberta`,
+                        mensagem: mensagemNotif,
+                        severidade: 'info',
+                        destinatarioRole: 'manutentor',
+                        protocolo: protocoloReal,
+                        linkDestino: `Painel-Manutentor.html?protocolo=${encodeURIComponent(protocoloReal)}`,
+                        metadata: {
+                            entidade: 'os',
+                            status_anterior: statusAnteriorRaw || null,
+                            status_novo: newStatus,
+                            justificativa: justLimpa || null,
+                            data_atualizada: Boolean(updateDate)
+                        }
+                    });
+                }
             }
 
             this.clearCache();

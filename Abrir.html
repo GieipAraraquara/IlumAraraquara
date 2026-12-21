@@ -2462,6 +2462,281 @@
           .toLowerCase();
       }
 
+      // =========================================================================
+      // BUSCA INTELIGENTE DE ENDEREÇOS MAPBOX (ARARAQUARA)
+      // Trata abreviações bidirecionais (Professor/Professora/Prof./Profa.,
+      // Doutor/Dr./Dra., etc.) e abreviações de nomes do meio no Mapbox
+      // (ex: "R. Professora Dinorá Marcondes Gomes" -> "Rua Professora Dinorá M. Gomes")
+      // =========================================================================
+      var BBOX_ARARAQUARA_MAPBOX = '-48.3000,-21.9000,-48.0000,-21.6500';
+      var PROXIMITY_ARARAQUARA_MAPBOX = '-48.1766,-21.7946';
+
+      var REGRAS_TITULOS_PARA_ABREV = [
+        { regex: /(^|\s)professora(?=\s|,|$)/gi, repl: '$1Profa.' },
+        { regex: /(^|\s)professor(?=\s|,|$)/gi, repl: '$1Prof.' },
+        { regex: /(^|\s)doutora(?=\s|,|$)/gi, repl: '$1Dra.' },
+        { regex: /(^|\s)doutor(?=\s|,|$)/gi, repl: '$1Dr.' },
+        { regex: /(^|\s)engenheir[oa](?=\s|,|$)/gi, repl: '$1Eng.' },
+        { regex: /(^|\s)presidente(?=\s|,|$)/gi, repl: '$1Pres.' },
+        { regex: /(^|\s)governador(?=\s|,|$)/gi, repl: '$1Gov.' },
+        { regex: /(^|\s)vereador[a]?(?=\s|,|$)/gi, repl: '$1Ver.' },
+        { regex: /(^|\s)deputad[oa](?=\s|,|$)/gi, repl: '$1Dep.' },
+        { regex: /(^|\s)comendador(?=\s|,|$)/gi, repl: '$1Com.' },
+        { regex: /(^|\s)coronel(?=\s|,|$)/gi, repl: '$1Cel.' },
+        { regex: /(^|\s)capit[aã]o(?=\s|,|$)/gi, repl: '$1Cap.' },
+        { regex: /(^|\s)major(?=\s|,|$)/gi, repl: '$1Maj.' },
+        { regex: /(^|\s)tenente(?=\s|,|$)/gi, repl: '$1Ten.' },
+        { regex: /(^|\s)general(?=\s|,|$)/gi, repl: '$1Gal.' },
+        { regex: /(^|\s)brigadeiro(?=\s|,|$)/gi, repl: '$1Brig.' },
+        { regex: /(^|\s)desembargador[a]?(?=\s|,|$)/gi, repl: '$1Des.' },
+        { regex: /(^|\s)monsenhor(?=\s|,|$)/gi, repl: '$1Mons.' },
+        { regex: /(^|\s)padre(?=\s|,|$)/gi, repl: '$1Pe.' },
+        { regex: /(^|\s)santa(?=\s|,|$)/gi, repl: '$1Sta.' },
+        { regex: /(^|\s)santo(?=\s|,|$)/gi, repl: '$1Sto.' }
+      ];
+
+      var REGRAS_TITULOS_PARA_EXTENSO = [
+        { regex: /(^|\s)(?:profa\.?|profª\.?)(?=\s|,|$)/gi, repl: '$1Professora' },
+        { regex: /(^|\s)prof\.?(?=\s|,|$)/gi, repl: '$1Professor' },
+        { regex: /(^|\s)dra\.?(?=\s|,|$)/gi, repl: '$1Doutora' },
+        { regex: /(^|\s)dr\.?(?=\s|,|$)/gi, repl: '$1Doutor' },
+        { regex: /(^|\s)eng\.?(?=\s|,|$)/gi, repl: '$1Engenheiro' },
+        { regex: /(^|\s)pres\.?(?=\s|,|$)/gi, repl: '$1Presidente' },
+        { regex: /(^|\s)gov\.?(?=\s|,|$)/gi, repl: '$1Governador' },
+        { regex: /(^|\s)ver\.?(?=\s|,|$)/gi, repl: '$1Vereador' },
+        { regex: /(^|\s)dep\.?(?=\s|,|$)/gi, repl: '$1Deputado' },
+        { regex: /(^|\s)com\.?(?=\s|,|$)/gi, repl: '$1Comendador' },
+        { regex: /(^|\s)cel\.?(?=\s|,|$)/gi, repl: '$1Coronel' },
+        { regex: /(^|\s)cap\.?(?=\s|,|$)/gi, repl: '$1Capitão' },
+        { regex: /(^|\s)maj\.?(?=\s|,|$)/gi, repl: '$1Major' },
+        { regex: /(^|\s)ten\.?(?=\s|,|$)/gi, repl: '$1Tenente' },
+        { regex: /(^|\s)gal\.?(?=\s|,|$)/gi, repl: '$1General' },
+        { regex: /(^|\s)brig\.?(?=\s|,|$)/gi, repl: '$1Brigadeiro' },
+        { regex: /(^|\s)des\.?(?=\s|,|$)/gi, repl: '$1Desembargador' },
+        { regex: /(^|\s)mons\.?(?=\s|,|$)/gi, repl: '$1Monsenhor' },
+        { regex: /(^|\s)pe\.?(?=\s|,|$)/gi, repl: '$1Padre' },
+        { regex: /(^|\s)sta\.?(?=\s|,|$)/gi, repl: '$1Santa' },
+        { regex: /(^|\s)sto\.?(?=\s|,|$)/gi, repl: '$1Santo' }
+      ];
+
+      function aplicarRegrasTituloEndereco(texto, regras) {
+        var out = texto;
+        for (var i = 0; i < regras.length; i++) {
+          out = out.replace(regras[i].regex, regras[i].repl);
+        }
+        return out.replace(/\s+/g, ' ').trim();
+      }
+
+      function gerarVariantesTituloEndereco(baseQuery) {
+        var lista = [];
+        var vistos = {};
+        function add(q) {
+          var limpo = (q || '').replace(/\s+/g, ' ').trim();
+          var k = limpo.toLowerCase();
+          if (limpo && !vistos[k]) {
+            vistos[k] = true;
+            lista.push(limpo);
+          }
+        }
+
+        add(baseQuery);
+        add(aplicarRegrasTituloEndereco(baseQuery, REGRAS_TITULOS_PARA_ABREV));
+        add(aplicarRegrasTituloEndereco(baseQuery, REGRAS_TITULOS_PARA_EXTENSO));
+
+        // Caso especial: usuário digitou "Prof." ou "Prof" (sem o "a") para uma rua cadastrada como "Profa."
+        if (/(^|\s)prof\.?(?=\s|,|$)/i.test(baseQuery)) {
+          add(baseQuery.replace(/(^|\s)prof\.?(?=\s|,|$)/gi, '$1Profa.'));
+        }
+        // Caso especial: usuário digitou "Professor" para uma rua cadastrada como "Profa." ou vice-versa
+        if (/(^|\s)profa\.?(?=\s|,|$)/i.test(baseQuery)) {
+          add(baseQuery.replace(/(^|\s)profa\.?(?=\s|,|$)/gi, '$1Prof.'));
+        }
+
+        return lista;
+      }
+
+      function gerarFallbacksNomeMeioAbreviado(baseQuery) {
+        var fallbacks = [];
+        var vistos = {};
+        var primeiroNomeSignificativo = '';
+
+        function addFb(q) {
+          var limpo = (q || '').replace(/\s+/g, ' ').trim();
+          var k = limpo.toLowerCase();
+          if (limpo && !vistos[k]) {
+            vistos[k] = true;
+            fallbacks.push(limpo);
+          }
+        }
+
+        // Separa rua do número / bairro
+        var partesVirgula = baseQuery.split(',');
+        var ruaParte = partesVirgula[0].trim();
+        var sufixoNumero = '';
+
+        if (partesVirgula.length >= 2) {
+          var segunda = partesVirgula[1].trim();
+          if (/^\d+[a-z]?$/i.test(segunda)) {
+            sufixoNumero = ', ' + segunda;
+          }
+        } else {
+          var mNum = ruaParte.match(/^(.*?)\s+(\d+[a-z]?)$/i);
+          if (mNum && mNum[1].trim().length >= 3) {
+            ruaParte = mNum[1].trim();
+            sufixoNumero = ', ' + mNum[2].trim();
+          }
+        }
+
+        var tokens = ruaParte.split(/\s+/).filter(Boolean);
+        var regexTipoOuTitulo = /^(r\.?|rua|av\.?|avenida|al\.?|alameda|tv\.?|travessa|p[cç]a\.?|pra[cç]a|rod\.?|rodovia|est\.?|estrada|prof\.?|profa\.?|profª\.?|professor|professora|dr\.?|dra\.?|doutor|doutora|eng\.?|engenheir[oa]|pres\.?|presidente|gov\.?|governador|ver\.?|vereador[a]?|dep\.?|deputad[oa]|com\.?|comendador|cel\.?|coronel|cap\.?|capit[aã]o|maj\.?|major|ten\.?|tenente|gal\.?|general|brig\.?|brigadeiro|des\.?|desembargador[a]?|mons\.?|monsenhor|pe\.?|padre|sta\.?|santa|sto\.?|santo|dom|dona|d\.)$/i;
+        var regexConector = /^(de|da|do|dos|das|e)$/i;
+
+        var idxInicioNome = 0;
+        while (idxInicioNome < tokens.length && regexTipoOuTitulo.test(removerAcentos(tokens[idxInicioNome]))) {
+          idxInicioNome++;
+        }
+
+        var prefixoTokens = tokens.slice(0, idxInicioNome);
+        var nomeTokens = tokens.slice(idxInicioNome);
+
+        var indicesSignificativos = [];
+        for (var i = 0; i < nomeTokens.length; i++) {
+          if (!regexConector.test(removerAcentos(nomeTokens[i])) && nomeTokens[i].replace(/\./g, '').length > 0) {
+            indicesSignificativos.push(i);
+          }
+        }
+
+        if (indicesSignificativos.length > 0) {
+          primeiroNomeSignificativo = removerAcentos(nomeTokens[indicesSignificativos[0]]).replace(/[^a-z0-9]/g, '');
+        }
+
+        if (indicesSignificativos.length >= 3) {
+          // 1. Abrevia palavras do meio para inicial com ponto (ex: Dinorá Marcondes Gomes -> Dinorá M. Gomes)
+          var nomeMeioAbrev = nomeTokens.slice();
+          for (var j = 1; j < indicesSignificativos.length - 1; j++) {
+            var pos = indicesSignificativos[j];
+            if (nomeMeioAbrev[pos].replace(/\./g, '').length > 1) {
+              nomeMeioAbrev[pos] = nomeMeioAbrev[pos].charAt(0) + '.';
+            }
+          }
+          var qMeio = prefixoTokens.concat(nomeMeioAbrev).join(' ') + sufixoNumero;
+          gerarVariantesTituloEndereco(qMeio).forEach(addFb);
+
+          // 2. Fallback curto com prefixo + primeiro nome significativo (ex: R. Professora Dinorá)
+          var qCurta = prefixoTokens.concat([nomeTokens[indicesSignificativos[0]]]).join(' ') + sufixoNumero;
+          gerarVariantesTituloEndereco(qCurta).forEach(addFb);
+        }
+
+        return {
+          queries: fallbacks,
+          primeiroNome: primeiroNomeSignificativo
+        };
+      }
+
+      function montarUrlMapboxAraraquara(queryTexto, limite) {
+        var lim = limite || 5;
+        return 'https://api.mapbox.com/geocoding/v5/mapbox.places/' +
+               encodeURIComponent(queryTexto) + '.json?access_token=' + MAPBOX_TOKEN +
+               '&country=br&language=pt&autocomplete=true' +
+               '&bbox=' + BBOX_ARARAQUARA_MAPBOX +
+               '&proximity=' + PROXIMITY_ARARAQUARA_MAPBOX +
+               '&limit=' + lim;
+      }
+
+      function buscarSugestoesMapboxAraraquara(queryOriginal, opts) {
+        var query = (queryOriginal || '').trim();
+        var limite = (opts && opts.limit) ? opts.limit : 6;
+        if (query.length < 3) return Promise.resolve([]);
+
+        // Remove ", Araraquara..." do final para não poluir a busca já restrita pelo bbox
+        var queryBase = query.replace(/,\s*araraquara(\s*-\s*sp|\s*,\s*s[aã]o paulo)?(\s*,\s*brasil)?\s*$/i, '').trim();
+        if (!queryBase) queryBase = query;
+
+        var queriesPrimarias = gerarVariantesTituloEndereco(queryBase);
+
+        // Se o usuário colou endereço completo com bairro (3+ partes separadas por vírgula), tenta também "Rua, Número"
+        var partes = queryBase.split(',');
+        if (partes.length >= 3) {
+          var limpa = partes[0].trim() + ', ' + partes[1].trim();
+          gerarVariantesTituloEndereco(limpa).forEach(function(v) {
+            if (queriesPrimarias.indexOf(v) === -1) queriesPrimarias.push(v);
+          });
+        }
+
+        // Limita a no máximo 4 requisições primárias paralelas
+        queriesPrimarias = queriesPrimarias.slice(0, 4);
+
+        function executarLote(listaQueries) {
+          return Promise.all(listaQueries.map(function(q) {
+            return fetch(montarUrlMapboxAraraquara(q, 5))
+              .then(function(r) { return r.json(); })
+              .catch(function() { return null; });
+          })).then(function(resList) {
+            var feats = [];
+            resList.forEach(function(d) {
+              if (d && Array.isArray(d.features)) {
+                feats = feats.concat(d.features);
+              }
+            });
+            return feats;
+          });
+        }
+
+        function consolidarFeatures(features, filtroObrigatorioNome) {
+          var mapa = {};
+          features.forEach(function(f) {
+            if (!f || !f.place_name) return;
+            if (filtroObrigatorioNome && filtroObrigatorioNome.length >= 3) {
+              var normPlace = removerAcentos(f.place_name);
+              if (normPlace.indexOf(filtroObrigatorioNome) === -1) return;
+            }
+            var existente = mapa[f.place_name];
+            if (!existente || (f.relevance || 0) > (existente.relevance || 0)) {
+              mapa[f.place_name] = f;
+            }
+          });
+
+          var lista = Object.keys(mapa).map(function(k) { return mapa[k]; });
+          lista.sort(function(a, b) {
+            var aAra = a.place_name.toLowerCase().indexOf('araraquara') !== -1 ? 1 : 0;
+            var bAra = b.place_name.toLowerCase().indexOf('araraquara') !== -1 ? 1 : 0;
+            if (aAra !== bAra) return bAra - aAra;
+
+            var aAddr = (a.place_type && a.place_type.indexOf('address') !== -1) ? 1 : 0;
+            var bAddr = (b.place_type && b.place_type.indexOf('address') !== -1) ? 1 : 0;
+            if (aAddr !== bAddr) return bAddr - aAddr;
+
+            return (b.relevance || 0) - (a.relevance || 0);
+          });
+
+          return lista.slice(0, limite);
+        }
+
+        return executarLote(queriesPrimarias).then(function(featsPrimarias) {
+          var temBomMatchAraraquara = featsPrimarias.some(function(f) {
+            return f && f.place_name &&
+                   f.place_name.toLowerCase().indexOf('araraquara') !== -1 &&
+                   f.place_type && f.place_type.indexOf('address') !== -1 &&
+                   (f.relevance || 0) >= 0.75;
+          });
+
+          if (temBomMatchAraraquara) {
+            return consolidarFeatures(featsPrimarias, null);
+          }
+
+          var fb = gerarFallbacksNomeMeioAbreviado(queryBase);
+          if (!fb.queries || fb.queries.length === 0) {
+            return consolidarFeatures(featsPrimarias, null);
+          }
+
+          return executarLote(fb.queries.slice(0, 4)).then(function(featsFallback) {
+            var fbFiltrados = consolidarFeatures(featsFallback, fb.primeiroNome);
+            var combinados = fbFiltrados.concat(featsPrimarias);
+            return consolidarFeatures(combinados, null);
+          });
+        });
+      }
+
       // Valida se o endereço informado (ou feature do Mapbox) contém o número do imóvel
       function validarPresencaNumeroEndereco(feature, text) {
         var str = (text || (feature ? feature.place_name : '')).trim();
@@ -3226,6 +3501,7 @@
           });
       }
 
+      var _reqSeqEnderecoRapido = 0;
       function buscarEnderecoRapido() {
         var input = document.getElementById('inputEnderecoRapido');
         var query = input.value.trim();
@@ -3237,20 +3513,14 @@
         if (query.length < 3) { if (sugBox) sugBox.style.display = 'none'; return; }
 
         addressTimeoutRapido = setTimeout(function() {
-          var queryBbox = query;
-          if (query.toLowerCase().indexOf("araraquara") === -1) queryBbox = query + ", Araraquara";
-
-          var url = 'https://api.mapbox.com/geocoding/v5/mapbox.places/' + 
-                    encodeURIComponent(queryBbox) + '.json?access_token=' + MAPBOX_TOKEN + 
-                    '&country=br&language=pt&autocomplete=true&proximity=-48.1766,-21.7946';
-
-          fetch(url)
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-              if (!data || !data.features || data.features.length === 0) { if (sugBox) sugBox.style.display = 'none'; return; }
+          var seqAtual = ++_reqSeqEnderecoRapido;
+          buscarSugestoesMapboxAraraquara(query, { limit: 6 })
+            .then(function(features) {
+              if (seqAtual !== _reqSeqEnderecoRapido) return;
+              if (!features || features.length === 0) { if (sugBox) sugBox.style.display = 'none'; return; }
 
               sugBox.innerHTML = '';
-              data.features.forEach(function(feat) {
+              features.forEach(function(feat) {
                 var item = document.createElement('div');
                 item.className = 'mapbox-suggestion-item';
                 item.innerText = feat.place_name;
@@ -4002,79 +4272,54 @@
           });
       }
 
+      var _timeoutEnderecoPracaOutra = null;
+      var _reqSeqEnderecoPracaOutra = 0;
       function buscarEnderecoMapboxPracaOutra() {
         resetarValidacaoPracaOutra();
         var input = document.getElementById('endereco_praca');
         var query = input.value.trim();
         var sugBox = document.getElementById('mapboxSuggestions_praca');
 
+        if (_timeoutEnderecoPracaOutra) clearTimeout(_timeoutEnderecoPracaOutra);
+
         if (query.length < 3) {
           if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
           return;
         }
 
-        var queryBbox = query;
-        if (query.toLowerCase().indexOf("araraquara") === -1) {
-          queryBbox = query + ", Araraquara";
-        }
+        _timeoutEnderecoPracaOutra = setTimeout(function() {
+          var seqAtual = ++_reqSeqEnderecoPracaOutra;
+          buscarSugestoesMapboxAraraquara(query, { limit: 6 }).then(function(features) {
+            if (seqAtual !== _reqSeqEnderecoPracaOutra) return;
 
-        var url1 = 'https://api.mapbox.com/geocoding/v5/mapbox.places/' + 
-                  encodeURIComponent(queryBbox) + '.json?access_token=' + MAPBOX_TOKEN + 
-                  '&country=br&language=pt&autocomplete=true&proximity=-48.1766,-21.7946';
-
-        var queryLimpaEnd = queryBbox;
-        var partes = query.split(',');
-        if (partes.length >= 3) {
-          queryLimpaEnd = partes[0].trim() + ', ' + partes[1].trim() + ', Araraquara';
-        }
-
-        var url2 = 'https://api.mapbox.com/geocoding/v5/mapbox.places/' + 
-                  encodeURIComponent(queryLimpaEnd) + '.json?access_token=' + MAPBOX_TOKEN + 
-                  '&country=br&language=pt&autocomplete=true&proximity=-48.1766,-21.7946';
-
-        Promise.all([
-          fetch(url1).then(function(r) { return r.json(); }).catch(function() { return null; }),
-          (url1 !== url2) ? fetch(url2).then(function(r) { return r.json(); }).catch(function() { return null; }) : Promise.resolve(null)
-        ]).then(function(resList) {
-          var data1 = resList[0];
-          var data2 = resList[1];
-
-          var features = [];
-          if (data1 && data1.features) features = features.concat(data1.features);
-          if (data2 && data2.features) features = features.concat(data2.features);
-
-          if (features.length === 0) {
-            if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
-            return;
-          }
-
-          sugBox.innerHTML = '';
-          var vistos = {};
-
-          features.forEach(function(feature) {
-            if (vistos[feature.place_name]) return;
-            vistos[feature.place_name] = true;
-
-            var item = document.createElement('div');
-            item.className = 'mapbox-suggestion-item';
-            var temNum = validarPresencaNumeroEndereco(feature, feature.place_name);
-            if (!temNum) {
-              item.innerHTML = '<span>' + feature.place_name + '</span> <span style="color:#d93025; font-size:11px; font-weight:bold; margin-left:6px;">⚠️ Sem nº</span>';
-            } else {
-              item.innerText = feature.place_name;
+            if (!features || features.length === 0) {
+              if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
+              return;
             }
 
-            item.addEventListener('mousedown', function(e) {
-              e.preventDefault();
-              selecionarEnderecoMapboxPracaOutra(feature);
-            });
+            sugBox.innerHTML = '';
+            features.forEach(function(feature) {
+              var item = document.createElement('div');
+              item.className = 'mapbox-suggestion-item';
+              var temNum = validarPresencaNumeroEndereco(feature, feature.place_name);
+              if (!temNum) {
+                item.innerHTML = '<span>' + feature.place_name + '</span> <span style="color:#d93025; font-size:11px; font-weight:bold; margin-left:6px;">⚠️ Sem nº</span>';
+              } else {
+                item.innerText = feature.place_name;
+              }
 
-            sugBox.appendChild(item);
+              item.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                selecionarEnderecoMapboxPracaOutra(feature);
+              });
+
+              sugBox.appendChild(item);
+            });
+            sugBox.style.display = 'block';
+          }).catch(function(err) {
+            console.error("Erro ao buscar endereço de praça outra:", err);
           });
-          sugBox.style.display = 'block';
-        }).catch(function(err) {
-          console.error("Erro ao buscar endereço de praça outra:", err);
-        });
+        }, 300);
       }
 
       function selecionarEnderecoMapboxPracaOutra(feature) {
@@ -4550,48 +4795,19 @@
         }
 
         pt.mapboxTimeout = setTimeout(function() {
-          var queryBbox = query;
-          if (query.toLowerCase().indexOf("araraquara") === -1) {
-            queryBbox = query + ", Araraquara";
-          }
+          pt.mapboxReqSeq = (pt.mapboxReqSeq || 0) + 1;
+          var seqAtual = pt.mapboxReqSeq;
 
-          var url1 = 'https://api.mapbox.com/geocoding/v5/mapbox.places/' + 
-                    encodeURIComponent(queryBbox) + '.json?access_token=' + MAPBOX_TOKEN + 
-                    '&country=br&language=pt&autocomplete=true&proximity=-48.1766,-21.7946';
+          buscarSugestoesMapboxAraraquara(query, { limit: 6 }).then(function(features) {
+            if (seqAtual !== pt.mapboxReqSeq) return;
 
-          var queryLimpaEnd = queryBbox;
-          var partes = query.split(',');
-          if (partes.length >= 3) {
-            queryLimpaEnd = partes[0].trim() + ', ' + partes[1].trim() + ', Araraquara';
-          }
-
-          var url2 = 'https://api.mapbox.com/geocoding/v5/mapbox.places/' + 
-                    encodeURIComponent(queryLimpaEnd) + '.json?access_token=' + MAPBOX_TOKEN + 
-                    '&country=br&language=pt&autocomplete=true&proximity=-48.1766,-21.7946';
-
-          Promise.all([
-            fetch(url1).then(function(r) { return r.json(); }).catch(function() { return null; }),
-            (url1 !== url2) ? fetch(url2).then(function(r) { return r.json(); }).catch(function() { return null; }) : Promise.resolve(null)
-          ]).then(function(resList) {
-            var data1 = resList[0];
-            var data2 = resList[1];
-
-            var features = [];
-            if (data1 && data1.features) features = features.concat(data1.features);
-            if (data2 && data2.features) features = features.concat(data2.features);
-
-            if (features.length === 0) {
+            if (!features || features.length === 0) {
               if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
               return;
             }
 
             sugBox.innerHTML = '';
-            var vistos = {};
-
             features.forEach(function(feature) {
-              if (vistos[feature.place_name]) return;
-              vistos[feature.place_name] = true;
-
               var item = document.createElement('div');
               item.className = 'mapbox-suggestion-item';
               var temNum = validarPresencaNumeroEndereco(feature, feature.place_name);
@@ -5130,23 +5346,13 @@
           queryBuscaMapbox = query + ", Araraquara";
         }
 
-        var bboxAraraquara = '-48.3000,-21.9000,-48.0000,-21.6500';
-        var urlMapbox = 'https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(queryBuscaMapbox) + '.json' +
-          '?access_token=' + MAPBOX_TOKEN +
-          '&country=br' +
-          '&language=pt' +
-          '&autocomplete=true' +
-          '&bbox=' + bboxAraraquara +
-          '&proximity=-48.1766,-21.7946' +
-          '&limit=5';
-
         var urlOsm = 'https://nominatim.openstreetmap.org/search?q=' + encodeURIComponent(queryBuscaMapbox) + '&format=json&addressdetails=1&limit=5&countrycodes=br';
 
         Promise.all([
-          fetch(urlMapbox).then(function(r) { return r.json(); }).catch(function() { return null; }),
+          buscarSugestoesMapboxAraraquara(query, { limit: 6 }).catch(function() { return []; }),
           fetch(urlOsm).then(function(r) { return r.json(); }).catch(function() { return null; })
         ]).then(function(results) {
-          var dataMapbox = results[0];
+          var featuresMapbox = results[0] || [];
           var dataOsm = results[1];
 
           sugBox.innerHTML = '';
@@ -5209,8 +5415,8 @@
           }
 
           // 3. Resultados do Mapbox Geocoding (Ruas e Logradouros)
-          if (dataMapbox && dataMapbox.features && dataMapbox.features.length > 0) {
-            dataMapbox.features.forEach(function(feature) {
+          if (Array.isArray(featuresMapbox) && featuresMapbox.length > 0) {
+            featuresMapbox.forEach(function(feature) {
               if (feature.place_name.toLowerCase().indexOf("araraquara") !== -1) {
                 var keyNorm = removerAcentos(feature.place_name.toLowerCase());
                 if (!nomesInseridos[keyNorm]) {
@@ -5356,10 +5562,10 @@
         if (!txt) return "";
         return String(txt).toLowerCase()
           .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-          .replace(/\b(avenida|av\.|av)\b/g, 'av')
-          .replace(/\b(rua|r\.|r)\b/g, 'r')
-          .replace(/\b(doutor|dr\.|dr)\b/g, 'dr')
-          .replace(/\b(professor|prof\.|prof)\b/g, 'prof')
+          .replace(/(^|\s)(avenida|av\.?)(?=\s|,|$)/g, '$1av')
+          .replace(/(^|\s)(rua|r\.?)(?=\s|,|$)/g, '$1r')
+          .replace(/(^|\s)(doutora?|dra?\.?)(?=\s|,|$)/g, '$1dr')
+          .replace(/(^|\s)(professora?|profa?\.?|profª\.?)(?=\s|,|$)/g, '$1prof')
           .replace(/[^a-z0-9]/g, ' ')
           .replace(/\s+/g, ' ')
           .trim();
