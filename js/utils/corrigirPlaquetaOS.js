@@ -1,11 +1,24 @@
 ﻿/**
- * Modal e fluxo de correção de Plaqueta / Coordenada de OS concluída (somente Admin).
+ * Modal e fluxo de correção de Plaqueta / Coordenada / Seleção de Poste de OS concluída (somente Admin).
  * Subdivide por Fechamento (fechamentos_os) e seus respectivos Pontos.
- * Atualiza `fechamentos_os` (ou `ordens_servico` como fallback), limpa caches,
- * remove descarte anterior (opcional) e notifica o `Controle-Plaquetas.html`.
+ * Atualiza `fechamentos_os` (ou `ordens_servico` como fallback), grava log em `logs_protocolos`,
+ * limpa caches, remove descarte anterior (`DESCARTE_OS`) e notifica o `Controle-Plaquetas.html`.
+ *
+ * Regras:
+ * - A seleção de poste NÃO sobrescreve a coordenada GPS do reparo (`coordenada` / `lat_gps_operador`).
+ * - NÃO altera diretamente `postes_base_aerea.id_plaqueta_vinculada`; o vínculo oficial continua
+ *   passando pela fila de conferência do `Controle-Plaquetas.html`.
  */
 (function () {
-    if (window.abrirModalCorrigirPlaquetaOS) return;
+    if (window.abrirModalCorrigirPlaquetaOS && window.__CORRIGIR_PLAQUETA_OS_V2__) return;
+    window.__CORRIGIR_PLAQUETA_OS_V2__ = true;
+
+    const MAPBOX_TOKEN_FALLBACK = 'pk.eyJ1IjoiaW9jb3N0YSIsImEiOiJjbXJ5dnE0cGgwZXM4MnpwbWEzOHY0NGMxIn0.2zn9iSNiZe4Vd8yuwYYp-A';
+    const MAP_STYLE_STREETS = 'mapbox://styles/mapbox/streets-v12';
+    const MAP_STYLE_SATELLITE = 'mapbox://styles/mapbox/satellite-streets-v12';
+
+    // Instância única do mapa seletor (evita múltiplos contextos WebGL simultâneos)
+    let activePicker = null;
 
     function getSupabaseClient() {
         if (typeof window.obterSupabaseClient === 'function') return window.obterSupabaseClient();
@@ -25,24 +38,148 @@
         return null;
     }
 
+    function escapeHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function escapeAttr(val) {
-        return String(val || '').replace(/"/g, '&quot;');
+        return escapeHtml(val);
+    }
+
+    function parseCoordString(coordStr) {
+        if (!coordStr) return null;
+        const clean = String(coordStr).trim();
+        if (!clean) return null;
+        const match = clean.match(/(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)/);
+        if (!match) return null;
+        const lat = parseFloat(match[1].replace(',', '.'));
+        const lng = parseFloat(match[2].replace(',', '.'));
+        if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return null;
+        if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+        return { lat, lng };
+    }
+
+    function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
+        if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
+        const a1 = Number(lat1), o1 = Number(lon1), a2 = Number(lat2), o2 = Number(lon2);
+        if ([a1, o1, a2, o2].some(v => isNaN(v) || v === 0)) return null;
+        const R = 6371e3;
+        const rad = Math.PI / 180;
+        const phi1 = a1 * rad;
+        const phi2 = a2 * rad;
+        const dPhi = (a2 - a1) * rad;
+        const dLambda = (o2 - o1) * rad;
+        const a = Math.sin(dPhi / 2) * Math.sin(dPhi / 2) +
+            Math.cos(phi1) * Math.cos(phi2) *
+            Math.sin(dLambda / 2) * Math.sin(dLambda / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return Math.round(R * c);
+    }
+
+    function parsePlaquetasPoste(raw) {
+        if (!raw) return [];
+        return String(raw)
+            .split(',')
+            .map(s => s.trim().toUpperCase())
+            .filter(Boolean);
+    }
+
+    function avaliarConflitoPlaqueta(plaquetaPonto, postePlaquetaVinculada) {
+        const plaq = String(plaquetaPonto || '').trim().toUpperCase();
+        const vinc = parsePlaquetasPoste(postePlaquetaVinculada);
+        if (!plaq || vinc.length === 0) return false;
+        return !vinc.includes(plaq);
+    }
+
+    function extractPosteState(pt) {
+        const rawId = pt.poste_id_selecionado ?? pt.poste_id ?? pt.posteAereoId ?? pt.poste_aereo_id ?? null;
+        const posteId = (rawId !== null && rawId !== undefined && String(rawId).trim() !== '') ? rawId : null;
+        const rawLat = pt.poste_lat !== undefined ? pt.poste_lat : (pt.posteLat !== undefined ? pt.posteLat : null);
+        const rawLng = pt.poste_lng !== undefined ? pt.poste_lng : (pt.posteLng !== undefined ? pt.posteLng : null);
+        const posteLat = (rawLat !== null && rawLat !== undefined && !isNaN(parseFloat(rawLat))) ? parseFloat(rawLat) : null;
+        const posteLng = (rawLng !== null && rawLng !== undefined && !isNaN(parseFloat(rawLng))) ? parseFloat(rawLng) : null;
+        const rawPlaqVinc = pt.poste_plaqueta_vinculada ?? pt.postePlaquetaVinculada ?? null;
+        const postePlaquetaVinculada = rawPlaqVinc ? String(rawPlaqVinc).trim().toUpperCase() : null;
+        const posteNaoEncontrado = Boolean(pt.poste_nao_encontrado || pt.posteNaoEncontrado) && !posteId;
+
+        return {
+            posteId,
+            posteLat,
+            posteLng,
+            postePlaquetaVinculada,
+            posteNaoEncontrado
+        };
+    }
+
+    function formatarPosteLog(st) {
+        if (!st) return 'Nenhum';
+        if (st.posteId) {
+            const vincTxt = st.postePlaquetaVinculada ? ` | Plaq. vinc.: ${st.postePlaquetaVinculada}` : '';
+            const coordTxt = (st.posteLat != null && st.posteLng != null)
+                ? ` (${Number(st.posteLat).toFixed(6)}, ${Number(st.posteLng).toFixed(6)})`
+                : '';
+            return `Poste #${st.posteId}${coordTxt}${vincTxt}`;
+        }
+        if (st.posteNaoEncontrado) return 'Poste não encontrado no mapa';
+        return 'Nenhum';
+    }
+
+    function destroyActiveMap() {
+        if (!activePicker) return;
+        try {
+            if (Array.isArray(activePicker.markers)) {
+                activePicker.markers.forEach(item => {
+                    try { item.marker.remove(); } catch (e) {}
+                });
+            }
+            if (activePicker.gpsMarker) {
+                try { activePicker.gpsMarker.remove(); } catch (e) {}
+            }
+            if (activePicker.map) {
+                try { activePicker.map.remove(); } catch (e) {}
+            }
+        } catch (e) {}
+        if (activePicker.wrapperEl) {
+            activePicker.wrapperEl.classList.add('hidden');
+            activePicker.wrapperEl.innerHTML = '';
+        }
+        activePicker = null;
     }
 
     function ensureModalElement() {
         let modal = document.getElementById('modal-corrigir-plaqueta-os');
-        if (modal) return modal;
+        if (modal) {
+            // Garante que largura, título e remoção do checkbox antigo reflitam a versão atual
+            const box = modal.firstElementChild;
+            if (box) {
+                box.classList.remove('max-w-2xl');
+                box.classList.add('max-w-3xl');
+            }
+            const titleEl = modal.querySelector('h3');
+            if (titleEl) titleEl.textContent = 'Corrigir Plaquetas e Postes';
+            const oldCheck = modal.querySelector('#corr-reabrir-descarte');
+            if (oldCheck) {
+                const oldLabel = oldCheck.closest('label');
+                if (oldLabel) oldLabel.remove();
+            }
+            return modal;
+        }
 
         modal = document.createElement('div');
         modal.id = 'modal-corrigir-plaqueta-os';
         modal.className = 'fixed inset-0 z-[99999] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4';
         modal.innerHTML = `
-            <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                 <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
                         <span class="material-symbols-outlined text-amber-600 text-[22px]">edit_location_alt</span>
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">Corrigir Plaquetas e Coordenadas</h3>
+                            <h3 class="text-sm font-bold text-slate-900">Corrigir Plaquetas e Postes</h3>
                             <p id="corr-plaq-subtitulo" class="text-xs text-slate-600 font-medium">OS #---</p>
                         </div>
                     </div>
@@ -51,7 +188,7 @@
                     </button>
                 </div>
 
-                <form id="corr-plaq-form" class="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
+                <form id="corr-plaq-form" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
                     <div id="corr-plaq-loading" class="py-8 text-center text-slate-500 text-xs font-medium hidden">
                         <span class="material-symbols-outlined animate-spin text-amber-600 text-[24px] mb-1">sync</span>
                         <p>Carregando fechamentos e pontos da OS...</p>
@@ -59,13 +196,6 @@
 
                     <div id="corr-plaq-fields" class="space-y-4">
                         <div id="corr-fechamentos-list" class="space-y-3"></div>
-
-                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-                            <input type="checkbox" id="corr-reabrir-descarte" checked class="mt-0.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
-                            <span class="text-xs text-slate-700 leading-snug">
-                                <strong>Atualizar pendência no Controle de Plaquetas:</strong> se esta OS já foi descartada antes, remove o descarte para que o novo comparativo apareça na fila.
-                            </span>
-                        </label>
                     </div>
 
                     <div id="corr-plaq-erro" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"></div>
@@ -83,6 +213,7 @@
         document.body.appendChild(modal);
 
         const fechar = () => {
+            destroyActiveMap();
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         };
@@ -128,13 +259,14 @@
         const protClean = String(rawId || '').replace(/^#/, '').trim();
         if (!protClean) return;
 
+        destroyActiveMap();
+
         const modal = ensureModalElement();
         const subtitulo = modal.querySelector('#corr-plaq-subtitulo');
         const loadingEl = modal.querySelector('#corr-plaq-loading');
         const fieldsEl = modal.querySelector('#corr-plaq-fields');
         const erroEl = modal.querySelector('#corr-plaq-erro');
         const fechListEl = modal.querySelector('#corr-fechamentos-list');
-        const checkReabrir = modal.querySelector('#corr-reabrir-descarte');
         const btnSalvar = modal.querySelector('#corr-plaq-btn-salvar');
         const form = modal.querySelector('#corr-plaq-form');
 
@@ -166,12 +298,12 @@
             osData = resView.data;
             if (osData && osData.travada_pagamento === true) {
                 loadingEl.classList.add('hidden');
-                erroEl.textContent = `A OS #${protClean} está travada permanentemente após pagamento da medição${osData.medicao_periodo_travado ? ` (${osData.medicao_periodo_travado})` : ''} e não permite correção de plaqueta.`;
+                erroEl.textContent = `A OS #${protClean} está travada permanentemente após pagamento da medição${osData.medicao_periodo_travado ? ` (${osData.medicao_periodo_travado})` : ''} e não permite correção.`;
                 erroEl.classList.remove('hidden');
                 return;
             }
             if (!resFech.error && Array.isArray(resFech.data)) {
-                fechamentos = resFech.data.filter(f => !f.desconsiderado);
+                fechamentos = resFech.data;
             }
         } catch (err) {
             loadingEl.classList.add('hidden');
@@ -214,6 +346,7 @@
                     label: `Fechamento #${fech.numero_fechamento || (fIdx + 1)}`,
                     operador: fech.operador_finalizacao || fech.operador || '',
                     pontos: pontosEdit,
+                    posteStates: pontosEdit.map(extractPosteState),
                     hasPontosArray: Boolean(pts && pts.length > 0)
                 });
             });
@@ -231,12 +364,423 @@
                 label: 'Registro da OS',
                 operador: '',
                 pontos: pontosEdit,
+                posteStates: pontosEdit.map(extractPosteState),
                 hasPontosArray: Boolean(pts && pts.length > 0)
             });
         }
 
+        function getPontoInputValue(mIdx, pIdx, field) {
+            const inp = fechListEl.querySelector(`input[data-m-idx="${mIdx}"][data-p-idx="${pIdx}"][data-field="${field}"]`);
+            return inp ? inp.value.trim() : '';
+        }
+
+        function getPontoGpsCoord(mIdx, pIdx) {
+            const coordInputVal = getPontoInputValue(mIdx, pIdx, 'coordenada');
+            const parsedInput = parseCoordString(coordInputVal);
+            if (parsedInput) return parsedInput;
+
+            const pt = editModels[mIdx]?.pontos?.[pIdx];
+            if (!pt) return null;
+            if (pt.lat_gps_operador != null && pt.lng_gps_operador != null) {
+                const lat = parseFloat(String(pt.lat_gps_operador).replace(',', '.'));
+                const lng = parseFloat(String(pt.lng_gps_operador).replace(',', '.'));
+                if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) return { lat, lng };
+            }
+            if (pt.coordenada_gps) {
+                const parsedGps = parseCoordString(pt.coordenada_gps);
+                if (parsedGps) return parsedGps;
+            }
+            return null;
+        }
+
+        function renderPosteSummary(mIdx, pIdx) {
+            const summaryEl = fechListEl.querySelector(`#corr-poste-summary-${mIdx}-${pIdx}`);
+            const btnMapEl = fechListEl.querySelector(`#corr-poste-btn-map-${mIdx}-${pIdx}`);
+            const btnNaoEncEl = fechListEl.querySelector(`#corr-poste-btn-nao-enc-${mIdx}-${pIdx}`);
+            const btnLimparEl = fechListEl.querySelector(`#corr-poste-btn-limpar-${mIdx}-${pIdx}`);
+            if (!summaryEl) return;
+
+            const st = editModels[mIdx]?.posteStates?.[pIdx];
+            const plaqAtual = getPontoInputValue(mIdx, pIdx, 'plaqueta').toUpperCase();
+            const gpsCoord = getPontoGpsCoord(mIdx, pIdx);
+            const isPickerOpen = Boolean(activePicker && activePicker.mIdx === mIdx && activePicker.pIdx === pIdx);
+
+            if (st && st.posteId) {
+                const dist = (gpsCoord && st.posteLat != null && st.posteLng != null)
+                    ? calcularDistanciaMetros(gpsCoord.lat, gpsCoord.lng, st.posteLat, st.posteLng)
+                    : null;
+                const conflito = avaliarConflitoPlaqueta(plaqAtual, st.postePlaquetaVinculada);
+                const coordFmt = (st.posteLat != null && st.posteLng != null)
+                    ? `${Number(st.posteLat).toFixed(6)}, ${Number(st.posteLng).toFixed(6)}`
+                    : 'Sem coord.';
+
+                const vincHtml = st.postePlaquetaVinculada
+                    ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${conflito ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-indigo-100 text-indigo-800 border border-indigo-200'}">Plaq. vinc.: ${escapeHtml(st.postePlaquetaVinculada)}${conflito ? ' (Conflito)' : ''}</span>`
+                    : `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">Poste livre</span>`;
+
+                const distHtml = dist !== null
+                    ? `<span class="text-[11px] text-slate-500 font-medium">• ${dist}m do GPS</span>`
+                    : '';
+
+                summaryEl.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <span class="material-symbols-outlined text-[13px]">electric_bolt</span>
+                            Poste #${escapeHtml(st.posteId)}
+                        </span>
+                        <span class="text-[11px] font-mono text-slate-500">${escapeHtml(coordFmt)}</span>
+                        ${distHtml}
+                        ${vincHtml}
+                    </div>
+                `;
+            } else if (st && st.posteNaoEncontrado) {
+                summaryEl.innerHTML = `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        <span class="material-symbols-outlined text-[13px]">location_off</span>
+                        Poste não encontrado no mapa
+                    </span>
+                `;
+            } else {
+                summaryEl.innerHTML = `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                        <span class="material-symbols-outlined text-[13px]">help_outline</span>
+                        Nenhum poste selecionado
+                    </span>
+                `;
+            }
+
+            if (btnMapEl) {
+                btnMapEl.innerHTML = isPickerOpen
+                    ? '<span class="material-symbols-outlined text-[14px]">expand_less</span><span>Fechar mapa</span>'
+                    : `<span class="material-symbols-outlined text-[14px]">map</span><span>${st && st.posteId ? 'Trocar poste' : 'Selecionar no mapa'}</span>`;
+            }
+
+            if (btnNaoEncEl) {
+                if (st && st.posteNaoEncontrado) {
+                    btnNaoEncEl.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 transition-colors cursor-pointer';
+                } else {
+                    btnNaoEncEl.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-amber-50 hover:text-amber-800 transition-colors cursor-pointer';
+                }
+            }
+
+            if (btnLimparEl) {
+                const hasAny = Boolean(st && (st.posteId || st.posteNaoEncontrado));
+                btnLimparEl.classList.toggle('hidden', !hasAny);
+            }
+        }
+
+        function updateActivePickerMarkerStyles() {
+            if (!activePicker || !Array.isArray(activePicker.markers)) return;
+            const st = editModels[activePicker.mIdx]?.posteStates?.[activePicker.pIdx];
+            const selectedId = st && st.posteId != null ? String(st.posteId) : null;
+
+            activePicker.markers.forEach(item => {
+                const isSel = selectedId && String(item.poste.id) === selectedId;
+                const hasVinc = Boolean(item.poste.id_plaqueta_vinculada && String(item.poste.id_plaqueta_vinculada).trim());
+                if (isSel) {
+                    item.iconEl.style.width = '28px';
+                    item.iconEl.style.height = '28px';
+                    item.iconEl.style.backgroundColor = '#059669';
+                    item.iconEl.style.boxShadow = '0 0 0 4px rgba(16,185,129,0.4), 0 4px 10px rgba(0,0,0,0.25)';
+                    item.iconEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">check</span>';
+                    item.wrapperEl.style.zIndex = '30';
+                } else if (hasVinc) {
+                    item.iconEl.style.width = '24px';
+                    item.iconEl.style.height = '24px';
+                    item.iconEl.style.backgroundColor = '#4f46e5';
+                    item.iconEl.style.boxShadow = '0 0 0 2px rgba(129,140,248,0.45), 0 2px 6px rgba(0,0,0,0.2)';
+                    item.iconEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:13px;">electric_bolt</span>';
+                    item.wrapperEl.style.zIndex = '15';
+                } else {
+                    item.iconEl.style.width = '24px';
+                    item.iconEl.style.height = '24px';
+                    item.iconEl.style.backgroundColor = '#7c3aed';
+                    item.iconEl.style.boxShadow = '0 0 0 2px rgba(196,181,253,0.45), 0 2px 6px rgba(0,0,0,0.2)';
+                    item.iconEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:13px;">electric_bolt</span>';
+                    item.wrapperEl.style.zIndex = '10';
+                }
+            });
+        }
+
+        function selectPosteForPoint(mIdx, pIdx, poste) {
+            const st = editModels[mIdx]?.posteStates?.[pIdx];
+            if (!st || !poste) return;
+            st.posteId = poste.id;
+            st.posteLat = poste.latitude != null ? parseFloat(poste.latitude) : null;
+            st.posteLng = poste.longitude != null ? parseFloat(poste.longitude) : null;
+            st.postePlaquetaVinculada = poste.id_plaqueta_vinculada
+                ? String(poste.id_plaqueta_vinculada).trim().toUpperCase()
+                : null;
+            st.posteNaoEncontrado = false;
+
+            renderPosteSummary(mIdx, pIdx);
+            if (activePicker && activePicker.mIdx === mIdx && activePicker.pIdx === pIdx) {
+                updateActivePickerMarkerStyles();
+                updatePickerStreetViewHref();
+            }
+        }
+
+        function updatePickerStreetViewHref() {
+            if (!activePicker || !activePicker.streetViewLink) return;
+            const st = editModels[activePicker.mIdx]?.posteStates?.[activePicker.pIdx];
+            const gps = getPontoGpsCoord(activePicker.mIdx, activePicker.pIdx);
+            const targetLat = (st && st.posteLat != null) ? st.posteLat : (gps ? gps.lat : null);
+            const targetLng = (st && st.posteLng != null) ? st.posteLng : (gps ? gps.lng : null);
+            if (targetLat != null && targetLng != null) {
+                activePicker.streetViewLink.href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${targetLat},${targetLng}`;
+                activePicker.streetViewLink.classList.remove('pointer-events-none', 'opacity-40');
+            } else {
+                activePicker.streetViewLink.href = '#';
+                activePicker.streetViewLink.classList.add('pointer-events-none', 'opacity-40');
+            }
+        }
+
+        async function loadPostesOnActiveMap(centerLat, centerLng, extraPosteId = null) {
+            if (!activePicker || !activePicker.map) return;
+            const pickerRef = activePicker;
+            const statusEl = pickerRef.statusEl;
+            if (statusEl) statusEl.textContent = 'Buscando postes na base aérea...';
+
+            const delta = 0.0014; // ~150m
+            try {
+                const { data, error } = await client
+                    .from('postes_base_aerea')
+                    .select('id, latitude, longitude, id_plaqueta_vinculada')
+                    .gte('latitude', centerLat - delta)
+                    .lte('latitude', centerLat + delta)
+                    .gte('longitude', centerLng - delta)
+                    .lte('longitude', centerLng + delta)
+                    .limit(100);
+
+                if (error) throw error;
+                if (activePicker !== pickerRef) return; // Picker foi fechado ou trocado
+
+                const postesMap = new Map();
+                (data || []).forEach(p => {
+                    if (p && p.id != null) postesMap.set(String(p.id), p);
+                });
+
+                // Garante inclusão do poste atualmente selecionado mesmo que esteja fora da bounding box
+                const st = editModels[pickerRef.mIdx]?.posteStates?.[pickerRef.pIdx];
+                const idToEnsure = extraPosteId || (st && st.posteId ? st.posteId : null);
+                if (idToEnsure != null && !postesMap.has(String(idToEnsure))) {
+                    try {
+                        const { data: pSingle } = await client
+                            .from('postes_base_aerea')
+                            .select('id, latitude, longitude, id_plaqueta_vinculada')
+                            .eq('id', idToEnsure)
+                            .maybeSingle();
+                        if (pSingle && pSingle.id != null) {
+                            postesMap.set(String(pSingle.id), pSingle);
+                        }
+                    } catch (eSingle) {}
+                }
+
+                if (activePicker !== pickerRef) return;
+
+                // Remove marcadores anteriores de postes
+                pickerRef.markers.forEach(item => {
+                    try { item.marker.remove(); } catch (e) {}
+                });
+                pickerRef.markers = [];
+
+                const postes = Array.from(postesMap.values());
+                const gps = getPontoGpsCoord(pickerRef.mIdx, pickerRef.pIdx);
+
+                postes.forEach(poste => {
+                    const pLat = parseFloat(poste.latitude);
+                    const pLng = parseFloat(poste.longitude);
+                    if (isNaN(pLat) || isNaN(pLng)) return;
+
+                    const wrapperEl = document.createElement('div');
+                    wrapperEl.style.cursor = 'pointer';
+                    wrapperEl.style.padding = '4px';
+
+                    const iconEl = document.createElement('div');
+                    iconEl.style.borderRadius = '9999px';
+                    iconEl.style.border = '2px solid #ffffff';
+                    iconEl.style.display = 'flex';
+                    iconEl.style.alignItems = 'center';
+                    iconEl.style.justifyContent = 'center';
+                    iconEl.style.color = '#ffffff';
+
+                    const plaqVinc = poste.id_plaqueta_vinculada ? String(poste.id_plaqueta_vinculada).trim().toUpperCase() : '';
+                    const distTxt = gps ? ` • ${calcularDistanciaMetros(gps.lat, gps.lng, pLat, pLng)}m do GPS` : '';
+                    wrapperEl.title = `Poste #${poste.id} • ${plaqVinc ? `Plaqueta vinculada: ${plaqVinc}` : 'Poste livre'}${distTxt}`;
+
+                    wrapperEl.appendChild(iconEl);
+                    wrapperEl.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        ev.preventDefault();
+                        selectPosteForPoint(pickerRef.mIdx, pickerRef.pIdx, poste);
+                    });
+
+                    const marker = new window.mapboxgl.Marker({ element: wrapperEl, anchor: 'center' })
+                        .setLngLat([pLng, pLat])
+                        .addTo(pickerRef.map);
+
+                    pickerRef.markers.push({ poste, marker, wrapperEl, iconEl });
+                });
+
+                updateActivePickerMarkerStyles();
+
+                if (statusEl) {
+                    statusEl.textContent = postes.length > 0
+                        ? `${postes.length} poste(s) exibido(s) — clique no marcador para selecionar`
+                        : 'Nenhum poste encontrado nesta área (navegue e clique em "Buscar nesta área")';
+                }
+            } catch (err) {
+                console.warn('⚠️ [corrigirPlaquetaOS] Erro ao buscar postes_base_aerea:', err);
+                if (statusEl) statusEl.textContent = 'Erro ao carregar postes: ' + (err.message || err);
+            }
+        }
+
+        function openPostePicker(mIdx, pIdx) {
+            const wasSame = Boolean(activePicker && activePicker.mIdx === mIdx && activePicker.pIdx === pIdx);
+            const prevM = activePicker ? activePicker.mIdx : null;
+            const prevP = activePicker ? activePicker.pIdx : null;
+
+            destroyActiveMap();
+            if (prevM !== null && prevP !== null) {
+                renderPosteSummary(prevM, prevP);
+            }
+            if (wasSame) {
+                renderPosteSummary(mIdx, pIdx);
+                return;
+            }
+
+            const wrapperEl = fechListEl.querySelector(`#corr-poste-picker-${mIdx}-${pIdx}`);
+            if (!wrapperEl) return;
+
+            const st = editModels[mIdx]?.posteStates?.[pIdx];
+            const gps = getPontoGpsCoord(mIdx, pIdx);
+            const hasCenter = Boolean((st && st.posteLat != null && st.posteLng != null) || gps);
+            const initLat = (st && st.posteLat != null) ? st.posteLat : (gps ? gps.lat : -23.5505);
+            const initLng = (st && st.posteLng != null) ? st.posteLng : (gps ? gps.lng : -46.6333);
+
+            const mapContainerId = `corr-poste-map-${mIdx}-${pIdx}`;
+            wrapperEl.classList.remove('hidden');
+            wrapperEl.innerHTML = `
+                <div class="mt-2 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+                    <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" data-action="toggle-style" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer" title="Alternar entre mapa de ruas e satélite">
+                                <span class="material-symbols-outlined text-[14px]">satellite_alt</span>
+                                <span>Satélite</span>
+                            </button>
+                            <button type="button" data-action="search-area" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer" title="Buscar postes da base aérea no centro atual do mapa">
+                                <span class="material-symbols-outlined text-[14px]">refresh</span>
+                                <span>Buscar nesta área</span>
+                            </button>
+                            <a data-action="streetview" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer" title="Abrir Street View no local">
+                                <span class="material-symbols-outlined text-[14px]">streetview</span>
+                                <span>Street View</span>
+                            </a>
+                        </div>
+                    </div>
+                    <div id="${mapContainerId}" style="width: 100%; height: 280px; position: relative; background: #e2e8f0;"></div>
+                    <div class="px-3 py-1.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-600">
+                        <span data-role="picker-status" class="font-medium">${hasCenter ? 'Inicializando mapa...' : 'Coordenada não informada — navegue no mapa e clique em "Buscar nesta área".'}</span>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="inline-flex items-center gap-1"><span style="width:9px;height:9px;border-radius:9999px;background:#2563eb;display:inline-block;"></span>GPS</span>
+                            <span class="inline-flex items-center gap-1"><span style="width:9px;height:9px;border-radius:9999px;background:#059669;display:inline-block;"></span>Selecionado</span>
+                            <span class="inline-flex items-center gap-1"><span style="width:9px;height:9px;border-radius:9999px;background:#4f46e5;display:inline-block;"></span>Com plaqueta</span>
+                            <span class="inline-flex items-center gap-1"><span style="width:9px;height:9px;border-radius:9999px;background:#7c3aed;display:inline-block;"></span>Livre</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const statusEl = wrapperEl.querySelector('[data-role="picker-status"]');
+            const btnStyle = wrapperEl.querySelector('[data-action="toggle-style"]');
+            const btnSearchArea = wrapperEl.querySelector('[data-action="search-area"]');
+            const streetViewLink = wrapperEl.querySelector('[data-action="streetview"]');
+
+            activePicker = {
+                mIdx,
+                pIdx,
+                wrapperEl,
+                statusEl,
+                streetViewLink,
+                map: null,
+                markers: [],
+                gpsMarker: null,
+                styleMode: 'streets'
+            };
+
+            updatePickerStreetViewHref();
+            renderPosteSummary(mIdx, pIdx);
+
+            if (!window.mapboxgl) {
+                const mapBoxEl = wrapperEl.querySelector(`#${mapContainerId}`);
+                if (mapBoxEl) {
+                    mapBoxEl.innerHTML = '<div class="h-full flex items-center justify-center p-4 text-center text-xs text-slate-600">Mapbox GL não está disponível nesta tela.</div>';
+                }
+                if (statusEl) statusEl.textContent = 'Mapa indisponível nesta tela.';
+                return;
+            }
+
+            window.mapboxgl.accessToken = window.mapboxgl.accessToken || MAPBOX_TOKEN_FALLBACK;
+            if (window.mapboxgl.config) window.mapboxgl.config.SEND_EVENTS = false;
+
+            const map = new window.mapboxgl.Map({
+                container: mapContainerId,
+                style: MAP_STYLE_STREETS,
+                center: [initLng, initLat],
+                zoom: hasCenter ? 18.5 : 13,
+                attributionControl: false
+            });
+            map.addControl(new window.mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+            activePicker.map = map;
+
+            if (gps) {
+                const elGps = document.createElement('div');
+                elGps.style.width = '18px';
+                elGps.style.height = '18px';
+                elGps.style.borderRadius = '9999px';
+                elGps.style.backgroundColor = '#2563eb';
+                elGps.style.border = '2px solid #ffffff';
+                elGps.style.boxShadow = '0 0 0 5px rgba(37,99,235,0.35), 0 2px 6px rgba(0,0,0,0.3)';
+                elGps.title = `Coordenada GPS do reparo (${gps.lat.toFixed(6)}, ${gps.lng.toFixed(6)})`;
+
+                activePicker.gpsMarker = new window.mapboxgl.Marker({ element: elGps, anchor: 'center' })
+                    .setLngLat([gps.lng, gps.lat])
+                    .addTo(map);
+            }
+
+            map.on('load', () => {
+                map.resize();
+                if (hasCenter) {
+                    loadPostesOnActiveMap(initLat, initLng);
+                }
+            });
+
+            if (btnStyle) {
+                btnStyle.addEventListener('click', () => {
+                    if (!activePicker || !activePicker.map) return;
+                    const toSat = activePicker.styleMode === 'streets';
+                    activePicker.styleMode = toSat ? 'satellite' : 'streets';
+                    activePicker.map.setStyle(toSat ? MAP_STYLE_SATELLITE : MAP_STYLE_STREETS);
+                    btnStyle.innerHTML = toSat
+                        ? '<span class="material-symbols-outlined text-[14px]">map</span><span>Ruas</span>'
+                        : '<span class="material-symbols-outlined text-[14px]">satellite_alt</span><span>Satélite</span>';
+                });
+            }
+
+            if (btnSearchArea) {
+                btnSearchArea.addEventListener('click', () => {
+                    if (!activePicker || !activePicker.map) return;
+                    const c = activePicker.map.getCenter();
+                    loadPostesOnActiveMap(c.lat, c.lng);
+                });
+            }
+
+            setTimeout(() => { try { map.resize(); } catch (e) {} }, 150);
+            setTimeout(() => { try { map.resize(); } catch (e) {} }, 400);
+        }
+
+        // Renderiza os cards de fechamentos e pontos
         editModels.forEach((model, mIdx) => {
-            // Snapshot dos valores anteriores para log de histórico
             const dadosAnt = {};
             model.pontos.forEach((pt, pIdx) => {
                 const plaqVal = pt.plaqueta || pt.plaqueta_final || pt.identificacao || pt.id_plaqueta || '';
@@ -245,6 +789,7 @@
                     (pt.latitude != null && pt.longitude != null ? `${pt.latitude}, ${pt.longitude}` : ''));
                 dadosAnt[`Ponto ${pIdx + 1} - Plaqueta`] = plaqVal || '-';
                 dadosAnt[`Ponto ${pIdx + 1} - Coordenada`] = coordVal || '-';
+                dadosAnt[`Ponto ${pIdx + 1} - Poste`] = formatarPosteLog(model.posteStates[pIdx]);
             });
             model.dadosAnteriores = dadosAnt;
 
@@ -252,7 +797,7 @@
             card.className = 'rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden';
 
             const opBadge = model.operador
-                ? `<span class="text-[11px] text-slate-500 font-medium">Técnico: ${escapeAttr(model.operador)}</span>`
+                ? `<span class="text-[11px] text-slate-500 font-medium">Técnico: ${escapeHtml(model.operador)}</span>`
                 : '';
 
             let pontosHtml = '';
@@ -262,19 +807,48 @@
                     (pt.lat != null && pt.lng != null ? `${pt.lat}, ${pt.lng}` :
                     (pt.latitude != null && pt.longitude != null ? `${pt.latitude}, ${pt.longitude}` : ''));
                 pontosHtml += `
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-white p-2.5 rounded-lg border border-slate-200/80">
-                        <div class="sm:col-span-2">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900">
-                                Ponto ${pIdx + 1}
-                            </span>
+                    <div class="bg-white p-3 rounded-lg border border-slate-200/80 space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                            <div class="sm:col-span-2">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900">
+                                    Ponto ${pIdx + 1}
+                                </span>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Plaqueta</label>
+                                <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="plaqueta" value="${escapeAttr(plaqVal)}" class="w-full px-2.5 py-1.5 text-xs font-semibold uppercase rounded-lg border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" placeholder="Ex: 12345">
+                            </div>
+                            <div class="sm:col-span-6">
+                                <label class="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-500 mb-0.5">
+                                    <span>Coordenada GPS (Lat, Lng)</span>
+                                    <span class="material-symbols-outlined text-[12px] text-slate-400" title="Campo somente leitura">lock</span>
+                                </label>
+                                <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="coordenada" value="${escapeAttr(coordVal)}" readonly disabled class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed outline-none" placeholder="Não informada" title="A coordenada GPS é somente leitura e não pode ser editada">
+                            </div>
                         </div>
-                        <div class="sm:col-span-4">
-                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Plaqueta</label>
-                            <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="plaqueta" value="${escapeAttr(plaqVal)}" class="w-full px-2.5 py-1.5 text-xs font-semibold uppercase rounded-lg border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" placeholder="Ex: 12345">
-                        </div>
-                        <div class="sm:col-span-6">
-                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Coordenada (Lat, Lng)</label>
-                            <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="coordenada" value="${escapeAttr(coordVal)}" class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" placeholder="-23.5505, -46.6333">
+
+                        <div class="pt-2 border-t border-slate-100">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                    <span class="text-[10px] font-bold uppercase text-slate-500">Poste Base Aérea:</span>
+                                    <div id="corr-poste-summary-${mIdx}-${pIdx}" class="min-w-0"></div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                    <button type="button" id="corr-poste-btn-map-${mIdx}-${pIdx}" data-poste-action="map" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[14px]">map</span>
+                                        <span>Selecionar no mapa</span>
+                                    </button>
+                                    <button type="button" id="corr-poste-btn-nao-enc-${mIdx}-${pIdx}" data-poste-action="nao-encontrado" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-amber-50 hover:text-amber-800 transition-colors cursor-pointer" title="Marcar que o poste não consta na base aérea">
+                                        <span class="material-symbols-outlined text-[14px]">location_off</span>
+                                        <span>Não encontrado</span>
+                                    </button>
+                                    <button type="button" id="corr-poste-btn-limpar-${mIdx}-${pIdx}" data-poste-action="limpar" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer" title="Remover seleção de poste">
+                                        <span class="material-symbols-outlined text-[14px]">close</span>
+                                        <span>Limpar</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="corr-poste-picker-${mIdx}-${pIdx}" class="hidden"></div>
                         </div>
                     </div>
                 `;
@@ -282,13 +856,62 @@
 
             card.innerHTML = `
                 <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800">${model.label}</span>
+                    <span class="text-xs font-bold text-slate-800">${escapeHtml(model.label)}</span>
                     ${opBadge}
                 </div>
-                <div class="p-3 space-y-2">${pontosHtml}</div>
+                <div class="p-3 space-y-2.5">${pontosHtml}</div>
             `;
             fechListEl.appendChild(card);
+
+            model.pontos.forEach((_, pIdx) => {
+                renderPosteSummary(mIdx, pIdx);
+            });
         });
+
+        // Listeners delegados para botões de poste e atualização dinâmica ao digitar Plaqueta / Coordenada
+        fechListEl.onclick = (ev) => {
+            const btn = ev.target.closest('button[data-poste-action]');
+            if (!btn) return;
+            const action = btn.getAttribute('data-poste-action');
+            const mIdx = parseInt(btn.getAttribute('data-m-idx'), 10);
+            const pIdx = parseInt(btn.getAttribute('data-p-idx'), 10);
+            const st = editModels[mIdx]?.posteStates?.[pIdx];
+            if (!st) return;
+
+            if (action === 'map') {
+                openPostePicker(mIdx, pIdx);
+            } else if (action === 'nao-encontrado') {
+                st.posteId = null;
+                st.posteLat = null;
+                st.posteLng = null;
+                st.postePlaquetaVinculada = null;
+                st.posteNaoEncontrado = !st.posteNaoEncontrado;
+                renderPosteSummary(mIdx, pIdx);
+                if (activePicker && activePicker.mIdx === mIdx && activePicker.pIdx === pIdx) {
+                    updateActivePickerMarkerStyles();
+                    updatePickerStreetViewHref();
+                }
+            } else if (action === 'limpar') {
+                st.posteId = null;
+                st.posteLat = null;
+                st.posteLng = null;
+                st.postePlaquetaVinculada = null;
+                st.posteNaoEncontrado = false;
+                renderPosteSummary(mIdx, pIdx);
+                if (activePicker && activePicker.mIdx === mIdx && activePicker.pIdx === pIdx) {
+                    updateActivePickerMarkerStyles();
+                    updatePickerStreetViewHref();
+                }
+            }
+        };
+
+        fechListEl.oninput = (ev) => {
+            const inp = ev.target.closest('input[data-m-idx][data-p-idx][data-field="plaqueta"]');
+            if (!inp) return;
+            const mIdx = parseInt(inp.getAttribute('data-m-idx'), 10);
+            const pIdx = parseInt(inp.getAttribute('data-p-idx'), 10);
+            renderPosteSummary(mIdx, pIdx);
+        };
 
         form.onsubmit = async (e) => {
             e.preventDefault();
@@ -298,39 +921,63 @@
             btnSalvar.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px]">sync</span><span>Salvando...</span>';
 
             try {
-                // Lê valores dos inputs de volta para editModels
-                const inputs = fechListEl.querySelectorAll('input[data-m-idx]');
+                // Lê apenas os valores editáveis (Plaqueta) de volta para editModels; Coordenada GPS permanece travada
+                const inputs = fechListEl.querySelectorAll('input[data-m-idx][data-field="plaqueta"]');
                 inputs.forEach((inp) => {
                     const mIdx = parseInt(inp.getAttribute('data-m-idx'), 10);
                     const pIdx = parseInt(inp.getAttribute('data-p-idx'), 10);
-                    const field = inp.getAttribute('data-field');
                     const pt = editModels[mIdx]?.pontos?.[pIdx];
                     if (!pt) return;
-                    if (field === 'plaqueta') {
-                        const val = inp.value.trim().toUpperCase();
-                        pt.plaqueta = val;
-                        if ('plaqueta_final' in pt) pt.plaqueta_final = val;
-                        if ('identificacao' in pt) pt.identificacao = val;
-                    } else if (field === 'coordenada') {
-                        const val = inp.value.trim();
-                        pt.coordenada = val;
-                        if ('coordenada_reparo' in pt) pt.coordenada_reparo = val;
-                    }
+                    const val = inp.value.trim().toUpperCase();
+                    pt.plaqueta = val;
+                    if ('plaqueta_final' in pt) pt.plaqueta_final = val;
+                    if ('identificacao' in pt) pt.identificacao = val;
+                });
+
+                // Aplica o estado de seleção de poste em cada ponto (sem sobrescrever coordenada GPS)
+                editModels.forEach((model, mIdx) => {
+                    model.pontos.forEach((pt, pIdx) => {
+                        const st = model.posteStates[pIdx] || extractPosteState(pt);
+                        const plaqAtual = (pt.plaqueta || pt.plaqueta_final || '').trim().toUpperCase();
+                        const gps = getPontoGpsCoord(mIdx, pIdx);
+                        const distGpsPoste = (st.posteId && gps && st.posteLat != null && st.posteLng != null)
+                            ? calcularDistanciaMetros(gps.lat, gps.lng, st.posteLat, st.posteLng)
+                            : null;
+                        const conflito = st.posteId
+                            ? avaliarConflitoPlaqueta(plaqAtual, st.postePlaquetaVinculada)
+                            : false;
+
+                        pt.poste_id_selecionado = st.posteId ?? null;
+                        pt.poste_lat = st.posteId && st.posteLat != null ? Number(st.posteLat) : null;
+                        pt.poste_lng = st.posteId && st.posteLng != null ? Number(st.posteLng) : null;
+                        pt.poste_plaqueta_vinculada = st.posteId ? (st.postePlaquetaVinculada || null) : null;
+                        pt.poste_nao_encontrado = Boolean(!st.posteId && st.posteNaoEncontrado);
+                        pt.conflito_plaqueta_poste = Boolean(conflito);
+                        pt.distancia_gps_poste_metros = distGpsPoste;
+
+                        // Mantém aliases camelCase sincronizados apenas se já existiam no objeto
+                        if ('posteId' in pt) pt.posteId = pt.poste_id_selecionado;
+                        if ('posteLat' in pt) pt.posteLat = pt.poste_lat;
+                        if ('posteLng' in pt) pt.posteLng = pt.poste_lng;
+                        if ('postePlaquetaVinculada' in pt) pt.postePlaquetaVinculada = pt.poste_plaqueta_vinculada;
+                        if ('posteNaoEncontrado' in pt) pt.posteNaoEncontrado = pt.poste_nao_encontrado;
+                        if ('conflitoPlaquetaPoste' in pt) pt.conflitoPlaquetaPoste = pt.conflito_plaqueta_poste;
+                        if ('distanciaGpsPosteMetros' in pt) pt.distanciaGpsPosteMetros = pt.distancia_gps_poste_metros;
+                    });
                 });
 
                 for (const model of editModels) {
                     const firstPt = model.pontos[0] || {};
                     const firstPlaq = (firstPt.plaqueta || '').trim().toUpperCase() || null;
-                    const firstCoord = (firstPt.coordenada || '').trim() || null;
+                    const hasAnyPosteInfo = model.posteStates.some(st => Boolean(st && (st.posteId || st.posteNaoEncontrado)));
+                    const shouldSavePontos = model.hasPontosArray || hasAnyPosteInfo;
 
                     if (model.type === 'fechamento') {
                         const fech = model.fechData;
                         const fechPayload = {};
                         if ('plaqueta_final' in fech) fechPayload.plaqueta_final = firstPlaq;
                         if ('plaqueta' in fech) fechPayload.plaqueta = firstPlaq;
-                        if ('coordenada_reparo' in fech) fechPayload.coordenada_reparo = firstCoord;
-                        if ('coordenada' in fech) fechPayload.coordenada = firstCoord;
-                        if (model.hasPontosArray) {
+                        if (shouldSavePontos) {
                             if ('fotos' in fech) fechPayload.fotos = model.pontos;
                             if ('pontos_final' in fech) fechPayload.pontos_final = model.pontos;
                             if ('pontos' in fech) fechPayload.pontos = model.pontos;
@@ -351,10 +998,9 @@
                         }
                     } else if (model.type === 'os' && model.osData?.id) {
                         const osPayload = {
-                            plaqueta_final: firstPlaq,
-                            coordenada_reparo: firstCoord
+                            plaqueta_final: firstPlaq
                         };
-                        if (model.hasPontosArray) {
+                        if (shouldSavePontos) {
                             osPayload.pontos_final = model.pontos;
                         }
                         const { data: osUpdated, error: osErr } = await client
@@ -376,12 +1022,18 @@
                         model.pontos.forEach((p, i) => {
                             dadosLimpos[`Ponto ${i + 1} - Plaqueta`] = p.plaqueta || '-';
                             dadosLimpos[`Ponto ${i + 1} - Coordenada`] = p.coordenada || '-';
+                            dadosLimpos[`Ponto ${i + 1} - Poste`] = formatarPosteLog(model.posteStates[i]);
                         });
+                        const resumoPts = model.pontos.map((p, i) => {
+                            const pst = model.posteStates[i];
+                            const pstResumo = pst?.posteId ? `Poste #${pst.posteId}` : (pst?.posteNaoEncontrado ? 'Poste N/E' : 'Sem poste');
+                            return `P${i + 1}: ${p.plaqueta || '-'} (${p.coordenada || '-'}) [${pstResumo}]`;
+                        }).join(' | ');
                         await client.from('logs_protocolos').insert([{
                             protocolo: protClean,
                             tabela_origem: model.type === 'fechamento' ? 'fechamentos_os' : 'ordens_servico',
                             tipo_acao: 'CORRECAO_PLAQUETA_COORDENADA',
-                            descricao: `Correção administrativa (${model.label}) na OS #${protClean}: ${model.pontos.map((p, i) => `P${i + 1}: ${p.plaqueta || '-'} (${p.coordenada || '-'})`).join(' | ')}`,
+                            descricao: `Correção administrativa (${model.label}) na OS #${protClean}: ${resumoPts}`,
                             dados_anteriores: model.dadosAnteriores || null,
                             dados_novos: dadosLimpos,
                             usuario_email: usuarioEmail,
@@ -393,13 +1045,12 @@
                     }
                 }
 
-                if (checkReabrir.checked) {
-                    await client
-                        .from('historico_localizacao_plaquetas')
-                        .delete()
-                        .eq('numero_os', protClean)
-                        .eq('origem', 'DESCARTE_OS');
-                }
+                // Sempre remove eventual descarte anterior para reenviar à fila do Controle de Plaquetas
+                await client
+                    .from('historico_localizacao_plaquetas')
+                    .delete()
+                    .eq('numero_os', protClean)
+                    .eq('origem', 'DESCARTE_OS');
 
                 try {
                     sessionStorage.removeItem('chamados_repo_cache_v1');
@@ -410,6 +1061,7 @@
 
                 notificarControlePlaquetas(protClean);
 
+                destroyActiveMap();
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
 

@@ -764,7 +764,7 @@
                             </th>
 
                             <!-- Coluna Motivo / Alerta (Substitui o antigo select avulso) -->
-                            <th class="py-3 px-4 relative overflow-visible" style="width: 27%;">
+                            <th class="py-3 px-4 relative overflow-visible text-center" style="width: 27%;">
                                 <div class="relative inline-block text-left">
                                     <button type="button" class="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-amber-700 cursor-pointer" id="aprov-motivo-filter-trigger" title="Filtrar por Motivo de Aprovação">
                                         <span class="font-label-md uppercase tracking-wider">Motivo / Alerta</span>
@@ -784,6 +784,10 @@
                                             <label class="flex items-center gap-2 px-2 py-1.5 hover:bg-surface-container-low rounded-lg cursor-pointer transition-colors text-xs">
                                                 <input type="radio" name="aprov-motivo-radio" value="nova_plaqueta" class="text-teal-600 focus:ring-teal-600 cursor-pointer">
                                                 <span>✨ Nova Plaqueta (Inédita)</span>
+                                            </label>
+                                            <label class="flex items-center gap-2 px-2 py-1.5 hover:bg-surface-container-low rounded-lg cursor-pointer transition-colors text-xs">
+                                                <input type="radio" name="aprov-motivo-radio" value="troca_poste" class="text-amber-600 focus:ring-amber-600 cursor-pointer">
+                                                <span>🔄 Troca de Poste (A → B)</span>
                                             </label>
                                             <label class="flex items-center gap-2 px-2 py-1.5 hover:bg-surface-container-low rounded-lg cursor-pointer transition-colors text-xs">
                                                 <input type="radio" name="aprov-motivo-radio" value="conflito_poste" class="text-amber-600 focus:ring-amber-600 cursor-pointer">
@@ -814,7 +818,7 @@
                             </th>
 
                             <!-- Coluna Coord. da OS (Campo) -->
-                            <th class="py-3 px-4">Coord. da OS (Campo)</th>
+                            <th class="py-3 px-4 text-center">Coord. da OS (Campo)</th>
 
                             <!-- Coluna Distância / Desvio -->
                             <th class="py-3 px-4 text-center whitespace-nowrap relative overflow-visible" style="width: 160px; min-width: 160px;">
@@ -1589,90 +1593,99 @@
         <!-- Corpo Split: Painel Lateral (Divergência Geodésica) + Canvas do Mapa Mapbox -->
         <div id="comp-modal-split" class="bg-slate-100">
             <!-- Painel Lateral Informativo e Botões de Decisão (Com Scroll Interno e Rodapé Fixo) -->
-            <div id="comp-modal-sidebar" class="bg-white text-xs text-slate-800 z-10 shadow-sm">
-                <!-- Cabeçalho Fixo do Painel -->
-                <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 flex-shrink-0">
-                    <span class="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
-                        <span class="material-symbols-outlined text-[18px] text-amber-600">straighten</span>
-                        <span>Divergência Geodésica</span>
-                    </span>
-                    <span id="comp-panel-dist-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 m</span>
-                </div>
-
+            <div id="comp-modal-sidebar" class="bg-slate-50/70 text-xs text-slate-800 z-10 shadow-sm">
                 <!-- Área Rolável de Informações -->
-                <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-3.5 space-y-2.5">
-                    <!-- Banner com o Motivo do Pedido de Aprovação -->
-                    <div id="comp-panel-motivo-box" class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Motivo da Solicitação:</div>
-                        <div id="comp-panel-motivo-conteudo" class="flex flex-col gap-1"></div>
+                <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+                    <!-- 1. Alertas / Motivos da Solicitação -->
+                    <div id="comp-panel-motivo-box" class="space-y-1.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-0.5">Alertas da OS</div>
+                        <div id="comp-panel-motivo-conteudo" class="flex flex-col gap-1.5"></div>
                     </div>
 
-                    <!-- Ponto 1: Original / Referência -->
-                    <div onclick="window.focarPontoComparativo('orig')" 
-                         class="p-2.5 rounded-xl bg-blue-50/60 hover:bg-blue-100/70 border border-blue-200 hover:border-blue-300 flex items-start gap-2.5 transition-all cursor-pointer shadow-2xs group"
-                         title="Clique para centralizar e dar zoom neste ponto no mapa">
-                        <div class="w-3.5 h-3.5 rounded-full bg-blue-600 mt-0.5 flex-shrink-0 ring-4 ring-blue-100 group-hover:scale-110 transition-transform"></div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-blue-900 text-[11px] block" id="comp-panel-orig-label">Ponto Cadastrado Atual</span>
-                                <span class="material-symbols-outlined text-[14px] text-blue-600 opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0" title="Centralizar no mapa">center_focus_strong</span>
-                            </div>
-                            <span class="font-mono text-[11px] text-blue-700 break-all" id="comp-panel-orig-coords">-</span>
+                    <!-- 2. Auditoria da OS (OCR + Equipamentos + Acesso rápido às Fotos) -->
+                    <div id="comp-panel-auditoria-box" class="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[14px] text-slate-500">fact_check</span>
+                                <span>Auditoria da OS</span>
+                            </span>
+                            <button type="button" onclick="window.abrirDetalhesOSModalComparativo();" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-[10.5px] font-bold text-blue-700 border border-blue-200 transition-colors cursor-pointer" title="Abrir modal completo de detalhes e fotos da OS">
+                                <span class="material-symbols-outlined text-[13px]">visibility</span>
+                                <span>Ver Fotos / OS</span>
+                            </button>
                         </div>
+
+                        <!-- Texto lido pela IA (OCR) na OS -->
+                        <div id="comp-panel-os-ocr" class="hidden"></div>
+
+                        <!-- Componentes Detectados na OS (Luminária / Relé) -->
+                        <div id="comp-panel-os-componentes" class="pt-1.5 border-t border-slate-100 hidden space-y-1"></div>
+
+                        <span class="text-[10px] text-slate-400 block" id="comp-panel-os-op">Técnico: ---</span>
                     </div>
 
-                    <!-- Ponto 2: OS Campo / Esta Movimentação -->
-                    <div onclick="window.focarPontoComparativo('os')" 
-                         class="p-2.5 rounded-xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200 hover:border-amber-300 flex items-start gap-2.5 transition-all cursor-pointer shadow-2xs group"
-                         title="Clique para centralizar e dar zoom neste ponto no mapa">
-                        <div class="w-3.5 h-3.5 rounded-full bg-amber-600 mt-0.5 flex-shrink-0 ring-4 ring-amber-100 group-hover:scale-110 transition-transform"></div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-amber-900 text-[11px] block" id="comp-panel-os-label">Ponto Registrado na OS Concluída</span>
-                                <div class="flex items-center gap-1.5 flex-shrink-0">
-                                    <button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModalComparativo();" class="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer" title="Abrir modal completo de detalhes e fotos da OS">
-                                        <span class="material-symbols-outlined text-[13px]">visibility</span>
-                                        <span>Ver OS</span>
-                                    </button>
-                                    <span class="material-symbols-outlined text-[14px] text-amber-600 opacity-60 group-hover:opacity-100 transition-opacity" title="Centralizar no mapa">center_focus_strong</span>
+                    <!-- 3. Pontos no Mapa (Lista Compacta de Navegação) -->
+                    <div class="space-y-1.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-0.5">Pontos no Mapa</div>
+                        <div class="rounded-xl bg-white border border-slate-200 overflow-hidden divide-y divide-slate-100 shadow-2xs">
+                            <!-- Ponto 1: Original / Referência -->
+                            <div onclick="window.focarPontoComparativo('orig')" 
+                                 class="p-2.5 hover:bg-blue-50/60 flex items-start gap-2.5 transition-colors cursor-pointer group"
+                                 title="Clique para centralizar e dar zoom neste ponto no mapa">
+                                <div class="w-3 h-3 rounded-full bg-blue-600 mt-0.5 flex-shrink-0 ring-4 ring-blue-100 group-hover:scale-110 transition-transform"></div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-slate-800 text-[11px] block" id="comp-panel-orig-label">Ponto Cadastrado Atual</span>
+                                        <span class="material-symbols-outlined text-[14px] text-blue-600 opacity-50 group-hover:opacity-100 transition-opacity flex-shrink-0" title="Centralizar no mapa">center_focus_strong</span>
+                                    </div>
+                                    <span class="font-mono text-[10px] text-slate-500 break-all" id="comp-panel-orig-coords">-</span>
                                 </div>
                             </div>
-                            <span class="font-mono text-[11px] text-amber-800 break-all" id="comp-panel-os-coords">-</span>
-                            <span class="text-[10px] text-slate-500 block mt-0.5" id="comp-panel-os-op">Técnico: ---</span>
-                            <div id="comp-panel-os-poste-badge" class="mt-1 hidden"></div>
-                            <!-- Texto lido pela IA (OCR) na OS -->
-                            <div id="comp-panel-os-ocr" class="mt-1.5 pt-1.5 border-t border-amber-200/60 hidden"></div>
-                            <!-- Componentes Detectados na OS (Luminária / Relé) -->
-                            <div id="comp-panel-os-componentes" class="mt-1.5 pt-1.5 border-t border-amber-200/60 hidden space-y-1"></div>
-                        </div>
-                    </div>
 
-                    <!-- Ponto 3: Poste Aéreo Selecionado (Snap) -->
-                    <div id="comp-panel-poste-box" onclick="window.focarPontoComparativo('poste')" 
-                         class="p-2.5 rounded-xl bg-purple-50/70 hover:bg-purple-100/80 border border-purple-200 hover:border-purple-300 hidden transition-all cursor-pointer shadow-2xs group"
-                         title="Clique para centralizar e dar zoom neste poste no mapa">
-                        <div class="flex items-start gap-2.5">
-                            <div class="w-3.5 h-3.5 rounded-full bg-purple-600 mt-0.5 flex-shrink-0 ring-4 ring-purple-100 flex items-center justify-center text-[8px] text-white font-bold group-hover:scale-110 transition-transform">⚡</div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="font-bold text-purple-900 text-[11px]" id="comp-panel-poste-titulo">Poste da Base Aérea (Snap Ativo)</span>
-                                    <div class="flex items-center gap-2 flex-shrink-0">
-                                        <button type="button" id="btn-poste-streetview" onclick="event.stopPropagation(); window.abrirStreetViewPoste();" class="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer" title="Ver este poste no Google Street View (360°)">
-                                            <span class="material-symbols-outlined text-[13px]">streetview</span>
-                                            <span>Street View</span>
-                                        </button>
-                                        <button type="button" onclick="event.stopPropagation(); window.deselecionarPosteAereo();" class="text-[10px] text-purple-700 hover:text-purple-900 font-bold underline cursor-pointer">Remover</button>
-                                        <span class="material-symbols-outlined text-[14px] text-purple-600 opacity-60 group-hover:opacity-100 transition-opacity" title="Centralizar no mapa">center_focus_strong</span>
+                            <!-- Ponto 2: OS Campo / Esta Movimentação -->
+                            <div onclick="window.focarPontoComparativo('os')" 
+                                 class="p-2.5 hover:bg-amber-50/60 flex items-start gap-2.5 transition-colors cursor-pointer group"
+                                 title="Clique para centralizar e dar zoom neste ponto no mapa">
+                                <div class="w-3 h-3 rounded-full bg-amber-500 mt-0.5 flex-shrink-0 ring-4 ring-amber-100 group-hover:scale-110 transition-transform"></div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-slate-800 text-[11px] block" id="comp-panel-os-label">Ponto Registrado na OS Concluída</span>
+                                        <span class="material-symbols-outlined text-[14px] text-amber-600 opacity-50 group-hover:opacity-100 transition-opacity flex-shrink-0" title="Centralizar no mapa">center_focus_strong</span>
+                                    </div>
+                                    <span class="font-mono text-[10px] text-slate-500 break-all" id="comp-panel-os-coords">-</span>
+                                    <div id="comp-panel-os-poste-badge" class="mt-1.5 hidden"></div>
+                                </div>
+                            </div>
+
+                            <!-- Ponto 3: Poste Aéreo Selecionado (Snap) -->
+                            <div id="comp-panel-poste-box" onclick="window.focarPontoComparativo('poste')" 
+                                 class="p-2.5 bg-purple-50/50 hover:bg-purple-50 hidden transition-colors cursor-pointer group"
+                                 title="Clique para centralizar e dar zoom neste poste no mapa">
+                                <div class="flex items-start gap-2.5">
+                                    <div class="w-3 h-3 rounded-full bg-purple-600 mt-0.5 flex-shrink-0 ring-4 ring-purple-100 flex items-center justify-center text-[7px] text-white font-bold group-hover:scale-110 transition-transform">⚡</div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-bold text-purple-900 text-[11px] truncate" id="comp-panel-poste-titulo">Poste da Base Aérea (Snap Ativo)</span>
+                                            <div class="flex items-center gap-2 flex-shrink-0">
+                                                <button type="button" id="btn-poste-streetview" onclick="event.stopPropagation(); window.abrirStreetViewPoste();" class="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer" title="Ver este poste no Google Street View (360°)">
+                                                    <span class="material-symbols-outlined text-[13px]">streetview</span>
+                                                    <span>Street View</span>
+                                                </button>
+                                                <button type="button" onclick="event.stopPropagation(); window.deselecionarPosteAereo();" class="text-[10px] text-purple-700 hover:text-purple-900 font-bold underline cursor-pointer">Remover</button>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                                            <span class="font-mono text-[10px] text-purple-700 break-all" id="comp-panel-poste-coords">-</span>
+                                            <span class="text-[10px] text-purple-600 font-medium" id="comp-panel-poste-dist">A 0m do ponto da OS</span>
+                                        </div>
+                                        <div id="comp-panel-poste-alerta-vinculo" class="hidden mt-1.5 p-1.5 rounded-lg bg-amber-100/80 border border-amber-300 text-[10px] text-amber-900 font-medium"></div>
                                     </div>
                                 </div>
-                                <span class="font-mono text-[11px] text-purple-800 break-all block" id="comp-panel-poste-coords">-</span>
-                                <span class="text-[10px] text-purple-600 block mt-0.5" id="comp-panel-poste-dist">A 0m do ponto da OS</span>
-                                <div id="comp-panel-poste-alerta-vinculo" class="hidden mt-1.5 p-1 rounded bg-amber-100/80 border border-amber-300 text-[10px] text-amber-900 font-medium"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Aviso de Duplicatas no Banco -->
+                    <!-- 4. Aviso de Duplicatas no Banco -->
                     <div id="comp-panel-duplicadas-box" class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-300 text-amber-900 hidden transition-all space-y-2">
                         <div class="flex items-center gap-1.5 font-bold text-[11px] text-amber-800">
                             <span class="material-symbols-outlined text-[17px] text-amber-600">content_copy</span>
@@ -1690,28 +1703,28 @@
                         </div>
                     </div>
 
-                    <div id="comp-panel-poste-dica" class="text-[10px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[15px] text-purple-600 flex-shrink-0">electric_bolt</span>
-                        <span>Clique em um poste aéreo (roxo) no mapa para calibrar a plaqueta exatamente nele.</span>
+                    <div id="comp-panel-poste-dica" class="text-[10px] text-slate-400 px-1 flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[14px] text-purple-500 flex-shrink-0">electric_bolt</span>
+                        <span>Clique em um poste roxo no mapa para calibrar exatamente nele.</span>
                     </div>
                 </div>
 
                 <!-- Rodapé Fixo com Botões de Ação -->
-                <div class="p-3 border-t border-slate-200 bg-slate-50/95 flex-shrink-0 space-y-1.5">
+                <div class="p-3 border-t border-slate-200 bg-white flex-shrink-0 space-y-1.5">
                     <!-- Opções especiais quando o poste selecionado já possui outra(s) plaqueta(s) vinculada(s) -->
                     <div id="comp-panel-botoes-compartilhado" class="hidden flex flex-col gap-1.5">
                         <div class="flex items-center gap-1.5">
                             <button type="button" id="btn-somar-poste-modal-comp" onclick="window.confirmarAprovacaoModalComparativo('SOMAR')" class="flex-1 py-2 px-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 font-bold text-white transition-all text-[11px] text-center flex items-center justify-center gap-1 shadow-xs cursor-pointer" title="Mantém as luminárias existentes e adiciona esta plaqueta como um novo braço deste poste">
                                 <span class="material-symbols-outlined text-[15px]">add_circle</span>
-                                <span>Somar ao Poste (Novo Braço)</span>
+                                <span>Somar ao Poste</span>
                             </button>
                             <button type="button" id="btn-substituir-poste-modal-comp" onclick="window.confirmarAprovacaoModalComparativo('SUBSTITUIR')" class="flex-1 py-2 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 font-bold text-white transition-all text-[11px] text-center flex items-center justify-center gap-1 shadow-xs cursor-pointer" title="Substitui o vínculo anterior e deixa exclusivamente esta plaqueta no poste">
                                 <span class="material-symbols-outlined text-[15px]">sync_alt</span>
                                 <span>Substituir Vínculo</span>
                             </button>
                         </div>
-                        <button type="button" id="btn-duplicar-compartilhado-modal-comp" onclick="window.confirmarAprovacaoModalComparativo('SOMAR', true)" class="w-full py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white transition-all text-[11px] text-center flex items-center justify-center gap-1 shadow-xs cursor-pointer" title="Cria um novo ponto no poste sem remover nem alterar a referência cadastral antiga da plaqueta (gera duplicidade proposital)">
-                            <span class="material-symbols-outlined text-[15px]">control_point_duplicate</span>
+                        <button type="button" id="btn-duplicar-compartilhado-modal-comp" onclick="window.confirmarAprovacaoModalComparativo('SOMAR', true)" class="w-full py-1.5 px-2.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 font-semibold text-indigo-700 transition-all text-[10.5px] text-center flex items-center justify-center gap-1 cursor-pointer" title="Cria um novo ponto no poste sem remover nem alterar a referência cadastral antiga da plaqueta (gera duplicidade proposital)">
+                            <span class="material-symbols-outlined text-[14px]">control_point_duplicate</span>
                             <span>Somar e Manter Referência Antiga (Duplicar)</span>
                         </button>
                     </div>
@@ -1731,8 +1744,8 @@
                                 <span id="btn-aprovar-modal-comp-label">Aprovar Alteração</span>
                             </button>
                         </div>
-                        <button type="button" id="btn-aprovar-duplicando-modal-comp" onclick="window.confirmarAprovacaoModalComparativo(null, true)" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white transition-all text-xs text-center flex items-center justify-center gap-1 shadow-xs cursor-pointer" title="Aprova esta plaqueta neste poste criando um novo registro no banco sem alterar ou remover a coordenada cadastrada atual">
-                            <span class="material-symbols-outlined text-[16px]">control_point_duplicate</span>
+                        <button type="button" id="btn-aprovar-duplicando-modal-comp" onclick="window.confirmarAprovacaoModalComparativo(null, true)" class="hidden w-full py-1.5 px-3 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 font-semibold text-indigo-700 transition-all text-[10.5px] text-center flex items-center justify-center gap-1 cursor-pointer" title="Aprova esta plaqueta neste poste criando um novo registro no banco sem alterar ou remover a coordenada cadastrada atual">
+                            <span class="material-symbols-outlined text-[14px]">control_point_duplicate</span>
                             <span>Aprovar no Poste Mantendo Antiga (Duplicar)</span>
                         </button>
                     </div>
@@ -6153,12 +6166,22 @@
                 
                 const postesIdsNecessarios = Array.from(new Set(osComCoord.map(o => o.posteIdSelecionado).filter(Boolean)));
                 
-                for (let i = 0; i < plaquetasArray.length; i += CHUNK_SIZE) {
-                    const chunk = plaquetasArray.slice(i, i + CHUNK_SIZE);
+                const POSTE_OR_CHUNK_SIZE = 25;
+                for (let i = 0; i < plaquetasArray.length; i += POSTE_OR_CHUNK_SIZE) {
+                    const chunk = plaquetasArray.slice(i, i + POSTE_OR_CHUNK_SIZE);
+                    const orFilter = chunk
+                        .map(plq => {
+                            const safePlq = String(plq || '').replace(/[,()\\*]/g, '').trim();
+                            return safePlq ? `id_plaqueta_vinculada.ilike.%${safePlq}%` : null;
+                        })
+                        .filter(Boolean)
+                        .join(',');
+                    if (!orFilter) continue;
+
                     const { data: postesChunk, error: pstErr } = await client
                         .from('postes_base_aerea')
                         .select('id, id_plaqueta_vinculada, latitude, longitude')
-                        .in('id_plaqueta_vinculada', chunk);
+                        .or(orFilter);
 
                     if (!pstErr && postesChunk) {
                         postesChunk.forEach(pst => {
@@ -6169,10 +6192,13 @@
                                     if (!postesVinculadosMap.has(plqCode)) {
                                         postesVinculadosMap.set(plqCode, []);
                                     }
-                                    postesVinculadosMap.get(plqCode).push({
-                                        ...pst,
-                                        plaquetasArr: arrPlaq
-                                    });
+                                    const listaPst = postesVinculadosMap.get(plqCode);
+                                    if (!listaPst.some(p => String(p.id) === String(pst.id))) {
+                                        listaPst.push({
+                                            ...pst,
+                                            plaquetasArr: arrPlaq
+                                        });
+                                    }
                                 });
                             }
                         });
@@ -6196,10 +6222,13 @@
                                 if (!postesVinculadosMap.has(plqCode)) {
                                     postesVinculadosMap.set(plqCode, []);
                                 }
-                                postesVinculadosMap.get(plqCode).push({
-                                    ...pst,
-                                    plaquetasArr: arrPlaq
-                                });
+                                const listaPst = postesVinculadosMap.get(plqCode);
+                                if (!listaPst.some(p => String(p.id) === String(pst.id))) {
+                                    listaPst.push({
+                                        ...pst,
+                                        plaquetasArr: arrPlaq
+                                    });
+                                }
                             });
                         });
                     }
@@ -6307,8 +6336,9 @@
                             )
                         );
 
-                        // Se o vínculo do poste é originário da própria OS que está sendo analisada, não é uma migração indevida de outra OS
-                        const temConflitoPosteMigrado = Boolean(outroPosteVinculado && !vinculoPropriaOS);
+                        // Se há um novo poste selecionado diferente do anterior, é sempre troca de poste (A -> B).
+                        // Caso não haja poste selecionado, evita falso positivo quando o vínculo pertence à própria OS.
+                        const temConflitoPosteMigrado = Boolean(outroPosteVinculado && (item.posteIdSelecionado || !vinculoPropriaOS));
 
                         const motivosAprovacao = [
                             {
@@ -6321,7 +6351,10 @@
                         ];
 
                         if (temConflitoPosteMigrado) {
-                            let descMigrado = `Plaqueta já estava associada ao Poste #${outroPosteVinculado.id} anteriormente`;
+                            const tituloMigrado = 'Troca de Poste';
+                            let descMigrado = item.posteIdSelecionado
+                                ? `Plaqueta já está vinculada ao Poste #${outroPosteVinculado.id} e está sendo alterada para o Poste #${item.posteIdSelecionado}`
+                                : `Plaqueta já estava associada ao Poste #${outroPosteVinculado.id} anteriormente`;
                             if (vincHistInfo && (vincHistInfo.numero_os || vincHistInfo.created_at)) {
                                 const partesDetalhe = [];
                                 if (vincHistInfo.numero_os) partesDetalhe.push(`OS #${vincHistInfo.numero_os}`);
@@ -6335,7 +6368,7 @@
                             }
                             motivosAprovacao.push({
                                 tipo: 'POSTE_MIGRADO',
-                                titulo: 'Plaqueta Já Vinculada',
+                                titulo: tituloMigrado,
                                 descricao: descMigrado,
                                 badgeClass: 'bg-purple-100 text-purple-900 border-purple-300',
                                 icon: 'swap_horiz'
@@ -6428,8 +6461,9 @@
                         )
                     );
 
-                    // Se o vínculo do poste é da própria OS (ex: reabertura ou fechamento anterior da mesma OS), não é um conflito de migração
-                    const temConflitoPosteMigrado = Boolean(outroPosteVinculado && !vinculoPropriaOS);
+                    // Se há um novo poste selecionado diferente do anterior, é sempre troca de poste (A -> B).
+                    // Caso não haja poste selecionado, evita falso positivo quando o vínculo pertence à própria OS.
+                    const temConflitoPosteMigrado = Boolean(outroPosteVinculado && (item.posteIdSelecionado || !vinculoPropriaOS));
 
                     // Conflito Geodésico: distância > 15m
                     const temDesvioAlto = melhorInstancia.distanciaMetros > 15;
@@ -6449,7 +6483,10 @@
                         });
                     }
                     if (temConflitoPosteMigrado) {
-                        let descMigrado = `Plaqueta já estava associada ao Poste #${outroPosteVinculado.id} anteriormente`;
+                        const tituloMigrado = 'Troca de Poste';
+                        let descMigrado = item.posteIdSelecionado
+                            ? `Plaqueta já está vinculada ao Poste #${outroPosteVinculado.id} e está sendo alterada para o Poste #${item.posteIdSelecionado}`
+                            : `Plaqueta já estava associada ao Poste #${outroPosteVinculado.id} anteriormente`;
                         if (vincHistInfo && (vincHistInfo.numero_os || vincHistInfo.created_at)) {
                             const partesDetalhe = [];
                             if (vincHistInfo.numero_os) partesDetalhe.push(`OS #${vincHistInfo.numero_os}`);
@@ -6463,7 +6500,7 @@
                         }
                         motivosAprovacao.push({
                             tipo: 'POSTE_MIGRADO',
-                            titulo: 'Plaqueta Já Vinculada',
+                            titulo: tituloMigrado,
                             descricao: descMigrado,
                             badgeClass: 'bg-purple-100 text-purple-900 border-purple-300',
                             icon: 'swap_horiz'
@@ -6629,6 +6666,8 @@
                 if (aprovFiltroMotivo && aprovFiltroMotivo !== 'todas') {
                     if (aprovFiltroMotivo === 'nova_plaqueta') {
                         if (!item.isNovaPlaqueta) return false;
+                    } else if (aprovFiltroMotivo === 'troca_poste') {
+                        if (!item.temConflitoPosteMigrado) return false;
                     } else if (aprovFiltroMotivo === 'conflito_poste') {
                         if (!item.temConflitoPosteOcupado && !item.temConflitoPosteMigrado) return false;
                     } else if (aprovFiltroMotivo === 'duplicata_banco') {
@@ -6754,13 +6793,13 @@
                                 ` : ''}
                             </div>
                         </td>
-                        <td class="py-3 px-4 align-middle">
-                            <div class="flex flex-col gap-1 items-start">
+                        <td class="py-3 px-4 align-middle text-center">
+                            <div class="flex flex-col gap-1 items-center justify-center">
                                 ${motivosHtml}
                             </div>
                         </td>
-                        <td class="py-3 px-4 font-mono text-amber-900 font-medium align-middle">
-                            <div class="flex flex-col gap-1">
+                        <td class="py-3 px-4 font-mono text-amber-900 font-medium align-middle text-center">
+                            <div class="flex flex-col gap-1 items-center justify-center">
                                 <span>${item.coordReparoRaw}</span>
                                 ${item.posteIdSelecionado ? (() => {
                                     const plaqsPoste = (Array.isArray(item.plaquetasDoPosteAtual) && item.plaquetasDoPosteAtual.length > 0)
@@ -6771,15 +6810,15 @@
                                     const ehMesmaPlaqueta = plaqsPoste.includes(item.plaquetaId.toUpperCase());
 
                                     return `
-                                        <div class="flex flex-col gap-1 mt-0.5">
-                                            <div class="flex items-center gap-1 flex-wrap">
+                                        <div class="flex flex-col gap-1 mt-0.5 items-center">
+                                            <div class="flex items-center justify-center gap-1 flex-wrap">
                                                 <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-300 shadow-2xs" title="Operador selecionou o Poste #${item.posteIdSelecionado} no mapa da OS">
                                                     <span class="material-symbols-outlined text-[12px] text-purple-700">electric_bolt</span>
                                                     <span>Poste #${item.posteIdSelecionado}</span>
                                                 </span>
                                             </div>
                                             ${temLuminariasVinculadas ? `
-                                                <div class="flex items-center gap-1.5 flex-wrap text-[10.5px] mt-0.5">
+                                                <div class="flex items-center justify-center gap-1.5 flex-wrap text-[10.5px] mt-0.5">
                                                     ${ehMesmaPlaqueta ? `
                                                         <span class="inline-flex items-center gap-1 text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg font-medium shadow-2xs">
                                                             <span class="material-symbols-outlined text-[13px] text-indigo-700">verified</span>
@@ -6788,7 +6827,7 @@
                                                     ` : `
                                                         <span class="inline-flex items-center gap-1 text-amber-950 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-lg font-medium shadow-2xs">
                                                             <span class="material-symbols-outlined text-[13px] text-amber-700">warning</span>
-                                                            <span>Este poste já possui a plaqueta:</span>
+                                                            <span>Possui:</span>
                                                             ${outrasPlaquetas.map(pCode => `
                                                                 <button type="button" 
                                                                     onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta('${pCode}')" 
@@ -6807,7 +6846,7 @@
                                 })() : (item.posteNaoEncontrado ? `
                                     <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-300 w-fit">
                                         <span class="material-symbols-outlined text-[12px] text-slate-500">location_off</span>
-                                        <span>Poste não encontrado no mapa</span>
+                                        <span>Poste não encontrado</span>
                                     </span>
                                 ` : '')}
                             </div>
@@ -7516,7 +7555,8 @@
             document.getElementById('comparativo-modal-badge-dist').innerText = `${item.distanciaMetros.toFixed(1)} m de distância`;
             document.getElementById('comparativo-modal-subtitulo').innerText = `OS #${item.protocolo} • Operador: ${item.operador}`;
 
-            document.getElementById('comp-panel-dist-badge').innerText = `${item.distanciaMetros.toFixed(1)} m`;
+            const compDistBadgeEl = document.getElementById('comp-panel-dist-badge');
+            if (compDistBadgeEl) compDistBadgeEl.innerText = `${item.distanciaMetros.toFixed(1)} m`;
             document.getElementById('comp-panel-orig-coords').innerText = item.coordCadastradaRaw;
             document.getElementById('comp-panel-os-coords').innerText = item.coordReparoRaw;
             document.getElementById('comp-panel-os-op').innerText = item.isHistoricoViewer ? `Responsável: ${item.operador}` : `Técnico: ${item.operador}`;
@@ -7535,14 +7575,39 @@
             if (ocrEl) {
                 const textoOcr = item.textoAuditoriaOcr ? String(item.textoAuditoriaOcr).trim() : '';
                 if (textoOcr) {
+                    const normalizarPlaquetaOcr = (val) => String(val || '').toUpperCase().replace(/[^A-Z0-9]/g, '').trim();
+                    const plaquetaFinalNorm = normalizarPlaquetaOcr(item.plaquetaId);
+                    const partesOcrNorm = textoOcr
+                        .split('|')
+                        .map(p => normalizarPlaquetaOcr(p))
+                        .filter(Boolean);
+                    const ocrConfere = Boolean(
+                        plaquetaFinalNorm &&
+                        partesOcrNorm.some(p => p === plaquetaFinalNorm)
+                    );
+
+                    const ocrBoxClasses = ocrConfere
+                        ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                        : 'bg-red-100 border-red-300 text-red-800';
+                    const ocrStatusIcon = ocrConfere ? 'check_circle' : 'error';
+                    const ocrStatusIconClass = ocrConfere ? 'text-emerald-600' : 'text-red-600';
+                    const ocrStatusTitle = ocrConfere
+                        ? `Confere com a plaqueta da finalização (#${item.plaquetaId})`
+                        : `Divergente da plaqueta da finalização (#${item.plaquetaId})`;
+
                     ocrEl.classList.remove('hidden');
                     ocrEl.innerHTML = `
-                        <div class="text-[9.5px] uppercase font-bold text-amber-900 tracking-wide mb-1 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[12px] text-amber-700">document_scanner</span>
+                        <div class="text-[9.5px] uppercase font-bold text-slate-500 tracking-wide mb-1 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[12px] text-slate-500">document_scanner</span>
                             <span>Texto lido pela IA na OS:</span>
                         </div>
-                        <div class="px-2 py-1 rounded bg-amber-100/80 border border-amber-300/80 text-[11px] font-mono font-bold text-amber-950 break-words" id="comp-panel-os-ocr-texto"></div>
+                        <div class="px-2 py-1 rounded border text-[11px] font-mono font-bold break-words flex items-center justify-between gap-1.5 ${ocrBoxClasses}" id="comp-panel-os-ocr-box">
+                            <span id="comp-panel-os-ocr-texto" class="break-words min-w-0"></span>
+                            <span class="material-symbols-outlined text-[14px] flex-shrink-0 ${ocrStatusIconClass}">${ocrStatusIcon}</span>
+                        </div>
                     `;
+                    const ocrBoxEl = document.getElementById('comp-panel-os-ocr-box');
+                    if (ocrBoxEl) ocrBoxEl.title = ocrStatusTitle;
                     const ocrTextoEl = document.getElementById('comp-panel-os-ocr-texto');
                     if (ocrTextoEl) ocrTextoEl.textContent = textoOcr;
                 } else {
@@ -7559,12 +7624,12 @@
 
                 if (temLuminaria || temRele) {
                     compMatEl.classList.remove('hidden');
-                    let badgesHtml = '<div class="text-[9.5px] uppercase font-bold text-amber-900 tracking-wide mb-1 flex items-center gap-1"><span class="material-symbols-outlined text-[12px] text-amber-700">inventory_2</span><span>Material / Equipamentos da OS:</span></div>';
+                    let badgesHtml = '<div class="text-[9.5px] uppercase font-bold text-slate-500 tracking-wide mb-1 flex items-center gap-1"><span class="material-symbols-outlined text-[12px] text-slate-500">inventory_2</span><span>Material / Equipamentos da OS:</span></div>';
                     badgesHtml += '<div class="flex flex-wrap gap-1">';
                     if (temLuminaria) {
                         badgesHtml += `
-                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs" title="Luminária instalada/substituída nesta OS">
-                                <span class="material-symbols-outlined text-[12px] text-amber-700">light</span>
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200 shadow-2xs" title="Luminária instalada/substituída nesta OS">
+                                <span class="material-symbols-outlined text-[12px] text-amber-600">light</span>
                                 <span>${item.potencia_luminaria || 'LED'}</span>
                                 ${item.marca_luminaria ? `<span class="opacity-80 font-normal">(${item.marca_luminaria})</span>` : ''}
                             </span>
@@ -7572,8 +7637,8 @@
                     }
                     if (temRele) {
                         badgesHtml += `
-                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs" title="Relé fotoelétrico instalado/substituído nesta OS">
-                                <span class="material-symbols-outlined text-[12px] text-amber-700">wb_twilight</span>
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200 shadow-2xs" title="Relé fotoelétrico instalado/substituído nesta OS">
+                                <span class="material-symbols-outlined text-[12px] text-amber-600">wb_twilight</span>
                                 <span>Relé: ${item.marca_rele}</span>
                             </span>
                         `;
@@ -7645,7 +7710,7 @@
                         <div class="flex items-center gap-1 flex-wrap">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium bg-slate-100 text-slate-700 border border-slate-300">
                                 <span class="material-symbols-outlined text-[13px] text-slate-500">location_off</span>
-                                <span>Poste não encontrado no mapa</span>
+                                <span>Poste não encontrado</span>
                             </span>
                             ${item.temConflitoPosteMigrado ? `
                                 <button type="button" onclick="window.focarPontoComparativo('poste_anterior')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition-colors cursor-pointer" title="${titleBotaoAnterior}">

@@ -17,8 +17,11 @@ class PainelController {
             protocolPrefix: '',
             datePredicate: null,
             problem: ['all'],
-            status: ['all']
+            status: ['all'],
+            termometroFilter: null
         };
+        this.termometroPeriodoDias = 7;
+        this._lastTermometroSnapshot = null;
         this.medicaoService = window.MedicaoService ? new window.MedicaoService() : null;
     }
 
@@ -219,6 +222,899 @@ class PainelController {
             const avgEl = kpiCards[3].querySelector('.font-headline-lg');
             if (avgEl) avgEl.innerHTML = `${metrics.avgResolutionDays} <span class="text-body-lg font-body-lg">dias</span>`;
         }
+
+        // Atualiza o Termômetro da Contratada usando os dados já carregados em memória
+        this.updateTermometroContratada();
+    }
+
+    /**
+     * Verifica se um chamado está em aberto para fins de fiscalização da contratada
+     * (apenas 'aberto' e 'em_andamento' — exclui concluídas, canceladas, rejeitadas, pendentes e bloqueadas).
+     */
+    _isAbertoContratada(item) {
+        if (!item) return false;
+        const st = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
+        return st === 'aberto' || st === 'em_andamento';
+    }
+
+    /**
+     * Retorna a data de abertura válida (Date) de um chamado
+     */
+    _getDataAberturaValida(item) {
+        if (!item || !item.dataAbertura) return null;
+        const d = item.dataAbertura instanceof Date ? item.dataAbertura : new Date(item.dataAbertura);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    /**
+     * Retorna a data de conclusão válida (Date) de um chamado concluído
+     */
+    _getDataConclusaoValida(item) {
+        if (!item) return null;
+        const cand = item.dataConclusao || item.rawRow?.data_fechamento || item.rawRow?.data_conclusao || null;
+        if (!cand) return null;
+        const d = cand instanceof Date ? cand : new Date(cand);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    /**
+     * Classifica o SLA de uma OS em aberto em: 'atrasado' | 'alerta' | 'ok'.
+     * Evita que OSs com prazo curto (ex.: 2 dias quando alerta_vencimento_dias também é 2)
+     * já nasçam marcadas como "Vencendo / Críticas" no momento da abertura.
+     */
+    _classificarSlaAberto(item) {
+        if (!item || typeof item.calcularSLA !== 'function') return 'ok';
+        const cfg = window.AppSettings || (window.ConfiguracoesService ? window.ConfiguracoesService.defaultValues : {
+            prazo_baixa_prioridade_dias: 15,
+            prazo_normal_dias: 7,
+            prazo_alta_prioridade_dias: 3,
+            prazo_urgente_horas: 24,
+            prazo_emergencia_horas: 6,
+            alerta_vencimento_dias: 2,
+            alerta_critico_horas: 12
+        });
+        const res = item.calcularSLA(cfg);
+        if (res.statusSla === 'atrasado') return 'atrasado';
+        if (typeof res.horasRestantes !== 'number') return 'ok';
+
+        const prioNorm = String(item.prioridade || 'Normal').trim().toLowerCase();
+        let prazoHoras = (parseInt(cfg.prazo_normal_dias, 10) || 7) * 24;
+        if (prioNorm.includes('emerg') || prioNorm.includes('risco')) {
+            prazoHoras = parseInt(cfg.prazo_emergencia_horas, 10) || 6;
+        } else if (prioNorm.includes('urg') || prioNorm.includes('crit')) {
+            prazoHoras = parseInt(cfg.prazo_urgente_horas, 10) || 24;
+        } else if (prioNorm.includes('alta')) {
+            prazoHoras = (parseInt(cfg.prazo_alta_prioridade_dias, 10) || 3) * 24;
+        } else if (prioNorm.includes('baixa')) {
+            prazoHoras = (parseInt(cfg.prazo_baixa_prioridade_dias, 10) || 15) * 24;
+        }
+
+        const diasProrrogados = Math.max(0, Number(item.diasProrrogados || 0));
+        const prazoTotalHoras = prazoHoras + (diasProrrogados * 24);
+        const alertaDiasHoras = (parseInt(cfg.alerta_vencimento_dias, 10) || 2) * 24;
+        const alertaCriticoHoras = parseInt(cfg.alerta_critico_horas, 10) || 12;
+
+        // O alerta amarelo nunca deve ultrapassar metade do prazo total da OS
+        const limiteAlertaHoras = Math.max(
+            Math.min(alertaCriticoHoras, prazoTotalHoras * 0.5),
+            Math.min(alertaDiasHoras, prazoTotalHoras * 0.5)
+        );
+
+        if (res.horasRestantes <= limiteAlertaHoras) return 'alerta';
+        return 'ok';
+    }
+
+    /**
+     * Retorna a idade em dias corridos (float) desde a abertura da OS
+     */
+    _getIdadeDias(item, agoraMs = Date.now()) {
+        const d = this._getDataAberturaValida(item);
+        if (!d) return 0;
+        return Math.max(0, (agoraMs - d.getTime()) / (24 * 3600 * 1000));
+    }
+
+    /**
+     * Verifica se um item atende ao filtro ativo do Termômetro da Iluminação Pública
+     */
+    _matchesTermometroFilter(item, filter) {
+        if (!filter || !filter.type || !filter.value) return true;
+
+        if (filter.type === 'balanco') {
+            const diasPeriodo = this.termometroPeriodoDias || 7;
+            const agora = new Date();
+            const agoraMs = agora.getTime();
+            const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            const inicioPeriodo = new Date(inicioHoje.getTime());
+            inicioPeriodo.setDate(inicioPeriodo.getDate() - (diasPeriodo - 1));
+            const inicioPeriodoMs = inicioPeriodo.getTime();
+            const stNorm = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
+
+            if (filter.value === 'entraram') {
+                if (stNorm === 'cancelada' || stNorm === 'rejeitada') return false;
+                const dAb = this._getDataAberturaValida(item);
+                return Boolean(dAb && dAb.getTime() >= inicioPeriodoMs && dAb.getTime() <= agoraMs);
+            }
+            if (filter.value === 'fecharam') {
+                if (stNorm !== 'concluida') return false;
+                const dCon = this._getDataConclusaoValida(item);
+                return Boolean(dCon && dCon.getTime() >= inicioPeriodoMs && dCon.getTime() <= agoraMs);
+            }
+            return true;
+        }
+
+        if (filter.type === 'dia') {
+            const stNorm = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
+            const fmtKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (filter.mode === 'abertas') {
+                if (stNorm === 'cancelada' || stNorm === 'rejeitada') return false;
+                const dAb = this._getDataAberturaValida(item);
+                return Boolean(dAb && fmtKey(dAb) === filter.value);
+            }
+            if (stNorm !== 'concluida') return false;
+            const dCon = this._getDataConclusaoValida(item);
+            return Boolean(dCon && fmtKey(dCon) === filter.value);
+        }
+
+        if (!this._isAbertoContratada(item)) return false;
+
+        if (filter.type === 'sla') {
+            return this._classificarSlaAberto(item) === filter.value;
+        }
+        if (filter.type === 'aging') {
+            const dias = this._getIdadeDias(item);
+            if (filter.value === '0-2') return dias < 3;
+            if (filter.value === '3-5') return dias >= 3 && dias < 6;
+            if (filter.value === '6-10') return dias >= 6 && dias < 10;
+            if (filter.value === '10plus') return dias >= 10;
+        }
+        return true;
+    }
+
+    /**
+     * Altera o período do Termômetro (1 = Hoje, 7 = 7 dias, 30 = 30 dias)
+     */
+    setTermometroPeriodo(dias) {
+        const valid = [1, 7, 30].includes(Number(dias)) ? Number(dias) : 7;
+        this.termometroPeriodoDias = valid;
+        document.querySelectorAll('.term-period-btn').forEach(btn => {
+            const active = Number(btn.dataset.termPeriod) === valid;
+            btn.className = active
+                ? 'term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md bg-secondary text-white shadow-sm transition-all cursor-pointer'
+                : 'term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer';
+        });
+        this.updateTermometroContratada();
+        if (this.activeFilters.termometroFilter?.type === 'balanco') {
+            const pLbl = valid === 1 ? 'Hoje' : `Últimos ${valid} dias`;
+            this.activeFilters.termometroFilter.label = this.activeFilters.termometroFilter.value === 'entraram'
+                ? `Entraram (${pLbl})`
+                : `Fecharam (${pLbl})`;
+            this.renderTable();
+        }
+    }
+
+    /**
+     * Ativa/desativa um filtro rápido do Termômetro (Balanço, SLA ou Idade) na tabela principal
+     */
+    toggleTermometroFilter(type, value) {
+        const current = this.activeFilters.termometroFilter;
+        const diasPeriodo = this.termometroPeriodoDias || 7;
+        const pLbl = diasPeriodo === 1 ? 'Hoje' : `Últimos ${diasPeriodo} dias`;
+        const labels = {
+            'balanco:entraram': `Entraram (${pLbl})`,
+            'balanco:fecharam': `Fecharam (${pLbl})`,
+            'sla:atrasado': 'SLA: Vencidas',
+            'sla:alerta': 'SLA: Vencendo / Críticas',
+            'sla:ok': 'SLA: No prazo',
+            'aging:0-2': 'Idade: 0–2 dias',
+            'aging:3-5': 'Idade: 3–5 dias',
+            'aging:6-10': 'Idade: 6–10 dias',
+            'aging:10plus': 'Idade: +10 dias'
+        };
+        const key = `${type}:${value}`;
+
+        if (current && current.type === type && current.value === value) {
+            this.activeFilters.termometroFilter = null;
+        } else {
+            this.activeFilters.termometroFilter = {
+                type,
+                value,
+                label: labels[key] || key
+            };
+        }
+
+        this.syncTermometroFilterButtons();
+        this.renderTable();
+
+        if (this.activeFilters.termometroFilter) {
+            const tableEl = document.getElementById('os-table');
+            if (tableEl && typeof tableEl.scrollIntoView === 'function') {
+                tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    }
+
+    /**
+     * Ativa/desativa filtro por um dia específico ao clicar em uma barra do mini-gráfico
+     */
+    toggleTermometroDiaFilter(dateKey, labelDia, closedCount = 0, openedCount = 0) {
+        const current = this.activeFilters.termometroFilter;
+        if (current && current.type === 'dia' && current.value === dateKey) {
+            this.activeFilters.termometroFilter = null;
+        } else {
+            const mode = (Number(closedCount) === 0 && Number(openedCount) > 0) ? 'abertas' : 'concluidas';
+            const prefix = mode === 'abertas' ? 'Abertas em' : 'Concluídas em';
+            this.activeFilters.termometroFilter = {
+                type: 'dia',
+                value: dateKey,
+                mode,
+                label: `${prefix} ${labelDia}`
+            };
+        }
+
+        this.syncTermometroFilterButtons();
+        this.renderTable();
+
+        if (this.activeFilters.termometroFilter) {
+            const tableEl = document.getElementById('os-table');
+            if (tableEl && typeof tableEl.scrollIntoView === 'function') {
+                tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    }
+
+    clearTermometroFilter() {
+        this.activeFilters.termometroFilter = null;
+        this.syncTermometroFilterButtons();
+        this.renderTable();
+    }
+
+    syncTermometroFilterButtons() {
+        const current = this.activeFilters.termometroFilter;
+        const activeKey = current ? `${current.type}:${current.value}` : '';
+        document.querySelectorAll('.term-filter-btn').forEach(btn => {
+            const isActive = btn.dataset.termFilter === activeKey;
+            btn.classList.toggle('ring-2', isActive);
+            btn.classList.toggle('ring-secondary', isActive);
+            btn.classList.toggle('ring-offset-1', isActive);
+            btn.classList.toggle('shadow-sm', isActive);
+        });
+        document.querySelectorAll('.term-spark-bar').forEach(barWrap => {
+            const isActive = current && current.type === 'dia' && barWrap.dataset.sparkKey === current.value;
+            const inner = barWrap.firstElementChild;
+            if (inner) {
+                inner.classList.toggle('ring-2', Boolean(isActive));
+                inner.classList.toggle('ring-secondary', Boolean(isActive));
+                inner.classList.toggle('ring-offset-1', Boolean(isActive));
+            }
+        });
+    }
+
+    /**
+     * Recolhe/expande o corpo do Termômetro (preferência salva no navegador)
+     */
+    toggleTermometroCollapse() {
+        const body = document.getElementById('termometro-body');
+        const icon = document.getElementById('icon-termometro-toggle');
+        if (!body) return;
+        const willCollapse = !body.classList.contains('hidden');
+        body.classList.toggle('hidden', willCollapse);
+        if (icon) icon.textContent = willCollapse ? 'expand_more' : 'expand_less';
+        try {
+            localStorage.setItem('termometro_contratada_collapsed', willCollapse ? '1' : '0');
+        } catch (e) {}
+    }
+
+    _restoreTermometroCollapseState() {
+        try {
+            if (localStorage.getItem('termometro_contratada_collapsed') === '1') {
+                const body = document.getElementById('termometro-body');
+                const icon = document.getElementById('icon-termometro-toggle');
+                if (body) body.classList.add('hidden');
+                if (icon) icon.textContent = 'expand_more';
+            }
+        } catch (e) {}
+    }
+
+    /**
+     * Calcula e renderiza o Termômetro da Contratada sem nenhuma consulta extra ao Supabase
+     */
+    updateTermometroContratada() {
+        const container = document.getElementById('container-termometro-contratada');
+        if (!container) return;
+
+        this._restoreTermometroCollapseState();
+
+        const list = Array.isArray(this.chamadosList) ? this.chamadosList : [];
+        const diasPeriodo = this.termometroPeriodoDias || 7;
+        const agora = new Date();
+        const agoraMs = agora.getTime();
+
+        const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+        const inicioPeriodo = new Date(inicioHoje.getTime());
+        inicioPeriodo.setDate(inicioPeriodo.getDate() - (diasPeriodo - 1));
+        const inicioPeriodoMs = inicioPeriodo.getTime();
+
+        // 1. Balanço da Fila (Entradas x Conclusões no período)
+        let entraram = 0;
+        let fecharam = 0;
+        let concluidasNoPrazo = 0;
+        let concluidasComSla = 0;
+
+        // Buckets diários para o mini-gráfico (quando "Hoje", mostra os últimos 7 dias p/ dar contexto)
+        const diasGrafico = diasPeriodo === 1 ? 7 : diasPeriodo;
+        const inicioGrafico = new Date(inicioHoje.getTime());
+        inicioGrafico.setDate(inicioGrafico.getDate() - (diasGrafico - 1));
+        const bucketsMap = new Map();
+        const buckets = [];
+        for (let i = 0; i < diasGrafico; i++) {
+            const d = new Date(inicioGrafico.getTime());
+            d.setDate(d.getDate() + i);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const b = { key, label, fechadas: 0, abertas: 0, isToday: i === diasGrafico - 1 };
+            buckets.push(b);
+            bucketsMap.set(key, b);
+        }
+        const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+        // 2. Semáforo de SLA e Aging (somente OSs abertas)
+        const slaCounts = { atrasado: 0, alerta: 0, ok: 0 };
+        const agingCounts = { '0-2': 0, '3-5': 0, '6-10': 0, '10plus': 0 };
+        let totalAbertas = 0;
+        let maisAntigaDias = 0;
+
+        list.forEach(item => {
+            const stNorm = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
+            const dAb = this._getDataAberturaValida(item);
+            if (dAb && stNorm !== 'cancelada' && stNorm !== 'rejeitada') {
+                const abMs = dAb.getTime();
+                if (abMs >= inicioPeriodoMs && abMs <= agoraMs) {
+                    entraram++;
+                }
+                const bAb = bucketsMap.get(dateKey(dAb));
+                if (bAb) bAb.abertas++;
+            }
+
+            if (stNorm === 'concluida') {
+                const dCon = this._getDataConclusaoValida(item);
+                if (dCon) {
+                    const conMs = dCon.getTime();
+                    if (conMs >= inicioPeriodoMs && conMs <= agoraMs) {
+                        fecharam++;
+                        if (typeof item.calcularSLA === 'function') {
+                            const slaRes = item.calcularSLA();
+                            if (slaRes && typeof slaRes.horasRestantes === 'number') {
+                                concluidasComSla++;
+                                if (slaRes.horasRestantes >= 0) concluidasNoPrazo++;
+                            }
+                        }
+                    }
+                    const bCon = bucketsMap.get(dateKey(dCon));
+                    if (bCon) bCon.fechadas++;
+                }
+            }
+
+            if (this._isAbertoContratada(item)) {
+                totalAbertas++;
+                const slaCat = this._classificarSlaAberto(item);
+                slaCounts[slaCat] = (slaCounts[slaCat] || 0) + 1;
+
+                const idade = this._getIdadeDias(item, agoraMs);
+                if (idade > maisAntigaDias) maisAntigaDias = idade;
+                if (idade < 3) agingCounts['0-2']++;
+                else if (idade < 6) agingCounts['3-5']++;
+                else if (idade < 10) agingCounts['6-10']++;
+                else agingCounts['10plus']++;
+            }
+        });
+
+        const saldo = entraram - fecharam;
+        const ritmoMedio = diasPeriodo === 1 ? fecharam : (fecharam / diasPeriodo);
+        const pctSlaCumprido = concluidasComSla > 0 ? Math.round((concluidasNoPrazo / concluidasComSla) * 100) : null;
+        const pctAtrasadas = totalAbertas > 0 ? Math.round((slaCounts.atrasado / totalAbertas) * 100) : 0;
+
+        // 3. Diagnóstico Automático da Contratada
+        let statusLevel = 'ok';
+        let statusLabel = 'Em dia';
+        let badgeClasses = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        let dotClass = 'bg-emerald-500';
+        let motivoStatus = 'Operação dentro do esperado';
+
+        const criticoPorAtraso = slaCounts.atrasado >= 5 || pctAtrasadas >= 20;
+        const criticoPorSla = pctSlaCumprido !== null && pctSlaCumprido < 70;
+        const atencaoPorAtraso = slaCounts.atrasado > 0 || slaCounts.alerta >= 3;
+        const atencaoPorSla = pctSlaCumprido !== null && pctSlaCumprido < 85;
+        const atencaoPorFila = saldo > 0;
+
+        if (criticoPorAtraso || criticoPorSla) {
+            statusLevel = 'critico';
+            statusLabel = 'Crítico';
+            badgeClasses = 'bg-red-50 text-red-700 border-red-200';
+            dotClass = 'bg-red-600 animate-pulse';
+            motivoStatus = criticoPorAtraso
+                ? `${slaCounts.atrasado} OS${slaCounts.atrasado === 1 ? '' : 's'} vencida${slaCounts.atrasado === 1 ? '' : 's'} (${pctAtrasadas}% da fila)`
+                : `SLA cumprido em ${pctSlaCumprido}% no período`;
+        } else if (atencaoPorAtraso || atencaoPorSla || atencaoPorFila) {
+            statusLevel = 'atencao';
+            statusLabel = 'Atenção';
+            badgeClasses = 'bg-amber-50 text-amber-800 border-amber-200';
+            dotClass = 'bg-amber-500';
+            if (slaCounts.atrasado > 0) motivoStatus = `${slaCounts.atrasado} OS${slaCounts.atrasado === 1 ? '' : 's'} vencida${slaCounts.atrasado === 1 ? '' : 's'}`;
+            else if (atencaoPorFila) motivoStatus = `Fila cresceu +${saldo} OS${saldo === 1 ? '' : 's'} no período`;
+            else if (atencaoPorSla) motivoStatus = `SLA cumprido em ${pctSlaCumprido}% no período`;
+            else motivoStatus = `${slaCounts.alerta} OS${slaCounts.alerta === 1 ? '' : 's'} perto do vencimento`;
+        }
+
+        // Renderiza Header
+        const badgeEl = document.getElementById('termometro-status-badge');
+        if (badgeEl) {
+            badgeEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeClasses}`;
+            badgeEl.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass}"></span>${statusLabel}`;
+            badgeEl.title = motivoStatus;
+        }
+        const subEl = document.getElementById('termometro-subtitle');
+        if (subEl) subEl.textContent = motivoStatus;
+
+        // Renderiza Balanço da Fila
+        const periodoText = diasPeriodo === 1 ? 'Hoje' : `Últimos ${diasPeriodo} dias`;
+        const lblPeriodo = document.getElementById('term-balanco-periodo-label');
+        if (lblPeriodo) lblPeriodo.textContent = periodoText;
+
+        const setTxt = (id, txt) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = txt;
+        };
+
+        setTxt('term-entraram', String(entraram));
+        setTxt('term-fecharam', String(fecharam));
+        setTxt('term-saldo', saldo > 0 ? `+${saldo}` : String(saldo));
+
+        const saldoBox = document.getElementById('term-saldo-box');
+        const saldoEl = document.getElementById('term-saldo');
+        const saldoHint = document.getElementById('term-saldo-hint');
+        if (saldoBox && saldoEl) {
+            if (saldo > 0) {
+                saldoBox.className = 'rounded-lg bg-red-50 border border-red-200 px-2.5 py-2 text-center';
+                saldoEl.className = 'text-lg font-bold text-red-700 leading-tight mt-0.5';
+                if (saldoHint) {
+                    saldoHint.textContent = 'Fila aumentou';
+                    saldoHint.className = 'text-[10px] font-bold text-red-700';
+                }
+            } else if (saldo < 0) {
+                saldoBox.className = 'rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-2 text-center';
+                saldoEl.className = 'text-lg font-bold text-emerald-700 leading-tight mt-0.5';
+                if (saldoHint) {
+                    saldoHint.textContent = 'Fila reduziu';
+                    saldoHint.className = 'text-[10px] font-bold text-emerald-700';
+                }
+            } else {
+                saldoBox.className = 'rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2 text-center';
+                saldoEl.className = 'text-lg font-bold text-slate-700 leading-tight mt-0.5';
+                if (saldoHint) {
+                    saldoHint.textContent = 'Fila estável';
+                    saldoHint.className = 'text-[10px] font-bold text-slate-600';
+                }
+            }
+        }
+
+        const ritmoTxt = diasPeriodo === 1
+            ? `${fecharam} hoje`
+            : `${ritmoMedio.toFixed(1).replace('.', ',')} OSs/dia`;
+        setTxt('term-ritmo-medio', ritmoTxt);
+
+        // Mini-gráfico: barra = concluídas, marcador horizontal = abertas (mesma escala)
+        const sparkEl = document.getElementById('term-sparkline');
+        const labelsEl = document.getElementById('term-sparkline-labels');
+        if (sparkEl) {
+            const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+            const maxVal = Math.max(1, ...buckets.map(b => Math.max(b.fechadas, b.abertas)));
+            const isCompact = buckets.length > 7;
+            sparkEl.innerHTML = buckets.map((b, idx) => {
+                const dObj = new Date(b.key + 'T12:00:00');
+                const diaSem = diasSemana[dObj.getDay()] || '';
+                const hPct = b.fechadas === 0 ? 6 : Math.max(14, Math.round((b.fechadas / maxVal) * 100));
+                const openPct = b.abertas === 0 ? 0 : Math.min(98, Math.max(10, Math.round((b.abertas / maxVal) * 100)));
+                const barColor = b.fechadas === 0
+                    ? 'bg-slate-300 hover:bg-slate-400'
+                    : (b.isToday ? 'bg-secondary hover:opacity-90' : 'bg-emerald-500 hover:bg-emerald-600');
+                const tituloDia = b.isToday ? `${diaSem}, ${b.label} (Hoje)` : `${diaSem}, ${b.label}`;
+                const openMarkerHtml = b.abertas > 0
+                    ? `<div class="pointer-events-none absolute left-0 right-0 flex items-center justify-center z-10" style="bottom: ${openPct}%; transform: translateY(50%);">
+                        <span class="w-full h-[2px] bg-slate-800 rounded-full ring-1 ring-white/80"></span>
+                        ${isCompact ? '' : '<span class="absolute w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-white"></span>'}
+                    </div>`
+                    : '';
+                return `<div class="term-spark-bar relative flex-1 h-full flex items-end cursor-pointer group px-[1px]" data-spark-idx="${idx}" data-spark-key="${b.key}" data-spark-label="${b.label}" data-spark-day="${tituloDia}" data-spark-closed="${b.fechadas}" data-spark-opened="${b.abertas}" onclick="window.painelController?.toggleTermometroDiaFilter('${b.key}', '${b.label}', ${b.fechadas}, ${b.abertas})" onmouseenter="window.painelController?._showSparklineTooltip(this)" onmouseleave="window.painelController?._hideSparklineTooltip()">
+                    <div class="w-full ${barColor} rounded-t-sm transition-all duration-200 group-hover:ring-1 group-hover:ring-slate-900/20" style="height: ${hPct}%"></div>
+                    ${openMarkerHtml}
+                </div>`;
+            }).join('');
+
+            if (labelsEl) {
+                if (buckets.length <= 7) {
+                    labelsEl.innerHTML = buckets.map(b => {
+                        const dObj = new Date(b.key + 'T12:00:00');
+                        const shortLbl = b.isToday ? 'Hoje' : (diasSemana[dObj.getDay()] || b.label);
+                        return `<span class="flex-1 text-center truncate ${b.isToday ? 'text-secondary font-bold' : ''}">${shortLbl}</span>`;
+                    }).join('');
+                } else {
+                    const first = buckets[0]?.label || '';
+                    const mid = buckets[Math.floor(buckets.length / 2)]?.label || '';
+                    labelsEl.innerHTML = `<span>${first}</span><span>${mid}</span><span class="text-secondary font-bold">Hoje</span>`;
+                }
+            }
+        }
+
+        // Renderiza Semáforo de SLA
+        const pctOf = (val) => totalAbertas > 0 ? `${Math.round((val / totalAbertas) * 100)}%` : '0%';
+        setTxt('term-sla-atrasado', String(slaCounts.atrasado));
+        setTxt('term-sla-atrasado-pct', pctOf(slaCounts.atrasado));
+        setTxt('term-sla-alerta', String(slaCounts.alerta));
+        setTxt('term-sla-alerta-pct', pctOf(slaCounts.alerta));
+        setTxt('term-sla-ok', String(slaCounts.ok));
+        setTxt('term-sla-ok-pct', pctOf(slaCounts.ok));
+
+        const slaCumpridoEl = document.getElementById('term-sla-cumprido');
+        if (slaCumpridoEl) {
+            if (pctSlaCumprido === null) {
+                slaCumpridoEl.textContent = 'Sem entregas no período';
+                slaCumpridoEl.className = 'font-bold text-on-surface-variant tabular-nums';
+            } else {
+                slaCumpridoEl.textContent = `${pctSlaCumprido}% (${concluidasNoPrazo}/${concluidasComSla})`;
+                slaCumpridoEl.className = pctSlaCumprido >= 85
+                    ? 'font-bold text-emerald-700 tabular-nums'
+                    : (pctSlaCumprido >= 70 ? 'font-bold text-amber-700 tabular-nums' : 'font-bold text-red-700 tabular-nums');
+            }
+        }
+
+        // Renderiza Aging do Backlog
+        const agingKeys = ['0-2', '3-5', '6-10', '10plus'];
+        agingKeys.forEach(k => {
+            const val = agingCounts[k] || 0;
+            const pct = totalAbertas > 0 ? Math.round((val / totalAbertas) * 100) : 0;
+            setTxt(`term-aging-${k}`, String(val));
+            const bar = document.getElementById(`term-aging-bar-${k}`);
+            if (bar) bar.style.width = `${val > 0 ? Math.max(4, pct) : 0}%`;
+        });
+
+        const maisAntigaEl = document.getElementById('term-mais-antiga');
+        if (maisAntigaEl) {
+            if (totalAbertas === 0) {
+                maisAntigaEl.textContent = 'Fila zerada';
+                maisAntigaEl.className = 'font-bold text-emerald-700 tabular-nums';
+            } else {
+                const diasInt = Math.floor(maisAntigaDias);
+                maisAntigaEl.textContent = diasInt <= 0 ? 'Menos de 1 dia' : `${diasInt} dia${diasInt === 1 ? '' : 's'}`;
+                maisAntigaEl.className = diasInt >= 10
+                    ? 'font-bold text-red-700 tabular-nums'
+                    : (diasInt >= 6 ? 'font-bold text-amber-700 tabular-nums' : 'font-bold text-on-surface tabular-nums');
+            }
+        }
+
+        this.syncTermometroFilterButtons();
+
+        this._lastTermometroSnapshot = {
+            periodoText,
+            statusLabel,
+            motivoStatus,
+            entraram,
+            fecharam,
+            saldo,
+            ritmoTxt,
+            totalAbertas,
+            slaCounts,
+            pctSlaCumprido,
+            concluidasNoPrazo,
+            concluidasComSla,
+            agingCounts,
+            maisAntigaDias: Math.floor(maisAntigaDias),
+            dataRef: agora.toLocaleDateString('pt-BR')
+        };
+    }
+
+    _showSparklineTooltip(el) {
+        const tooltip = document.getElementById('term-sparkline-tooltip');
+        const wrapper = document.getElementById('term-sparkline-wrapper');
+        if (!tooltip || !wrapper || !el) return;
+
+        const day = el.dataset.sparkDay || '';
+        const closed = Number(el.dataset.sparkClosed || 0);
+        const opened = Number(el.dataset.sparkOpened || 0);
+
+        const saldoDia = opened - closed;
+        const saldoDiaHtml = saldoDia > 0
+            ? `<div class="text-red-300 font-semibold">Saldo: +${saldoDia} na fila</div>`
+            : (saldoDia < 0
+                ? `<div class="text-emerald-300 font-semibold">Saldo: ${saldoDia} na fila</div>`
+                : `<div class="text-slate-300">Saldo: 0 (estável)</div>`);
+
+        const hintAcao = (closed === 0 && opened > 0)
+            ? 'Clique p/ filtrar abertas'
+            : (closed > 0 ? 'Clique p/ filtrar concluídas' : 'Sem movimentação');
+
+        tooltip.innerHTML = `
+            <div class="font-bold text-white mb-0.5">${day}</div>
+            <div class="flex items-center gap-1.5 text-emerald-300"><span class="w-2 h-2 rounded-[2px] bg-emerald-400"></span>${closed} concluída${closed === 1 ? '' : 's'}</div>
+            <div class="flex items-center gap-1.5 text-slate-200"><span class="w-2.5 h-[2px] rounded-full bg-white"></span>${opened} aberta${opened === 1 ? '' : 's'}</div>
+            ${(closed > 0 || opened > 0) ? `<div class="mt-0.5">${saldoDiaHtml}</div>` : ''}
+            <div class="text-[9px] text-slate-400 mt-0.5 pt-0.5 border-t border-slate-700/80">${hintAcao}</div>
+        `;
+        tooltip.classList.remove('hidden');
+
+        // Posiciona centralizado na barra, mas sem vazar pelas laterais do container
+        const wrapRect = wrapper.getBoundingClientRect();
+        const barRect = el.getBoundingClientRect();
+        const tipWidth = tooltip.offsetWidth || 120;
+        let leftPx = (barRect.left - wrapRect.left) + (barRect.width / 2) - (tipWidth / 2);
+        leftPx = Math.max(0, Math.min(leftPx, wrapRect.width - tipWidth));
+        tooltip.style.left = `${leftPx}px`;
+    }
+
+    _hideSparklineTooltip() {
+        const tooltip = document.getElementById('term-sparkline-tooltip');
+        if (tooltip) tooltip.classList.add('hidden');
+    }
+
+    /**
+     * Copia um boletim executivo completo da Iluminação Pública (WhatsApp / e-mail)
+     * com comparativo, histórico diário, distribuição da fila, prioridades e top OSs críticas.
+     */
+    async copiarResumoTermometro() {
+        const s = this._lastTermometroSnapshot;
+        if (!s) return;
+
+        const list = Array.isArray(this.chamadosList) ? this.chamadosList : [];
+        const diasPeriodo = this.termometroPeriodoDias || 7;
+        const agora = new Date();
+        const agoraMs = agora.getTime();
+        const horaRef = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+        const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+        const inicioPeriodo = new Date(inicioHoje.getTime());
+        inicioPeriodo.setDate(inicioPeriodo.getDate() - (diasPeriodo - 1));
+        const inicioPeriodoMs = inicioPeriodo.getTime();
+
+        // Período anterior equivalente (para comparativo de tendência)
+        const inicioAnterior = new Date(inicioPeriodo.getTime());
+        inicioAnterior.setDate(inicioAnterior.getDate() - diasPeriodo);
+        const inicioAnteriorMs = inicioAnterior.getTime();
+        const fimAnteriorMs = inicioPeriodoMs - 1;
+
+        let fecharamAnterior = 0;
+        let entraramAnterior = 0;
+        let somaTempoResolucaoMs = 0;
+        let qtdComTempoResolucao = 0;
+        let abertasViaria = 0;
+        let abertasPraca = 0;
+        let pendentesAprovacao = 0;
+        const prioCriticasAbertas = { emergencia: 0, urgente: 0, alta: 0 };
+        const problemasAbertosMap = new Map();
+        const abertasDetalhadas = [];
+
+        // Histórico diário (últimos 7 dias p/ Hoje e 7d; últimos 7 dias também p/ 30d para não ficar gigante)
+        const diasHist = 7;
+        const inicioHist = new Date(inicioHoje.getTime());
+        inicioHist.setDate(inicioHist.getDate() - (diasHist - 1));
+        const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+        const histMap = new Map();
+        const histArr = [];
+        const fmtKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        for (let i = 0; i < diasHist; i++) {
+            const d = new Date(inicioHist.getTime());
+            d.setDate(d.getDate() + i);
+            const k = fmtKey(d);
+            const lbl = `${diasSemana[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const entry = { key: k, label: lbl, fechadas: 0, abertas: 0 };
+            histArr.push(entry);
+            histMap.set(k, entry);
+        }
+
+        list.forEach(item => {
+            const stNorm = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
+            const dAb = this._getDataAberturaValida(item);
+            const dCon = stNorm === 'concluida' ? this._getDataConclusaoValida(item) : null;
+
+            if (stNorm === 'pendente') pendentesAprovacao++;
+
+            if (dAb && stNorm !== 'cancelada' && stNorm !== 'rejeitada') {
+                const abMs = dAb.getTime();
+                if (abMs >= inicioAnteriorMs && abMs <= fimAnteriorMs) entraramAnterior++;
+                const h = histMap.get(fmtKey(dAb));
+                if (h) h.abertas++;
+            }
+
+            if (dCon) {
+                const conMs = dCon.getTime();
+                if (conMs >= inicioAnteriorMs && conMs <= fimAnteriorMs) fecharamAnterior++;
+                if (conMs >= inicioPeriodoMs && conMs <= agoraMs && dAb && conMs >= dAb.getTime()) {
+                    somaTempoResolucaoMs += (conMs - dAb.getTime());
+                    qtdComTempoResolucao++;
+                }
+                const h = histMap.get(fmtKey(dCon));
+                if (h) h.fechadas++;
+            }
+
+            if (this._isAbertoContratada(item)) {
+                const prot = String(item.protocolo || item.id || '').trim().toUpperCase();
+                const isPraca = Boolean(
+                    item.pracaNome ||
+                    prot.startsWith('P') ||
+                    String(item.tipoOs || '').toLowerCase().includes('pra')
+                );
+                if (isPraca) abertasPraca++;
+                else abertasViaria++;
+
+                const prio = String(item.prioridade || 'Normal').toLowerCase();
+                if (prio.includes('emerg') || prio.includes('risco')) prioCriticasAbertas.emergencia++;
+                else if (prio.includes('urg') || prio.includes('crit')) prioCriticasAbertas.urgente++;
+                else if (prio.includes('alta')) prioCriticasAbertas.alta++;
+
+                const probRaw = (window.ChamadoModel && typeof window.ChamadoModel.formatLocationText === 'function')
+                    ? window.ChamadoModel.formatLocationText(item.problemaInicial || '')
+                    : String(item.problemaInicial || '');
+                const probClean = probRaw.split('\n')[0].trim();
+                if (probClean && probClean.toLowerCase() !== 'não informado') {
+                    problemasAbertosMap.set(probClean, (problemasAbertosMap.get(probClean) || 0) + 1);
+                }
+
+                const idadeDias = this._getIdadeDias(item, agoraMs);
+                const slaRes = typeof item.calcularSLA === 'function' ? item.calcularSLA() : null;
+                const fmtLoc = (v) => (window.ChamadoModel && typeof window.ChamadoModel.formatLocationText === 'function')
+                    ? window.ChamadoModel.formatLocationText(v || '')
+                    : String(v || '').trim();
+                const pracaClean = fmtLoc(item.pracaNome).split('\n')[0].trim();
+                const endClean = fmtLoc(item.endereco).split('\n')[0].trim();
+                const plaqClean = fmtLoc(item.plaquetaInicial || item.plaquetaFinal).split('\n')[0].trim();
+                const coordClean = fmtLoc(item.coordenadaInicial || item.coordenadaReparo || item.rawRow?.coordenada || '').split('\n')[0].trim();
+
+                let localDisplay = '';
+                if (pracaClean) {
+                    localDisplay = pracaClean.length > 48 ? `${pracaClean.slice(0, 45)}...` : pracaClean;
+                } else if (endClean) {
+                    localDisplay = endClean.length > 48 ? `${endClean.slice(0, 45)}...` : endClean;
+                } else if (coordClean) {
+                    localDisplay = plaqClean ? `Plaq. ${plaqClean} · ${coordClean}` : `Coord.: ${coordClean}`;
+                } else if (plaqClean) {
+                    localDisplay = `Plaqueta ${plaqClean}`;
+                } else {
+                    localDisplay = 'Local não informado';
+                }
+
+                abertasDetalhadas.push({
+                    protocolo: prot || 'S/N',
+                    idadeDias,
+                    atrasada: slaRes?.statusSla === 'atrasado',
+                    slaLabel: slaRes?.label || '',
+                    prioridade: item.prioridade || 'Normal',
+                    local: localDisplay
+                });
+            }
+        });
+
+        // Tendência de entregas vs período anterior
+        let tendenciaStr = '';
+        if (fecharamAnterior > 0) {
+            const diffPct = Math.round(((s.fecharam - fecharamAnterior) / fecharamAnterior) * 100);
+            const sinal = diffPct > 0 ? `+${diffPct}%` : `${diffPct}%`;
+            tendenciaStr = ` (${sinal} vs ${diasPeriodo === 1 ? 'ontem' : `${diasPeriodo}d ant.`}: ${fecharamAnterior})`;
+        } else if (s.fecharam > 0) {
+            tendenciaStr = ` (anterior: 0)`;
+        }
+
+        const entradaMedia = diasPeriodo === 1 ? s.entraram : (s.entraram / diasPeriodo);
+        const ritmoDetalhe = diasPeriodo === 1
+            ? `${s.fecharam} concluídas hoje vs ${s.entraram} entradas`
+            : `${(s.fecharam / diasPeriodo).toFixed(1).replace('.', ',')} fech./dia vs ${entradaMedia.toFixed(1).replace('.', ',')} ab./dia`;
+
+        // Tempo médio de resolução no período
+        let tempoMedioStr = 'Sem entregas no período';
+        if (qtdComTempoResolucao > 0) {
+            const avgHoras = (somaTempoResolucaoMs / qtdComTempoResolucao) / (3600 * 1000);
+            tempoMedioStr = avgHoras >= 24
+                ? `${(avgHoras / 24).toFixed(1).replace('.', ',')} dias`
+                : `${Math.round(avgHoras)}h`;
+        }
+
+        const emojiStatus = s.statusLabel === 'Crítico' ? '🔴' : (s.statusLabel === 'Atenção' ? '🟡' : '🟢');
+        const saldoStr = s.saldo > 0 ? `+${s.saldo} (fila cresceu)` : (s.saldo < 0 ? `${s.saldo} (fila reduziu)` : '0 (estável)');
+        const slaStr = s.pctSlaCumprido === null
+            ? 'Sem entregas no período'
+            : `${s.pctSlaCumprido}% (${s.concluidasNoPrazo}/${s.concluidasComSla})`;
+        const pctOf = (v) => s.totalAbertas > 0 ? `${Math.round((v / s.totalAbertas) * 100)}%` : '0%';
+
+        // Top 3 problemas em aberto
+        const topProblemas = Array.from(problemasAbertosMap.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3);
+
+        // Top 5 OSs mais críticas/antigas (prioriza vencidas, depois maior idade)
+        const topCriticas = abertasDetalhadas
+            .sort((a, b) => (Number(b.atrasada) - Number(a.atrasada)) || (b.idadeDias - a.idadeDias))
+            .slice(0, 5);
+
+        const linhas = [
+            `📊 *BOLETIM — TERMÔMETRO DA ILUMINAÇÃO PÚBLICA*`,
+            `📅 ${s.dataRef} às ${horaRef} · Janela: *${s.periodoText}*`,
+            `📌 Status Geral: ${emojiStatus} *${s.statusLabel}* — ${s.motivoStatus}`,
+            ``,
+            `⚖️ *BALANÇO DA FILA (${s.periodoText})*`,
+            `• Entraram: *${s.entraram}* OSs${entraramAnterior > 0 ? ` (anterior: ${entraramAnterior})` : ''}`,
+            `• Concluídas: *${s.fecharam}* OSs${tendenciaStr}`,
+            `• Saldo líquido: *${saldoStr}*`,
+            `• Ritmo médio: ${ritmoDetalhe}`,
+            `• Tempo médio de resolução: *${tempoMedioStr}*`,
+            `• SLA cumprido nas concluídas: *${slaStr}*`,
+            ``,
+            `🚦 *FILA EM ABERTO AGORA (${s.totalAbertas} OSs)*`,
+            `• 🔴 Vencidas: *${s.slaCounts.atrasado}* (${pctOf(s.slaCounts.atrasado)})`,
+            `• 🟠 Vencendo / Críticas: *${s.slaCounts.alerta}* (${pctOf(s.slaCounts.alerta)})`,
+            `• 🟢 No prazo: *${s.slaCounts.ok}* (${pctOf(s.slaCounts.ok)})`,
+            `• Tipo: Via Pública *${abertasViaria}* | Praça *${abertasPraca}*${pendentesAprovacao > 0 ? ` | Pendentes aprov.: *${pendentesAprovacao}*` : ''}`,
+            `• Idade: 0–2d (*${s.agingCounts['0-2']}*) · 3–5d (*${s.agingCounts['3-5']}*) · 6–10d (*${s.agingCounts['6-10']}*) · +10d (*${s.agingCounts['10plus']}*)`,
+            `• OS mais antiga: *${s.totalAbertas === 0 ? 'Fila zerada' : `${s.maisAntigaDias} dia(s)`}*`
+        ];
+
+        const totalPrioAlta = prioCriticasAbertas.emergencia + prioCriticasAbertas.urgente + prioCriticasAbertas.alta;
+        if (totalPrioAlta > 0) {
+            const partesPrio = [];
+            if (prioCriticasAbertas.emergencia > 0) partesPrio.push(`Emergência: ${prioCriticasAbertas.emergencia}`);
+            if (prioCriticasAbertas.urgente > 0) partesPrio.push(`Urgente: ${prioCriticasAbertas.urgente}`);
+            if (prioCriticasAbertas.alta > 0) partesPrio.push(`Alta: ${prioCriticasAbertas.alta}`);
+            linhas.push(`• ⚡ Prioritárias em aberto: ${partesPrio.join(' · ')}`);
+        }
+
+        if (topProblemas.length > 0) {
+            linhas.push(``);
+            linhas.push(`🔧 *PRINCIPAIS PROBLEMAS EM ABERTO*`);
+            topProblemas.forEach(([prob, qtd]) => {
+                linhas.push(`• ${prob}: *${qtd}*`);
+            });
+        }
+
+        linhas.push(``);
+        linhas.push(`📆 *MOVIMENTAÇÃO DIÁRIA (ÚLTIMOS 7 DIAS)*`);
+        histArr.forEach(h => {
+            const dif = h.abertas - h.fechadas;
+            const difTxt = dif > 0 ? `+${dif}` : `${dif}`;
+            const alertaDia = h.fechadas === 0 && h.abertas > 0 ? ' ⚠️' : '';
+            linhas.push(`• ${h.label}: ${h.fechadas} fech. | ${h.abertas} ab. (${difTxt})${alertaDia}`);
+        });
+
+        if (topCriticas.length > 0) {
+            linhas.push(``);
+            linhas.push(`🚨 *TOP ${topCriticas.length} OSs MAIS CRÍTICAS EM ABERTO*`);
+            topCriticas.forEach((c, idx) => {
+                const diasInt = Math.floor(c.idadeDias);
+                const tagSla = c.slaLabel ? ` · ${c.slaLabel}` : ` · ${diasInt}d`;
+                linhas.push(`${idx + 1}. *${c.protocolo}* (${c.prioridade}${tagSla}) — ${c.local}`);
+            });
+        }
+
+        const texto = linhas.join('\n');
+
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(texto);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = texto;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+
+            const btn = document.getElementById('btn-termometro-copiar');
+            if (btn) {
+                const original = btn.innerHTML;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[15px] text-emerald-600">check</span><span class="hidden sm:inline text-emerald-700">Copiado!</span>`;
+                setTimeout(() => { btn.innerHTML = original; }, 2000);
+            }
+        } catch (err) {
+            console.warn('⚠️ Falha ao copiar resumo do Termômetro:', err);
+        }
     }
 
     /**
@@ -240,10 +1136,19 @@ class PainelController {
 
         if (!tbodyMain && !tbodyPendentes) return;
 
+        const termFilterActive = this.activeFilters.termometroFilter;
+        const effectiveMainFilters = (termFilterActive && (termFilterActive.type === 'balanco' || termFilterActive.type === 'dia'))
+            ? { ...this.activeFilters, status: ['all'] }
+            : this.activeFilters;
         const mainFilterRes = typeof this.service.filterChamadosWithMeta === 'function'
-            ? this.service.filterChamadosWithMeta(this.chamadosList, this.activeFilters)
-            : { items: this.service.filterChamados(this.chamadosList, this.activeFilters), metaMap: new Map(), bypassColumnStatus: false, isSmartActive: false };
-        const filteredList = mainFilterRes.items;
+            ? this.service.filterChamadosWithMeta(this.chamadosList, effectiveMainFilters)
+            : { items: this.service.filterChamados(this.chamadosList, effectiveMainFilters), metaMap: new Map(), bypassColumnStatus: false, isSmartActive: false };
+        const filteredList = termFilterActive
+            ? mainFilterRes.items.filter(item => this._matchesTermometroFilter(item, termFilterActive))
+            : mainFilterRes.items;
+        const effectiveFilterRes = termFilterActive
+            ? { ...mainFilterRes, items: filteredList }
+            : mainFilterRes;
 
         // Separate pending items matching current filters (ignoring the status filter of the main table)
         const pendentesFilters = { ...this.activeFilters, status: ['all'] };
@@ -316,7 +1221,7 @@ class PainelController {
             }
         }
 
-        this.updateSmartFilterSummary(mainFilterRes, pendentesList);
+        this.updateSmartFilterSummary(effectiveFilterRes, pendentesList);
 
         if (typeof window.atualizarContadorSelecaoRotaPainel === 'function') {
             window.atualizarContadorSelecaoRotaPainel();
@@ -336,8 +1241,10 @@ class PainelController {
         const hasProtocolCol = Boolean(this.activeFilters.protocol && this.activeFilters.protocol.trim());
         const hasDateCol = typeof this.activeFilters.datePredicate === 'function';
         const hasProbCol = Array.isArray(this.activeFilters.problem) && !this.activeFilters.problem.includes('all');
+        const termFilter = this.activeFilters.termometroFilter;
+        const hasTermFilter = Boolean(termFilter && termFilter.type && termFilter.value);
 
-        const shouldShow = Boolean(filterRes.isSmartActive || hasProtocolPrefix || hasProtocolCol || hasDateCol || hasProbCol);
+        const shouldShow = Boolean(filterRes.isSmartActive || hasProtocolPrefix || hasProtocolCol || hasDateCol || hasProbCol || hasTermFilter);
 
         const activeDescriptions = [];
         if (engine) {
@@ -357,6 +1264,7 @@ class PainelController {
         if (hasProtocolCol) activeDescriptions.push(`Col. Protocolo: "${this.activeFilters.protocol.trim()}"`);
         if (hasDateCol) activeDescriptions.push('Col. Data ativa');
         if (hasProbCol) activeDescriptions.push(`Col. Problema (${this.activeFilters.problem.length})`);
+        if (hasTermFilter) activeDescriptions.push(termFilter.label || 'Filtro do Termômetro');
 
         if (summaryEl) {
             if (!shouldShow) {
@@ -408,6 +1316,25 @@ class PainelController {
                 }
                 if (hasProbCol) {
                     badgesHtml.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-amber-50 text-amber-800 border-amber-200">Problema (coluna)</span>`);
+                }
+                if (hasTermFilter) {
+                    const termBadgeClass = termFilter.value === 'atrasado' || termFilter.value === '10plus'
+                        ? 'bg-red-50 text-red-800 border-red-200'
+                        : (termFilter.value === 'alerta' || termFilter.value === '6-10'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : (termFilter.value === 'entraram'
+                                ? 'bg-slate-100 text-slate-800 border-slate-300'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'));
+                    const termLabelSafe = engine ? engine.escapeHtml(termFilter.label || 'Termômetro') : (termFilter.label || 'Termômetro');
+                    badgesHtml.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${termBadgeClass}">
+                            <span class="material-symbols-outlined text-[13px]">device_thermostat</span>
+                            <span class="font-bold">${termLabelSafe}</span>
+                            <button type="button" onclick="window.painelController?.clearTermometroFilter()" class="ml-0.5 hover:bg-black/10 rounded cursor-pointer flex items-center" title="Remover filtro do Termômetro">
+                                <span class="material-symbols-outlined text-[13px]">close</span>
+                            </button>
+                        </span>
+                    `);
                 }
 
         const hasExplicitStatusChip = hasChips && smart.chips.some(c =>
@@ -826,7 +1753,7 @@ class PainelController {
         `;
 
         const corrigirPlaquetaButtonHtml = (!isManutentorView && isConcluida) ? `
-            <button class="text-amber-600 hover:bg-amber-50 p-1 rounded transition-all duration-200 active:scale-90 cursor-pointer" onclick="window.painelController.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada">
+            <button class="text-amber-600 hover:bg-amber-50 p-1 rounded transition-all duration-200 active:scale-90 cursor-pointer" onclick="window.painelController.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada / Poste">
                 <span class="material-symbols-outlined text-[20px]">edit_location_alt</span>
             </button>
         ` : '';
@@ -1602,18 +2529,18 @@ class PainelController {
             console.warn('⛔ [PainelController] Correção de plaqueta permitida apenas para administradores.');
             return;
         }
-        if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function') {
+        if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function' || !window.__CORRIGIR_PLAQUETA_OS_V2__) {
             await new Promise((resolve, reject) => {
                 const s = document.createElement('script');
-                s.src = 'js/utils/corrigirPlaquetaOS.js';
+                s.src = 'js/utils/corrigirPlaquetaOS.js?v=6';
                 s.onload = resolve;
                 s.onerror = reject;
                 document.head.appendChild(s);
             });
         }
         if (typeof window.abrirModalCorrigirPlaquetaOS === 'function') {
-            window.abrirModalCorrigirPlaquetaOS(protocolo, () => {
-                if (typeof this.loadChamados === 'function') this.loadChamados();
+            window.abrirModalCorrigirPlaquetaOS(protocolo, async () => {
+                if (typeof this.loadData === 'function') await this.loadData(true);
                 const modalDetalhes = document.getElementById('modal-detalhes-os');
                 if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && typeof this.abrirDetalhesOSModal === 'function') {
                     this.abrirDetalhesOSModal(protocolo);
@@ -2438,7 +3365,7 @@ class PainelController {
 
                         ${isAdminUser ? `
                             ${(isConcluida && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.painelController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada da OS">
+                            <button type="button" onclick="window.painelController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada / Poste da OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
                                 <span>Corrigir Plaqueta</span>
                             </button>` : ''}

@@ -27,12 +27,13 @@
     <script src="js/utils/confirmModal.js"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
+    <script src="js/components/TermometroIluminacao.js?v=2"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
     <script src="js/repositories/ProrrogacoesRepository.js?v=3"></script>
     <script src="js/services/ProrrogacoesService.js?v=4"></script>
     <script src="js/controllers/ProrrogacoesController.js?v=6"></script>
-    <script src="js/controllers/PainelController.js?v=58"></script>
+    <script src="js/controllers/PainelController.js?v=69"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js?v=33"></script>
     <script src="header.js?v=4"></script>
@@ -208,6 +209,9 @@
             <div class="flex items-center gap-1 mt-2 text-[#059669]"><span class="material-symbols-outlined text-[16px]">trending_down</span><span class="font-label-sm text-label-sm">-0.5 dias vs mês anterior</span></div>
         </div>
     </div>
+
+    <!-- Termômetro da Iluminação Pública (Web Component reutilizável) -->
+    <termometro-iluminacao></termometro-iluminacao>
 
     <!-- Tabela Nova: Pedidos de Prorrogação / Justificativa -->
     <div id="container-pedidos-prorrogacao" class="hidden grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto mb-card-gap opacity-0 animate-fade-in-up [animation-delay:525ms]">
@@ -2009,6 +2013,10 @@
                 window.painelController.activeFilters.protocol = '';
                 window.painelController.activeFilters.status = ['all'];
                 window.painelController.activeFilters.problem = ['all'];
+                window.painelController.activeFilters.termometroFilter = null;
+                if (typeof window.painelController.syncTermometroFilterButtons === 'function') {
+                    window.painelController.syncTermometroFilterButtons();
+                }
                 window.painelController.renderTable();
             }
 

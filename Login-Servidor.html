@@ -268,19 +268,55 @@
 
     <!-- Script de Autenticação do Servidor (Supabase) -->
     <script>
+        // Verifica rapidamente se o servidor/Supabase está acessível ao abrir a tela
+        async function verificarStatusServidor() {
+            if (!navigator.onLine) {
+                exibirAlerta('Sem conexão com a internet. Verifique sua rede e tente novamente.', 'offline');
+                return;
+            }
+            if (!window.SUPABASE_URL) return;
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4000);
+            try {
+                const headers = {};
+                if (window.SUPABASE_KEY) headers['apikey'] = window.SUPABASE_KEY;
+                if (window.SUPABASE_URL.includes('ngrok')) headers['ngrok-skip-browser-warning'] = 'true';
+
+                const resp = await fetch(window.SUPABASE_URL + '/auth/v1/health', {
+                    method: 'GET',
+                    headers,
+                    signal: controller.signal
+                });
+                if (resp.status >= 500) {
+                    exibirAlerta('O sistema está temporariamente fora do ar. Tente novamente em alguns instantes.', 'indisponivel');
+                }
+            } catch (e) {
+                console.warn('⚠️ [Health Check] Servidor indisponível:', e);
+                exibirAlerta('Não foi possível conectar ao servidor. O sistema pode estar temporariamente fora do ar.', 'indisponivel');
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             if (window.supabaseClient) {
-                const { data: { session } } = await window.supabaseClient.auth.getSession();
-                if (session) {
-                    let targetUrl = 'Abrir.html';
-                    if (window.AuthGuard) {
-                        const authData = await window.AuthGuard.requireAuth();
-                        targetUrl = window.AuthGuard.getRedirectUrlForUser(authData || { user: session.user });
+                try {
+                    const { data: { session } } = await window.supabaseClient.auth.getSession();
+                    if (session) {
+                        let targetUrl = 'Abrir.html';
+                        if (window.AuthGuard) {
+                            const authData = await window.AuthGuard.requireAuth();
+                            targetUrl = window.AuthGuard.getRedirectUrlForUser(authData || { user: session.user });
+                        }
+                        window.location.href = targetUrl;
+                        return;
                     }
-                    window.location.href = targetUrl;
-                    return;
+                } catch (e) {
+                    console.warn('⚠️ [Login Servidor] Erro ao verificar sessão:', e);
                 }
             }
+            verificarStatusServidor();
         });
 
         // Alternar visibilidade da senha
@@ -318,6 +354,9 @@
                     void card.offsetWidth; // Reflow
                     card.classList.add('animate-shake');
                 }
+            } else if (tipo === 'indisponivel' || tipo === 'offline') {
+                alertContainer.className = 'mb-6 p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-amber-50 text-amber-900 border border-amber-300 animate-fade-in';
+                alertIcon.textContent = tipo === 'offline' ? 'wifi_off' : 'cloud_off';
             } else {
                 alertContainer.className = 'mb-6 p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-emerald-100 text-emerald-800 border border-emerald-300 animate-fade-in';
                 alertIcon.textContent = 'check_circle';
@@ -360,33 +399,67 @@
                 localStorage.removeItem('govbr_user_authenticated');
                 localStorage.removeItem('govbr_user_data');
 
-                const { data, error } = await window.supabaseClient.auth.signInWithPassword({
+                if (!navigator.onLine) {
+                    exibirAlerta('Sem conexão com a internet. Verifique sua rede e tente novamente.', 'offline');
+                    return;
+                }
+
+                const loginPromise = window.supabaseClient.auth.signInWithPassword({
                     email: email,
                     password: password
                 });
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('TIMEOUT_LOGIN')), 12000)
+                );
+
+                const { data, error } = await Promise.race([loginPromise, timeoutPromise]);
 
                 if (error) {
-                    let msg = 'E-mail ou senha incorretos.';
-                    if (error.message.includes('Invalid login credentials')) {
-                        msg = 'E-mail ou senha incorretos. Verifique os dados digitados.';
-                    } else if (error.message.includes('Email not confirmed')) {
-                        msg = 'Endereço de e-mail ainda não confirmado.';
+                    console.error('❌ [Login Servidor] Erro retornado pelo Supabase:', error);
+                    const errorMsg = (error.message || '').toLowerCase();
+                    const isIndisponivel =
+                        error.name === 'AuthRetryableFetchError' ||
+                        !error.status ||
+                        error.status >= 500 ||
+                        errorMsg.includes('failed to fetch') ||
+                        errorMsg.includes('networkerror') ||
+                        errorMsg.includes('load failed') ||
+                        errorMsg.includes('timeout');
+
+                    if (!navigator.onLine) {
+                        exibirAlerta('Sem conexão com a internet. Verifique sua rede e tente novamente.', 'offline');
+                    } else if (isIndisponivel) {
+                        exibirAlerta('Não foi possível conectar ao servidor. O sistema pode estar temporariamente fora do ar. Tente novamente em alguns instantes.', 'indisponivel');
+                    } else if (error.code === 'invalid_credentials' || errorMsg.includes('invalid login credentials')) {
+                        exibirAlerta('E-mail ou senha incorretos. Verifique os dados digitados.');
+                    } else if (errorMsg.includes('email not confirmed')) {
+                        exibirAlerta('Endereço de e-mail ainda não confirmado.');
+                    } else if (error.status === 429) {
+                        exibirAlerta('Muitas tentativas de login. Aguarde alguns instantes antes de tentar novamente.');
+                    } else {
+                        exibirAlerta('Ocorreu um erro inesperado ao tentar entrar. Tente novamente ou contate o suporte.');
                     }
-                    exibirAlerta(msg);
                 } else if (data.session) {
                     console.log('🚀 [Login Servidor DEBUG] Sessão criada para:', data.session.user.email);
 
                     // Verificar se a conta aguarda liberação manual no Supabase
                     let profile = null;
                     try {
-                        const { data: profData } = await window.supabaseClient
+                        const { data: profData, error: profError } = await window.supabaseClient
                             .from('profiles')
                             .select('*')
                             .eq('id', data.session.user.id)
                             .maybeSingle();
+                        if (profError) {
+                            console.error('❌ [Login Servidor] Erro ao consultar perfil no banco:', profError);
+                            exibirAlerta('Login validado, mas o banco de dados está temporariamente indisponível. Tente novamente em alguns instantes.', 'indisponivel');
+                            return;
+                        }
                         profile = profData;
                     } catch (e) {
-                        console.warn('Obs ao verificar perfil:', e);
+                        console.error('❌ [Login Servidor] Falha ao verificar perfil:', e);
+                        exibirAlerta('Não foi possível verificar seu perfil no servidor. Tente novamente em alguns instantes.', 'indisponivel');
+                        return;
                     }
 
                     // O perfil na tabela 'profiles' é a Fonte da Verdade para liberação do acesso
@@ -422,7 +495,14 @@
                     }, 600);
                 }
             } catch (err) {
-                exibirAlerta('Falha na conexão com o servidor de autenticação.');
+                console.error('❌ [Login Servidor] Exceção no login:', err);
+                if (!navigator.onLine) {
+                    exibirAlerta('Sem conexão com a internet. Verifique sua rede e tente novamente.', 'offline');
+                } else if (err && err.message === 'TIMEOUT_LOGIN') {
+                    exibirAlerta('O servidor demorou muito para responder. O sistema pode estar instável ou fora do ar.', 'indisponivel');
+                } else {
+                    exibirAlerta('Não foi possível conectar ao servidor. O sistema pode estar temporariamente fora do ar. Tente novamente em alguns instantes.', 'indisponivel');
+                }
             } finally {
                 if (btnSubmit) btnSubmit.disabled = false;
                 if (btnText) btnText.textContent = 'Entrar como Servidor';

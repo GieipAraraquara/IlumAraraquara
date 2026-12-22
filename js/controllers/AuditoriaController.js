@@ -1216,7 +1216,7 @@ class AuditoriaController {
                         ${this.isManutentorUser() ? `
                             <span class="text-[11px] text-on-surface-variant/40 font-medium" title="Apenas administradores podem concluir auditoria">—</span>
                         ` : `
-                            <button class="p-1.5 rounded-lg hover:bg-amber-50 text-amber-600 hover:text-amber-700 transition-colors cursor-pointer" onclick="window.auditoriaController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada">
+                            <button class="p-1.5 rounded-lg hover:bg-amber-50 text-amber-600 hover:text-amber-700 transition-colors cursor-pointer" onclick="window.auditoriaController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada / Poste">
                                 <span class="material-symbols-outlined text-[18px]">edit_location_alt</span>
                             </button>
                             ${isCompleted ? `
@@ -1894,18 +1894,18 @@ class AuditoriaController {
             console.warn('⛔ [AuditoriaController] Correção de plaqueta permitida apenas para administradores.');
             return;
         }
-        if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function') {
+        if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function' || !window.__CORRIGIR_PLAQUETA_OS_V2__) {
             await new Promise((resolve, reject) => {
                 const s = document.createElement('script');
-                s.src = 'js/utils/corrigirPlaquetaOS.js';
+                s.src = 'js/utils/corrigirPlaquetaOS.js?v=6';
                 s.onload = resolve;
                 s.onerror = reject;
                 document.head.appendChild(s);
             });
         }
         if (typeof window.abrirModalCorrigirPlaquetaOS === 'function') {
-            window.abrirModalCorrigirPlaquetaOS(protocolo, () => {
-                if (typeof this.loadAuditoriaData === 'function') this.loadAuditoriaData();
+            window.abrirModalCorrigirPlaquetaOS(protocolo, async () => {
+                if (typeof this.loadData === 'function') await this.loadData();
                 const modalDetalhes = document.getElementById('modal-detalhes-os');
                 if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && typeof this.abrirDetalhesOSModal === 'function') {
                     this.abrirDetalhesOSModal(protocolo);
@@ -2708,7 +2708,7 @@ class AuditoriaController {
                         </button>
 
                         ${(isAdminUser && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.auditoriaController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada da OS">
+                            <button type="button" onclick="window.auditoriaController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada / Poste da OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
                                 <span>Corrigir Plaqueta</span>
                             </button>
