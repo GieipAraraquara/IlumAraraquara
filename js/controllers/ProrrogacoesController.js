@@ -127,7 +127,8 @@
                 const horas = preset === '24h' ? 24 : (preset === '48h' ? 48 : 72);
                 const limite = Date.now() - (horas * 3600 * 1000);
                 elegiveis.forEach(os => {
-                    if (os.dataAbertura && os.dataAbertura.getTime() >= limite) {
+                    const refDate = os.dataLiberacao || os.dataAbertura;
+                    if (refDate && refDate.getTime() >= limite) {
                         this.protocolosSelecionados.add(String(os.protocolo).trim());
                     }
                 });

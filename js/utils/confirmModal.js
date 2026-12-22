@@ -26,21 +26,21 @@
 
         <div id="modal-date-option-container" class="mt-4 pt-3 border-t border-outline-variant/40 hidden">
             <label class="block text-label-sm font-medium text-on-surface-variant mb-2">
-                Data de Abertura da OS:
+                Prazo de Atendimento (Data de Liberação à Empresa):
             </label>
             <div class="space-y-2">
                 <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-low hover:bg-surface-container-high transition-colors cursor-pointer text-xs text-on-surface">
                     <input type="radio" name="modal-reopen-date-opt" value="atualizar" checked class="mt-0.5 text-primary focus:ring-primary cursor-pointer">
                     <div>
-                        <span class="font-semibold block text-primary">Atualizar para a data e hora atual</span>
-                        <span class="text-[11px] text-on-surface-variant leading-tight block mt-0.5">Define o momento atual como nova data de abertura (redefine prazos de atendimento).</span>
+                        <span class="font-semibold block text-primary">Reiniciar prazo a partir de agora</span>
+                        <span class="text-[11px] text-on-surface-variant leading-tight block mt-0.5">Atualiza a data de liberação/aviso à empresa; a data de abertura original continua preservada.</span>
                     </div>
                 </label>
                 <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-low hover:bg-surface-container-high transition-colors cursor-pointer text-xs text-on-surface">
                     <input type="radio" name="modal-reopen-date-opt" value="manter" class="mt-0.5 text-primary focus:ring-primary cursor-pointer">
                     <div>
-                        <span class="font-semibold block">Manter a data de abertura original</span>
-                        <span class="text-[11px] text-on-surface-variant leading-tight block mt-0.5">Preserva a data original em que a OS foi aberta no sistema.</span>
+                        <span class="font-semibold block">Manter a data de liberação anterior</span>
+                        <span class="text-[11px] text-on-surface-variant leading-tight block mt-0.5">Preserva o marco de liberação anterior sem reiniciar o prazo.</span>
                     </div>
                 </label>
             </div>

@@ -3739,6 +3739,8 @@
           }
         ];
 
+        var agoraIsoRapido = new Date().toISOString();
+        var isRetidaRapido = (statusOS === 'Pendente' || statusOS === 'Bloqueada');
         var payloadOSViaria = {
           protocolo: protExtraido,
           status: statusOS,
@@ -3755,7 +3757,8 @@
           origem_login: userAuth.isGovBr ? 'gov.br' : 'servidor',
           user_email: userAuth.email || null,
           cpf_solicitante: userAuth.cpf || null,
-          data_abertura: new Date().toISOString()
+          data_abertura: agoraIsoRapido,
+          data_liberacao: isRetidaRapido ? null : agoraIsoRapido
         };
 
         if (forcarSalvar !== true && navigator.onLine) {
@@ -6600,6 +6603,8 @@
           }
         }
 
+        var agoraIsoPraca = new Date().toISOString();
+        var isRetidaPraca = (statusOS === 'Pendente' || statusOS === 'Bloqueada');
         var payloadPraca = {
           protocolo: protExtraido,
           status: statusOS,
@@ -6619,7 +6624,8 @@
           origem_login: userAuth.isGovBr ? 'gov.br' : 'servidor',
           user_email: userAuth.email || null,
           cpf_solicitante: userAuth.cpf || dados.cpfSolicitante || null,
-          data_abertura: new Date().toISOString()
+          data_abertura: agoraIsoPraca,
+          data_liberacao: isRetidaPraca ? null : agoraIsoPraca
         };
 
         var isGovBrUser = userAuth.isGovBr || 
@@ -7124,6 +7130,8 @@
           }
         }
 
+        var agoraIsoViaria = new Date().toISOString();
+        var isRetidaViaria = (statusOS === 'Pendente' || statusOS === 'Bloqueada');
         var payloadOSViaria = {
           protocolo: protExtraido,
           status: statusOS,
@@ -7140,7 +7148,8 @@
           origem_login: userAuth.isGovBr ? 'gov.br' : 'servidor',
           user_email: userAuth.email || null,
           cpf_solicitante: userAuth.cpf || dadosFinais.cpfSolicitante || null,
-          data_abertura: new Date().toISOString()
+          data_abertura: agoraIsoViaria,
+          data_liberacao: isRetidaViaria ? null : agoraIsoViaria
         };
 
         var isGovBrUser = userAuth.isGovBr || 

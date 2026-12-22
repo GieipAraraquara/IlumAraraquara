@@ -2045,10 +2045,16 @@ class AuditoriaController {
         
         const elSub = document.getElementById('detalheModalDataSub');
         if (elSub) {
-            const dataAb = item.dataAbertura ? item.dataAbertura.toLocaleDateString('pt-BR') : '--/--/----';
+            const dAb = item.dataAbertura ? (item.dataAbertura instanceof Date ? item.dataAbertura : new Date(item.dataAbertura)) : null;
+            const dLib = item.dataLiberacao ? (item.dataLiberacao instanceof Date ? item.dataLiberacao : new Date(item.dataLiberacao)) : null;
+            const dataAb = (dAb && !isNaN(dAb.getTime())) ? dAb.toLocaleDateString('pt-BR') : '--/--/----';
+            const dataLib = (dLib && !isNaN(dLib.getTime())) ? dLib.toLocaleDateString('pt-BR') : 'Aguardando';
             const dataConc = item.dataConclusao ? item.dataConclusao.toLocaleDateString('pt-BR') : 'Em aberto';
             const prorrogText = item.diasProrrogados > 0 ? ` (+${item.diasProrrogados}d prorrogado)` : '';
-            elSub.innerText = `Abertura: ${dataAb} | Conclusão: ${dataConc}${prorrogText}`;
+            const datasText = (dLib && item.hasHorarioAberturaLiberacaoDistinto)
+                ? `Abertura: ${dataAb} | Liberada p/ empresa: ${dataLib}`
+                : (!dLib ? `Abertura: ${dataAb} | Liberada p/ empresa: Aguardando` : `Abertura/Liberação: ${dataAb}`);
+            elSub.innerText = `${datasText} | Conclusão: ${dataConc}${prorrogText}`;
         }
 
         const elStatusBadge = document.getElementById('detalheModalStatusBadge');
@@ -5633,9 +5639,10 @@ if (typeof window.reabrirOSAdmin !== 'function') {
                     item.normalizedStatus = 'aberto';
                     item.motivoAprovacao = '';
                     if (updateDate) {
-                        const nowIso = new Date().toISOString();
-                        item.dataAbertura = nowIso;
-                        if (item.rawRow) item.rawRow.data_abertura = nowIso;
+                        const nowDate = new Date();
+                        const nowIso = nowDate.toISOString();
+                        item.dataLiberacao = nowDate;
+                        if (item.rawRow) item.rawRow.data_liberacao = nowIso;
                     }
                     if (item.rawRow) item.rawRow.motivo_aprovacao = '';
                     if (item._originalModel) {
@@ -5643,7 +5650,7 @@ if (typeof window.reabrirOSAdmin !== 'function') {
                         item._originalModel.normalizedStatus = 'aberto';
                         item._originalModel.motivoAprovacao = '';
                         if (updateDate) {
-                            item._originalModel.dataAbertura = new Date().toISOString();
+                            item._originalModel.dataLiberacao = new Date();
                         }
                     }
                 }

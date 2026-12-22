@@ -178,10 +178,12 @@ class PainelController {
                     return st !== 'pendente' && rawSt !== 'pendente' && st !== 'bloqueada' && rawSt !== 'bloqueada';
                 });
             }
-            // Ordenar da data mais antiga para a mais nova (ascendente)
+            // Ordenar da data de liberação/início de SLA mais antiga para a mais nova (ascendente)
             list.sort((a, b) => {
-                const dateA = a.dataAbertura ? new Date(a.dataAbertura).getTime() : 0;
-                const dateB = b.dataAbertura ? new Date(b.dataAbertura).getTime() : 0;
+                const rawA = a.dataLiberacao || a.dataAbertura;
+                const rawB = b.dataLiberacao || b.dataAbertura;
+                const dateA = rawA ? new Date(rawA).getTime() : 0;
+                const dateB = rawB ? new Date(rawB).getTime() : 0;
                 return dateA - dateB;
             });
             this.chamadosList = list;
@@ -247,6 +249,22 @@ class PainelController {
     }
 
     /**
+     * Retorna a data de liberação/aviso à empresa válida (Date), com fallback para dataAbertura
+     * apenas em OSs já liberadas (nunca em pendentes/bloqueadas sem liberação).
+     */
+    _getDataLiberacaoValida(item) {
+        if (!item) return null;
+        const cand = item.dataLiberacao || item.rawRow?.data_liberacao || null;
+        if (cand) {
+            const d = cand instanceof Date ? cand : new Date(cand);
+            if (!isNaN(d.getTime())) return d;
+        }
+        const stNorm = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
+        if (stNorm === 'pendente' || stNorm === 'bloqueada') return null;
+        return this._getDataAberturaValida(item);
+    }
+
+    /**
      * Retorna a data de conclusão válida (Date) de um chamado concluído
      */
     _getDataConclusaoValida(item) {
@@ -305,10 +323,10 @@ class PainelController {
     }
 
     /**
-     * Retorna a idade em dias corridos (float) desde a abertura da OS
+     * Retorna a idade em dias corridos (float) desde a liberação da OS para a empresa
      */
     _getIdadeDias(item, agoraMs = Date.now()) {
-        const d = this._getDataAberturaValida(item);
+        const d = this._getDataLiberacaoValida(item);
         if (!d) return 0;
         return Math.max(0, (agoraMs - d.getTime()) / (24 * 3600 * 1000));
     }
@@ -331,7 +349,7 @@ class PainelController {
 
             if (filter.value === 'entraram') {
                 if (stNorm === 'cancelada' || stNorm === 'rejeitada') return false;
-                const dAb = this._getDataAberturaValida(item);
+                const dAb = this._getDataLiberacaoValida(item);
                 return Boolean(dAb && dAb.getTime() >= inicioPeriodoMs && dAb.getTime() <= agoraMs);
             }
             if (filter.value === 'fecharam') {
@@ -347,7 +365,7 @@ class PainelController {
             const fmtKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             if (filter.mode === 'abertas') {
                 if (stNorm === 'cancelada' || stNorm === 'rejeitada') return false;
-                const dAb = this._getDataAberturaValida(item);
+                const dAb = this._getDataLiberacaoValida(item);
                 return Boolean(dAb && fmtKey(dAb) === filter.value);
             }
             if (stNorm !== 'concluida') return false;
@@ -565,7 +583,7 @@ class PainelController {
 
         list.forEach(item => {
             const stNorm = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
-            const dAb = this._getDataAberturaValida(item);
+            const dAb = this._getDataLiberacaoValida(item);
             if (dAb && stNorm !== 'cancelada' && stNorm !== 'rejeitada') {
                 const abMs = dAb.getTime();
                 if (abMs >= inicioPeriodoMs && abMs <= agoraMs) {
@@ -911,7 +929,7 @@ class PainelController {
 
         list.forEach(item => {
             const stNorm = String(item.normalizedStatus || item.status || '').toLowerCase().trim();
-            const dAb = this._getDataAberturaValida(item);
+            const dAb = this._getDataLiberacaoValida(item);
             const dCon = stNorm === 'concluida' ? this._getDataConclusaoValida(item) : null;
 
             if (stNorm === 'pendente') pendentesAprovacao++;
@@ -1512,10 +1530,24 @@ class PainelController {
             tdProtocolo.innerHTML = `<span title="${item.protocolo}">${protHtml}</span>`;
         }
 
-        // Data Abertura & Indicador de SLA Contratual
+        // Data de Liberação (início do SLA) & Indicador de SLA Contratual
         const tdData = document.createElement('td');
         tdData.className = 'py-3 px-5 text-on-surface-variant whitespace-nowrap truncate align-middle';
-        const dataShortHtml = hl(item.formattedDateShort, 'data');
+        const dAbObj = this._getDataAberturaValida(item);
+        const dLibObj = this._getDataLiberacaoValida(item);
+        if (dAbObj) tdData.dataset.aberturaIso = dAbObj.toISOString();
+        if (dLibObj) tdData.dataset.liberacaoIso = dLibObj.toISOString();
+
+        const isRetidaSemLiberacao = (isPendente || isBloqueada) && !dLibObj;
+        const dataDisplayShort = isRetidaSemLiberacao
+            ? item.formattedDateShort
+            : (item.formattedDateLiberacaoShort && item.formattedDateLiberacaoShort !== '--/--'
+                ? item.formattedDateLiberacaoShort
+                : item.formattedDateShort);
+        const dataShortHtml = hl(dataDisplayShort, 'data');
+        const dataTitle = isRetidaSemLiberacao
+            ? (dAbObj ? `Aberta em ${dAbObj.toLocaleString('pt-BR')} (aguardando liberação para a empresa)` : '')
+            : (dLibObj ? `Liberada para a empresa em ${dLibObj.toLocaleString('pt-BR')}` : '');
         const showConclDateHint = isConcluida && item.dataConclusao && matchMeta && Array.isArray(matchMeta.matchedFields) && matchMeta.matchedFields.includes('data');
         const conclDateHintHtml = showConclDateHint
             ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200" title="Data de conclusão">Concl. ${item.formattedDateConclusaoShort}</span>`
@@ -1524,20 +1556,26 @@ class PainelController {
         const sla = item.calcularSLA ? item.calcularSLA() : null;
         if (sla && !isCancelada && !isRejeitada) {
             const slaLabelHtml = hl(sla.label, 'sla');
+            const slaIcon = sla.statusSla === 'pausado'
+                ? (isBloqueada ? 'lock_clock' : 'hourglass_empty')
+                : (sla.statusSla === 'atrasado' || sla.statusSla === 'critico' ? 'warning' : 'timer');
+            const slaTitle = sla.statusSla === 'pausado'
+                ? (isBloqueada ? 'OS bloqueada — prazo contratual pausado' : 'Aguardando aprovação/liberação para início do prazo')
+                : `Vencimento estimado: ${sla.dataLimite ? sla.dataLimite.toLocaleDateString('pt-BR') : '--'}`;
             tdData.innerHTML = `
                 <div class="flex flex-col gap-1 items-center">
-                    <span class="font-medium text-slate-700">${dataShortHtml}</span>
+                    <span class="font-medium text-slate-700" title="${dataTitle}">${dataShortHtml}</span>
                     ${conclDateHintHtml}
-                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 ${sla.badgeClass}" title="Vencimento estimado: ${sla.dataLimite ? sla.dataLimite.toLocaleDateString('pt-BR') : '--'}">
-                        <span class="material-symbols-outlined text-[11px]">${sla.statusSla === 'atrasado' || sla.statusSla === 'critico' ? 'warning' : 'timer'}</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 ${sla.badgeClass}" title="${slaTitle}">
+                        <span class="material-symbols-outlined text-[11px]">${slaIcon}</span>
                         <span>${slaLabelHtml}</span>
                     </span>
                 </div>
             `;
         } else {
             tdData.innerHTML = conclDateHintHtml
-                ? `<div class="flex flex-col gap-1 items-center"><span>${dataShortHtml}</span>${conclDateHintHtml}</div>`
-                : `<span>${dataShortHtml}</span>`;
+                ? `<div class="flex flex-col gap-1 items-center"><span title="${dataTitle}">${dataShortHtml}</span>${conclDateHintHtml}</div>`
+                : `<span title="${dataTitle}">${dataShortHtml}</span>`;
         }
 
         // Endereço / Pontos
@@ -2422,10 +2460,11 @@ class PainelController {
                         item.status = newDbStatus;
                         if (item.rawRow) item.rawRow.status = newDbStatus;
                         if (targetUIStatus === 'aberto') {
+                            const nowDate = new Date();
                             item.motivoAprovacao = '';
                             if (item.rawRow) item.rawRow.motivo_aprovacao = '';
-                            item.dataAbertura = new Date();
-                            if (item.rawRow) item.rawRow.data_abertura = new Date().toISOString();
+                            item.dataLiberacao = nowDate;
+                            if (item.rawRow) item.rawRow.data_liberacao = nowDate.toISOString();
                         }
                     }
                     this.renderTable();
@@ -2724,12 +2763,18 @@ class PainelController {
         
         const elSub = document.getElementById('detalheModalDataSub');
         if (elSub) {
-            const dataAb = item.dataAbertura ? item.dataAbertura.toLocaleDateString('pt-BR') : '--/--/----';
+            const dAbModal = this._getDataAberturaValida(item);
+            const dLibModal = this._getDataLiberacaoValida(item);
+            const dataAb = dAbModal ? dAbModal.toLocaleDateString('pt-BR') : '--/--/----';
+            const dataLib = dLibModal ? dLibModal.toLocaleDateString('pt-BR') : 'Aguardando';
             const dataConc = item.dataConclusao ? item.dataConclusao.toLocaleDateString('pt-BR') : 'Em aberto';
             const sla = item.calcularSLA ? item.calcularSLA() : null;
             const slaText = sla ? ` | SLA: ${sla.label}` : '';
             const prorrogText = item.diasProrrogados > 0 ? ` (+${item.diasProrrogados}d prorrogado)` : '';
-            elSub.innerText = `Abertura: ${dataAb} | Conclusão: ${dataConc}${slaText}${prorrogText}`;
+            const datasText = (!dLibModal || item.hasHorarioAberturaLiberacaoDistinto)
+                ? `Abertura: ${dataAb} | Liberada: ${dataLib}`
+                : `Abertura/Liberação: ${dataAb}`;
+            elSub.innerText = `${datasText} | Conclusão: ${dataConc}${slaText}${prorrogText}`;
         }
 
         const elStatusBadge = document.getElementById('detalheModalStatusBadge');
@@ -3298,6 +3343,27 @@ class PainelController {
                 <div><b class="text-on-surface-variant font-medium">Cadastrado por (Abertura):</b> <span class="font-semibold text-blue-700">${opAbertura}</span></div>
                 <div><b class="text-on-surface-variant font-medium">Finalizado por (Conclusão):</b> <span class="font-semibold ${item.normalizedStatus === 'concluida' ? 'text-emerald-700' : 'text-on-surface-variant'}">${opFinalizacao}</span></div>
                 <div><b class="text-on-surface-variant font-medium">Prioridade:</b> <span class="font-medium text-on-surface">${item.prioridade || 'Normal'}</span></div>
+                ${(() => {
+                    const dAbInfo = this._getDataAberturaValida(item);
+                    const dLibInfo = this._getDataLiberacaoValida(item);
+                    const abStr = dAbInfo ? dAbInfo.toLocaleString('pt-BR') : '--/--/----';
+                    const libStr = dLibInfo ? dLibInfo.toLocaleString('pt-BR') : 'Aguardando liberação';
+                    let triagemHtml = '';
+                    if (dAbInfo && dLibInfo && item.hasHorarioAberturaLiberacaoDistinto && dLibInfo.getTime() > dAbInfo.getTime()) {
+                        const diffMin = Math.round((dLibInfo.getTime() - dAbInfo.getTime()) / 60000);
+                        const dias = Math.floor(diffMin / 1440);
+                        const horas = Math.floor((diffMin % 1440) / 60);
+                        const mins = diffMin % 60;
+                        const triagemTxt = dias > 0 ? `${dias}d ${horas}h` : (horas > 0 ? `${horas}h ${mins}min` : `${mins}min`);
+                        triagemHtml = ` <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[10px] font-semibold">Triagem: ${triagemTxt}</span>`;
+                    }
+                    return `
+                        <div class="pt-1 mt-1 border-t border-outline-variant/25 space-y-0.5">
+                            <div><b class="text-on-surface-variant font-medium">Abertura do chamado:</b> <span class="font-medium text-on-surface">${abStr}</span></div>
+                            <div><b class="text-on-surface-variant font-medium">Liberada p/ empresa:</b> <span class="font-semibold ${dLibInfo ? 'text-emerald-700' : 'text-amber-700'}">${libStr}</span>${triagemHtml}</div>
+                        </div>
+                    `;
+                })()}
                 ${item.motivoAprovacao ? `
                 <div class="mt-2 pt-2 border-t border-outline-variant/30 text-xs">
                     ${this.renderMotivoAprovacaoDetalhesHtml(item)}
@@ -6037,14 +6103,16 @@ window.liberarOSBloqueadaAdmin = async function(osId) {
     const doRelease = async () => {
         try {
             if (item) {
+                const nowDate = new Date();
                 item.status = 'Aberta';
                 item.rawStatus = 'Aberta';
                 item.normalizedStatus = 'aberto';
-                item.dataAbertura = new Date();
+                item.dataLiberacao = nowDate;
+                if (item.rawRow) item.rawRow.data_liberacao = nowDate.toISOString();
                 if (item._originalModel) {
                     item._originalModel.rawStatus = 'Aberta';
                     item._originalModel.normalizedStatus = 'aberto';
-                    item._originalModel.dataAbertura = new Date();
+                    item._originalModel.dataLiberacao = nowDate;
                 }
             }
             const repo = new window.ChamadosRepository();
@@ -6096,9 +6164,10 @@ window.reabrirOSAdmin = async function(osId) {
                 item.normalizedStatus = 'aberto';
                 item.motivoAprovacao = '';
                 if (updateDate) {
-                    const nowIso = new Date().toISOString();
-                    item.dataAbertura = nowIso;
-                    if (item.rawRow) item.rawRow.data_abertura = nowIso;
+                    const nowDate = new Date();
+                    const nowIso = nowDate.toISOString();
+                    item.dataLiberacao = nowDate;
+                    if (item.rawRow) item.rawRow.data_liberacao = nowIso;
                 }
                 if (item.rawRow) item.rawRow.motivo_aprovacao = '';
                 if (item._originalModel) {
@@ -6106,7 +6175,7 @@ window.reabrirOSAdmin = async function(osId) {
                     item._originalModel.normalizedStatus = 'aberto';
                     item._originalModel.motivoAprovacao = '';
                     if (updateDate) {
-                        item._originalModel.dataAbertura = new Date().toISOString();
+                        item._originalModel.dataLiberacao = new Date();
                     }
                 }
             }

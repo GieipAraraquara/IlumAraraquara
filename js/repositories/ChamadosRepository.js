@@ -26,6 +26,8 @@ class ChamadosRepository {
             sessionStorage.removeItem('chamados_repo_meta_v1');
             sessionStorage.removeItem('chamados_repo_cache_v2');
             sessionStorage.removeItem('chamados_repo_meta_v2');
+            sessionStorage.removeItem('chamados_repo_cache_v3');
+            sessionStorage.removeItem('chamados_repo_meta_v3');
         } catch (e) {}
     }
 
@@ -38,7 +40,7 @@ class ChamadosRepository {
     static get COLUNAS_VIEW() {
         return [
             'id', 'protocolo', 'status', 'prioridade', 'telefone_fixo', 'telefone_celular',
-            'quantidade', 'descricao', 'data_abertura', 'data_fechamento',
+            'quantidade', 'descricao', 'data_abertura', 'data_liberacao', 'data_fechamento',
             'cpf_solicitante', 'municipe_nome', 'user_id', 'user_email', 'origem_login',
             'operador', 'status_auditoria', 'data_conclusao_auditoria',
             'motivo_aprovacao', 'operador_finalizacao',
@@ -56,7 +58,7 @@ class ChamadosRepository {
     static get COLUNAS_TABELA_OS() {
         return [
             'id', 'protocolo', 'status', 'prioridade', 'telefone_fixo', 'telefone_celular',
-            'quantidade', 'descricao', 'data_abertura', 'data_fechamento',
+            'quantidade', 'descricao', 'data_abertura', 'data_liberacao', 'data_fechamento',
             'cpf_solicitante', 'municipe_nome', 'user_id', 'user_email', 'origem_login',
             'operador', 'status_auditoria', 'data_conclusao_auditoria',
             'motivo_aprovacao', 'justificativa_status', 'glosas', 'pontos_inicial',
@@ -70,7 +72,7 @@ class ChamadosRepository {
     static get COLUNAS_COMPLETAS_DETALHE() {
         return [
             'id', 'protocolo', 'status', 'prioridade', 'telefone_fixo', 'telefone_celular',
-            'quantidade', 'descricao', 'materiais', 'data_abertura', 'data_fechamento',
+            'quantidade', 'descricao', 'materiais', 'data_abertura', 'data_liberacao', 'data_fechamento',
             'cpf_solicitante', 'municipe_nome', 'user_id', 'user_email', 'origem_login',
             'operador', 'status_auditoria', 'data_conclusao_auditoria', 'pontos_inicial',
             'pontos_final', 'motivo_aprovacao', 'operador_finalizacao', 'texto_auditoria_ocr',
@@ -102,11 +104,18 @@ class ChamadosRepository {
             const cachedMeta = JSON.parse(cachedMetaRaw);
             if (!cachedMeta || !cachedMeta.lastTimestamp) return null;
 
-            // Tenta consultar as colunas mais apropriadas de ordenação temporal (data_abertura e data_fechamento)
+            // Tenta consultar as colunas mais apropriadas de ordenação temporal (data_abertura, data_liberacao e data_fechamento)
             let hbRes = await client
                 .from(this.viewName)
-                .select('id, protocolo, data_abertura, data_fechamento')
+                .select('id, protocolo, data_abertura, data_liberacao, data_fechamento')
                 .order('data_abertura', { ascending: false })
+                .limit(1);
+
+            let hbLibRes = await client
+                .from(this.viewName)
+                .select('data_liberacao')
+                .not('data_liberacao', 'is', null)
+                .order('data_liberacao', { ascending: false })
                 .limit(1);
 
             let hbFechRes = await client
@@ -119,8 +128,17 @@ class ChamadosRepository {
             if (hbRes.error || !hbRes.data || hbRes.data.length === 0) {
                 hbRes = await client
                     .from(this.primaryTable)
-                    .select('id, protocolo, data_abertura, data_fechamento')
+                    .select('id, protocolo, data_abertura, data_liberacao, data_fechamento')
                     .order('data_abertura', { ascending: false })
+                    .limit(1);
+            }
+
+            if (hbLibRes.error || !hbLibRes.data || hbLibRes.data.length === 0) {
+                hbLibRes = await client
+                    .from(this.primaryTable)
+                    .select('data_liberacao')
+                    .not('data_liberacao', 'is', null)
+                    .order('data_liberacao', { ascending: false })
                     .limit(1);
             }
 
@@ -135,9 +153,10 @@ class ChamadosRepository {
 
             if (!hbRes.error && hbRes.data && hbRes.data.length > 0) {
                 const latestDbAbertura = hbRes.data[0].data_abertura || hbRes.data[0].updated_at || '';
+                const latestDbLiberacao = (hbLibRes && !hbLibRes.error && hbLibRes.data && hbLibRes.data[0]) ? (hbLibRes.data[0].data_liberacao || '') : '';
                 const latestDbFechamento = (hbFechRes && !hbFechRes.error && hbFechRes.data && hbFechRes.data[0]) ? (hbFechRes.data[0].data_fechamento || '') : '';
                 const latestDbProt = hbRes.data[0].protocolo || hbRes.data[0].id || '';
-                const latestDbSignature = `${latestDbProt}_${latestDbAbertura}_${latestDbFechamento}`;
+                const latestDbSignature = `${latestDbProt}_${latestDbAbertura}_${latestDbLiberacao}_${latestDbFechamento}`;
 
                 if (latestDbSignature && latestDbSignature === cachedMeta.lastTimestamp) {
                     console.log(`⚡ [ChamadosRepository Heartbeat Hit] Nenhuma OS nova/alterada detectada. Reutilizando cache local.`);
@@ -209,8 +228,8 @@ class ChamadosRepository {
      * falling back to ordens_servico or chamados. Supports sessionStorage caching with TTL.
      */
     async fetchAllChamados(forceRefresh = false) {
-        const CACHE_KEY = 'chamados_repo_cache_v2';
-        const CACHE_META_KEY = 'chamados_repo_meta_v2';
+        const CACHE_KEY = 'chamados_repo_cache_v3';
+        const CACHE_META_KEY = 'chamados_repo_meta_v3';
         const CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutos
 
         const client = this.getClient();
@@ -382,6 +401,7 @@ class ChamadosRepository {
             if (data && data.length > 0) {
                 try {
                     let maxAbertura = null;
+                    let maxLiberacao = null;
                     let maxFechamento = null;
                     let maxProt = '';
                     for (const r of data) {
@@ -390,12 +410,16 @@ class ChamadosRepository {
                             maxAbertura = tsAbertura;
                             maxProt = r.protocolo || r.id || '';
                         }
+                        const tsLib = r.data_liberacao;
+                        if (tsLib && (!maxLiberacao || tsLib > maxLiberacao)) {
+                            maxLiberacao = tsLib;
+                        }
                         const tsFech = r.data_fechamento;
                         if (tsFech && (!maxFechamento || tsFech > maxFechamento)) {
                             maxFechamento = tsFech;
                         }
                     }
-                    const signature = `${maxProt}_${maxAbertura || ''}_${maxFechamento || ''}`;
+                    const signature = `${maxProt}_${maxAbertura || ''}_${maxLiberacao || ''}_${maxFechamento || ''}`;
 
                     sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
                     sessionStorage.setItem(CACHE_META_KEY, JSON.stringify({
@@ -983,9 +1007,9 @@ class ChamadosRepository {
                 updatePayload.data_conclusao = null;
                 updatePayload.data_fechamento = null;
                 updatePayload.motivo_aprovacao = null;
-                // Registra o momento de liberação da OS como data de abertura para medições e prazos apenas se updateDate for true
+                // Registra o momento de liberação/aviso à empresa sem sobrescrever a data_abertura original
                 if (updateDate) {
-                    updatePayload.data_abertura = nowIso;
+                    updatePayload.data_liberacao = nowIso;
                 }
             } else if (newStatus === 'Pendente') {
                 updatePayload.data_conclusao = null;
@@ -1006,8 +1030,8 @@ class ChamadosRepository {
 
                 // Definir colunas de retorno de acordo com a tabela
                 const selectColumns = isPracas 
-                    ? 'id, protocolo, status, data_fechamento' 
-                    : 'id, protocolo, status, data_conclusao, data_fechamento';
+                    ? 'id, protocolo, status, data_liberacao, data_fechamento' 
+                    : 'id, protocolo, status, data_liberacao, data_conclusao, data_fechamento';
 
                 let res = await client
                     .from(tableName)
@@ -1099,7 +1123,8 @@ class ChamadosRepository {
                         descricao: `Status alterado para "${newStatus}"${justification ? ' (Justificativa: ' + justification + ')' : ''}`,
                         dadosNovos: {
                             status: newStatus,
-                            justificativa: justification || null
+                            justificativa: justification || null,
+                            ...(newStatus === 'Aberta' && updateDate ? { data_liberacao: rec.data_liberacao || null } : {})
                         },
                         origemTela: 'Painel'
                     }).catch(err => console.warn('⚠️ [ChamadosRepository] Falha ao registrar log de status:', err));

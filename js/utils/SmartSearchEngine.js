@@ -333,7 +333,9 @@
 
         const getTargetDate = (item) => {
             if (!item) return null;
-            const rawDate = dateField === 'conclusao' ? item.dataConclusao : item.dataAbertura;
+            const rawDate = dateField === 'conclusao'
+                ? item.dataConclusao
+                : (item.dataLiberacao || item.dataAbertura);
             if (!rawDate) return null;
             const d = rawDate instanceof Date ? rawDate : new Date(rawDate);
             return isNaN(d.getTime()) ? null : d;
@@ -1053,6 +1055,8 @@
         const probLabel = getProblemDisplayLabel(item);
         const dateShort = item.formattedDateShort || '';
         const dateFull = getFullFormattedDate(item.dataAbertura);
+        const dateLibShort = item.formattedDateLiberacaoShort && item.formattedDateLiberacaoShort !== '--/--' ? item.formattedDateLiberacaoShort : '';
+        const dateLibFull = getFullFormattedDate(item.dataLiberacao);
         const dateConcShort = item.formattedDateConclusaoShort || '';
         const dateConcFull = getFullFormattedDate(item.dataConclusao);
         const statusLabel = item.statusBadgeLabel || '';
@@ -1104,6 +1108,8 @@
         if (
             cleanStr(dateShort).includes(token) ||
             cleanStr(dateFull).includes(token) ||
+            cleanStr(dateLibShort).includes(token) ||
+            cleanStr(dateLibFull).includes(token) ||
             cleanStr(dateConcShort).includes(token) ||
             cleanStr(dateConcFull).includes(token) ||
             cleanStr(slaLabel).includes(token)
@@ -1176,6 +1182,8 @@
         const probLabel = getProblemDisplayLabel(item);
         const dateShort = item.formattedDateShort || '';
         const dateFull = getFullFormattedDate(item.dataAbertura);
+        const dateLibShort = item.formattedDateLiberacaoShort && item.formattedDateLiberacaoShort !== '--/--' ? item.formattedDateLiberacaoShort : '';
+        const dateLibFull = getFullFormattedDate(item.dataLiberacao);
         const statusLabel = item.statusBadgeLabel || '';
         const statusNorm = item.normalizedStatus || '';
         const statusRaw = item.rawStatus || '';
@@ -1271,7 +1279,13 @@
                         highlights.data.push(dateShort);
                     }
                 }
-            } else if (cleanStr(dateShort).includes(q) || cleanStr(dateFull).includes(q) || cleanStr(slaLabel).includes(q)) {
+            } else if (
+                cleanStr(dateShort).includes(q) ||
+                cleanStr(dateFull).includes(q) ||
+                cleanStr(dateLibShort).includes(q) ||
+                cleanStr(dateLibFull).includes(q) ||
+                cleanStr(slaLabel).includes(q)
+            ) {
                 score = 60;
                 matchedFields.push('data');
                 highlights.data.push(val);

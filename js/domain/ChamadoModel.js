@@ -6,6 +6,11 @@ class ChamadoModel {
         this.id = data.id || data.protocolo || '';
         this.protocolo = data.protocolo || data.id || 'N/A';
         this.dataAbertura = data.data_abertura ? new Date(data.data_abertura) : new Date();
+        const rawStLower = String(data.status || 'Aberta').toLowerCase().trim();
+        const isStatusRetido = rawStLower === 'pendente' || rawStLower.includes('pendente') || rawStLower === 'bloqueada' || rawStLower.includes('bloquead');
+        this.dataLiberacao = data.data_liberacao
+            ? new Date(data.data_liberacao)
+            : (isStatusRetido ? null : this.dataAbertura);
         this.rawStatus = data.status || 'Aberta';
         this.prioridade = data.prioridade || 'Normal';
         this.diasProrrogados = Math.max(0, Number(data.dias_prorrogados || 0));
@@ -1989,8 +1994,53 @@ class ChamadoModel {
     }
 
     /**
+     * Returns the date that governs SLA calculation (dataLiberacao when available, or null when retained)
+     */
+    get dataInicioSla() {
+        if (this.dataLiberacao && !isNaN(this.dataLiberacao.getTime())) return this.dataLiberacao;
+        const stNorm = this.normalizedStatus;
+        if (stNorm === 'pendente' || stNorm === 'bloqueada') return null;
+        return (this.dataAbertura && !isNaN(this.dataAbertura.getTime())) ? this.dataAbertura : null;
+    }
+
+    /**
+     * Returns formatted liberation/notification date string DD/MM for table display
+     */
+    get formattedDateLiberacaoShort() {
+        const d = this.dataLiberacao;
+        if (!d || isNaN(d.getTime())) return '--/--';
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        return `${day}/${month}`;
+    }
+
+    /**
+     * True when dataAbertura and dataLiberacao exist and fall on different calendar days
+     */
+    get hasDatasAberturaLiberacaoDistintas() {
+        if (!this.dataAbertura || !this.dataLiberacao) return false;
+        const dAb = this.dataAbertura instanceof Date ? this.dataAbertura : new Date(this.dataAbertura);
+        const dLib = this.dataLiberacao instanceof Date ? this.dataLiberacao : new Date(this.dataLiberacao);
+        if (isNaN(dAb.getTime()) || isNaN(dLib.getTime())) return false;
+        return dAb.getFullYear() !== dLib.getFullYear()
+            || dAb.getMonth() !== dLib.getMonth()
+            || dAb.getDate() !== dLib.getDate();
+    }
+
+    /**
+     * True when dataAbertura and dataLiberacao differ by more than 5 minutes
+     */
+    get hasHorarioAberturaLiberacaoDistinto() {
+        if (!this.dataAbertura || !this.dataLiberacao) return false;
+        const dAb = this.dataAbertura instanceof Date ? this.dataAbertura : new Date(this.dataAbertura);
+        const dLib = this.dataLiberacao instanceof Date ? this.dataLiberacao : new Date(this.dataLiberacao);
+        if (isNaN(dAb.getTime()) || isNaN(dLib.getTime())) return false;
+        return Math.abs(dLib.getTime() - dAb.getTime()) > (5 * 60 * 1000);
+    }
+
+    /**
      * Calcula o SLA contratual desta OS baseado nas configurações gerais do sistema.
-     * Retorna { dataLimite, horasRestantes, diasRestantes, statusSla: 'ok'|'amarelo'|'critico'|'atrasado'|'concluido', label, badgeClass }
+     * Retorna { dataLimite, horasRestantes, diasRestantes, statusSla: 'ok'|'amarelo'|'critico'|'atrasado'|'concluido'|'pausado', label, badgeClass }
      */
     calcularSLA(customConfig) {
         const cfg = customConfig || window.AppSettings || (window.ConfiguracoesService ? window.ConfiguracoesService.defaultValues : {
@@ -2004,7 +2054,22 @@ class ChamadoModel {
             alerta_critico_horas: 12
         });
 
-        if (!this.dataAbertura || isNaN(this.dataAbertura.getTime())) {
+        const stNormSla = this.normalizedStatus;
+        if (stNormSla === 'pendente' || stNormSla === 'bloqueada') {
+            return {
+                dataLimite: null,
+                horasRestantes: null,
+                statusSla: 'pausado',
+                label: stNormSla === 'bloqueada' ? 'SLA pausado' : 'Aguard. liberação',
+                badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200 font-medium'
+            };
+        }
+
+        const dataBaseSla = (this.dataLiberacao && !isNaN(this.dataLiberacao.getTime()))
+            ? this.dataLiberacao
+            : this.dataAbertura;
+
+        if (!dataBaseSla || isNaN(dataBaseSla.getTime())) {
             return { statusSla: 'ok', label: 'SLA --', badgeClass: 'hidden' };
         }
 
@@ -2025,7 +2090,7 @@ class ChamadoModel {
 
         // Se for dias úteis e o prazo for em dias (>= 24h)
         const tipoContagem = cfg.tipo_contagem_prazo || 'corridos';
-        const dataLimite = new Date(this.dataAbertura.getTime());
+        const dataLimite = new Date(dataBaseSla.getTime());
 
         if (tipoContagem === 'uteis' && prazoHoras >= 24) {
             let diasUteisRestantes = Math.round(prazoHoras / 24);

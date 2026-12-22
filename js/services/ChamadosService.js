@@ -35,8 +35,9 @@ class ChamadosService {
                 emAbertoCount++;
             } else if (status === 'concluida') {
                 concluidaCount++;
-                if (item.dataAbertura && item.dataConclusao) {
-                    const diffMs = item.dataConclusao.getTime() - item.dataAbertura.getTime();
+                const dtInicio = item.dataLiberacao || item.dataAbertura;
+                if (dtInicio && item.dataConclusao) {
+                    const diffMs = item.dataConclusao.getTime() - dtInicio.getTime();
                     if (diffMs > 0) {
                         totalResolutionTimeMs += diffMs;
                         resolvedCountWithDates++;
@@ -139,9 +140,11 @@ class ChamadosService {
                 if (!fmt(item.protocolo).toLowerCase().includes(pTerm)) return;
             }
 
-            // Date predicate filter
+            // Date predicate filter (casa por data de liberação OU data de abertura)
             if (typeof datePredicate === 'function') {
-                if (!datePredicate(item.dataAbertura)) return;
+                const matchLib = item.dataLiberacao ? datePredicate(item.dataLiberacao) : false;
+                const matchAb = item.dataAbertura ? datePredicate(item.dataAbertura) : false;
+                if (!matchLib && !matchAb) return;
             }
 
             // Problem filter

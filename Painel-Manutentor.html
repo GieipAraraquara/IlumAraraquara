@@ -1562,10 +1562,21 @@
 
                     // 1. Date Filter (Col 1)
                     if (activeDatePredicate) {
-                        const dateStr = row.cells[offset + 1]?.textContent.trim() || '';
-                        const rowDate = parseTableDate(dateStr);
-                        if (!rowDate || !activeDatePredicate(rowDate)) {
-                            showRow = false;
+                        const dateCell = row.cells[offset + 1];
+                        const libIso = dateCell?.dataset?.liberacaoIso;
+                        const abIso = dateCell?.dataset?.aberturaIso;
+                        if (libIso || abIso) {
+                            const matchLib = libIso ? activeDatePredicate(new Date(libIso)) : false;
+                            const matchAb = abIso ? activeDatePredicate(new Date(abIso)) : false;
+                            if (!matchLib && !matchAb) {
+                                showRow = false;
+                            }
+                        } else {
+                            const dateStr = dateCell?.textContent.trim() || '';
+                            const rowDate = parseTableDate(dateStr);
+                            if (!rowDate || !activeDatePredicate(rowDate)) {
+                                showRow = false;
+                            }
                         }
                     }
 
