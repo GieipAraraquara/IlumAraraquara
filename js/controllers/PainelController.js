@@ -1752,7 +1752,7 @@ class PainelController {
             </button>
         `;
 
-        const corrigirPlaquetaButtonHtml = (!isManutentorView && isConcluida) ? `
+        const corrigirPlaquetaButtonHtml = (isConcluida && !item.travadaPagamento) ? `
             <button class="text-amber-600 hover:bg-amber-50 p-1 rounded transition-all duration-200 active:scale-90 cursor-pointer" onclick="window.painelController.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada / Poste">
                 <span class="material-symbols-outlined text-[20px]">edit_location_alt</span>
             </button>
@@ -2525,10 +2525,6 @@ class PainelController {
 
     async corrigirPlaquetaOS(protocolo, event) {
         if (event) event.stopPropagation();
-        if (this.isManutentorUser()) {
-            console.warn('⛔ [PainelController] Correção de plaqueta permitida apenas para administradores.');
-            return;
-        }
         if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function' || !window.__CORRIGIR_PLAQUETA_OS_V2__) {
             await new Promise((resolve, reject) => {
                 const s = document.createElement('script');
@@ -3363,12 +3359,14 @@ class PainelController {
                             <span>+ Nova Observação</span>
                         </button>
 
-                        ${isAdminUser ? `
-                            ${(isConcluida && !item.travadaPagamento) ? `
+                        ${((isAdminUser || isManutentorUser) && isConcluida && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.painelController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada / Poste da OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
                                 <span>Corrigir Plaqueta</span>
-                            </button>` : ''}
+                            </button>
+                        ` : ''}
+
+                        ${isAdminUser ? `
                             ${isPendente ? `
                             <button type="button" onclick="window.aprovarOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">check</span>

@@ -1826,8 +1826,23 @@
             return { lat: latStr, lng: lngStr };
           }
 
-          // Monta array de pontos
-          var arrPontos = Array.isArray(osRecord.pontos) && osRecord.pontos.length > 0 ? osRecord.pontos : [];
+          // Monta array de pontos (compatível com Supabase raw row e ChamadoModel)
+          function parsePontosArray(val) {
+            if (Array.isArray(val) && val.length > 0) return val;
+            if (typeof val === 'string' && val.trim().startsWith('[')) {
+              try {
+                var parsed = JSON.parse(val);
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+              } catch(e) {}
+            }
+            return [];
+          }
+
+          var arrPontos = parsePontosArray(osRecord.pontos_inicial);
+          if (arrPontos.length === 0 && osRecord.raw) arrPontos = parsePontosArray(osRecord.raw.pontos_inicial);
+          if (arrPontos.length === 0) arrPontos = parsePontosArray(osRecord.rawPontosInicial);
+          if (arrPontos.length === 0) arrPontos = parsePontosArray(osRecord.pontos);
+
           if (arrPontos.length === 0) {
             var endPto = osRecord.endereco || (osRecord.addressPoints ? osRecord.addressPoints[0] : '');
             var plaqPto = osRecord.plaqueta_inicial || osRecord.plaquetaInicial || '';
@@ -1850,20 +1865,29 @@
 
           arrPontos.forEach(function(pt, idx) {
             if (!pontosData[idx]) pontosData[idx] = {};
+
+            if (idx > 0 && pt.usarMesmoEndereco) {
+              var chkMesmo = document.getElementById('mesmoEnd_' + idx);
+              if (chkMesmo) {
+                chkMesmo.checked = true;
+                toggleMesmoEndereco(idx);
+              }
+              if (pt.problema) {
+                var selProbMesmo = document.getElementById('tipoProblema_' + idx);
+                if (selProbMesmo) selProbMesmo.value = pt.problema;
+              }
+              return;
+            }
+
             var coords = extrairLatLng(pt);
             var latVal = coords.lat || pt.lat || '';
             var lngVal = coords.lng || pt.lng || '';
 
-            if (pt.endereco) pontosData[idx].endereco = pt.endereco;
-            if (pt.plaqueta) pontosData[idx].plaqueta = pt.plaqueta;
-            if (latVal) pontosData[idx].latAtual = parseFloat(latVal);
-            if (lngVal) pontosData[idx].lngAtual = parseFloat(lngVal);
-
             var plaqVal = pt.plaqueta && pt.plaqueta !== '---' && pt.plaqueta !== '[---]' ? pt.plaqueta.trim() : '';
             var endVal = pt.endereco && pt.endereco !== 'Ponto não informado' && pt.endereco !== '---' && pt.endereco !== '[---]' ? pt.endereco.trim() : '';
-            var hasCoords = Boolean(latVal && lngVal);
+            var hasCoords = Boolean(latVal && lngVal && !isNaN(parseFloat(latVal)) && !isNaN(parseFloat(lngVal)));
 
-            var modo = pt.modo;
+            var modo = pt.modo || pt.tipoLocal || pt.tipo_local;
             if (!modo) {
               if (plaqVal) modo = 'plaqueta';
               else if (endVal) modo = 'endereco';
@@ -1883,6 +1907,15 @@
             if (rad) {
               rad.checked = true;
               alternarLocal(idx);
+            }
+
+            // Restaura o estado do ponto DEPOIS de alternarLocal(idx), pois alternarLocal chama resetarValidacaoPonto(idx) e zera latAtual/lngAtual
+            pontosData[idx].modo = modo;
+            if (pt.endereco) pontosData[idx].endereco = pt.endereco;
+            if (pt.plaqueta) pontosData[idx].plaqueta = pt.plaqueta;
+            if (hasCoords) {
+              pontosData[idx].latAtual = parseFloat(latVal);
+              pontosData[idx].lngAtual = parseFloat(lngVal);
             }
 
             if (modo === 'plaqueta' && plaqVal) {
@@ -1923,6 +1956,24 @@
               pontosData[idx].enderecoValidado = true;
               var labelCoord = "📍 Coordenadas " + latVal + ", " + lngVal + (endVal ? (" (" + endVal + ")") : "");
               exibirMiniMapaPonto(parseFloat(latVal), parseFloat(lngVal), labelCoord, idx);
+            } else if (modo === 'mapa' && hasCoords) {
+              var latNumMapa = parseFloat(latVal);
+              var lngNumMapa = parseFloat(lngVal);
+              pontosData[idx].latAtual = latNumMapa;
+              pontosData[idx].lngAtual = lngNumMapa;
+              pontosData[idx].enderecoValidado = true;
+              if (pontosData[idx].mapSelecao) {
+                pontosData[idx].mapSelecao.setCenter([lngNumMapa, latNumMapa]);
+                pontosData[idx].mapSelecao.setZoom(16);
+                if (pontosData[idx].markerSelecao) pontosData[idx].markerSelecao.remove();
+                pontosData[idx].markerSelecao = new mapboxgl.Marker({ color: '#1a73e8' })
+                  .setLngLat([lngNumMapa, latNumMapa])
+                  .addTo(pontosData[idx].mapSelecao);
+              }
+              var infoMapa = document.getElementById('infoMapa_' + idx);
+              if (infoMapa) {
+                infoMapa.innerHTML = '<span style="color:#188038; font-weight:bold;">✓ Local validado!</span>';
+              }
             } else if (modo === 'endereco' && endVal) {
               var endIn = document.getElementById('endereco_' + idx);
               var sugBox = document.getElementById('mapboxSuggestions_' + idx);
