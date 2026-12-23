@@ -3217,6 +3217,9 @@ class PainelController {
      * Constrói o HTML dinâmico das informações detalhadas da OS para o modal no Painel
      */
     buildDetalhesOSModalHtml(item) {
+        if (item && typeof window !== 'undefined') {
+            window._ultimoItemDetalhesOS = item;
+        }
         const isPracaOS = Boolean(
             item.isPraca ||
             (item.protocolo && String(item.protocolo).trim().toUpperCase().startsWith('P'))
@@ -3289,6 +3292,21 @@ class PainelController {
                 isAdminUser = false;
             }
         } catch(e) {}
+
+        if (isManutentorUser && window.prorrogacoesController && !window.reavaliacoesPendentesMap && !window._carregandoReavStatus) {
+            window._carregandoReavStatus = true;
+            window.prorrogacoesController.carregarStatusManutentor()
+                .then(() => {
+                    window._carregandoReavStatus = false;
+                    if (window.reavaliacoesPendentesMap && Object.keys(window.reavaliacoesPendentesMap).length > 0 && item?.protocolo) {
+                        const modalEl = document.getElementById('os-details-modal');
+                        if (modalEl && !modalEl.classList.contains('hidden') && typeof this.abrirDetalhesOSModal === 'function') {
+                            this.abrirDetalhesOSModal(item.protocolo);
+                        }
+                    }
+                })
+                .catch(() => { window._carregandoReavStatus = false; });
+        }
 
         const isJaUrgente = (String(item.prioridade || '').trim().toLowerCase() === 'urgente');
         const isJaCancelada = (item.normalizedStatus === 'cancelada');
@@ -3952,12 +3970,19 @@ class PainelController {
                         </div>
                         
                         ${isDesconsiderada ? `
-                        <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex items-start gap-1.5 font-medium leading-relaxed">
-                            <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
-                            <div>
-                                <span>Esta sessão foi <b>desconsiderada</b> e não será contabilizada no cálculo de horas e materiais da medição.</span>
-                                ${s.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${s.motivo_desconsideracao}" ${s.desconsiderada_por ? `(por ${s.desconsiderada_por})` : ''}</span>` : ''}
+                        <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex flex-wrap items-center justify-between gap-2 font-medium leading-relaxed">
+                            <div class="flex items-start gap-1.5 min-w-0 flex-1">
+                                <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
+                                <div class="min-w-0">
+                                    <span>Esta sessão foi <b>desconsiderada</b> e não será contabilizada no cálculo de horas e materiais da medição.</span>
+                                    ${s.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${s.motivo_desconsideracao}" ${s.desconsiderada_por ? `(por ${s.desconsiderada_por})` : ''}</span>` : ''}
+                                </div>
                             </div>
+                            ${(!item.travadaPagamento && !isAdminUser && isManutentorUser && window.prorrogacoesController) ? `
+                            <div class="shrink-0">
+                                ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'sessao', numero_sessao: s.numero || 1 }, s.motivo_desconsideracao || '')}
+                            </div>
+                            ` : ''}
                         </div>
                         ` : ''}
                         
@@ -4218,12 +4243,19 @@ class PainelController {
                             </div>
 
                             ${isDesconsiderado ? `
-                            <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex items-start gap-1.5 font-medium leading-relaxed">
-                                <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
-                                <div>
-                                    <span>Este fechamento foi <b>desconsiderado</b> e seus materiais não serão computados na medição.</span>
-                                    ${f.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${f.motivo_desconsideracao}" ${f.desconsiderado_por ? `(por ${f.desconsiderado_por})` : ''}</span>` : ''}
+                            <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex flex-wrap items-center justify-between gap-2 font-medium leading-relaxed">
+                                <div class="flex items-start gap-1.5 min-w-0 flex-1">
+                                    <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
+                                    <div class="min-w-0">
+                                        <span>Este fechamento foi <b>desconsiderado</b> e seus materiais não serão computados na medição.</span>
+                                        ${f.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${f.motivo_desconsideracao}" ${f.desconsiderado_por ? `(por ${f.desconsiderado_por})` : ''}</span>` : ''}
+                                    </div>
                                 </div>
+                                ${(f.id && !item.travadaPagamento && !isAdminUser && isManutentorUser && window.prorrogacoesController) ? `
+                                <div class="shrink-0">
+                                    ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'fechamento', fechamento_id: f.id, numero_fechamento: numFech }, f.motivo_desconsideracao || '')}
+                                </div>
+                                ` : ''}
                             </div>
                             ` : ''}
 
@@ -4373,7 +4405,11 @@ class PainelController {
                                         </button>
                                     `}
                                 </div>
-                                ` : ''}
+                                ` : ((!isAnistiada && !item.travadaPagamento && window.prorrogacoesController) ? `
+                                <div class="flex items-center gap-1.5">
+                                    ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'glosa_automatica', regra_id: inf.regraId, nome: inf.nome || 'Regra TR', percentual: perc }, inf.detalhe || '')}
+                                </div>
+                                ` : '')}
                             </div>
                         </div>
                         `;
@@ -4422,7 +4458,11 @@ class PainelController {
                                         <span class="material-symbols-outlined text-[13px] align-middle">delete</span>
                                     </button>
                                 </div>
-                                ` : ''}
+                                ` : ((!isAnistiada && !item.travadaPagamento && window.prorrogacoesController) ? `
+                                <div class="flex items-center gap-1.5">
+                                    ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'glosa_manual', glosa_index: gIdx, nome: g.nome || g.regra || 'Glosa Administrativa', percentual: perc, data_aplicacao: g.data_aplicacao || '' }, g.motivo || '')}
+                                </div>
+                                ` : '')}
                             </div>
                         </div>
                         `;

@@ -16,10 +16,87 @@
             this.protocolosSelecionados = new Set();
             this.arquivosSelecionados = [];
             this.pendentesCache = [];
+            this.reavaliacoesPendentesCache = [];
             this.todasCache = [];
             this.abaAcompanhamento = 'pendentes';
             this.solicitacaoEmAnalise = null;
+            this.reavaliacaoEmAnalise = null;
+            this.reavaliacaoAtualConfig = null;
+            this.arquivosReavaliacao = [];
             this._tabParamChecked = false;
+        }
+
+        _escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        getChaveReavaliacao(protocolo, ref) {
+            const prot = String(protocolo || '').replace(/^#/, '').trim().toUpperCase();
+            if (!prot || !ref || !ref.alvo) return '';
+            if (ref.alvo === 'fechamento') {
+                return `${prot}|fechamento|${String(ref.fechamento_id || ref.numero_fechamento || '').trim()}`;
+            }
+            if (ref.alvo === 'sessao') {
+                return `${prot}|sessao|${Number(ref.numero_sessao) || 1}`;
+            }
+            if (ref.alvo === 'glosa_automatica') {
+                return `${prot}|glosa_automatica|${String(ref.regra_id || '').trim()}`;
+            }
+            if (ref.alvo === 'glosa_manual') {
+                const ident = ref.data_aplicacao ? String(ref.data_aplicacao).trim() : String(ref.glosa_index ?? ref.nome ?? '');
+                return `${prot}|glosa_manual|${ident}`;
+            }
+            return `${prot}|${ref.alvo}|${String(ref.nome || '')}`;
+        }
+
+        hasReavaliacaoPendente(protocolo, ref) {
+            const key = this.getChaveReavaliacao(protocolo, ref);
+            if (!key || !window.reavaliacoesPendentesMap) return false;
+            return Boolean(window.reavaliacoesPendentesMap[key]);
+        }
+
+        renderBotaoReavaliacao(protocolo, referenciaAlvo, motivoOriginal = '') {
+            const prot = String(protocolo || '').replace(/^#/, '').trim();
+            if (!prot || !referenciaAlvo || !referenciaAlvo.alvo) return '';
+
+            if (this.hasReavaliacaoPendente(prot, referenciaAlvo)) {
+                return `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200" title="Já existe uma solicitação de reavaliação aguardando análise">
+                        <span class="material-symbols-outlined text-[12px]">hourglass_top</span>
+                        <span>Reavaliação em análise</span>
+                    </span>
+                `;
+            }
+
+            const payload = this._escapeHtml(JSON.stringify({
+                protocolo: prot,
+                referenciaAlvo,
+                motivoOriginal: motivoOriginal || ''
+            }));
+
+            return `
+                <button type="button" data-reav-payload="${payload}" onclick="window.prorrogacoesController?.abrirModalSolicitarReavaliacaoFromBtn(this)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-purple-700 hover:bg-purple-50 border border-purple-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Solicitar reavaliação deste item pela fiscalização">
+                    <span class="material-symbols-outlined text-[12px]">rate_review</span>
+                    <span>Solicitar Reavaliação</span>
+                </button>
+            `;
+        }
+
+        abrirModalSolicitarReavaliacaoFromBtn(btnEl) {
+            if (!btnEl) return;
+            try {
+                const raw = btnEl.getAttribute('data-reav-payload');
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                this.abrirModalSolicitarReavaliacao(parsed);
+            } catch (e) {
+                console.error('[ProrrogacoesController] Erro ao ler payload de reavaliação:', e);
+            }
         }
 
         getService() {
@@ -280,7 +357,7 @@
             if (!service) return;
 
             try {
-                const pendentes = await service.listarPendentes();
+                const pendentes = await service.listarPendentes({ tipos: ['prorrogacao', 'justificativa_atraso'] });
                 this.pendentesCache = pendentes || [];
 
                 if (this.pendentesCache.length === 0) {
@@ -333,51 +410,27 @@
         }
 
         verProvas(id, indexInicial = 0) {
-            const item = this.pendentesCache.find(p => p.id === id) || this.todasCache.find(p => p.id === id);
+            const item = this.pendentesCache.find(p => p.id === id)
+                || this.reavaliacoesPendentesCache.find(p => p.id === id)
+                || this.todasCache.find(p => p.id === id);
             if (!item || !Array.isArray(item.fotos) || item.fotos.length === 0) return;
 
-            const modal = document.getElementById('modalGaleriaFotosCloudinary');
-            const imgPrincipal = document.getElementById('galeriaModalImgPrincipal');
-            const elProt = document.getElementById('galeriaModalProtocolo');
-            const elTitulo = document.getElementById('galeriaModalTituloFoto');
-            const elCounter = document.getElementById('galeriaModalCounter');
-            const elStrip = document.getElementById('galeriaModalThumbnailsStrip');
-
-            if (!modal || !imgPrincipal) {
-                window.open(item.fotos[indexInicial] || item.fotos[0], '_blank');
-                return;
-            }
-
             const fotos = item.fotos;
-            let idxAtual = Math.max(0, Math.min(fotos.length - 1, Number(indexInicial) || 0));
+            const idxAtual = Math.max(0, Math.min(fotos.length - 1, Number(indexInicial) || 0));
             const tituloEscopo = item.escopo === 'lote'
                 ? `Prorrogação em Lote (${(item.protocolos || []).length} OS)`
                 : `Prorrogação #${(item.protocolos || [])[0]}`;
 
-            const atualizar = (idx) => {
-                idxAtual = (idx + fotos.length) % fotos.length;
-                imgPrincipal.src = fotos[idxAtual];
-                if (elProt) elProt.textContent = tituloEscopo;
-                if (elTitulo) elTitulo.textContent = `Prova ${idxAtual + 1} — ${item.motivo || 'Prorrogação'}`;
-                if (elCounter) elCounter.textContent = `${idxAtual + 1} / ${fotos.length}`;
-                if (elStrip) {
-                    elStrip.innerHTML = fotos.map((url, i) => `
-                        <button type="button" onclick="window._prorrogGaleriaNav(${i})" class="w-14 h-10 rounded-lg overflow-hidden border-2 ${i === idxAtual ? 'border-amber-400' : 'border-transparent opacity-60 hover:opacity-100'} cursor-pointer flex-shrink-0">
-                            <img src="${url}" class="w-full h-full object-cover" />
-                        </button>
-                    `).join('');
-                }
-            };
+            if (typeof window.abrirGaleriaFotosModal === 'function') {
+                const listaFormatada = fotos.map((url, i) => ({
+                    url,
+                    titulo: `Prova ${i + 1} — ${item.motivo || 'Prorrogação'}`
+                }));
+                window.abrirGaleriaFotosModal(listaFormatada, idxAtual, tituloEscopo);
+                return;
+            }
 
-            window._prorrogGaleriaNav = (i) => atualizar(i);
-            const btnPrev = document.getElementById('btnGaleriaPrev');
-            const btnNext = document.getElementById('btnGaleriaNext');
-            if (btnPrev) btnPrev.onclick = () => atualizar(idxAtual - 1);
-            if (btnNext) btnNext.onclick = () => atualizar(idxAtual + 1);
-
-            atualizar(idxAtual);
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            window.open(fotos[idxAtual] || fotos[0], '_blank');
         }
 
         abrirModalAnalise(id) {
@@ -468,9 +521,17 @@
                 this.todasCache = Array.isArray(todas) ? todas : [];
 
                 const mapa = {};
+                const mapaReavPendentes = {};
                 // Percorre do mais recente para o mais antigo para priorizar o estado atual
                 for (const pr of this.todasCache) {
                     const prots = Array.isArray(pr.protocolos) ? pr.protocolos : [];
+                    if (pr.tipo === 'reavaliacao') {
+                        if (pr.status === 'pendente' && pr.referencia_alvo && prots[0]) {
+                            const k = this.getChaveReavaliacao(prots[0], pr.referencia_alvo);
+                            if (k) mapaReavPendentes[k] = pr;
+                        }
+                        continue;
+                    }
                     for (const p of prots) {
                         const key = String(p || '').trim().toUpperCase();
                         if (!key || mapa[key]) continue;
@@ -485,6 +546,7 @@
                     }
                 }
                 window.prorrogacoesPorProtocolo = mapa;
+                window.reavaliacoesPendentesMap = mapaReavPendentes;
 
                 const pendentesCount = this.todasCache.filter(x => x.status === 'pendente').length;
                 const badgeEl = document.getElementById('badge-meus-pedidos-prorrogacao');
@@ -573,9 +635,18 @@
                 const diasSol = Number(pr.dias_solicitados || 0);
                 const diasApr = pr.dias_aprovados !== null && pr.dias_aprovados !== undefined ? Number(pr.dias_aprovados) : (pr.status === 'aprovada' ? diasSol : 0);
                 const isParcial = pr.status === 'aprovada' && diasApr < diasSol;
+                const isReavaliacao = pr.tipo === 'reavaliacao';
 
                 let badgePrazo = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-secondary/10 text-secondary">Solicitado: +${diasSol}d</span>`;
-                if (pr.status === 'aprovada') {
+                if (isReavaliacao) {
+                    if (pr.status === 'aprovada') {
+                        badgePrazo = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Reavaliação Aprovada (Revertida)</span>`;
+                    } else if (pr.status === 'rejeitada') {
+                        badgePrazo = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Reavaliação Rejeitada</span>`;
+                    } else {
+                        badgePrazo = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">Reavaliação Pendente</span>`;
+                    }
+                } else if (pr.status === 'aprovada') {
                     badgePrazo = isParcial
                         ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Pedido: ${diasSol}d → Aprovado: +${diasApr}d (parcial)</span>`
                         : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Aprovado: +${diasApr}d</span>`;
@@ -642,6 +713,14 @@
             if (!item) return;
             this.fecharModalAcompanhamento();
             const prots = Array.isArray(item.protocolos) ? item.protocolos : [];
+            if (item.tipo === 'reavaliacao' && item.referencia_alvo && prots[0]) {
+                this.abrirModalSolicitarReavaliacao({
+                    protocolo: prots[0],
+                    referenciaAlvo: item.referencia_alvo,
+                    motivoOriginal: item.referencia_alvo.motivo_original || ''
+                });
+                return;
+            }
             if (item.escopo === 'lote' || prots.length > 1) {
                 this.escopoAtual = 'lote';
                 this.protocolosSelecionados = new Set(prots.map(p => String(p).trim()));
@@ -659,6 +738,468 @@
             if (elMotivo && item.motivo) {
                 elMotivo.value = item.motivo;
                 this.atualizarDicaProva();
+            }
+        }
+
+        // ==================== FLUXO DE REAVALIAÇÃO (MANUTENTOR & AUDITORIA) ====================
+
+        _garantirModalSolicitarReavaliacao() {
+            let modal = document.getElementById('modalSolicitarReavaliacao');
+            if (modal) return modal;
+
+            modal = document.createElement('div');
+            modal.id = 'modalSolicitarReavaliacao';
+            modal.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md';
+            modal.onclick = (e) => {
+                if (e.target === modal) this.fecharModalSolicitarReavaliacao();
+            };
+
+            modal.innerHTML = `
+                <div class="bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-outline-variant bg-purple-50/70">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[20px]">rate_review</span>
+                            </span>
+                            <div class="min-w-0">
+                                <h3 id="reav-modal-titulo" class="font-headline-sm text-sm font-bold text-on-surface truncate">Solicitar Reavaliação</h3>
+                                <p id="reav-modal-subtitulo" class="text-[11px] text-on-surface-variant truncate"></p>
+                            </div>
+                        </div>
+                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalSolicitarReavaliacao()" class="text-on-surface-variant hover:text-on-surface p-1.5 rounded-full hover:bg-surface-container-high cursor-pointer">
+                            <span class="material-symbols-outlined text-[20px]">close</span>
+                        </button>
+                    </div>
+
+                    <div class="p-5 overflow-y-auto space-y-4">
+                        <div id="reav-resumo-alvo" class="p-3 rounded-xl bg-purple-50/60 border border-purple-200 text-xs text-purple-950 space-y-1"></div>
+
+                        <div>
+                            <label for="reav-justificativa" class="block text-xs font-bold text-on-surface mb-1">
+                                Justificativa da Reavaliação <span class="text-rose-600">*</span>
+                            </label>
+                            <textarea id="reav-justificativa" rows="4" placeholder="Explique detalhadamente por que este item deve ser reavaliado pela fiscalização..." class="w-full text-xs border border-outline-variant rounded-xl px-3 py-2.5 bg-surface-container-lowest outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500"></textarea>
+                            <p class="text-[10.5px] text-on-surface-variant mt-1">Esta justificativa ficará registrada no histórico (log) do protocolo e será enviada para análise na tela de Auditoria.</p>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-on-surface">Fotos / Comprovantes <span class="font-normal text-on-surface-variant">(opcional, até 5 imagens)</span></label>
+                                <label for="reav-input-fotos" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-high hover:bg-purple-100 hover:text-purple-800 transition-colors cursor-pointer">
+                                    <span class="material-symbols-outlined text-[15px]">add_photo_alternate</span>
+                                    <span>Anexar imagens</span>
+                                </label>
+                                <input id="reav-input-fotos" type="file" accept="image/*" multiple class="hidden" onchange="window.prorrogacoesController.onSelecionarFotosReavaliacao(this.files)" />
+                            </div>
+                            <div id="reav-preview-fotos" class="flex items-center gap-2 flex-wrap p-2.5 rounded-xl border border-dashed border-outline-variant/80 bg-surface-container-low/40 min-h-[56px]"></div>
+                        </div>
+
+                        <div id="reav-status-envio" class="hidden text-xs font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2"></div>
+                    </div>
+
+                    <div class="px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2">
+                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalSolicitarReavaliacao()" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
+                        <button type="button" id="btn-enviar-reavaliacao" onclick="window.prorrogacoesController.enviarSolicitacaoReavaliacao()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 active:scale-95 transition-all cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">send</span>
+                            <span>Enviar Solicitação</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+            if (window.ModalStackManager && typeof window.ModalStackManager.registerCloser === 'function') {
+                window.ModalStackManager.registerCloser('modalSolicitarReavaliacao', () => this.fecharModalSolicitarReavaliacao());
+            }
+            return modal;
+        }
+
+        abrirModalSolicitarReavaliacao({ protocolo, referenciaAlvo, motivoOriginal = '', origemTela = null }) {
+            if (!protocolo || !referenciaAlvo || !referenciaAlvo.alvo) return;
+            const modal = this._garantirModalSolicitarReavaliacao();
+            const service = this.getService();
+
+            const prot = String(protocolo).replace(/^#/, '').trim();
+            const refLimpa = {
+                ...referenciaAlvo,
+                motivo_original: motivoOriginal || referenciaAlvo.motivo_original || ''
+            };
+            const tela = origemTela || (window.medicaoController && document.getElementById('medicao-os-table') ? 'Medicao' : (window.auditoriaController && document.getElementById('completed-services-table') ? 'Auditoria' : 'Painel'));
+
+            this.reavaliacaoAtualConfig = { protocolo: prot, referenciaAlvo: refLimpa, origemTela: tela };
+            this.arquivosReavaliacao = [];
+
+            const rotulo = service ? service.formatarRotuloAlvoReavaliacao(refLimpa) : (refLimpa.nome || refLimpa.alvo);
+            const elTitulo = document.getElementById('reav-modal-titulo');
+            const elSub = document.getElementById('reav-modal-subtitulo');
+            const elResumo = document.getElementById('reav-resumo-alvo');
+            const elJust = document.getElementById('reav-justificativa');
+            const elInput = document.getElementById('reav-input-fotos');
+
+            if (elTitulo) elTitulo.textContent = `Solicitar Reavaliação — OS #${prot}`;
+            if (elSub) elSub.textContent = rotulo;
+            if (elResumo) {
+                elResumo.innerHTML = `
+                    <div class="font-bold flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[15px] text-purple-700">gavel</span>
+                        <span>Item contestado: ${this._escapeHtml(rotulo)}</span>
+                    </div>
+                    ${refLimpa.motivo_original ? `<div class="text-[11px] text-purple-900/80 italic">Motivo original registrado: "${this._escapeHtml(refLimpa.motivo_original)}"</div>` : ''}
+                `;
+            }
+            if (elJust) elJust.value = '';
+            if (elInput) elInput.value = '';
+
+            this.renderizarPreviewFotosReavaliacao();
+            modal.classList.remove('hidden');
+            setTimeout(() => elJust?.focus(), 60);
+        }
+
+        fecharModalSolicitarReavaliacao() {
+            const modal = document.getElementById('modalSolicitarReavaliacao');
+            if (modal) modal.classList.add('hidden');
+            this.reavaliacaoAtualConfig = null;
+            this.arquivosReavaliacao = [];
+        }
+
+        onSelecionarFotosReavaliacao(fileList) {
+            const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+            if (files.length === 0) return;
+            this.arquivosReavaliacao = [...this.arquivosReavaliacao, ...files].slice(0, 5);
+            this.renderizarPreviewFotosReavaliacao();
+        }
+
+        removerFotoReavaliacao(index) {
+            this.arquivosReavaliacao.splice(index, 1);
+            this.renderizarPreviewFotosReavaliacao();
+        }
+
+        renderizarPreviewFotosReavaliacao() {
+            const container = document.getElementById('reav-preview-fotos');
+            if (!container) return;
+
+            if (this.arquivosReavaliacao.length === 0) {
+                container.innerHTML = '<span class="text-[11px] text-on-surface-variant italic">Nenhuma imagem anexada (opcional).</span>';
+                return;
+            }
+
+            container.innerHTML = this.arquivosReavaliacao.map((file, idx) => {
+                const url = URL.createObjectURL(file);
+                return `
+                    <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-outline-variant group">
+                        <img src="${url}" alt="Anexo ${idx + 1}" class="w-full h-full object-cover" />
+                        <button type="button" onclick="window.prorrogacoesController.removerFotoReavaliacao(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center text-xs hover:bg-rose-600 cursor-pointer" title="Remover">
+                            <span class="material-symbols-outlined text-[13px]">close</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async enviarSolicitacaoReavaliacao() {
+            const cfg = this.reavaliacaoAtualConfig;
+            const service = this.getService();
+            if (!cfg || !service) return;
+
+            const btn = document.getElementById('btn-enviar-reavaliacao');
+            const statusEl = document.getElementById('reav-status-envio');
+            const justificativa = document.getElementById('reav-justificativa')?.value || '';
+
+            try {
+                if (btn) btn.disabled = true;
+                if (statusEl) {
+                    statusEl.classList.remove('hidden');
+                    statusEl.textContent = this.arquivosReavaliacao.length > 0
+                        ? 'Enviando imagens anexadas...'
+                        : 'Registrando solicitação de reavaliação...';
+                }
+
+                await service.criarSolicitacaoReavaliacao({
+                    protocolo: cfg.protocolo,
+                    referenciaAlvo: cfg.referenciaAlvo,
+                    justificativa,
+                    arquivosImagens: this.arquivosReavaliacao,
+                    origemTela: cfg.origemTela
+                }, (atual, total) => {
+                    if (statusEl) statusEl.textContent = `Enviando imagem ${atual} de ${total}...`;
+                });
+
+                const protAtual = cfg.protocolo;
+                this.fecharModalSolicitarReavaliacao();
+                await this.carregarStatusManutentor();
+
+                // Re-renderiza o modal de detalhes da OS aberto (Painel ou Auditoria)
+                if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function' && document.getElementById('os-details-modal') && !document.getElementById('os-details-modal').classList.contains('hidden')) {
+                    await window.auditoriaController.abrirDetalhesOSModal(protAtual);
+                } else if (window.painelController && typeof window.painelController.abrirDetalhesOSModal === 'function' && document.getElementById('os-details-modal') && !document.getElementById('os-details-modal').classList.contains('hidden')) {
+                    await window.painelController.abrirDetalhesOSModal(protAtual);
+                }
+
+                if (typeof window.showAlertModal === 'function') {
+                    window.showAlertModal(`Solicitação de reavaliação enviada para a OS #${protAtual}! Aguardando análise da fiscalização na tela de Auditoria.`);
+                } else {
+                    alert(`Solicitação de reavaliação enviada para a OS #${protAtual}!`);
+                }
+            } catch (err) {
+                console.error('[ProrrogacoesController] Erro ao enviar solicitação de reavaliação:', err);
+                if (typeof window.showAlertModal === 'function') {
+                    window.showAlertModal(err.message || 'Erro ao enviar solicitação de reavaliação.');
+                } else {
+                    alert(err.message || 'Erro ao enviar solicitação de reavaliação.');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+                if (statusEl) statusEl.classList.add('hidden');
+            }
+        }
+
+        // ==================== TABELA DE REAVALIAÇÕES DO GESTOR (Auditoria.html) ====================
+
+        async carregarTabelaReavaliacoesGestor() {
+            const container = document.getElementById('container-pedidos-reavaliacao');
+            const tbody = document.getElementById('tbody-pedidos-reavaliacao');
+            const badgeCount = document.getElementById('badge-count-reavaliacoes');
+            if (!container || !tbody) return;
+
+            // Manutentor não analisa fila do gestor
+            if (window.auditoriaController && typeof window.auditoriaController.isManutentorUser === 'function' && window.auditoriaController.isManutentorUser()) {
+                container.classList.add('hidden');
+                tbody.innerHTML = '';
+                return;
+            }
+
+            const service = this.getService();
+            if (!service) return;
+
+            try {
+                const pendentes = await service.listarPendentes({ tipos: ['reavaliacao'] });
+                this.reavaliacoesPendentesCache = pendentes || [];
+
+                if (this.reavaliacoesPendentesCache.length === 0) {
+                    container.classList.add('hidden');
+                    tbody.innerHTML = '';
+                    return;
+                }
+
+                container.classList.remove('hidden');
+                if (badgeCount) badgeCount.textContent = String(this.reavaliacoesPendentesCache.length);
+
+                tbody.innerHTML = this.reavaliacoesPendentesCache.map(item => {
+                    const protUnico = (item.protocolos || [])[0] || '-';
+                    const dataFmt = item.criado_em
+                        ? new Date(item.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                        : '--';
+                    const fotos = Array.isArray(item.fotos) ? item.fotos : [];
+                    const ref = item.referencia_alvo || {};
+                    const rotuloAlvo = service.formatarRotuloAlvoReavaliacao(ref);
+                    const alvoBadgeMap = {
+                        fechamento: 'bg-amber-50 text-amber-800 border-amber-200',
+                        sessao: 'bg-sky-50 text-sky-800 border-sky-200',
+                        glosa_manual: 'bg-rose-50 text-rose-800 border-rose-200',
+                        glosa_automatica: 'bg-purple-50 text-purple-800 border-purple-200'
+                    };
+                    const badgeCls = alvoBadgeMap[ref.alvo] || 'bg-purple-50 text-purple-800 border-purple-200';
+                    const justResumo = String(item.justificativa || '').length > 110
+                        ? `${String(item.justificativa).slice(0, 110)}...`
+                        : (item.justificativa || '');
+
+                    return `
+                        <tr class="border-b border-outline-variant/50 hover:bg-surface-container-low/50 transition-colors">
+                            <td class="py-3 px-5 align-middle">
+                                <button type="button" onclick="(window.auditoriaController || window.painelController)?.abrirDetalhesOSModal('${this._escapeHtml(protUnico)}')" class="font-bold text-secondary hover:underline cursor-pointer text-left">
+                                    #${this._escapeHtml(protUnico)}
+                                </button>
+                            </td>
+                            <td class="py-3 px-5 align-middle text-xs text-on-surface-variant">
+                                ${dataFmt}
+                                <div class="text-[11px] text-on-surface/70">${this._escapeHtml(item.solicitante_nome || 'Manutentor')}</div>
+                            </td>
+                            <td class="py-3 px-5 align-middle">
+                                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${badgeCls}">${this._escapeHtml(rotuloAlvo)}</span>
+                                </div>
+                                <div class="text-[11.5px] text-on-surface-variant leading-snug">${this._escapeHtml(justResumo)}</div>
+                            </td>
+                            <td class="py-3 px-5 align-middle text-center">
+                                ${fotos.length > 0 ? `
+                                    <button type="button" onclick="window.prorrogacoesController.verProvas('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-purple-100 hover:text-purple-800 transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[16px]">photo_library</span>
+                                        <span>Ver (${fotos.length})</span>
+                                    </button>
+                                ` : `<span class="text-[11px] text-on-surface-variant italic">Sem anexos</span>`}
+                            </td>
+                            <td class="py-3 px-5 align-middle text-center">
+                                <button type="button" onclick="window.prorrogacoesController.abrirModalAnaliseReavaliacao('${item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white hover:bg-purple-700 transition-colors cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">fact_check</span>
+                                    <span>Analisar</span>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.warn('[ProrrogacoesController] Erro ao carregar pedidos de reavaliação:', err);
+            }
+        }
+
+        _garantirModalAnaliseReavaliacao() {
+            let modal = document.getElementById('modalAnalisarReavaliacao');
+            if (modal) return modal;
+
+            modal = document.createElement('div');
+            modal.id = 'modalAnalisarReavaliacao';
+            modal.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md';
+            modal.onclick = (e) => {
+                if (e.target === modal) this.fecharModalAnaliseReavaliacao();
+            };
+
+            modal.innerHTML = `
+                <div class="bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-outline-variant bg-purple-50/70">
+                        <div class="min-w-0">
+                            <h3 id="analise-reav-titulo" class="font-headline-sm text-base font-bold text-on-surface truncate">Analisar Reavaliação</h3>
+                            <p id="analise-reav-meta" class="text-xs text-on-surface-variant mt-0.5 truncate"></p>
+                        </div>
+                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalAnaliseReavaliacao()" class="text-on-surface-variant hover:text-on-surface p-1.5 rounded-full hover:bg-surface-container-high cursor-pointer">
+                            <span class="material-symbols-outlined text-[20px]">close</span>
+                        </button>
+                    </div>
+
+                    <div class="p-5 overflow-y-auto space-y-4">
+                        <div id="analise-reav-alvo-card" class="p-3 rounded-xl bg-purple-50/70 border border-purple-200 text-xs text-purple-950 space-y-1"></div>
+
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1">Justificativa do Manutentor</div>
+                            <p id="analise-reav-justificativa" class="text-xs text-on-surface bg-surface-container-low p-3 rounded-xl border border-outline-variant/50 whitespace-pre-line"></p>
+                        </div>
+
+                        <div id="analise-reav-fotos-wrapper" class="hidden">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Imagens Anexadas</div>
+                            <div id="analise-reav-fotos" class="flex items-center gap-2 flex-wrap"></div>
+                        </div>
+
+                        <div>
+                            <label for="analise-reav-obs" class="block text-xs font-bold text-on-surface mb-1">Observação do Gestor <span class="font-normal text-on-surface-variant">(obrigatória para rejeição)</span></label>
+                            <textarea id="analise-reav-obs" rows="3" placeholder="Informe o parecer da fiscalização..." class="w-full text-xs border border-outline-variant rounded-xl px-3 py-2 bg-surface-container-lowest outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500"></textarea>
+                        </div>
+
+                        <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-900 flex items-start gap-1.5">
+                            <span class="material-symbols-outlined text-[15px] text-emerald-600 shrink-0 mt-0.5">auto_fix_high</span>
+                            <span>Ao clicar em <b>Aprovar e Reverter</b>, o sistema reconsiderará automaticamente o fechamento/sessão ou anistiará a glosa (mantendo o histórico riscado) e gravará a decisão no log da OS.</span>
+                        </div>
+                    </div>
+
+                    <div class="px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2 flex-wrap">
+                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalAnaliseReavaliacao()" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
+                        <button type="button" id="btn-rejeitar-reav" onclick="window.prorrogacoesController.decidirAnaliseReavaliacao(false)" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer">Rejeitar</button>
+                        <button type="button" id="btn-aprovar-reav" onclick="window.prorrogacoesController.decidirAnaliseReavaliacao(true)" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Aprovar e Reverter</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+            if (window.ModalStackManager && typeof window.ModalStackManager.registerCloser === 'function') {
+                window.ModalStackManager.registerCloser('modalAnalisarReavaliacao', () => this.fecharModalAnaliseReavaliacao());
+            }
+            return modal;
+        }
+
+        abrirModalAnaliseReavaliacao(id) {
+            const item = this.reavaliacoesPendentesCache.find(p => p.id === id);
+            if (!item) return;
+
+            const modal = this._garantirModalAnaliseReavaliacao();
+            const service = this.getService();
+            this.reavaliacaoEmAnalise = item;
+
+            const prot = (item.protocolos || [])[0] || '-';
+            const ref = item.referencia_alvo || {};
+            const rotulo = service ? service.formatarRotuloAlvoReavaliacao(ref) : (item.motivo || 'Reavaliação');
+            const dataFmt = item.criado_em ? new Date(item.criado_em).toLocaleString('pt-BR') : '';
+
+            document.getElementById('analise-reav-titulo').textContent = `Reavaliação — OS #${prot}`;
+            document.getElementById('analise-reav-meta').textContent = `Solicitado por ${item.solicitante_nome || 'Manutentor'}${dataFmt ? ` em ${dataFmt}` : ''}`;
+            document.getElementById('analise-reav-justificativa').textContent = item.justificativa || '';
+            document.getElementById('analise-reav-obs').value = '';
+
+            const elAlvo = document.getElementById('analise-reav-alvo-card');
+            if (elAlvo) {
+                elAlvo.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="font-bold text-purple-950">${this._escapeHtml(rotulo)}</span>
+                        <button type="button" onclick="(window.auditoriaController || window.painelController)?.abrirDetalhesOSModal('${this._escapeHtml(prot)}')" class="px-2 py-0.5 rounded-md bg-white border border-purple-200 text-[11px] font-bold text-secondary hover:underline cursor-pointer">
+                            Abrir OS #${this._escapeHtml(prot)}
+                        </button>
+                    </div>
+                    ${ref.motivo_original ? `<div class="text-[11px] text-purple-900/80 italic">Motivo original: "${this._escapeHtml(ref.motivo_original)}"</div>` : ''}
+                `;
+            }
+
+            const fotos = Array.isArray(item.fotos) ? item.fotos : [];
+            const wrapperFotos = document.getElementById('analise-reav-fotos-wrapper');
+            const elFotos = document.getElementById('analise-reav-fotos');
+            if (wrapperFotos && elFotos) {
+                if (fotos.length > 0) {
+                    wrapperFotos.classList.remove('hidden');
+                    elFotos.innerHTML = fotos.map((url, idx) => `
+                        <img src="${url}" onclick="window.prorrogacoesController.verProvas('${item.id}', ${idx})" alt="Anexo ${idx + 1}" class="w-20 h-20 object-cover rounded-lg border border-outline-variant cursor-pointer hover:opacity-90" />
+                    `).join('');
+                } else {
+                    wrapperFotos.classList.add('hidden');
+                    elFotos.innerHTML = '';
+                }
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        fecharModalAnaliseReavaliacao() {
+            const modal = document.getElementById('modalAnalisarReavaliacao');
+            if (modal) modal.classList.add('hidden');
+            this.reavaliacaoEmAnalise = null;
+        }
+
+        async decidirAnaliseReavaliacao(aprovado) {
+            if (!this.reavaliacaoEmAnalise) return;
+            const service = this.getService();
+            const obs = document.getElementById('analise-reav-obs')?.value || '';
+            const btnAprov = document.getElementById('btn-aprovar-reav');
+            const btnRej = document.getElementById('btn-rejeitar-reav');
+
+            try {
+                if (btnAprov) btnAprov.disabled = true;
+                if (btnRej) btnRej.disabled = true;
+
+                if (aprovado) {
+                    await service.aprovarReavaliacao(this.reavaliacaoEmAnalise, obs);
+                } else {
+                    await service.rejeitarSolicitacao(this.reavaliacaoEmAnalise, obs);
+                }
+
+                this.fecharModalAnaliseReavaliacao();
+                await this.carregarTabelaReavaliacoesGestor();
+
+                if (window.auditoriaController && typeof window.auditoriaController.loadData === 'function') {
+                    await window.auditoriaController.loadData(true);
+                } else if (window.painelController && typeof window.painelController.loadData === 'function') {
+                    await window.painelController.loadData(true);
+                }
+
+                if (typeof window.showAlertModal === 'function') {
+                    window.showAlertModal(aprovado
+                        ? 'Reavaliação aprovada e item revertido automaticamente!'
+                        : 'Pedido de reavaliação rejeitado.');
+                }
+            } catch (err) {
+                console.error('[ProrrogacoesController] Erro ao decidir reavaliação:', err);
+                if (typeof window.showAlertModal === 'function') {
+                    window.showAlertModal(err.message || 'Erro ao processar decisão de reavaliação.');
+                } else {
+                    alert(err.message || 'Erro ao processar decisão.');
+                }
+            } finally {
+                if (btnAprov) btnAprov.disabled = false;
+                if (btnRej) btnRej.disabled = false;
             }
         }
     }

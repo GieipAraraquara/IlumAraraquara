@@ -539,6 +539,15 @@ class AuditoriaController {
                 }
             }
 
+            // Carrega tabela de pedidos de reavaliação (gestor) ou mapa de status (manutentor)
+            if (window.prorrogacoesController) {
+                if (this.isManutentorUser()) {
+                    window.prorrogacoesController.carregarStatusManutentor();
+                } else {
+                    window.prorrogacoesController.carregarTabelaReavaliacoesGestor();
+                }
+            }
+
             let rawList = await this.service.getAuditoriaChamadosList();
             const ModelClass = (typeof window !== 'undefined' && window.ChamadoModel) ? window.ChamadoModel : (typeof ChamadoModel !== 'undefined' ? ChamadoModel : null);
             this.chamadosList = (rawList || []).map(item => {
@@ -2500,6 +2509,9 @@ class AuditoriaController {
      * Constrói o HTML dinâmico das informações detalhadas da OS para o modal
      */
     buildDetalhesOSModalHtml(item) {
+        if (item && typeof window !== 'undefined') {
+            window._ultimoItemDetalhesOS = item;
+        }
         const isPracaOS = Boolean(
             item.isPraca ||
             (item.protocolo && String(item.protocolo).trim().toUpperCase().startsWith('P'))
@@ -3321,7 +3333,7 @@ class AuditoriaController {
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeBg}">
                                     ${isDesconsiderada ? 'DESCONSIDERADA' : (s.status || 'REGISTRADA')}
                                 </span>
-                                ${isDesconsiderada ? (isAdminUser ? `
+                                ${!item.travadaPagamento ? (isDesconsiderada ? (isAdminUser ? `
                                     <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar esta sessão para cálculos de medição">
                                          <span class="material-symbols-outlined text-[12px]">undo</span>
                                          <span>Reconsiderar</span>
@@ -3331,17 +3343,24 @@ class AuditoriaController {
                                          <span class="material-symbols-outlined text-[12px]">block</span>
                                          <span>Desconsiderar</span>
                                     </button>
-                                ` : '')}
+                                ` : '')) : ''}
                             </div>
                         </div>
                         
                         ${isDesconsiderada ? `
-                        <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex items-start gap-1.5 font-medium leading-relaxed">
-                            <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
-                            <div>
-                                <span>Esta sessão foi <b>desconsiderada</b> e não será contabilizada no cálculo de horas e materiais da medição.</span>
-                                ${s.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${s.motivo_desconsideracao}" ${s.desconsiderada_por ? `(por ${s.desconsiderada_por})` : ''}</span>` : ''}
+                        <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex flex-wrap items-center justify-between gap-2 font-medium leading-relaxed">
+                            <div class="flex items-start gap-1.5 min-w-0 flex-1">
+                                <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
+                                <div class="min-w-0">
+                                    <span>Esta sessão foi <b>desconsiderada</b> e não será contabilizada no cálculo de horas e materiais da medição.</span>
+                                    ${s.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${s.motivo_desconsideracao}" ${s.desconsiderada_por ? `(por ${s.desconsiderada_por})` : ''}</span>` : ''}
+                                </div>
                             </div>
+                            ${(!item.travadaPagamento && !isAdminUser && isManutentorUser && window.prorrogacoesController) ? `
+                            <div class="shrink-0">
+                                ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'sessao', numero_sessao: s.numero || 1 }, s.motivo_desconsideracao || '')}
+                            </div>
+                            ` : ''}
                         </div>
                         ` : ''}
                         
@@ -3585,7 +3604,7 @@ class AuditoriaController {
                                         📅 ${dataStr} • 👤 ${f.operador || 'Técnico Responsável'}
                                     </span>
                                     ${badgeStatus}
-                                    ${f.id ? (isDesconsiderado ? (isAdminUser ? `
+                                    ${(f.id && !item.travadaPagamento) ? (isDesconsiderado ? (isAdminUser ? `
                                         <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar este fechamento para cálculos de medição">
                                              <span class="material-symbols-outlined text-[12px]">undo</span>
                                              <span>Reconsiderar</span>
@@ -3600,12 +3619,19 @@ class AuditoriaController {
                             </div>
 
                             ${isDesconsiderado ? `
-                            <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex items-start gap-1.5 font-medium leading-relaxed">
-                                <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
-                                <div>
-                                    <span>Este fechamento foi <b>desconsiderado</b> e seus materiais não serão computados na medição.</span>
-                                    ${f.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${f.motivo_desconsideracao}" ${f.desconsiderado_por ? `(por ${f.desconsiderado_por})` : ''}</span>` : ''}
+                            <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex flex-wrap items-center justify-between gap-2 font-medium leading-relaxed">
+                                <div class="flex items-start gap-1.5 min-w-0 flex-1">
+                                    <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
+                                    <div class="min-w-0">
+                                        <span>Este fechamento foi <b>desconsiderado</b> e seus materiais não serão computados na medição.</span>
+                                        ${f.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${f.motivo_desconsideracao}" ${f.desconsiderado_por ? `(por ${f.desconsiderado_por})` : ''}</span>` : ''}
+                                    </div>
                                 </div>
+                                ${(f.id && !item.travadaPagamento && !isAdminUser && isManutentorUser && window.prorrogacoesController) ? `
+                                <div class="shrink-0">
+                                    ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'fechamento', fechamento_id: f.id, numero_fechamento: numFech }, f.motivo_desconsideracao || '')}
+                                </div>
+                                ` : ''}
                             </div>
                             ` : ''}
 
@@ -3681,7 +3707,7 @@ class AuditoriaController {
                     <span class="material-symbols-outlined text-[18px] text-rose-600">gavel</span>
                     <span>Glosas & Penalidades Contratuais (${(item.glosas || []).length})</span>
                 </span>
-                ${!item.travadaPagamento ? `
+                ${(!this.isManutentorUser() && !item.travadaPagamento) ? `
                 <button type="button" onclick="window.auditoriaController.abrirModalAplicarGlosa('${item.protocolo || item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[13px]">add</span>
                     <span>Aplicar Glosa</span>
@@ -3729,6 +3755,7 @@ class AuditoriaController {
 
                             <div class="flex items-center justify-between pt-1 text-[10px] text-slate-500 border-t border-slate-100">
                                 <span>👤 <b>Aplicado por:</b> ${g.aplicado_por || 'Administrador'} ${dtStr ? `• ${dtStr}` : ''}</span>
+                                ${!this.isManutentorUser() ? `
                                 <div class="flex items-center gap-1.5">
                                     ${!isAnistiada ? `
                                         <button type="button" onclick="window.auditoriaController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, true)" class="px-2 py-0.5 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors" title="Relevar/Anistiar glosa no cálculo de medição">
@@ -3743,6 +3770,11 @@ class AuditoriaController {
                                         <span class="material-symbols-outlined text-[13px] align-middle">delete</span>
                                     </button>
                                 </div>
+                                ` : ((!isAnistiada && !item.travadaPagamento && window.prorrogacoesController) ? `
+                                <div class="flex items-center gap-1.5">
+                                    ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'glosa_manual', glosa_index: gIdx, nome: g.nome || g.regra || 'Glosa Administrativa', percentual: perc, data_aplicacao: g.data_aplicacao || '' }, g.motivo || '')}
+                                </div>
+                                ` : '')}
                             </div>
                         </div>
                         `;

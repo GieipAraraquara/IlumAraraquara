@@ -7,12 +7,15 @@
     function ensureGaleriaModalDOM() {
         let elModal = document.getElementById('modalGaleriaFotosCloudinary');
         if (elModal) {
+            if (elModal.parentElement !== document.body) {
+                document.body.appendChild(elModal);
+            }
             attachZoomIfReady();
             return elModal;
         }
         const wrapper = document.createElement('div');
         wrapper.innerHTML = `
-<div id="modalGaleriaFotosCloudinary" onclick="if (event.target === this) window.fecharGaleriaFotosModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[70000] hidden flex-col items-center justify-center p-4 transition-all duration-300">
+<div id="modalGaleriaFotosCloudinary" onclick="if (event.target === this) window.fecharGaleriaFotosModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[120000] hidden flex-col items-center justify-center p-4 transition-all duration-300">
     <div id="galeriaModalCard" class="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-slate-900 rounded-2xl overflow-hidden border border-slate-700/60 shadow-2xl transition-all duration-200">
         <!-- Header -->
         <div class="flex items-center justify-between px-5 py-3.5 bg-slate-950/80 border-b border-slate-800 text-white shrink-0">
@@ -134,26 +137,42 @@
         const cleanProt = String(protocolo || '').replace(/^#/, '').trim().toUpperCase();
         if (!cleanProt) return null;
 
+        const matchesProt = (o) => {
+            if (!o) return false;
+            const p = String(o.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+            const id = String(o.id || '').replace(/^#/, '').trim().toUpperCase();
+            return p === cleanProt || id === cleanProt;
+        };
+
+        let fallbackFound = null;
+
+        // 1. Prioriza o item enriquecido atualmente aberto no modal de detalhes
+        if (window._ultimoItemDetalhesOS && matchesProt(window._ultimoItemDetalhesOS)) {
+            const candidate = window._ultimoItemDetalhesOS._originalModel || window._ultimoItemDetalhesOS;
+            if (extractPhotosFromOS(candidate).length > 0) return candidate;
+            fallbackFound = candidate;
+        }
+
         const sources = [
-            window.dadosOSsAbertasCache,
-            window.chamadosListCache,
-            window.painelController && window.painelController.chamadosList,
+            window.auditoriaController && window.auditoriaController.completedPagination && window.auditoriaController.completedPagination.items,
             window.auditoriaController && window.auditoriaController.chamadosList,
+            window.painelController && window.painelController.chamadosList,
             window.medicaoController && window.medicaoController.chamadosList,
-            window.relatorioController && window.relatorioController.chamadosList
+            window.relatorioController && window.relatorioController.chamadosList,
+            window.chamadosListCache,
+            window.dadosOSsAbertasCache
         ];
 
         for (const list of sources) {
             if (!Array.isArray(list) || list.length === 0) continue;
-            const found = list.find((o) => {
-                if (!o) return false;
-                const p = String(o.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const id = String(o.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanProt || id === cleanProt;
-            });
-            if (found) return found._originalModel || found;
+            const found = list.find(matchesProt);
+            if (found) {
+                const candidate = found._originalModel || found;
+                if (extractPhotosFromOS(candidate).length > 0) return candidate;
+                if (!fallbackFound) fallbackFound = candidate;
+            }
         }
-        return null;
+        return fallbackFound;
     }
 
     function extractPhotosFromOS(osObj) {
@@ -171,47 +190,7 @@
         return [];
     }
 
-    window.abrirGaleriaFotosModal = function (protocoloOuLista, indexInicial, tituloOpcional) {
-        ensureGaleriaModalDOM();
-
-        let listFotos = [];
-        let titleProt = tituloOpcional || 'Fotos da OS';
-
-        if (Array.isArray(protocoloOuLista)) {
-            listFotos = normalizePhotosList(protocoloOuLista);
-            if (!tituloOpcional) titleProt = 'Evidência Fotográfica';
-        } else {
-            const osObj = findOSByProtocolo(protocoloOuLista);
-            if (osObj) {
-                listFotos = extractPhotosFromOS(osObj);
-                if (!tituloOpcional) titleProt = `Fotos da OS #${osObj.protocolo || protocoloOuLista}`;
-            }
-        }
-
-        if (!listFotos || listFotos.length === 0) {
-            if (typeof window.showAlertModal === 'function') {
-                window.showAlertModal('Nenhuma foto de evidência disponível para esta Ordem de Serviço.');
-            }
-            return;
-        }
-
-        galeriaFotosAtualList = listFotos;
-        galeriaFotosIndexAtual = (typeof indexInicial === 'number' && indexInicial >= 0) ? indexInicial : 0;
-
-        const elModal = document.getElementById('modalGaleriaFotosCloudinary');
-        if (!elModal) return;
-
-        const elProt = document.getElementById('galeriaModalProtocolo');
-        if (elProt) elProt.innerText = titleProt;
-
-        attachZoomIfReady();
-        window.renderizarFotoModalAtual();
-
-        elModal.classList.remove('hidden');
-        elModal.classList.add('flex');
-    };
-
-    window.renderizarFotoModalAtual = function () {
+    function renderizarFotoModalAtual() {
         if (!galeriaFotosAtualList || galeriaFotosAtualList.length === 0) return;
 
         if (galeriaFotosIndexAtual < 0) galeriaFotosIndexAtual = 0;
@@ -246,7 +225,7 @@
                 thumbDiv.onclick = (e) => {
                     e.stopPropagation();
                     galeriaFotosIndexAtual = idx;
-                    window.renderizarFotoModalAtual();
+                    renderizarFotoModalAtual();
                 };
                 thumbDiv.innerHTML = `<img src="${f.url}" class="w-full h-full object-cover" alt="Thumb ${idx + 1}" />`;
                 stripEl.appendChild(thumbDiv);
@@ -256,6 +235,8 @@
         const btnPrev = document.getElementById('btnGaleriaPrev');
         const btnNext = document.getElementById('btnGaleriaNext');
         if (btnPrev && btnNext) {
+            btnPrev.onclick = () => window.navegarGaleriaFotos(-1);
+            btnNext.onclick = () => window.navegarGaleriaFotos(1);
             if (galeriaFotosAtualList.length <= 1) {
                 btnPrev.style.display = 'none';
                 btnNext.style.display = 'none';
@@ -264,12 +245,58 @@
                 btnNext.style.display = 'flex';
             }
         }
+    }
+
+    window.abrirGaleriaFotosModal = function (protocoloOuLista, indexInicial, tituloOpcional) {
+        const elModal = ensureGaleriaModalDOM();
+        if (!elModal) return;
+
+        let listFotos = [];
+        let titleProt = tituloOpcional || 'Fotos da OS';
+
+        if (Array.isArray(protocoloOuLista)) {
+            listFotos = normalizePhotosList(protocoloOuLista);
+            if (!tituloOpcional) titleProt = 'Evidência Fotográfica';
+        } else {
+            const osObj = findOSByProtocolo(protocoloOuLista);
+            if (osObj) {
+                listFotos = extractPhotosFromOS(osObj);
+                if (!tituloOpcional) titleProt = `Fotos da OS #${osObj.protocolo || protocoloOuLista}`;
+            }
+        }
+
+        if (!listFotos || listFotos.length === 0) {
+            if (typeof window.showAlertModal === 'function') {
+                window.showAlertModal('Nenhuma foto de evidência disponível para esta Ordem de Serviço.');
+            }
+            return;
+        }
+
+        galeriaFotosAtualList = listFotos;
+        galeriaFotosIndexAtual = (typeof indexInicial === 'number' && indexInicial >= 0) ? indexInicial : 0;
+
+        const elProt = document.getElementById('galeriaModalProtocolo');
+        if (elProt) elProt.innerText = titleProt;
+
+        attachZoomIfReady();
+        renderizarFotoModalAtual();
+
+        elModal.classList.remove('hidden');
+        elModal.classList.add('flex');
+
+        if (window.ModalStackManager && typeof window.ModalStackManager.bringToFront === 'function') {
+            window.ModalStackManager.bringToFront(elModal);
+        } else {
+            elModal.style.setProperty('z-index', '120000', 'important');
+        }
     };
+
+    window.renderizarFotoModalAtual = renderizarFotoModalAtual;
 
     window.navegarGaleriaFotos = function (delta) {
         if (!galeriaFotosAtualList || galeriaFotosAtualList.length <= 1) return;
         galeriaFotosIndexAtual = (galeriaFotosIndexAtual + delta + galeriaFotosAtualList.length) % galeriaFotosAtualList.length;
-        window.renderizarFotoModalAtual();
+        renderizarFotoModalAtual();
     };
 
     window.fecharGaleriaFotosModal = function () {
@@ -289,4 +316,6 @@
         if (e.key === 'ArrowLeft') window.navegarGaleriaFotos(-1);
         if (e.key === 'ArrowRight') window.navegarGaleriaFotos(1);
     });
+
+    window.__galeriaFotosModalReady = true;
 })();

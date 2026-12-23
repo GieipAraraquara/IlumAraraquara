@@ -3,7 +3,7 @@
     const scripts = [
         { match: 'modalManager.js', src: 'js/utils/modalManager.js', ready: () => window.ModalStackManager && window.ModalStackManager.__initialized },
         { match: 'imageZoom.js', src: 'js/utils/imageZoom.js', ready: () => window.ImageZoomViewer && window.ImageZoomViewer.__initialized },
-        { match: 'galeriaFotosModal.js', src: 'js/utils/galeriaFotosModal.js', ready: () => typeof window.abrirGaleriaFotosModal === 'function' }
+        { match: 'galeriaFotosModal.js', src: 'js/utils/galeriaFotosModal.js', ready: () => Boolean(window.__galeriaFotosModalReady) }
     ];
     for (const item of scripts) {
         if (item.ready()) continue;

@@ -13,23 +13,34 @@
             return window.supabaseClient;
         }
 
-        async listarPendentes() {
+        async listarPendentes({ tipos = null } = {}) {
             const client = this.getClient();
-            const { data, error } = await client
+            let query = client
                 .from(this.tableName)
                 .select('*')
-                .eq('status', 'pendente')
-                .order('criado_em', { ascending: false });
+                .eq('status', 'pendente');
+
+            if (Array.isArray(tipos) && tipos.length > 0) {
+                query = query.in('tipo', tipos);
+            }
+
+            const { data, error } = await query.order('criado_em', { ascending: false });
 
             if (error) throw error;
             return data || [];
         }
 
-        async listarTodas({ limite = 100 } = {}) {
+        async listarTodas({ limite = 100, tipos = null } = {}) {
             const client = this.getClient();
-            const { data, error } = await client
+            let query = client
                 .from(this.tableName)
-                .select('*')
+                .select('*');
+
+            if (Array.isArray(tipos) && tipos.length > 0) {
+                query = query.in('tipo', tipos);
+            }
+
+            const { data, error } = await query
                 .order('criado_em', { ascending: false })
                 .limit(limite);
 
@@ -132,6 +143,51 @@
             }
 
             return { atualizadas };
+        }
+
+        /**
+         * Busca metadados básicos de uma OS (travada_pagamento, glosas e tabela de origem) pelo protocolo.
+         */
+        async obterOSPorProtocolo(protocolo) {
+            const cleanProt = String(protocolo || '').replace(/^#/, '').trim();
+            if (!cleanProt) return null;
+
+            const client = this.getClient();
+            const tabelas = ['ordens_servico', 'ordens_servico_pracas'];
+
+            for (const tabela of tabelas) {
+                const { data, error } = await client
+                    .from(tabela)
+                    .select('id, protocolo, glosas, travada_pagamento')
+                    .ilike('protocolo', cleanProt)
+                    .limit(1);
+
+                if (!error && Array.isArray(data) && data.length > 0) {
+                    return { tabela, row: data[0] };
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Atualiza o campo JSONB glosas de uma OS específica no Supabase e limpa o cache local.
+         */
+        async atualizarGlosasOS(tabela, id, glosas) {
+            const client = this.getClient();
+            const { data, error } = await client
+                .from(tabela)
+                .update({ glosas })
+                .eq('id', id)
+                .select()
+                .single();
+
+            if (error) throw error;
+
+            if (window.chamadosRepository && typeof window.chamadosRepository.clearCache === 'function') {
+                window.chamadosRepository.clearCache();
+            }
+
+            return data;
         }
     }
 

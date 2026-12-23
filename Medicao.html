@@ -23,10 +23,16 @@
     <script src="js/services/MapService.js?v=32"></script>
     <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
     <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
-    <script src="js/controllers/PainelController.js?v=56"></script>
+    <script src="js/utils/galeriaFotosModal.js"></script>
+    <script src="js/config/cloudinaryConfig.js"></script>
+    <script src="js/services/CloudinaryService.js"></script>
+    <script src="js/repositories/ProrrogacoesRepository.js?v=4"></script>
+    <script src="js/services/ProrrogacoesService.js?v=5"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=7"></script>
+    <script src="js/controllers/PainelController.js?v=72"></script>
     <!-- ExcelJS para geração avançada de relatórios XLSX com comentários/notas em células -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-    <script src="js/controllers/MedicaoController.js?v=31"></script>
+    <script src="js/controllers/MedicaoController.js?v=35"></script>
     <script src="js/utils/SmartSearchEngine.js?v=6"></script>
     <script src="js/components/SmartSearchBar.js?v=6"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
@@ -190,49 +196,89 @@
                     <span class="material-symbols-outlined animate-spin text-[16px]">sync</span>
                     <span class="hidden md:inline">Calculando...</span>
                 </div>
+
+                <!-- Badge de Status de Travamento do Período (no contexto do período selecionado) -->
+                <span id="badge-status-trava-medicao" class="hidden h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-bold border whitespace-nowrap"></span>
             </div>
         </div>
 
-        <!-- Abas Principais de Navegação Unificada + Botão Global Exportar CSV -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/60 bg-surface-container-lowest/80 backdrop-blur-sm rounded-xl p-1.5 shadow-sm">
-            <div class="flex items-center gap-1 overflow-x-auto">
-                <button id="btn-tab-materiais" type="button" onclick="window.medicaoController.switchTab('materiais')" class="py-2.5 px-4 border-b-2 border-secondary font-bold text-secondary text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all whitespace-nowrap">
+        <!-- Abas Principais de Navegação Unificada + Ações Compactas (Gestão TR & Exportar) -->
+        <div class="relative z-30 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface-container-lowest/80 backdrop-blur-sm rounded-xl px-2 py-1.5 shadow-sm">
+            <div class="flex items-center gap-1 overflow-x-auto min-w-0">
+                <button id="btn-tab-materiais" type="button" onclick="window.medicaoController.switchTab('materiais')" class="py-2.5 px-3.5 border-b-2 border-secondary font-bold text-secondary text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap" title="Consolidado por Material">
                     <span class="material-symbols-outlined text-[18px]">table_chart</span>
-                    <span>Consolidado por Material</span>
+                    <span>Materiais</span>
                 </button>
-                <button id="btn-tab-protocolos" type="button" onclick="window.medicaoController.switchTab('protocolos')" class="py-2.5 px-4 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all whitespace-nowrap">
+                <button id="btn-tab-protocolos" type="button" onclick="window.medicaoController.switchTab('protocolos')" class="py-2.5 px-3.5 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap" title="Detalhado por OS">
                     <span class="material-symbols-outlined text-[18px]">view_list</span>
-                    <span>Detalhado por OS</span>
+                    <span>Por OS</span>
                 </button>
-                <button id="btn-tab-glosas" type="button" onclick="window.medicaoController.switchTab('glosas')" class="py-2.5 px-4 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all whitespace-nowrap">
+                <button id="btn-tab-glosas" type="button" onclick="window.medicaoController.switchTab('glosas')" class="py-2.5 px-3.5 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap" title="Serviços & Glosas Contratuais (TR)">
                     <span class="material-symbols-outlined text-[18px]">gavel</span>
-                    <span>Serviços & Glosas (TR)</span>
+                    <span>Serviços & Glosas</span>
+                </button>
+                <button id="btn-tab-ocorrencias" type="button" onclick="window.medicaoController.switchTab('ocorrencias')" class="py-2.5 px-3.5 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap" title="Ocorrências da Medição (Glosas, Anistias e Desconsiderações)">
+                    <span class="material-symbols-outlined text-[18px]">assignment_late</span>
+                    <span>Ocorrências</span>
+                    <span id="badge-tab-ocorrencias" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">0</span>
                 </button>
             </div>
 
-            <!-- Botões de Ação na Barra de Abas -->
-            <div class="flex items-center gap-2 ml-auto">
-                <!-- Botão de Reuniões Semanais do Engenheiro (Item 8.7 do TR) - Exclusivo Admin -->
-                <button type="button" id="btn-reunioes-semanais-tr" onclick="window.medicaoController.abrirModalReunioesSemanais()" class="h-9 hidden items-center gap-1.5 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/80 hover:border-amber-500 text-on-surface font-semibold text-xs transition-all shadow-xs active:scale-95 cursor-pointer whitespace-nowrap" title="Gerenciar Reuniões Semanais do Engenheiro e Glosas (Item 8.7 do TR)">
-                    <span class="material-symbols-outlined text-[18px] text-amber-600">calendar_month</span>
-                    <span>Reuniões Semanais (TR)</span>
-                    <span id="badge-reunioes-faltosas" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">0</span>
-                </button>
+            <!-- Ações Direitas: Menu Dropdown "Gestão TR" (Admin) + Botão Exportar -->
+            <div class="flex items-center gap-2 ml-auto shrink-0">
+                <!-- Dropdown Gestão TR - Exclusivo Admin -->
+                <div id="gestao-tr-dropdown-wrapper" class="relative hidden">
+                    <button type="button" id="btn-gestao-tr-dropdown" onclick="window.medicaoController.toggleGestaoTRDropdown(event)" class="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant/80 hover:border-secondary text-on-surface font-semibold text-xs transition-all shadow-xs active:scale-95 cursor-pointer whitespace-nowrap" title="Configurações, Reuniões Semanais e Travamento da Medição">
+                        <span class="material-symbols-outlined text-[18px] text-secondary">tune</span>
+                        <span>Gestão TR</span>
+                        <span id="badge-gestao-tr-alerta" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">0</span>
+                        <span id="icon-gestao-tr-chevron" class="material-symbols-outlined text-[16px] text-on-surface-variant transition-transform duration-200">expand_more</span>
+                    </button>
 
-                <!-- Botão de Configuração de Regras do TR - Exclusivo Admin -->
-                <button type="button" id="btn-config-regras-tr" onclick="window.medicaoController.abrirModalConfigRegras()" class="h-9 hidden items-center gap-1.5 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/80 hover:border-secondary text-on-surface font-semibold text-xs transition-all shadow-xs active:scale-95 cursor-pointer whitespace-nowrap" title="Configurar Regras e Percentuais do TR">
-                    <span class="material-symbols-outlined text-[18px] text-secondary">tune</span>
-                    <span>Parâmetros TR</span>
-                </button>
+                    <!-- Menu Flutuante -->
+                    <div id="menu-gestao-tr-dropdown" class="hidden absolute right-0 top-full mt-2 w-72 bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-2xl z-[120] p-1.5 space-y-1">
+                        <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80 border-b border-outline-variant/40">
+                            Administração do Período
+                        </div>
 
-                <!-- Badge de Status de Travamento do Período -->
-                <span id="badge-status-trava-medicao" class="hidden h-9 items-center gap-1.5 px-3 rounded-xl text-xs font-bold border whitespace-nowrap"></span>
+                        <!-- Reuniões Semanais (Item 8.7 do TR) -->
+                        <button type="button" id="btn-reunioes-semanais-tr" onclick="window.medicaoController.fecharGestaoTRDropdown(); window.medicaoController.abrirModalReunioesSemanais()" class="w-full hidden items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-amber-50/80 text-left transition-colors cursor-pointer group">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                    <span class="material-symbols-outlined text-[18px]">calendar_month</span>
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-on-surface group-hover:text-amber-900 truncate">Reuniões Semanais (TR)</div>
+                                    <div class="text-[10.5px] text-on-surface-variant truncate">Item 8.7 · Controle de faltas</div>
+                                </div>
+                            </div>
+                            <span id="badge-reunioes-faltosas" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 shrink-0">0</span>
+                        </button>
 
-                <!-- Botão Travar OSs - Exclusivo Admin -->
-                <button type="button" id="btn-travar-medicao-periodo" onclick="window.medicaoController.abrirModalTravarMedicao()" class="h-9 hidden items-center gap-1.5 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-all shadow-md active:scale-95 cursor-pointer whitespace-nowrap" title="Travar permanentemente todas as OSs concluídas desta medição após o pagamento">
-                    <span class="material-symbols-outlined text-[18px]">lock</span>
-                    <span>Travar OSs</span>
-                </button>
+                        <!-- Parâmetros TR -->
+                        <button type="button" id="btn-config-regras-tr" onclick="window.medicaoController.fecharGestaoTRDropdown(); window.medicaoController.abrirModalConfigRegras()" class="w-full hidden items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-surface-container-low text-left transition-colors cursor-pointer group">
+                            <span class="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[18px]">tune</span>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-on-surface group-hover:text-secondary truncate">Parâmetros TR</div>
+                                <div class="text-[10.5px] text-on-surface-variant truncate">Regras, alíquotas e janela de medição</div>
+                            </div>
+                        </button>
+
+                        <!-- Separador + Travar OSs -->
+                        <div id="divider-travar-medicao" class="hidden border-t border-outline-variant/50 my-1"></div>
+                        <button type="button" id="btn-travar-medicao-periodo" onclick="window.medicaoController.fecharGestaoTRDropdown(); window.medicaoController.abrirModalTravarMedicao()" class="w-full hidden items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-rose-50 text-left transition-colors cursor-pointer group">
+                            <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[18px]">lock</span>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-rose-700 truncate">Travar OSs do Período</div>
+                                <div class="text-[10.5px] text-rose-600/80 truncate">Bloqueio definitivo pós-pagamento</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
 
                 <!-- Botão Unificado de Exportação de Medição -->
                 <button id="btn-exportar-medicao" type="button" onclick="window.medicaoController.abrirModalExportar()" class="h-9 bg-secondary hover:bg-secondary/90 text-white px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-md transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0" title="Exportar dados da medição (CSV sem glosas, CSV com glosas do TR, Excel XLSX)">
@@ -544,6 +590,134 @@
             </div>
         </div>
         </div> <!-- Fim de view-tab-glosas -->
+
+        <!-- ========================================================================= -->
+        <!-- ABA 4: OCORRÊNCIAS DA MEDIÇÃO (GLOSAS, ANISTIAS & DESCONSIDERAÇÕES)       -->
+        <!-- ========================================================================= -->
+        <div id="view-tab-ocorrencias" class="hidden space-y-6">
+
+            <!-- Cards KPI Clicáveis (Filtro Rápido) -->
+            <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto">
+                <button type="button" id="kpi-card-ocorr-total" onclick="window.medicaoController.setFiltroTipoOcorrencia('ALL')" class="text-left col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border-2 border-secondary p-4 shadow-sm hover:shadow-md transition-all cursor-pointer">
+                    <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider text-[11px]">OSs com Ocorrências</div>
+                    <div class="font-headline-lg text-headline-lg text-secondary overflow-visible text-2xl font-bold" id="kpi-ocorr-total">0</div>
+                    <div class="flex items-center gap-1 mt-1 text-secondary"><span class="material-symbols-outlined text-[15px]">assignment_late</span><span class="text-[11px] font-semibold">Concluídas no período</span></div>
+                </button>
+
+                <button type="button" id="kpi-card-ocorr-glosa" onclick="window.medicaoController.setFiltroTipoOcorrencia('glosa_ativa')" class="text-left col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-error/30 bg-error/5 p-4 shadow-sm hover:shadow-md transition-all cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-label-md text-label-md text-error font-bold uppercase tracking-wider text-[11px]">Com Glosa Ativa</span>
+                        <span id="kpi-ocorr-glosas-valor" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 font-mono">- R$ 0,00</span>
+                    </div>
+                    <div class="font-headline-lg text-headline-lg text-error overflow-visible text-2xl font-bold" id="kpi-ocorr-glosas">0</div>
+                    <div class="flex items-center gap-1 mt-1 text-error"><span class="material-symbols-outlined text-[15px]">gavel</span><span class="text-[11px] font-semibold">TR automáticas e manuais</span></div>
+                </button>
+
+                <button type="button" id="kpi-card-ocorr-descons" onclick="window.medicaoController.setFiltroTipoOcorrencia('desconsideracao')" class="text-left col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-amber-200 bg-amber-50/40 p-4 shadow-sm hover:shadow-md transition-all cursor-pointer">
+                    <div class="font-label-md text-label-md text-amber-900 font-bold mb-1 uppercase tracking-wider text-[11px]">Com Desconsideração</div>
+                    <div class="font-headline-lg text-headline-lg text-amber-700 overflow-visible text-2xl font-bold" id="kpi-ocorr-descons">0</div>
+                    <div class="flex items-center gap-1 mt-1 text-amber-800"><span class="material-symbols-outlined text-[15px]">block</span><span class="text-[11px] font-semibold" id="kpi-ocorr-descons-detalhe">0 fechamento(s) · 0 sessão(ões)</span></div>
+                </button>
+
+                <button type="button" id="kpi-card-ocorr-anistia" onclick="window.medicaoController.setFiltroTipoOcorrencia('anistiada')" class="text-left col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-emerald-200 bg-emerald-50/30 p-4 shadow-sm hover:shadow-md transition-all cursor-pointer">
+                    <div class="font-label-md text-label-md text-emerald-900 font-bold mb-1 uppercase tracking-wider text-[11px]">Glosas Anistiadas</div>
+                    <div class="font-headline-lg text-headline-lg text-emerald-700 overflow-visible text-2xl font-bold" id="kpi-ocorr-anistiadas">0</div>
+                    <div class="flex items-center gap-1 mt-1 text-emerald-800"><span class="material-symbols-outlined text-[15px]">verified</span><span class="text-[11px] font-semibold">Relevadas pelo fiscal</span></div>
+                </button>
+            </div>
+
+            <!-- Tabela Analítica de Ocorrências com Filtros no Cabeçalho (Estilo Painel) -->
+            <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden flex flex-col">
+                <div class="px-4 py-2.5 border-b border-outline-variant/60 bg-surface-container-low/50 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-xs text-on-surface-variant">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">filter_list</span>
+                        <span id="ocorr-resumo-contagem" class="font-semibold text-on-surface">0 ocorrência(s) exibida(s)</span>
+                        <button type="button" id="btn-limpar-filtros-ocorrencias" onclick="window.medicaoController.limparTodosFiltrosOcorrencias()" class="hidden items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition-colors cursor-pointer">
+                            <span class="material-symbols-outlined text-[13px]">close</span>
+                            <span>Limpar filtros</span>
+                        </button>
+                    </div>
+                    <button type="button" onclick="window.medicaoController.exportarOcorrenciasCSV()" class="h-8 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant/80 hover:border-secondary text-on-surface font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs whitespace-nowrap" title="Exportar lista filtrada de ocorrências em CSV">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">download</span>
+                        <span>Exportar CSV</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">
+                                <!-- Coluna 1: OS / Tipo -->
+                                <th class="py-3 px-3 relative align-middle whitespace-nowrap">
+                                    <button type="button" id="ocorr-prot-filter-trigger" onclick="window.medicaoController.toggleOcorrProtFilterDropdown(event)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Filtrar por Protocolo ou Tipo (Praça / Viária)">
+                                        <span class="font-label-md uppercase tracking-wider">OS / Tipo</span>
+                                        <span class="material-symbols-outlined text-[16px]">search</span>
+                                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="ocorr-prot-filter-indicator"></span>
+                                    </button>
+                                </th>
+
+                                <!-- Coluna 2: Conclusão -->
+                                <th class="py-3 px-3 relative align-middle whitespace-nowrap">
+                                    <button type="button" id="ocorr-data-filter-trigger" onclick="window.medicaoController.toggleOcorrDataFilterDropdown(event)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Ordenar ou filtrar por Data de Conclusão">
+                                        <span class="font-label-md uppercase tracking-wider">Conclusão</span>
+                                        <span class="material-symbols-outlined text-[16px]">swap_vert</span>
+                                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="ocorr-data-filter-indicator"></span>
+                                    </button>
+                                </th>
+
+                                <!-- Coluna 3: Operador & Local -->
+                                <th class="py-3 px-3 relative align-middle">
+                                    <button type="button" id="ocorr-op-local-filter-trigger" onclick="window.medicaoController.toggleOcorrOpLocalFilterDropdown(event)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Filtrar por Operador ou Endereço / Praça">
+                                        <span class="font-label-md uppercase tracking-wider">Operador & Local</span>
+                                        <span class="material-symbols-outlined text-[16px]">filter_alt</span>
+                                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="ocorr-op-local-filter-indicator"></span>
+                                    </button>
+                                </th>
+
+                                <!-- Coluna 4: Ocorrências Identificadas -->
+                                <th class="py-3 px-3 relative align-middle">
+                                    <button type="button" id="ocorr-tipo-filter-trigger" onclick="window.medicaoController.toggleOcorrTipoFilterDropdown(event)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Filtrar por Tipo de Ocorrência (Glosa, Desconsideração, Anistia)">
+                                        <span class="font-label-md uppercase tracking-wider">Ocorrências Identificadas</span>
+                                        <span class="material-symbols-outlined text-[16px]">filter_alt</span>
+                                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="ocorr-tipo-filter-indicator"></span>
+                                    </button>
+                                </th>
+
+                                <!-- Coluna 5: Motivo / Justificativa & Responsável -->
+                                <th class="py-3 px-3 relative align-middle">
+                                    <button type="button" id="ocorr-motivo-filter-trigger" onclick="window.medicaoController.toggleOcorrMotivoFilterDropdown(event)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Buscar por Motivo, Artigo TR ou Responsável">
+                                        <span class="font-label-md uppercase tracking-wider">Motivo / Justificativa & Responsável</span>
+                                        <span class="material-symbols-outlined text-[16px]">search</span>
+                                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="ocorr-motivo-filter-indicator"></span>
+                                    </button>
+                                </th>
+
+                                <!-- Coluna 6: Impacto (com ordenação rápida) -->
+                                <th class="py-3 px-3 text-right align-middle whitespace-nowrap">
+                                    <button type="button" id="ocorr-impacto-sort-trigger" onclick="window.medicaoController.alternarOrdenacaoImpactoOcorrencias()" class="inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Ordenar por maior/menor valor glosado">
+                                        <span class="font-label-md uppercase tracking-wider">Impacto</span>
+                                        <span class="material-symbols-outlined text-[16px]" id="ocorr-impacto-sort-icon">swap_vert</span>
+                                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="ocorr-impacto-sort-indicator"></span>
+                                    </button>
+                                </th>
+
+                                <th class="py-3 px-3 text-center align-middle whitespace-nowrap">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyOcorrenciasMedicao" class="divide-y divide-outline-variant/40 bg-surface-container-lowest">
+                            <!-- Inserido dinamicamente pelo MedicaoController.js -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Estado Vazio -->
+                <div id="emptyStateOcorrencias" class="hidden p-12 text-center text-on-surface-variant space-y-2">
+                    <span class="material-symbols-outlined text-4xl text-emerald-500/60">verified</span>
+                    <p class="font-bold text-sm text-on-surface">Nenhuma ocorrência encontrada para os filtros selecionados.</p>
+                    <p class="text-xs">Todas as OSs concluídas neste período estão sem glosas ou desconsiderações correspondentes ao filtro.</p>
+                </div>
+            </div>
+        </div> <!-- Fim de view-tab-ocorrencias -->
     </div>
 </main>
 
@@ -603,109 +777,10 @@
             }, 200);
         };
 
-        if (typeof window.abrirGaleriaFotosModal !== "function") window.abrirGaleriaFotosModal = function(protocolo, indexInicial) {
-            let listFotos = [];
-            let titleProt = 'Fotos da OS';
-
-            if (Array.isArray(protocolo)) {
-                listFotos = protocolo;
-                titleProt = 'Evidência Fotográfica';
-            } else {
-                const list = (window.chamadosListCache || (window.painelController ? window.painelController.chamadosList : []) || (window.medicaoController ? window.medicaoController.chamadosList : [])) || [];
-                const osObj = list.find(o => String(o.protocolo || "").toUpperCase() === String(protocolo || "").toUpperCase() || String(o.id || "") === String(protocolo));
-                
-                if (osObj && osObj.fotosEvidencias && osObj.fotosEvidencias.length > 0) {
-                    listFotos = osObj.fotosEvidencias;
-                    titleProt = `Fotos da OS #${osObj.protocolo}`;
-                }
-            }
-
-            if (!listFotos || listFotos.length === 0) {
-                window.showAlertModal("Nenhuma foto de evidência disponível para esta Ordem de Serviço.");
-                return;
-            }
-
-            galeriaFotosAtualList = listFotos;
-            galeriaFotosIndexAtual = (typeof indexInicial === 'number' && indexInicial >= 0) ? indexInicial : 0;
-
-            const elModal = document.getElementById('modalGaleriaFotosCloudinary');
-            if (!elModal) return;
-
-            const elProt = document.getElementById('galeriaModalProtocolo');
-            if (elProt) elProt.innerText = titleProt;
-
-            window.renderizarFotoModalAtual();
-
-            elModal.classList.remove('hidden');
-            elModal.classList.add('flex');
-        };
-
-        window.renderizarFotoModalAtual = function() {
-            if (!galeriaFotosAtualList || galeriaFotosAtualList.length === 0) return;
-            if (galeriaFotosIndexAtual < 0) galeriaFotosIndexAtual = 0;
-            if (galeriaFotosIndexAtual >= galeriaFotosAtualList.length) galeriaFotosIndexAtual = galeriaFotosAtualList.length - 1;
-
-            const foto = galeriaFotosAtualList[galeriaFotosIndexAtual];
-
-            const imgEl = document.getElementById('galeriaModalImgPrincipal');
-            const tituloEl = document.getElementById('galeriaModalTituloFoto');
-            const counterEl = document.getElementById('galeriaModalCounter');
-            const stripEl = document.getElementById('galeriaModalThumbnailsStrip');
-
-            if (imgEl) imgEl.src = foto.url;
-            if (tituloEl) tituloEl.innerText = foto.titulo || `Evidência Fotográfica ${galeriaFotosIndexAtual + 1}`;
-            if (counterEl) counterEl.innerText = `${galeriaFotosIndexAtual + 1} / ${galeriaFotosAtualList.length}`;
-
-            if (stripEl) {
-                stripEl.innerHTML = '';
-                galeriaFotosAtualList.forEach((f, idx) => {
-                    const isSelected = idx === galeriaFotosIndexAtual;
-                    const thumbDiv = document.createElement('div');
-                    thumbDiv.className = `w-14 h-10 rounded-lg overflow-hidden border-2 cursor-pointer transition-all flex-shrink-0 ${isSelected ? 'border-amber-400 scale-105 shadow-md' : 'border-slate-700 opacity-60 hover:opacity-100'}`;
-                    thumbDiv.onclick = (e) => {
-                        e.stopPropagation();
-                        galeriaFotosIndexAtual = idx;
-                        window.renderizarFotoModalAtual();
-                    };
-                    thumbDiv.innerHTML = `<img src="${f.url}" class="w-full h-full object-cover" alt="Thumb ${idx+1}" />`;
-                    stripEl.appendChild(thumbDiv);
-                });
-            }
-
-            const btnPrev = document.getElementById('btnGaleriaPrev');
-            const btnNext = document.getElementById('btnGaleriaNext');
-            if (btnPrev && btnNext) {
-                if (galeriaFotosAtualList.length <= 1) {
-                    btnPrev.style.display = 'none';
-                    btnNext.style.display = 'none';
-                } else {
-                    btnPrev.style.display = 'flex';
-                    btnNext.style.display = 'flex';
-                }
-            }
-        };
-
-        if (typeof window.navegarGaleriaFotos !== "function") window.navegarGaleriaFotos = function(delta) {
-            if (!galeriaFotosAtualList || galeriaFotosAtualList.length <= 1) return;
-            galeriaFotosIndexAtual = (galeriaFotosIndexAtual + delta + galeriaFotosAtualList.length) % galeriaFotosAtualList.length;
-            window.renderizarFotoModalAtual();
-        };
-
-        if (typeof window.fecharGaleriaFotosModal !== "function") window.fecharGaleriaFotosModal = function() {
-            const elModal = document.getElementById('modalGaleriaFotosCloudinary');
-            if (elModal) {
-                elModal.classList.add('hidden');
-                elModal.classList.remove('flex');
-            }
-        };
+        // abrirGaleriaFotosModal / fecharGaleriaFotosModal / navegarGaleriaFotos carregados via js/utils/galeriaFotosModal.js
 
         document.addEventListener('keydown', (e) => {
             const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
-            if (modalGaleria && !modalGaleria.classList.contains('hidden')) {
-                if (e.key === 'Escape') window.fecharGaleriaFotosModal();
-                if (e.key === 'ArrowLeft') window.navegarGaleriaFotos(-1);
-                if (e.key === 'ArrowRight') window.navegarGaleriaFotos(1);
-            }
             const modalDetalhes = document.getElementById('modalDetalhesOSAuditoria');
             if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && (modalGaleria ? modalGaleria.classList.contains('hidden') : true)) {
                 if (e.key === 'Escape') window.fecharDetalhesOSModal();
@@ -1377,6 +1452,156 @@
                 <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant/60">search</span>
             </div>
             <button type="button" class="text-error font-label-md mt-0.5 hover:underline text-left cursor-pointer text-xs" onclick="window.medicaoController.clearMedicaoMatProtFilter()">Limpar Filtro</button>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- DROPDOWNS FLUTUANTES DE FILTRO DA ABA 4: OCORRÊNCIAS DA MEDIÇÃO           -->
+    <!-- ========================================================================= -->
+
+    <!-- 1. Dropdown: OS / Tipo (Protocolo + Praça/Viária) -->
+    <div id="ocorr-prot-filter-dropdown" class="hidden fixed bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-2xl z-[100] p-3 w-72 animate-fade-in-up">
+        <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Filtrar por Tipo / Protocolo</span>
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" id="ocorr-prot-btn-praca" onclick="window.medicaoController.toggleOcorrProtPrefix('P')" class="flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-all text-center flex items-center justify-center gap-1 cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-secondary/15 hover:text-secondary hover:border-secondary/40">
+                    <span class="material-symbols-outlined text-[15px]">park</span>
+                    <span>Praça (P)</span>
+                </button>
+                <button type="button" id="ocorr-prot-btn-viaria" onclick="window.medicaoController.toggleOcorrProtPrefix('I')" class="flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-all text-center flex items-center justify-center gap-1 cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-secondary/15 hover:text-secondary hover:border-secondary/40">
+                    <span class="material-symbols-outlined text-[15px]">alt_route</span>
+                    <span>Viária (I)</span>
+                </button>
+            </div>
+            <div class="relative">
+                <input type="text" id="ocorr-prot-search-input" oninput="window.medicaoController.setOcorrProtSearch(this.value)" placeholder="Digite o protocolo..." class="w-full text-xs border border-outline-variant rounded-md px-3 py-1.5 pl-8 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface" />
+                <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant/60">search</span>
+            </div>
+            <button type="button" class="text-error font-label-md mt-0.5 hover:underline text-left cursor-pointer text-xs" onclick="window.medicaoController.clearOcorrProtFilter()">Limpar Filtro</button>
+        </div>
+    </div>
+
+    <!-- 2. Dropdown: Conclusão (Ordenação + Filtro de Data) -->
+    <div id="ocorr-data-filter-dropdown" class="hidden fixed bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-2xl z-[100] p-3 w-64 animate-fade-in-up">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+                <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Data de Conclusão</span>
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
+            </div>
+            <div class="flex flex-col gap-1 text-xs">
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-surface-container-low rounded cursor-pointer">
+                    <input type="radio" name="ocorr-data-sort" value="desc" checked onchange="window.medicaoController.setOcorrDataSort('desc')" class="text-secondary focus:ring-secondary cursor-pointer">
+                    <span>Mais recentes primeiro</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-surface-container-low rounded cursor-pointer">
+                    <input type="radio" name="ocorr-data-sort" value="asc" onchange="window.medicaoController.setOcorrDataSort('asc')" class="text-secondary focus:ring-secondary cursor-pointer">
+                    <span>Mais antigas primeiro</span>
+                </label>
+            </div>
+            <div class="border-t border-outline-variant/40 pt-2">
+                <input type="text" id="ocorr-data-search-input" oninput="window.medicaoController.setOcorrDataSearch(this.value)" placeholder="Filtrar data (ex: 15/12)..." class="w-full text-xs border border-outline-variant rounded-md px-2.5 py-1.5 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface" />
+            </div>
+            <button type="button" class="text-error font-label-md hover:underline text-left cursor-pointer text-xs" onclick="window.medicaoController.clearOcorrDataFilter()">Limpar Filtro</button>
+        </div>
+    </div>
+
+    <!-- 3. Dropdown: Operador & Local -->
+    <div id="ocorr-op-local-filter-dropdown" class="hidden fixed bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-2xl z-[100] p-3 w-72 animate-fade-in-up">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+                <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Operador & Local</span>
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
+            </div>
+            <div class="relative">
+                <input type="text" id="ocorr-local-search-input" oninput="window.medicaoController.setOcorrLocalSearch(this.value)" placeholder="Buscar endereço ou praça..." class="w-full text-xs border border-outline-variant rounded-md px-3 py-1.5 pl-8 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface" />
+                <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant/60">location_on</span>
+            </div>
+            <div class="text-[10px] font-bold uppercase text-on-surface-variant/80 pt-1">Filtrar por Operador:</div>
+            <div id="ocorr-operador-list-container" class="max-h-44 overflow-y-auto space-y-0.5 text-xs pr-1">
+                <!-- Populado dinamicamente -->
+            </div>
+            <button type="button" class="text-error font-label-md mt-0.5 hover:underline text-left cursor-pointer text-xs" onclick="window.medicaoController.clearOcorrOpLocalFilter()">Limpar Filtro</button>
+        </div>
+    </div>
+
+    <!-- 4. Dropdown: Tipo de Ocorrência & Tipo de Glosa -->
+    <div id="ocorr-tipo-filter-dropdown" class="hidden fixed bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-2xl z-[100] p-3 w-80 animate-fade-in-up">
+        <div class="flex flex-col gap-1.5 text-xs">
+            <div class="flex items-center justify-between mb-0.5">
+                <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Ocorrências & Tipos de Glosa</span>
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
+            </div>
+
+            <div class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80 px-1 pt-0.5">Categoria</div>
+            <div class="flex flex-col gap-0.5">
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-surface-container-low rounded cursor-pointer font-medium">
+                    <input type="radio" name="ocorr-tipo-opt" value="ALL" checked onchange="window.medicaoController.setFiltroTipoOcorrencia('ALL')" class="text-secondary focus:ring-secondary cursor-pointer">
+                    <span>Todas as Ocorrências</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-rose-50/70 rounded cursor-pointer">
+                    <input type="radio" name="ocorr-tipo-opt" value="glosa_ativa" onchange="window.medicaoController.setFiltroTipoOcorrencia('glosa_ativa')" class="text-rose-600 focus:ring-rose-500 cursor-pointer">
+                    <span class="text-rose-800 font-semibold">Glosa Ativa (TR / Manual)</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-amber-50/70 rounded cursor-pointer">
+                    <input type="radio" name="ocorr-tipo-opt" value="fechamento_descons" onchange="window.medicaoController.setFiltroTipoOcorrencia('fechamento_descons')" class="text-amber-600 focus:ring-amber-500 cursor-pointer">
+                    <span class="text-amber-900 font-semibold">Fechamento Desconsiderado</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-purple-50/70 rounded cursor-pointer">
+                    <input type="radio" name="ocorr-tipo-opt" value="sessao_descons" onchange="window.medicaoController.setFiltroTipoOcorrencia('sessao_descons')" class="text-purple-600 focus:ring-purple-500 cursor-pointer">
+                    <span class="text-purple-900 font-semibold">Sessão Desconsiderada</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-amber-50/70 rounded cursor-pointer">
+                    <input type="radio" name="ocorr-tipo-opt" value="desconsideracao" onchange="window.medicaoController.setFiltroTipoOcorrencia('desconsideracao')" class="text-amber-600 focus:ring-amber-500 cursor-pointer">
+                    <span>Qualquer Desconsideração</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-emerald-50/70 rounded cursor-pointer">
+                    <input type="radio" name="ocorr-tipo-opt" value="anistiada" onchange="window.medicaoController.setFiltroTipoOcorrencia('anistiada')" class="text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                    <span class="text-emerald-800 font-semibold">Glosa Anistiada / Relevada</span>
+                </label>
+            </div>
+
+            <div class="border-t border-outline-variant/50 my-1"></div>
+
+            <div class="flex items-center justify-between px-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">Tipo Específico de Glosa</span>
+                <span class="text-[10px] text-on-surface-variant">Múltipla escolha</span>
+            </div>
+            <div id="ocorr-tipo-glosa-list-container" class="max-h-44 overflow-y-auto space-y-0.5 pr-1">
+                <!-- Populado dinamicamente com as glosas do período -->
+            </div>
+
+            <div class="border-t border-outline-variant/40 pt-1.5 flex items-center justify-between">
+                <button type="button" class="text-error font-label-md hover:underline text-left cursor-pointer text-xs" onclick="window.medicaoController.clearOcorrTipoFilter()">Limpar Filtro</button>
+                <button type="button" class="px-2.5 py-1 rounded-md bg-secondary text-white text-[11px] font-bold hover:bg-secondary/90 cursor-pointer" onclick="window.medicaoController.closeAllDropdowns()">Aplicar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Dropdown: Motivo / Justificativa & Responsável -->
+    <div id="ocorr-motivo-filter-dropdown" class="hidden fixed bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-2xl z-[100] p-3 w-72 animate-fade-in-up">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+                <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Motivo / Responsável</span>
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
+            </div>
+            <div class="relative">
+                <input type="text" id="ocorr-motivo-search-input" oninput="window.medicaoController.setOcorrMotivoSearch(this.value)" placeholder="Motivo, artigo TR ou responsável..." class="w-full text-xs border border-outline-variant rounded-md px-3 py-1.5 pl-8 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface" />
+                <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant/60">search</span>
+            </div>
+            <button type="button" class="text-error font-label-md mt-0.5 hover:underline text-left cursor-pointer text-xs" onclick="window.medicaoController.clearOcorrMotivoFilter()">Limpar Filtro</button>
         </div>
     </div>
 </body>

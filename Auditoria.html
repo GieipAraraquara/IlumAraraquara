@@ -28,7 +28,12 @@
     <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
     <script src="js/utils/historicoPlaquetaModal.js"></script>
-    <script src="js/controllers/AuditoriaController.js?v=82"></script>
+    <script src="js/config/cloudinaryConfig.js"></script>
+    <script src="js/services/CloudinaryService.js"></script>
+    <script src="js/repositories/ProrrogacoesRepository.js?v=4"></script>
+    <script src="js/services/ProrrogacoesService.js?v=5"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=7"></script>
+    <script src="js/controllers/AuditoriaController.js?v=84"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=3"></script>
@@ -340,6 +345,34 @@
 
     <!-- Faixa Unificada da Busca Inteligente nas 4 Tabelas -->
     <div id="auditoria-smart-summary" class="hidden max-w-max-width-content mx-auto mb-card-gap px-4 py-3 rounded-lg border border-secondary/30 bg-surface-container-lowest shadow-xs"></div>
+
+    <!-- Tabela: Pedidos de Reavaliação (Fechamentos, Sessões e Glosas) -->
+    <div id="container-pedidos-reavaliacao" class="hidden grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto mb-card-gap opacity-0 animate-fade-in-up [animation-delay:550ms]">
+        <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline-variant bg-purple-50/60 flex justify-between items-center flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-purple-700 text-[20px]">rate_review</span>
+                    <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Pedidos de Reavaliação</h3>
+                    <span id="badge-count-reavaliacoes" class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">0</span>
+                </div>
+                <span class="text-[11px] text-on-surface-variant">Solicitações do manutentor para fechamentos desconsiderados, sessões desconsideradas e glosas</span>
+            </div>
+            <div class="w-full overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant">
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Protocolo</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Solicitado em</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Item Contestado &amp; Justificativa</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-center">Provas</th>
+                            <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-pedidos-reavaliacao" class="font-data-tabular text-data-tabular text-on-surface"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 
     <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:600ms]">
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-visible relative z-30">

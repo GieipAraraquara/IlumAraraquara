@@ -43,10 +43,23 @@
             this.aplicarGlosasEmMateriais = false; // Toggle: false = Bruto, true = com Glosas do TR
             this.smartSearchState = { activeMode: 'auto', liveText: '', chips: [] };
             this.medicaoConsolidadoAllItems = [];
+            this.filtroTipoOcorrencia = 'ALL';
+            this.filtroOcorrTiposGlosa = [];
+            this.filtroBuscaOcorrencias = '';
+            this.filtroOcorrProtTexto = '';
+            this.filtroOcorrProtPrefixo = '';
+            this.filtroOcorrDataSort = 'desc';
+            this.filtroOcorrDataTexto = '';
+            this.filtroOcorrOperador = 'ALL';
+            this.filtroOcorrLocalTexto = '';
+            this.filtroOcorrMotivoTexto = '';
+            this.filtroOcorrImpactoSort = '';
+            this.ocorrenciasFiltradasAtual = [];
             this.lastSmartCounts = {
                 materiais: 0, materiaisTotal: 0,
                 protocolos: 0, protocolosTotal: 0,
-                glosas: 0, glosasTotal: 0
+                glosas: 0, glosasTotal: 0,
+                ocorrencias: 0, ocorrenciasTotal: 0
             };
         }
 
@@ -64,6 +77,9 @@
 
             if (this.dadosMedicaoAtual) {
                 this.renderizarTabela();
+                if (typeof this.renderOcorrenciasMedicao === 'function') {
+                    this.renderOcorrenciasMedicao();
+                }
             }
             if (typeof this.renderMedicaoMensal === 'function' && Array.isArray(this.chamadosList) && this.chamadosList.length > 0) {
                 this.renderMedicaoMensal();
@@ -134,6 +150,9 @@
                         <button type="button" onclick="window.medicaoController?.switchTab('glosas')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('glosas')}">
                             Glosas TR: ${counts.glosas || 0}/${counts.glosasTotal || 0}
                         </button>
+                        <button type="button" onclick="window.medicaoController?.switchTab('ocorrencias')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${tabBtnCls('ocorrencias')}">
+                            Ocorrências: ${counts.ocorrencias || 0}/${counts.ocorrenciasTotal || 0}
+                        </button>
                         <button type="button" id="medicao-smart-clear-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors">
                             <span class="material-symbols-outlined text-[14px]">close</span>
                             <span>Limpar</span>
@@ -154,7 +173,7 @@
         async init() {
             console.log('📑 [MedicaoController] Inicializando tela de medição...');
             const abaUrl = new URLSearchParams(window.location.search).get('aba');
-            if (abaUrl && ['materiais', 'protocolos', 'glosas'].includes(abaUrl)) {
+            if (abaUrl && ['materiais', 'protocolos', 'glosas', 'ocorrencias'].includes(abaUrl)) {
                 this.switchTab(abaUrl);
             }
 
@@ -174,6 +193,10 @@
 
                         // Configurar visibilidade de botões exclusivos para admin
                         if (role === 'admin') {
+                            const gestaoWrapper = document.getElementById('gestao-tr-dropdown-wrapper');
+                            if (gestaoWrapper) {
+                                gestaoWrapper.classList.remove('hidden');
+                            }
                             const btnReunioes = document.getElementById('btn-reunioes-semanais-tr');
                             if (btnReunioes) {
                                 btnReunioes.classList.remove('hidden');
@@ -435,29 +458,33 @@
             } catch (e) {}
             const tabMateriais = document.getElementById('view-tab-materiais');
             const tabGlosas = document.getElementById('view-tab-glosas');
+            const tabOcorrencias = document.getElementById('view-tab-ocorrencias');
             const btnTabMateriais = document.getElementById('btn-tab-materiais');
             const btnTabProtocolos = document.getElementById('btn-tab-protocolos');
             const btnTabGlosas = document.getElementById('btn-tab-glosas');
+            const btnTabOcorrencias = document.getElementById('btn-tab-ocorrencias');
 
             const containerMaterial = document.getElementById('container-medicao-por-material');
             const containerProtocolo = document.getElementById('container-medicao-por-protocolo');
 
             // Resetar estilos de botões das abas
             const setInactive = (btn) => {
-                if (btn) btn.className = "py-2.5 px-4 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all whitespace-nowrap";
+                if (btn) btn.className = "py-2.5 px-3.5 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap";
             };
             const setActive = (btn) => {
-                if (btn) btn.className = "py-2.5 px-4 border-b-2 border-secondary font-bold text-secondary text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all whitespace-nowrap";
+                if (btn) btn.className = "py-2.5 px-3.5 border-b-2 border-secondary font-bold text-secondary text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap";
             };
 
             setInactive(btnTabMateriais);
             setInactive(btnTabProtocolos);
             setInactive(btnTabGlosas);
+            setInactive(btnTabOcorrencias);
 
             if (tabName === 'materiais') {
                 setActive(btnTabMateriais);
                 if (tabMateriais) tabMateriais.classList.remove('hidden');
                 if (tabGlosas) tabGlosas.classList.add('hidden');
+                if (tabOcorrencias) tabOcorrencias.classList.add('hidden');
                 if (containerMaterial) containerMaterial.classList.remove('hidden');
                 if (containerProtocolo) containerProtocolo.classList.add('hidden');
                 this.medicaoSubView = 'material';
@@ -466,6 +493,7 @@
                 setActive(btnTabProtocolos);
                 if (tabMateriais) tabMateriais.classList.remove('hidden');
                 if (tabGlosas) tabGlosas.classList.add('hidden');
+                if (tabOcorrencias) tabOcorrencias.classList.add('hidden');
                 if (containerMaterial) containerMaterial.classList.add('hidden');
                 if (containerProtocolo) containerProtocolo.classList.remove('hidden');
                 this.medicaoSubView = 'protocolo';
@@ -474,7 +502,18 @@
                 setActive(btnTabGlosas);
                 if (tabMateriais) tabMateriais.classList.add('hidden');
                 if (tabGlosas) tabGlosas.classList.remove('hidden');
+                if (tabOcorrencias) tabOcorrencias.classList.add('hidden');
                 this.processarECalcular();
+            } else if (tabName === 'ocorrencias') {
+                setActive(btnTabOcorrencias);
+                if (tabMateriais) tabMateriais.classList.add('hidden');
+                if (tabGlosas) tabGlosas.classList.add('hidden');
+                if (tabOcorrencias) tabOcorrencias.classList.remove('hidden');
+                if (!this.dadosMedicaoAtual) {
+                    this.processarECalcular();
+                } else {
+                    this.renderOcorrenciasMedicao();
+                }
             }
             this.updateMedicaoSmartSummary();
         }
@@ -573,6 +612,7 @@
 
             this.atualizarKPIs(resultado);
             this.renderizarTabela();
+            this.renderOcorrenciasMedicao();
         }
 
         atualizarKPIs(resultado) {
@@ -872,6 +912,860 @@
                     </tr>
                 `;
             }).join('');
+        }
+
+        // =========================================================================
+        // ABA 4: OCORRÊNCIAS DA MEDIÇÃO (GLOSAS, ANISTIAS E DESCONSIDERAÇÕES)
+        // =========================================================================
+
+        coletarOcorrenciasMedicao() {
+            if (!this.dadosMedicaoAtual || !Array.isArray(this.dadosMedicaoAtual.itens)) {
+                return [];
+            }
+
+            const ocorrencias = [];
+
+            this.dadosMedicaoAtual.itens.forEach(item => {
+                const os = item.chamado || {};
+                const st = String(os.normalizedStatus || os.status || '').toLowerCase();
+                // Somente OSs concluídas no período (rejeitadas e canceladas não entram)
+                const isCancelOuRejeit = st.includes('cancel') || st.includes('rejeit');
+                const isConcluida = st.includes('conclu') || st.includes('resolv') || st.includes('fechad');
+                if (!isConcluida || isCancelOuRejeit) return;
+
+                const infracoes = Array.isArray(item.infracoes) ? item.infracoes : [];
+                const glosasAtivas = infracoes.filter(inf => !inf.anistiado && (Number(inf.percentualGlosa) || 0) > 0);
+                const glosasAnistiadas = infracoes.filter(inf => Boolean(inf.anistiado));
+
+                const fechamentosDescons = (Array.isArray(os.fechamentosList) ? os.fechamentosList : [])
+                    .filter(f => Boolean(f && f.desconsiderado));
+                const sessoesDescons = (Array.isArray(os.sessoesList) ? os.sessoesList : [])
+                    .filter(s => Boolean(s && s.desconsiderada));
+
+                const temGlosaAtiva = glosasAtivas.length > 0;
+                const temGlosaAnistiada = glosasAnistiadas.length > 0;
+                const temFechamentoDescons = fechamentosDescons.length > 0;
+                const temSessaoDescons = sessoesDescons.length > 0;
+
+                if (!temGlosaAtiva && !temGlosaAnistiada && !temFechamentoDescons && !temSessaoDescons) {
+                    return;
+                }
+
+                ocorrencias.push({
+                    ...item,
+                    osRef: os,
+                    glosasAtivas,
+                    glosasAnistiadas,
+                    fechamentosDescons,
+                    sessoesDescons,
+                    temGlosaAtiva,
+                    temGlosaAnistiada,
+                    temFechamentoDescons,
+                    temSessaoDescons,
+                    temDesconsideracao: temFechamentoDescons || temSessaoDescons
+                });
+            });
+
+            return ocorrencias;
+        }
+
+        setFiltroTipoOcorrencia(tipo) {
+            this.filtroTipoOcorrencia = tipo || 'ALL';
+            this.atualizarVisualFiltrosOcorrencias();
+            this.renderOcorrenciasMedicao();
+        }
+
+        setBuscaOcorrencias(valor) {
+            this.filtroBuscaOcorrencias = String(valor || '');
+            this.renderOcorrenciasMedicao();
+        }
+
+        atualizarVisualFiltrosOcorrencias() {
+            const ativo = this.filtroTipoOcorrencia || 'ALL';
+
+            // Sincroniza radio buttons no dropdown de Tipo de Ocorrência
+            document.querySelectorAll('input[name="ocorr-tipo-opt"]').forEach(rb => {
+                rb.checked = (rb.value === ativo);
+            });
+
+            // Sincroniza cards KPI clicáveis
+            const cardMap = [
+                { id: 'kpi-card-ocorr-total', activeWhen: ['ALL'], ringClass: 'border-2 border-secondary', defaultClass: 'border border-outline-variant' },
+                { id: 'kpi-card-ocorr-glosa', activeWhen: ['glosa_ativa'], ringClass: 'border-2 border-error ring-1 ring-error/30', defaultClass: 'border border-error/30' },
+                { id: 'kpi-card-ocorr-descons', activeWhen: ['desconsideracao', 'fechamento_descons', 'sessao_descons'], ringClass: 'border-2 border-amber-500 ring-1 ring-amber-400/40', defaultClass: 'border border-amber-200' },
+                { id: 'kpi-card-ocorr-anistia', activeWhen: ['anistiada'], ringClass: 'border-2 border-emerald-600 ring-1 ring-emerald-500/30', defaultClass: 'border border-emerald-200' }
+            ];
+
+            cardMap.forEach(c => {
+                const el = document.getElementById(c.id);
+                if (!el) return;
+                const isAct = c.activeWhen.includes(ativo);
+                el.classList.remove('border', 'border-2', 'border-secondary', 'border-outline-variant', 'border-error', 'border-error/30', 'border-amber-500', 'border-amber-200', 'border-emerald-600', 'border-emerald-200', 'ring-1', 'ring-error/30', 'ring-amber-400/40', 'ring-emerald-500/30');
+                const classesToAdd = (isAct ? c.ringClass : c.defaultClass).split(' ');
+                classesToAdd.forEach(cls => { if (cls) el.classList.add(cls); });
+            });
+
+            // Sincroniza botões Praça (P) / Viária (I) no dropdown de Protocolo
+            const btnPraca = document.getElementById('ocorr-prot-btn-praca');
+            const btnViaria = document.getElementById('ocorr-prot-btn-viaria');
+            const activePrefCls = 'flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-all text-center flex items-center justify-center gap-1 cursor-pointer bg-secondary text-white border-secondary shadow-xs';
+            const inactivePrefCls = 'flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-all text-center flex items-center justify-center gap-1 cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-secondary/15 hover:text-secondary hover:border-secondary/40';
+            if (btnPraca) btnPraca.className = (this.filtroOcorrProtPrefixo === 'P') ? activePrefCls : inactivePrefCls;
+            if (btnViaria) btnViaria.className = (this.filtroOcorrProtPrefixo === 'I') ? activePrefCls : inactivePrefCls;
+
+            // Sincroniza radio de ordenação de data
+            document.querySelectorAll('input[name="ocorr-data-sort"]').forEach(rb => {
+                rb.checked = (rb.value === (this.filtroOcorrDataSort || 'desc'));
+            });
+
+            // Sincroniza ícone de ordenação de impacto
+            const impIcon = document.getElementById('ocorr-impacto-sort-icon');
+            if (impIcon) {
+                impIcon.textContent = this.filtroOcorrImpactoSort === 'desc'
+                    ? 'arrow_downward'
+                    : (this.filtroOcorrImpactoSort === 'asc' ? 'arrow_upward' : 'swap_vert');
+            }
+
+            // Atualiza bolinhas indicadoras nos cabeçalhos das colunas
+            const indProt = document.getElementById('ocorr-prot-filter-indicator');
+            if (indProt) indProt.classList.toggle('hidden', !this.filtroOcorrProtTexto && !this.filtroOcorrProtPrefixo);
+
+            const indData = document.getElementById('ocorr-data-filter-indicator');
+            if (indData) indData.classList.toggle('hidden', !this.filtroOcorrDataTexto && this.filtroOcorrDataSort === 'desc');
+
+            const indOpLocal = document.getElementById('ocorr-op-local-filter-indicator');
+            if (indOpLocal) indOpLocal.classList.toggle('hidden', this.filtroOcorrOperador === 'ALL' && !this.filtroOcorrLocalTexto);
+
+            const indTipo = document.getElementById('ocorr-tipo-filter-indicator');
+            const temTipoGlosaSel = Array.isArray(this.filtroOcorrTiposGlosa) && this.filtroOcorrTiposGlosa.length > 0;
+            if (indTipo) indTipo.classList.toggle('hidden', ativo === 'ALL' && !temTipoGlosaSel);
+
+            const indMotivo = document.getElementById('ocorr-motivo-filter-indicator');
+            if (indMotivo) indMotivo.classList.toggle('hidden', !this.filtroOcorrMotivoTexto);
+
+            const indImpacto = document.getElementById('ocorr-impacto-sort-indicator');
+            if (indImpacto) indImpacto.classList.toggle('hidden', !this.filtroOcorrImpactoSort);
+
+            // Botão global "Limpar filtros" da tabela
+            const temAlgumFiltro = Boolean(
+                ativo !== 'ALL' ||
+                temTipoGlosaSel ||
+                this.filtroOcorrProtTexto ||
+                this.filtroOcorrProtPrefixo ||
+                this.filtroOcorrDataTexto ||
+                this.filtroOcorrDataSort !== 'desc' ||
+                this.filtroOcorrOperador !== 'ALL' ||
+                this.filtroOcorrLocalTexto ||
+                this.filtroOcorrMotivoTexto ||
+                this.filtroOcorrImpactoSort
+            );
+            const btnLimpar = document.getElementById('btn-limpar-filtros-ocorrencias');
+            if (btnLimpar) {
+                btnLimpar.classList.toggle('hidden', !temAlgumFiltro);
+                btnLimpar.classList.toggle('inline-flex', temAlgumFiltro);
+            }
+        }
+
+        // --- Handlers dos Dropdowns de Cabeçalho da Aba Ocorrências ---
+
+        toggleOcorrProtFilterDropdown(event) {
+            if (event) { event.stopPropagation(); event.preventDefault(); }
+            const trigger = document.getElementById('ocorr-prot-filter-trigger');
+            const dropdown = document.getElementById('ocorr-prot-filter-dropdown');
+            this.openFloatingDropdown(trigger, dropdown);
+            const input = document.getElementById('ocorr-prot-search-input');
+            if (input && dropdown && !dropdown.classList.contains('hidden')) {
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        toggleOcorrProtPrefix(prefix) {
+            this.filtroOcorrProtPrefixo = (this.filtroOcorrProtPrefixo === prefix) ? '' : prefix;
+            this.renderOcorrenciasMedicao();
+        }
+
+        setOcorrProtSearch(val) {
+            this.filtroOcorrProtTexto = String(val || '');
+            this.renderOcorrenciasMedicao();
+        }
+
+        clearOcorrProtFilter() {
+            this.filtroOcorrProtTexto = '';
+            this.filtroOcorrProtPrefixo = '';
+            const input = document.getElementById('ocorr-prot-search-input');
+            if (input) input.value = '';
+            this.closeAllDropdowns();
+            this.renderOcorrenciasMedicao();
+        }
+
+        toggleOcorrDataFilterDropdown(event) {
+            if (event) { event.stopPropagation(); event.preventDefault(); }
+            const trigger = document.getElementById('ocorr-data-filter-trigger');
+            const dropdown = document.getElementById('ocorr-data-filter-dropdown');
+            this.openFloatingDropdown(trigger, dropdown);
+        }
+
+        setOcorrDataSort(dir) {
+            this.filtroOcorrDataSort = (dir === 'asc') ? 'asc' : 'desc';
+            this.filtroOcorrImpactoSort = '';
+            this.renderOcorrenciasMedicao();
+        }
+
+        setOcorrDataSearch(val) {
+            this.filtroOcorrDataTexto = String(val || '');
+            this.renderOcorrenciasMedicao();
+        }
+
+        clearOcorrDataFilter() {
+            this.filtroOcorrDataSort = 'desc';
+            this.filtroOcorrDataTexto = '';
+            const input = document.getElementById('ocorr-data-search-input');
+            if (input) input.value = '';
+            this.closeAllDropdowns();
+            this.renderOcorrenciasMedicao();
+        }
+
+        toggleOcorrOpLocalFilterDropdown(event) {
+            if (event) { event.stopPropagation(); event.preventDefault(); }
+            this.popularSeletorOperadoresOcorrencias();
+            const trigger = document.getElementById('ocorr-op-local-filter-trigger');
+            const dropdown = document.getElementById('ocorr-op-local-filter-dropdown');
+            this.openFloatingDropdown(trigger, dropdown);
+            const input = document.getElementById('ocorr-local-search-input');
+            if (input && dropdown && !dropdown.classList.contains('hidden')) {
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        popularSeletorOperadoresOcorrencias() {
+            const container = document.getElementById('ocorr-operador-list-container');
+            if (!container) return;
+            const todas = this.coletarOcorrenciasMedicao();
+            const ops = Array.from(new Set(todas.map(o => String(o.operador || '').trim()).filter(Boolean))).sort();
+            const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+            let html = `
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-surface-container-low rounded cursor-pointer font-medium">
+                    <input type="radio" name="ocorr-op-opt" value="ALL" ${this.filtroOcorrOperador === 'ALL' ? 'checked' : ''} onchange="window.medicaoController.setOcorrOperadorFilter('ALL')" class="text-secondary focus:ring-secondary cursor-pointer">
+                    <span>Todos os Operadores</span>
+                </label>
+                <div class="border-t border-outline-variant/30 my-0.5"></div>
+            `;
+            ops.forEach(op => {
+                const checked = this.filtroOcorrOperador === op ? 'checked' : '';
+                html += `
+                    <label class="flex items-center gap-2 px-2 py-1 hover:bg-surface-container-low rounded cursor-pointer truncate">
+                        <input type="radio" name="ocorr-op-opt" value="${esc(op)}" ${checked} onchange="window.medicaoController.setOcorrOperadorFilter('${esc(op)}')" class="text-secondary focus:ring-secondary cursor-pointer">
+                        <span class="truncate" title="${esc(op)}">${esc(op)}</span>
+                    </label>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        setOcorrOperadorFilter(op) {
+            this.filtroOcorrOperador = op || 'ALL';
+            this.renderOcorrenciasMedicao();
+            this.closeAllDropdowns();
+        }
+
+        setOcorrLocalSearch(val) {
+            this.filtroOcorrLocalTexto = String(val || '');
+            this.renderOcorrenciasMedicao();
+        }
+
+        clearOcorrOpLocalFilter() {
+            this.filtroOcorrOperador = 'ALL';
+            this.filtroOcorrLocalTexto = '';
+            const input = document.getElementById('ocorr-local-search-input');
+            if (input) input.value = '';
+            this.closeAllDropdowns();
+            this.renderOcorrenciasMedicao();
+        }
+
+        getInfoTipoGlosaOcorrencia(inf) {
+            if (!inf) return { key: 'outro', label: 'Outra Glosa' };
+            const rid = String(inf.regraId || '');
+            if (rid === 'atraso_execucao') {
+                return { key: 'atraso_execucao', label: 'Item 7.1.4 · Atraso na Conclusão' };
+            }
+            if (rid === 'sem_plaqueta') {
+                return { key: 'sem_plaqueta', label: 'Item 7.6.3 · Ausência/Avaria de Plaqueta' };
+            }
+            if (rid === 'reuniao_semanal_8_7') {
+                return { key: 'reuniao_semanal_8_7', label: 'Item 8.7.1 · Reunião Semanal' };
+            }
+            if (rid === 'reuniao_reincidencia_8_7_2') {
+                return { key: 'reuniao_reincidencia_8_7_2', label: 'Item 8.7.2 · Reincidência Reuniões' };
+            }
+            const art = String(inf.artigoTR || '').trim();
+            const nome = String(inf.nome || 'Glosa Administrativa').trim();
+            const key = `manual::${(art || nome).toLowerCase()}::${nome.toLowerCase()}`;
+            const label = (art && art.toLowerCase() !== 'administrativo')
+                ? `${art} · ${nome}`
+                : `Manual · ${nome}`;
+            return { key, label };
+        }
+
+        popularTiposGlosaOcorrencias() {
+            const container = document.getElementById('ocorr-tipo-glosa-list-container');
+            if (!container) return;
+
+            const todas = this.coletarOcorrenciasMedicao();
+            const mapa = new Map();
+
+            // Garante que as regras padrão do TR apareçam com contagem (mesmo se 0 ou >0)
+            const defaults = [
+                { key: 'atraso_execucao', label: 'Item 7.1.4 · Atraso na Conclusão' },
+                { key: 'sem_plaqueta', label: 'Item 7.6.3 · Ausência/Avaria de Plaqueta' },
+                { key: 'reuniao_semanal_8_7', label: 'Item 8.7.1 · Reunião Semanal' },
+                { key: 'reuniao_reincidencia_8_7_2', label: 'Item 8.7.2 · Reincidência Reuniões' }
+            ];
+            defaults.forEach(d => mapa.set(d.key, { ...d, count: 0, isDefault: true }));
+
+            todas.forEach(o => {
+                const seenKeysNaOS = new Set();
+                const todasInf = [...(o.glosasAtivas || []), ...(o.glosasAnistiadas || [])];
+                todasInf.forEach(inf => {
+                    const info = this.getInfoTipoGlosaOcorrencia(inf);
+                    if (!mapa.has(info.key)) {
+                        mapa.set(info.key, { key: info.key, label: info.label, count: 0, isDefault: false });
+                    }
+                    if (!seenKeysNaOS.has(info.key)) {
+                        seenKeysNaOS.add(info.key);
+                        mapa.get(info.key).count++;
+                    }
+                });
+            });
+
+            // Exibe todas que têm count > 0, ou as duas principais (7.1.4 e 7.6.3) mesmo se 0
+            const lista = Array.from(mapa.values()).filter(item =>
+                item.count > 0 || item.key === 'atraso_execucao' || item.key === 'sem_plaqueta'
+            );
+
+            if (lista.length === 0) {
+                container.innerHTML = `<div class="px-2 py-2 text-[11px] text-on-surface-variant italic">Nenhuma glosa registrada neste período.</div>`;
+                return;
+            }
+
+            const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const selecionados = new Set(this.filtroOcorrTiposGlosa || []);
+
+            container.innerHTML = lista.map(item => {
+                const checked = selecionados.has(item.key) ? 'checked' : '';
+                const muted = item.count === 0 ? 'opacity-60' : '';
+                return `
+                    <label class="flex items-center justify-between gap-2 px-2 py-1 hover:bg-surface-container-low rounded cursor-pointer ${muted}">
+                        <span class="flex items-center gap-2 min-w-0">
+                            <input type="checkbox" value="${esc(item.key)}" ${checked} onchange="window.medicaoController.toggleOcorrTipoGlosa('${esc(item.key)}', this.checked)" class="rounded text-rose-600 focus:ring-rose-500 cursor-pointer shrink-0">
+                            <span class="truncate text-[11.5px] text-on-surface" title="${esc(item.label)}">${esc(item.label)}</span>
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-surface-container text-on-surface-variant'} shrink-0">${item.count}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        toggleOcorrTipoGlosa(chave, checked) {
+            if (!Array.isArray(this.filtroOcorrTiposGlosa)) this.filtroOcorrTiposGlosa = [];
+            if (checked) {
+                if (!this.filtroOcorrTiposGlosa.includes(chave)) {
+                    this.filtroOcorrTiposGlosa.push(chave);
+                }
+            } else {
+                this.filtroOcorrTiposGlosa = this.filtroOcorrTiposGlosa.filter(k => k !== chave);
+            }
+            this.renderOcorrenciasMedicao();
+        }
+
+        clearOcorrTipoFilter() {
+            this.filtroTipoOcorrencia = 'ALL';
+            this.filtroOcorrTiposGlosa = [];
+            this.popularTiposGlosaOcorrencias();
+            this.closeAllDropdowns();
+            this.renderOcorrenciasMedicao();
+        }
+
+        toggleOcorrTipoFilterDropdown(event) {
+            if (event) { event.stopPropagation(); event.preventDefault(); }
+            this.popularTiposGlosaOcorrencias();
+            const trigger = document.getElementById('ocorr-tipo-filter-trigger');
+            const dropdown = document.getElementById('ocorr-tipo-filter-dropdown');
+            this.openFloatingDropdown(trigger, dropdown);
+        }
+
+        toggleOcorrMotivoFilterDropdown(event) {
+            if (event) { event.stopPropagation(); event.preventDefault(); }
+            const trigger = document.getElementById('ocorr-motivo-filter-trigger');
+            const dropdown = document.getElementById('ocorr-motivo-filter-dropdown');
+            this.openFloatingDropdown(trigger, dropdown);
+            const input = document.getElementById('ocorr-motivo-search-input');
+            if (input && dropdown && !dropdown.classList.contains('hidden')) {
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        setOcorrMotivoSearch(val) {
+            this.filtroOcorrMotivoTexto = String(val || '');
+            this.renderOcorrenciasMedicao();
+        }
+
+        clearOcorrMotivoFilter() {
+            this.filtroOcorrMotivoTexto = '';
+            const input = document.getElementById('ocorr-motivo-search-input');
+            if (input) input.value = '';
+            this.closeAllDropdowns();
+            this.renderOcorrenciasMedicao();
+        }
+
+        alternarOrdenacaoImpactoOcorrencias() {
+            if (!this.filtroOcorrImpactoSort) this.filtroOcorrImpactoSort = 'desc';
+            else if (this.filtroOcorrImpactoSort === 'desc') this.filtroOcorrImpactoSort = 'asc';
+            else this.filtroOcorrImpactoSort = '';
+            this.renderOcorrenciasMedicao();
+        }
+
+        limparTodosFiltrosOcorrencias() {
+            this.filtroTipoOcorrencia = 'ALL';
+            this.filtroOcorrTiposGlosa = [];
+            this.filtroBuscaOcorrencias = '';
+            this.filtroOcorrProtTexto = '';
+            this.filtroOcorrProtPrefixo = '';
+            this.filtroOcorrDataSort = 'desc';
+            this.filtroOcorrDataTexto = '';
+            this.filtroOcorrOperador = 'ALL';
+            this.filtroOcorrLocalTexto = '';
+            this.filtroOcorrMotivoTexto = '';
+            this.filtroOcorrImpactoSort = '';
+            ['ocorr-prot-search-input', 'ocorr-data-search-input', 'ocorr-local-search-input', 'ocorr-motivo-search-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            this.closeAllDropdowns();
+            this.renderOcorrenciasMedicao();
+        }
+
+        renderOcorrenciasMedicao() {
+            const todas = this.coletarOcorrenciasMedicao();
+            const formatCurrency = (val) => (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const esc = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const formatShortDate = (dt) => {
+                if (!dt) return '--/--';
+                const d = (dt instanceof Date) ? dt : new Date(dt);
+                if (isNaN(d.getTime())) return '--/--';
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+            };
+
+            // Atualiza badge da 4ª aba
+            const badgeTab = document.getElementById('badge-tab-ocorrencias');
+            if (badgeTab) {
+                badgeTab.textContent = String(todas.length);
+                badgeTab.classList.toggle('hidden', todas.length === 0);
+            }
+
+            // Calcula KPIs do período
+            let qtdGlosaAtiva = 0;
+            let valorTotalGlosaAtiva = 0;
+            let qtdComDescons = 0;
+            let totalFechDescons = 0;
+            let totalSessDescons = 0;
+            let qtdAnistiadas = 0;
+
+            todas.forEach(o => {
+                if (o.temGlosaAtiva) {
+                    qtdGlosaAtiva++;
+                    valorTotalGlosaAtiva += (Number(o.valorGlosa) || 0);
+                }
+                if (o.temDesconsideracao) {
+                    qtdComDescons++;
+                    totalFechDescons += o.fechamentosDescons.length;
+                    totalSessDescons += o.sessoesDescons.length;
+                }
+                if (o.temGlosaAnistiada) {
+                    qtdAnistiadas++;
+                }
+            });
+
+            const elTotal = document.getElementById('kpi-ocorr-total');
+            const elGlosas = document.getElementById('kpi-ocorr-glosas');
+            const elGlosasVal = document.getElementById('kpi-ocorr-glosas-valor');
+            const elDescons = document.getElementById('kpi-ocorr-descons');
+            const elDesconsDet = document.getElementById('kpi-ocorr-descons-detalhe');
+            const elAnist = document.getElementById('kpi-ocorr-anistiadas');
+
+            if (elTotal) elTotal.textContent = todas.length.toLocaleString('pt-BR');
+            if (elGlosas) elGlosas.textContent = qtdGlosaAtiva.toLocaleString('pt-BR');
+            if (elGlosasVal) elGlosasVal.textContent = `- ${formatCurrency(valorTotalGlosaAtiva)}`;
+            if (elDescons) elDescons.textContent = qtdComDescons.toLocaleString('pt-BR');
+            if (elDesconsDet) elDesconsDet.textContent = `${totalFechDescons} fechamento(s) · ${totalSessDescons} sessão(ões)`;
+            if (elAnist) elAnist.textContent = qtdAnistiadas.toLocaleString('pt-BR');
+
+            this.atualizarVisualFiltrosOcorrencias();
+
+            // Aplica filtros das colunas do cabeçalho + KPIs + Busca Inteligente
+            const tipoSel = this.filtroTipoOcorrencia || 'ALL';
+            const protPrefixo = String(this.filtroOcorrProtPrefixo || '').toUpperCase().trim();
+            const protTerm = String(this.filtroOcorrProtTexto || '').toLowerCase().trim();
+            const dataTerm = String(this.filtroOcorrDataTexto || '').toLowerCase().trim();
+            const opSel = this.filtroOcorrOperador || 'ALL';
+            const localTerm = String(this.filtroOcorrLocalTexto || '').toLowerCase().trim();
+            const motivoTerm = String(this.filtroOcorrMotivoTexto || '').toLowerCase().trim();
+            const globalTerm = String(this.filtroBusca || '').toLowerCase().trim();
+
+            const filtradas = todas.filter(o => {
+                // 1. Tipo de ocorrência (Categoria)
+                if (tipoSel === 'glosa_ativa' && !o.temGlosaAtiva) return false;
+                if (tipoSel === 'desconsideracao' && !o.temDesconsideracao) return false;
+                if (tipoSel === 'fechamento_descons' && !o.temFechamentoDescons) return false;
+                if (tipoSel === 'sessao_descons' && !o.temSessaoDescons) return false;
+                if (tipoSel === 'anistiada' && !o.temGlosaAnistiada) return false;
+
+                // 1b. Filtro por Tipo Específico de Glosa (múltipla escolha)
+                if (Array.isArray(this.filtroOcorrTiposGlosa) && this.filtroOcorrTiposGlosa.length > 0) {
+                    const poolGlosas = (tipoSel === 'glosa_ativa')
+                        ? (o.glosasAtivas || [])
+                        : (tipoSel === 'anistiada'
+                            ? (o.glosasAnistiadas || [])
+                            : [...(o.glosasAtivas || []), ...(o.glosasAnistiadas || [])]);
+                    const chavesDaOS = new Set(poolGlosas.map(inf => this.getInfoTipoGlosaOcorrencia(inf).key));
+                    const bateuAlguma = this.filtroOcorrTiposGlosa.some(k => chavesDaOS.has(k));
+                    if (!bateuAlguma) return false;
+                }
+
+                // 2. OS / Tipo (Prefixo P/I + texto do protocolo)
+                if (protPrefixo) {
+                    if (!String(o.protocolo || '').toUpperCase().startsWith(protPrefixo)) return false;
+                }
+                if (protTerm) {
+                    const pStr = String(o.protocolo || '').toLowerCase();
+                    const tStr = String(o.tipo || '').toLowerCase();
+                    if (!pStr.includes(protTerm) && !tStr.includes(protTerm)) return false;
+                }
+
+                // 3. Data de conclusão
+                if (dataTerm) {
+                    const dtStr = formatShortDate(o.dataConclusao).toLowerCase();
+                    if (!dtStr.includes(dataTerm)) return false;
+                }
+
+                // 4. Operador & Local
+                if (opSel !== 'ALL' && String(o.operador || '').trim() !== opSel) return false;
+                if (localTerm) {
+                    const endStr = String(o.endereco || o.osRef?.pracaNome || '').toLowerCase();
+                    const probStr = String(o.problema || '').toLowerCase();
+                    if (!endStr.includes(localTerm) && !probStr.includes(localTerm)) return false;
+                }
+
+                // 5. Motivo / Justificativa & Responsável
+                if (motivoTerm) {
+                    const hayMotivo = [
+                        ...o.glosasAtivas.map(g => `${g.artigoTR || ''} ${g.nome || ''} ${g.detalhe || ''} ${g.aplicado_por || ''}`),
+                        ...o.glosasAnistiadas.map(g => `${g.artigoTR || ''} ${g.nome || ''} ${g.justificativa || ''}`),
+                        ...o.fechamentosDescons.map(f => `fechamento #${f.numero || f.numero_fechamento || ''} ${f.motivo_desconsideracao || ''} ${f.desconsiderado_por || ''}`),
+                        ...o.sessoesDescons.map(s => `sessao #${s.numero || s.numero_sessao || ''} ${s.motivo_desconsideracao || ''} ${s.desconsiderada_por || ''}`)
+                    ].join(' ').toLowerCase();
+                    if (!hayMotivo.includes(motivoTerm)) return false;
+                }
+
+                // 6. Busca inteligente do cabeçalho superior
+                if (this.isSmartSearchActive() && window.SmartSearchEngine && typeof window.SmartSearchEngine.matchMedicaoGlosaItem === 'function') {
+                    const smartRes = window.SmartSearchEngine.matchMedicaoGlosaItem(o, this.smartSearchState);
+                    if (!smartRes.matched) return false;
+                    o._smartHL = smartRes.highlightTerms;
+                } else {
+                    o._smartHL = null;
+                    if (globalTerm) {
+                        const hayGlobal = [
+                            o.protocolo, o.endereco, o.operador, o.problema, o.tipo,
+                            ...o.glosasAtivas.map(g => `${g.artigoTR} ${g.nome} ${g.detalhe}`),
+                            ...o.glosasAnistiadas.map(g => `${g.artigoTR} ${g.nome} ${g.justificativa}`),
+                            ...o.fechamentosDescons.map(f => `${f.motivo_desconsideracao || ''} ${f.desconsiderado_por || ''}`),
+                            ...o.sessoesDescons.map(s => `${s.motivo_desconsideracao || ''} ${s.desconsiderada_por || ''}`)
+                        ].join(' ').toLowerCase();
+                        if (!hayGlobal.includes(globalTerm)) return false;
+                    }
+                }
+
+                return true;
+            });
+
+            // Ordenação (por impacto se ativo, senão por data de conclusão)
+            if (this.filtroOcorrImpactoSort === 'desc') {
+                filtradas.sort((a, b) => (Number(b.valorGlosa) || 0) - (Number(a.valorGlosa) || 0));
+            } else if (this.filtroOcorrImpactoSort === 'asc') {
+                filtradas.sort((a, b) => (Number(a.valorGlosa) || 0) - (Number(b.valorGlosa) || 0));
+            } else {
+                const dir = (this.filtroOcorrDataSort === 'asc') ? 1 : -1;
+                filtradas.sort((a, b) => {
+                    const tA = a.dataConclusao ? new Date(a.dataConclusao).getTime() : 0;
+                    const tB = b.dataConclusao ? new Date(b.dataConclusao).getTime() : 0;
+                    return (tA - tB) * dir;
+                });
+            }
+
+            // Atualiza resumo de contagem acima da tabela
+            const elResumo = document.getElementById('ocorr-resumo-contagem');
+            if (elResumo) {
+                elResumo.textContent = filtradas.length === todas.length
+                    ? `${todas.length} ocorrência(s) no período`
+                    : `${filtradas.length} de ${todas.length} ocorrência(s) exibida(s)`;
+            }
+
+            this.ocorrenciasFiltradasAtual = filtradas;
+            this.lastSmartCounts.ocorrencias = filtradas.length;
+            this.lastSmartCounts.ocorrenciasTotal = todas.length;
+            this.updateMedicaoSmartSummary();
+
+            const tbody = document.getElementById('tbodyOcorrenciasMedicao');
+            const emptyState = document.getElementById('emptyStateOcorrencias');
+            if (!tbody) return;
+
+            if (emptyState) {
+                emptyState.classList.toggle('hidden', filtradas.length > 0);
+            }
+
+            if (filtradas.length === 0) {
+                tbody.innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = filtradas.map(o => {
+                const shl = o._smartHL || {};
+                const os = o.osRef || {};
+                const isTravada = Boolean(os.travadaPagamento);
+                const temAlgumaGlosa = o.temGlosaAtiva || o.temGlosaAnistiada;
+
+                // Badges de ocorrências
+                const badges = [];
+                o.glosasAtivas.forEach(g => {
+                    const origem = g.isManualAdmin ? 'Manual' : (g.artigoTR || 'TR');
+                    badges.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-100 text-rose-800 border border-rose-200" title="${esc(g.nome || origem)}">
+                            <span class="material-symbols-outlined text-[12px]">gavel</span>
+                            <span>${this.hlMedicao(origem, shl.glosa)} (-${Number(g.percentualGlosa || 0)}%)</span>
+                        </span>
+                    `);
+                });
+                o.fechamentosDescons.forEach((f, idx) => {
+                    const num = f.numero || f.numero_fechamento || (idx + 1);
+                    badges.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                            <span class="material-symbols-outlined text-[12px]">block</span>
+                            <span>Fechamento #${num} Desconsiderado</span>
+                        </span>
+                    `);
+                });
+                o.sessoesDescons.forEach((s, idx) => {
+                    const num = s.numero || s.numero_sessao || (idx + 1);
+                    badges.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-purple-100 text-purple-900 border border-purple-200">
+                            <span class="material-symbols-outlined text-[12px]">event_busy</span>
+                            <span>Sessão #${num} Desconsiderada</span>
+                        </span>
+                    `);
+                });
+                o.glosasAnistiadas.forEach(g => {
+                    badges.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 line-through" title="Glosa relevada pelo fiscal">
+                            <span class="material-symbols-outlined text-[12px]">verified</span>
+                            <span>Anistiada: ${esc(g.artigoTR || g.nome || 'TR')} (-${Number(g.percentualGlosa || 0)}%)</span>
+                        </span>
+                    `);
+                });
+
+                // Lista detalhada de motivos / responsáveis
+                const detalhes = [];
+                o.glosasAtivas.forEach(g => {
+                    const resp = g.isManualAdmin && g.aplicado_por ? ` · por ${esc(g.aplicado_por)}` : '';
+                    detalhes.push(`
+                        <div class="text-[11px] leading-snug text-on-surface">
+                            <span class="font-bold text-rose-700">${esc(g.artigoTR || g.nome || 'Glosa')}:</span>
+                            <span>${esc(g.detalhe || g.nome || 'Penalidade aplicada.')}</span>
+                            ${resp ? `<span class="text-[10px] text-on-surface-variant">${resp}</span>` : ''}
+                        </div>
+                    `);
+                });
+                o.fechamentosDescons.forEach((f, idx) => {
+                    const num = f.numero || f.numero_fechamento || (idx + 1);
+                    const motivo = f.motivo_desconsideracao || 'Motivo não informado';
+                    const por = f.desconsiderado_por ? `por ${esc(f.desconsiderado_por)}` : '';
+                    const em = f.desconsiderado_em ? ` em ${formatShortDate(f.desconsiderado_em)}` : '';
+                    const meta = (por || em) ? `<span class="text-[10px] text-on-surface-variant"> (${por}${em})</span>` : '';
+                    detalhes.push(`
+                        <div class="text-[11px] leading-snug text-on-surface">
+                            <span class="font-bold text-amber-800">Fechamento #${num}:</span>
+                            <span>${esc(motivo)}</span>${meta}
+                        </div>
+                    `);
+                });
+                o.sessoesDescons.forEach((s, idx) => {
+                    const num = s.numero || s.numero_sessao || (idx + 1);
+                    const motivo = s.motivo_desconsideracao || 'Motivo não informado';
+                    const por = s.desconsiderada_por ? `por ${esc(s.desconsiderada_por)}` : '';
+                    const em = s.desconsiderada_em ? ` em ${formatShortDate(s.desconsiderada_em)}` : '';
+                    const duracao = s.duracao_minutos ? ` · ${s.duracao_minutos} min abatidos` : '';
+                    const meta = (por || em || duracao) ? `<span class="text-[10px] text-on-surface-variant"> (${por}${em}${duracao})</span>` : '';
+                    detalhes.push(`
+                        <div class="text-[11px] leading-snug text-on-surface">
+                            <span class="font-bold text-purple-800">Sessão #${num}:</span>
+                            <span>${esc(motivo)}</span>${meta}
+                        </div>
+                    `);
+                });
+                o.glosasAnistiadas.forEach(g => {
+                    const just = g.justificativa || 'Relevada pelo fiscal sem justificativa textual.';
+                    detalhes.push(`
+                        <div class="text-[11px] leading-snug text-on-surface-variant">
+                            <span class="font-bold text-emerald-700">Anistia (${esc(g.artigoTR || 'TR')}):</span>
+                            <span>${esc(just)}</span>
+                        </div>
+                    `);
+                });
+
+                // Impacto financeiro / quantitativo
+                const impactos = [];
+                if (o.temGlosaAtiva) {
+                    impactos.push(`<div class="font-bold text-error font-mono">-${formatCurrency(o.valorGlosa)}</div>`);
+                    impactos.push(`<div class="text-[10px] font-semibold text-rose-700">-${o.percentualGlosa}% s/ ${formatCurrency(o.valores?.valorTotalBruto || 0)}</div>`);
+                }
+                if (o.temFechamentoDescons) {
+                    impactos.push(`<div class="text-[10.5px] font-semibold text-amber-800">${o.fechamentosDescons.length} fechamento(s) abatido(s)</div>`);
+                }
+                if (o.temSessaoDescons) {
+                    const minAbatidos = o.sessoesDescons.reduce((acc, s) => acc + (Number(s.duracao_minutos) || 0), 0);
+                    const durTxt = minAbatidos > 0 ? ` (${(minAbatidos / 60).toFixed(1).replace('.', ',')}h)` : '';
+                    impactos.push(`<div class="text-[10.5px] font-semibold text-purple-800">${o.sessoesDescons.length} sessão(ões) abatida(s)${durTxt}</div>`);
+                }
+                if (!o.temGlosaAtiva && !o.temDesconsideracao && o.temGlosaAnistiada) {
+                    impactos.push(`<div class="text-[10.5px] font-semibold text-emerald-700">Sem desconto (relevada)</div>`);
+                }
+
+                const enderecoTxt = o.endereco || os.pracaNome || 'Endereço não informado';
+
+                return `
+                    <tr class="hover:bg-surface-container-low/60 transition-colors text-xs cursor-pointer group" onclick="if (!event.target.closest('button, a, input')) window.abrirDetalhesOSModal('${esc(o.protocolo)}')">
+                        <td class="py-3 px-3 whitespace-nowrap align-top">
+                            <div class="flex items-center gap-1.5 font-bold text-on-surface">
+                                <span class="group-hover:text-secondary group-hover:underline">#${this.hlMedicao(o.protocolo, shl.protocolo)}</span>
+                                <span class="material-symbols-outlined text-[14px] text-secondary">open_in_new</span>
+                            </div>
+                            <span class="text-[10px] text-on-surface-variant block">${esc(o.tipo)}</span>
+                            ${isTravada ? `<span class="mt-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-200 text-slate-700"><span class="material-symbols-outlined text-[11px]">lock</span>Travada</span>` : ''}
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap align-top">
+                            <span class="font-medium text-on-surface block">${formatShortDate(o.dataConclusao)}</span>
+                            <span class="text-[10px] text-on-surface-variant">Abertura: ${formatShortDate(o.dataAbertura)}</span>
+                        </td>
+                        <td class="py-3 px-3 align-top max-w-[240px]">
+                            <div class="font-semibold text-on-surface truncate" title="${esc(o.operador)}">${this.hlMedicao(o.operador, shl.operador)}</div>
+                            <div class="text-[11px] text-on-surface-variant break-words leading-snug mt-0.5">${this.hlMedicao(enderecoTxt, shl.endereco)}</div>
+                        </td>
+                        <td class="py-3 px-3 align-top min-w-[200px]">
+                            <div class="flex flex-wrap gap-1">${badges.join('')}</div>
+                        </td>
+                        <td class="py-3 px-3 align-top min-w-[240px] max-w-[360px]">
+                            <div class="space-y-1.5">${detalhes.join('')}</div>
+                        </td>
+                        <td class="py-3 px-3 text-right align-top whitespace-nowrap">
+                            ${impactos.join('')}
+                        </td>
+                        <td class="py-3 px-3 text-center align-top whitespace-nowrap">
+                            <div class="flex items-center justify-center gap-1">
+                                <button type="button" onclick="window.abrirDetalhesOSModal('${esc(o.protocolo)}')" class="p-1.5 rounded-lg text-secondary hover:bg-secondary/10 transition-colors cursor-pointer" title="Abrir detalhes completos da OS">
+                                    <span class="material-symbols-outlined text-[18px]">visibility</span>
+                                </button>
+                                ${temAlgumaGlosa ? `
+                                    <button type="button" onclick="window.medicaoController.abrirModalAuditarGlosa('${esc(o.protocolo)}')" class="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 transition-colors cursor-pointer" title="Auditar / Anistiar glosa desta OS">
+                                        <span class="material-symbols-outlined text-[18px]">gavel</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        exportarOcorrenciasCSV() {
+            const lista = (this.ocorrenciasFiltradasAtual && this.ocorrenciasFiltradasAtual.length > 0)
+                ? this.ocorrenciasFiltradasAtual
+                : this.coletarOcorrenciasMedicao();
+
+            if (!lista || lista.length === 0) {
+                if (typeof window.showAlertModal === 'function') {
+                    window.showAlertModal('Nenhuma ocorrência encontrada para exportar no período/filtro atual.');
+                }
+                return;
+            }
+
+            const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+            const fmtDate = (dt) => {
+                if (!dt) return '';
+                const d = (dt instanceof Date) ? dt : new Date(dt);
+                if (isNaN(d.getTime())) return '';
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+            };
+
+            const headers = [
+                'Protocolo',
+                'Tipo OS',
+                'Data Abertura',
+                'Data Conclusão',
+                'Operador',
+                'Endereço / Praça',
+                'Tipos de Ocorrência',
+                'Motivos / Justificativas e Responsáveis',
+                'Valor Bruto (R$)',
+                'Glosa (%)',
+                'Valor Glosa (R$)',
+                'Valor Líquido (R$)',
+                'Qtd Fechamentos Desconsiderados',
+                'Qtd Sessões Desconsideradas'
+            ];
+
+            const lines = [headers.join(';')];
+
+            lista.forEach(o => {
+                const tipos = [];
+                if (o.temGlosaAtiva) tipos.push(`Glosa Ativa (${o.glosasAtivas.map(g => `${g.artigoTR || 'Manual'} -${g.percentualGlosa}%`).join(', ')})`);
+                if (o.temFechamentoDescons) tipos.push(`Fechamento Desconsiderado (${o.fechamentosDescons.length})`);
+                if (o.temSessaoDescons) tipos.push(`Sessão Desconsiderada (${o.sessoesDescons.length})`);
+                if (o.temGlosaAnistiada) tipos.push(`Glosa Anistiada (${o.glosasAnistiadas.length})`);
+
+                const motivos = [];
+                o.glosasAtivas.forEach(g => motivos.push(`[Glosa ${g.artigoTR || g.nome}] ${g.detalhe || ''}${g.aplicado_por ? ` (${g.aplicado_por})` : ''}`));
+                o.fechamentosDescons.forEach((f, idx) => motivos.push(`[Fechamento #${f.numero || f.numero_fechamento || (idx + 1)}] ${f.motivo_desconsideracao || 'Sem motivo'}${f.desconsiderado_por ? ` - por ${f.desconsiderado_por}` : ''}`));
+                o.sessoesDescons.forEach((s, idx) => motivos.push(`[Sessão #${s.numero || s.numero_sessao || (idx + 1)}] ${s.motivo_desconsideracao || 'Sem motivo'}${s.desconsiderada_por ? ` - por ${s.desconsiderada_por}` : ''}`));
+                o.glosasAnistiadas.forEach(g => motivos.push(`[Anistia ${g.artigoTR || g.nome}] ${g.justificativa || 'Relevada pelo fiscal'}`));
+
+                const row = [
+                    csvEsc(o.protocolo),
+                    csvEsc(o.tipo),
+                    csvEsc(fmtDate(o.dataAbertura)),
+                    csvEsc(fmtDate(o.dataConclusao)),
+                    csvEsc(o.operador),
+                    csvEsc(o.endereco),
+                    csvEsc(tipos.join(' | ')),
+                    csvEsc(motivos.join(' | ')),
+                    (Number(o.valores?.valorTotalBruto) || 0).toFixed(2).replace('.', ','),
+                    (Number(o.percentualGlosa) || 0).toFixed(1).replace('.', ','),
+                    (Number(o.valorGlosa) || 0).toFixed(2).replace('.', ','),
+                    (Number(o.valorLiquido) || 0).toFixed(2).replace('.', ','),
+                    o.fechamentosDescons.length,
+                    o.sessoesDescons.length
+                ];
+                lines.push(row.join(';'));
+            });
+
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ocorrencias_medicao_${this.filtroMesAno || 'periodo'}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }
 
         abrirModalAuditarGlosa(protocolo) {
@@ -1653,15 +2547,63 @@
 
             if (badge) {
                 if (faltas > 0) {
-                    badge.textContent = `${faltas} falta${faltas > 1 ? 's' : ''}${temReincidencia ? ' (Reincidência -15%)' : ''}`;
+                    badge.textContent = `${faltas} falta${faltas > 1 ? 's' : ''}${temReincidencia ? ' (-15%)' : ''}`;
                     badge.className = temReincidencia
-                        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-200 text-rose-900 border border-rose-400 animate-pulse'
-                        : 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200';
+                        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-200 text-rose-900 border border-rose-400 animate-pulse shrink-0'
+                        : 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 shrink-0';
                     badge.classList.remove('hidden');
                 } else {
                     badge.classList.add('hidden');
                 }
             }
+
+            const badgeGestao = document.getElementById('badge-gestao-tr-alerta');
+            if (badgeGestao) {
+                if (faltas > 0) {
+                    badgeGestao.textContent = String(faltas);
+                    badgeGestao.title = `${faltas} falta(s) em reuniões semanais${temReincidencia ? ' (Reincidência -15%)' : ''}`;
+                    badgeGestao.className = temReincidencia
+                        ? 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-200 text-rose-900 border border-rose-400 animate-pulse'
+                        : 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200';
+                    badgeGestao.classList.remove('hidden');
+                } else {
+                    badgeGestao.classList.add('hidden');
+                }
+            }
+        }
+
+        toggleGestaoTRDropdown(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('menu-gestao-tr-dropdown');
+            const chevron = document.getElementById('icon-gestao-tr-chevron');
+            if (!menu) return;
+
+            const isHidden = menu.classList.contains('hidden');
+            if (isHidden) {
+                menu.classList.remove('hidden');
+                if (chevron) chevron.classList.add('rotate-180');
+                if (!this._gestaoTRClickOutsideBound) {
+                    this._gestaoTRClickOutsideBound = true;
+                    document.addEventListener('click', (e) => {
+                        const wrapper = document.getElementById('gestao-tr-dropdown-wrapper');
+                        if (wrapper && !wrapper.contains(e.target)) {
+                            this.fecharGestaoTRDropdown();
+                        }
+                    });
+                    document.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') this.fecharGestaoTRDropdown();
+                    });
+                }
+            } else {
+                this.fecharGestaoTRDropdown();
+            }
+        }
+
+        fecharGestaoTRDropdown() {
+            const menu = document.getElementById('menu-gestao-tr-dropdown');
+            const chevron = document.getElementById('icon-gestao-tr-chevron');
+            if (menu) menu.classList.add('hidden');
+            if (chevron) chevron.classList.remove('rotate-180');
         }
 
         exportarCSV() {
@@ -1709,7 +2651,12 @@
                 'medicao-protocol-filter-dropdown',
                 'medicao-operador-filter-dropdown',
                 'medicao-local-filter-dropdown',
-                'medicao-glosa-filter-dropdown'
+                'medicao-glosa-filter-dropdown',
+                'ocorr-prot-filter-dropdown',
+                'ocorr-data-filter-dropdown',
+                'ocorr-op-local-filter-dropdown',
+                'ocorr-tipo-filter-dropdown',
+                'ocorr-motivo-filter-dropdown'
             ];
             dropdownIds.forEach(id => {
                 const el = document.getElementById(id);
@@ -1989,10 +2936,10 @@
             document.addEventListener('click', (e) => {
                 const target = e.target;
                 const insideDropdown = target.closest(
-                    '#medicao-protocol-filter-dropdown, #medicao-operador-filter-dropdown, #medicao-local-filter-dropdown, #medicao-glosa-filter-dropdown, #medicao-status-filter-dropdown, #medicao-mat-filter-dropdown, #medicao-mat-desc-filter-dropdown, #medicao-mat-prot-filter-dropdown'
+                    '#medicao-protocol-filter-dropdown, #medicao-operador-filter-dropdown, #medicao-local-filter-dropdown, #medicao-glosa-filter-dropdown, #medicao-status-filter-dropdown, #medicao-mat-filter-dropdown, #medicao-mat-desc-filter-dropdown, #medicao-mat-prot-filter-dropdown, #ocorr-prot-filter-dropdown, #ocorr-data-filter-dropdown, #ocorr-op-local-filter-dropdown, #ocorr-tipo-filter-dropdown, #ocorr-motivo-filter-dropdown'
                 );
                 const isTrigger = target.closest(
-                    '#medicao-protocolo-col-filter-trigger, #medicao-operador-col-filter-trigger, #medicao-local-col-filter-trigger, #medicao-glosa-col-filter-trigger, #medicao-status-col-filter-trigger, #medicao-mat-filter-trigger, #medicao-mat-desc-filter-trigger, #medicao-mat-prot-filter-trigger'
+                    '#medicao-protocolo-col-filter-trigger, #medicao-operador-col-filter-trigger, #medicao-local-col-filter-trigger, #medicao-glosa-col-filter-trigger, #medicao-status-col-filter-trigger, #medicao-mat-filter-trigger, #medicao-mat-desc-filter-trigger, #medicao-mat-prot-filter-trigger, #ocorr-prot-filter-trigger, #ocorr-data-filter-trigger, #ocorr-op-local-filter-trigger, #ocorr-tipo-filter-trigger, #ocorr-motivo-filter-trigger'
                 );
                 if (!insideDropdown && !isTrigger) {
                     this.closeAllDropdowns();
@@ -4042,6 +4989,7 @@
                 let abaDesc = 'Consolidado de Materiais';
                 if (this.activeTab === 'protocolos') abaDesc = 'Detalhado por OS';
                 else if (this.activeTab === 'glosas') abaDesc = 'Serviços & Glosas (TR)';
+                else if (this.activeTab === 'ocorrencias') abaDesc = 'Ocorrências da Medição';
                 subtitulo.textContent = `Aba ativa: ${abaDesc}. Escolha o formato desejado para a geração do relatório:`;
             }
 
@@ -4105,7 +5053,9 @@
         }
 
         exportarAbaAtivaCSV() {
-            if (this.activeTab === 'glosas') {
+            if (this.activeTab === 'ocorrencias') {
+                this.exportarOcorrenciasCSV();
+            } else if (this.activeTab === 'glosas') {
                 this.exportarCSV();
             } else if (this.activeTab === 'protocolos' || this.medicaoSubView === 'protocolo') {
                 this.exportarMedicaoPorProtocoloCSV();
@@ -4698,13 +5648,16 @@
                 }
             }
 
+            const dividerTravar = document.getElementById('divider-travar-medicao');
             if (btn) {
                 if (isAdmin && info.aTravar.length > 0) {
                     btn.classList.remove('hidden');
-                    btn.classList.add('inline-flex');
+                    btn.classList.add('flex');
+                    if (dividerTravar) dividerTravar.classList.remove('hidden');
                 } else {
                     btn.classList.add('hidden');
-                    btn.classList.remove('inline-flex');
+                    btn.classList.remove('flex', 'inline-flex');
+                    if (dividerTravar) dividerTravar.classList.add('hidden');
                 }
             }
         }

@@ -29,6 +29,7 @@
     <script src="js/utils/SmartSearchEngine.js?v=3"></script>
     <script src="js/utils/confirmModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
+    <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/controllers/PainelController.js?v=51"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
@@ -3826,103 +3827,7 @@
     // =========================================================================
     var galeriaFotosAtualList = [];
     var galeriaFotosIndexAtual = 0;
-    var galeriaProtocoloAtual = "";
-
-    function _legacyAbrirGaleriaFotosModal(protocolo, indexInicial) {
-        const osObj = dadosOSsAbertasCache ? dadosOSsAbertasCache.find(o => String(o.protocolo || "").toUpperCase() === String(protocolo).toUpperCase()) : null;
-        const fotos = obterFotosEvidenciasOS(osObj);
-        if (!fotos || fotos.length === 0) {
-            window.showAlertModal("Nenhuma foto disponível para esta Ordem de Serviço.");
-            return;
-        }
-
-        galeriaFotosAtualList = fotos;
-        if (osObj) osObj.fotos = fotos;
-        galeriaFotosIndexAtual = indexInicial || 0;
-        galeriaProtocoloAtual = protocolo;
-
-        const elModal = document.getElementById('modalGaleriaFotosCloudinary');
-        if (!elModal) return;
-
-        const elProt = document.getElementById('galeriaModalProtocolo');
-        if (elProt) elProt.innerText = `Fotos da OS #${protocolo}`;
-
-        renderizarFotoModalAtual();
-
-        elModal.classList.remove('hidden');
-        elModal.classList.add('flex');
-    }
-
-    function renderizarFotoModalAtual() {
-        if (!galeriaFotosAtualList || galeriaFotosAtualList.length === 0) return;
-        if (galeriaFotosIndexAtual < 0) galeriaFotosIndexAtual = 0;
-        if (galeriaFotosIndexAtual >= galeriaFotosAtualList.length) galeriaFotosIndexAtual = galeriaFotosAtualList.length - 1;
-
-        const foto = galeriaFotosAtualList[galeriaFotosIndexAtual];
-
-        const imgEl = document.getElementById('galeriaModalImgPrincipal');
-        const tituloEl = document.getElementById('galeriaModalTituloFoto');
-        const counterEl = document.getElementById('galeriaModalCounter');
-        const linkCloudinaryEl = document.getElementById('galeriaModalLinkCloudinary');
-        const stripEl = document.getElementById('galeriaModalThumbnailsStrip');
-
-        if (imgEl) imgEl.src = foto.url;
-        if (tituloEl) tituloEl.innerText = foto.titulo || `Evidência Fotográfica ${galeriaFotosIndexAtual + 1}`;
-        if (counterEl) counterEl.innerText = `${galeriaFotosIndexAtual + 1} / ${galeriaFotosAtualList.length}`;
-        if (linkCloudinaryEl) linkCloudinaryEl.href = foto.url;
-
-        // Renderiza tira de miniaturas
-        if (stripEl) {
-            stripEl.innerHTML = '';
-            galeriaFotosAtualList.forEach((f, idx) => {
-                const isSelected = idx === galeriaFotosIndexAtual;
-                const thumbDiv = document.createElement('div');
-                thumbDiv.className = `w-14 h-10 rounded-lg overflow-hidden border-2 cursor-pointer transition-all flex-shrink-0 ${isSelected ? 'border-amber-400 scale-105 shadow-md' : 'border-slate-700 opacity-60 hover:opacity-100'}`;
-                thumbDiv.onclick = () => {
-                    galeriaFotosIndexAtual = idx;
-                    renderizarFotoModalAtual();
-                };
-                thumbDiv.innerHTML = `<img src="${f.url}" class="w-full h-full object-cover" alt="Thumb ${idx+1}" />`;
-                stripEl.appendChild(thumbDiv);
-            });
-        }
-
-        // Alterna botões anterior / próximo
-        const btnPrev = document.getElementById('btnGaleriaPrev');
-        const btnNext = document.getElementById('btnGaleriaNext');
-        if (btnPrev && btnNext) {
-            if (galeriaFotosAtualList.length <= 1) {
-                btnPrev.style.display = 'none';
-                btnNext.style.display = 'none';
-            } else {
-                btnPrev.style.display = 'flex';
-                btnNext.style.display = 'flex';
-            }
-        }
-    }
-
-    function _legacyNavegarGaleriaFotos(delta) {
-        if (!galeriaFotosAtualList || galeriaFotosAtualList.length <= 1) return;
-        galeriaFotosIndexAtual = (galeriaFotosIndexAtual + delta + galeriaFotosAtualList.length) % galeriaFotosAtualList.length;
-        renderizarFotoModalAtual();
-    }
-
-    function _legacyFecharGaleriaFotosModal() {
-        const elModal = document.getElementById('modalGaleriaFotosCloudinary');
-        if (elModal) {
-            elModal.classList.add('hidden');
-            elModal.classList.remove('flex');
-        }
-    }
-
-    document.addEventListener('keydown', (e) => {
-        const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
-        if (modalGaleria && !modalGaleria.classList.contains('hidden')) {
-            if (e.key === 'Escape') fecharGaleriaFotosModal();
-            if (e.key === 'ArrowLeft') navegarGaleriaFotos(-1);
-            if (e.key === 'ArrowRight') navegarGaleriaFotos(1);
-        }
-    });
+    // Galeria de Fotos Cloudinary carregada globalmente via js/utils/galeriaFotosModal.js
 
     // =========================================================================
     // MÓDULO DE ROTEIRIZAÇÃO VIÁRIA INTELIGENTE (GOOGLE MAPS MULTI-WAYPOINT)
@@ -5976,98 +5881,16 @@
         return '';
     };
 
-    if (typeof window.abrirGaleriaFotosModal !== "function") window.abrirGaleriaFotosModal = function(protocolo, indexInicial) {
-        let fotosList = [];
-        let tituloOS = '';
-
-        // Suporte para quando 'protocolo' é passado diretamente como um array de fotos: [{url, titulo}]
-        if (Array.isArray(protocolo)) {
-            fotosList = protocolo;
-            tituloOS = 'Evidências';
-        } else {
-            const upperProt = String(protocolo || '').replace(/^#/, '').trim().toUpperCase();
-            let os = (dadosOSsAbertasCache || []).find(o => {
-                const p = String(o.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const id = String(o.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === upperProt || id === upperProt;
-            });
-            if (!os && window.chamadosListCache) {
-                os = window.chamadosListCache.find(o => {
-                    const p = String(o.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                    const id = String(o.id || '').replace(/^#/, '').trim().toUpperCase();
-                    return p === upperProt || id === upperProt;
-                });
-            }
-            if (os) {
-                if (os._originalModel) os = os._originalModel;
-                fotosList = (typeof obterFotosEvidenciasOS === 'function')
-                    ? obterFotosEvidenciasOS(os)
-                    : (os.fotosEvidencias && os.fotosEvidencias.length > 0 ? os.fotosEvidencias : (os.fotos || []));
-                tituloOS = `OS #${os.protocolo || protocolo}`;
-            }
-        }
-
-        if (!fotosList || fotosList.length === 0) return;
-
-        galeriaFotosAtualList = fotosList;
-        galeriaFotosIndexAtual = (indexInicial >= 0 && indexInicial < fotosList.length) ? indexInicial : 0;
-
-        const modal = document.getElementById('modalGaleriaFotosCloudinary');
-        const elProt = document.getElementById('galeriaModalProtocolo');
-        if (elProt) elProt.innerText = `Fotos da ${tituloOS}`;
-
-        atualizarModalGaleriaVisualizacao();
-
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-    };
-
-    if (typeof window.fecharGaleriaFotosModal !== "function") window.fecharGaleriaFotosModal = function() {
-        const modal = document.getElementById('modalGaleriaFotosCloudinary');
-        if (modal) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-    };
-
-    if (typeof window.navegarGaleriaFotos !== "function") window.navegarGaleriaFotos = function(delta) {
-        if (!galeriaFotosAtualList || galeriaFotosAtualList.length === 0) return;
-        let novo = galeriaFotosIndexAtual + delta;
-        if (novo < 0) novo = galeriaFotosAtualList.length - 1;
-        if (novo >= galeriaFotosAtualList.length) novo = 0;
-        galeriaFotosIndexAtual = novo;
-        atualizarModalGaleriaVisualizacao();
-    };
-
-    function atualizarModalGaleriaVisualizacao() {
-        if (!galeriaFotosAtualList || galeriaFotosAtualList.length === 0) return;
-        const foto = galeriaFotosAtualList[galeriaFotosIndexAtual];
-        
-        const elImg = document.getElementById('galeriaModalImgPrincipal');
-        if (elImg) elImg.src = foto.url || foto.link || foto;
-
-        const elTitulo = document.getElementById('galeriaModalTituloFoto');
-        if (elTitulo) elTitulo.innerText = foto.titulo || foto.estagio || `Foto ${galeriaFotosIndexAtual + 1}`;
-
-        const elCounter = document.getElementById('galeriaModalCounter');
-        if (elCounter) elCounter.innerText = `${galeriaFotosIndexAtual + 1} / ${galeriaFotosAtualList.length}`;
-
-        const strip = document.getElementById('galeriaModalThumbnailsStrip');
-        if (strip) {
-            strip.innerHTML = galeriaFotosAtualList.map((f, idx) => `
-                <div onclick="galeriaFotosIndexAtual = ${idx}; atualizarModalGaleriaVisualizacao();" class="w-12 h-12 rounded-lg overflow-hidden border-2 cursor-pointer flex-shrink-0 transition-all ${idx === galeriaFotosIndexAtual ? 'border-amber-400 scale-105 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'}">
-                    <img src="${f.url || f.link || f}" class="w-full h-full object-cover" />
-                </div>
-            `).join('');
-        }
-    }
+    // abrirGaleriaFotosModal / fecharGaleriaFotosModal / navegarGaleriaFotos carregados via js/utils/galeriaFotosModal.js
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            fecharDetalhesOSModal();
-            fecharGaleriaFotosModal();
+            const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
+            if (modalGaleria && !modalGaleria.classList.contains('hidden')) {
+                window.fecharGaleriaFotosModal?.();
+            } else {
+                fecharDetalhesOSModal();
+            }
         }
     });
 </script>
