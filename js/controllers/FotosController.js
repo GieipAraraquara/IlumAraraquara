@@ -662,10 +662,10 @@ window.FotosController = FotosController;
 
 document.addEventListener('DOMContentLoaded', () => {
     if (window.location.pathname.toLowerCase().includes('fotos')) {
-        // Garantir que PainelController esteja pronto para abrir os modais de detalhes da OS
-        if (typeof window.PainelController === 'function' && !window.painelController) {
-            window.painelController = new window.PainelController();
-            window.painelController.init();
+        // Garantir que OSController esteja pronto para abrir os modais de detalhes da OS
+        if (typeof window.OSController === 'function' && !window.osController) {
+            window.osController = new window.OSController();
+            window.osController.init();
         }
         window.fotosController = new window.FotosController();
         window.fotosController.init();

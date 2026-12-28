@@ -154,9 +154,8 @@
         }
 
         const sources = [
-            window.auditoriaController && window.auditoriaController.completedPagination && window.auditoriaController.completedPagination.items,
-            window.auditoriaController && window.auditoriaController.chamadosList,
-            window.painelController && window.painelController.chamadosList,
+            window.osController && window.osController.completedPagination && window.osController.completedPagination.items,
+            window.osController && window.osController.chamadosList,
             window.medicaoController && window.medicaoController.chamadosList,
             window.relatorioController && window.relatorioController.chamadosList,
             window.chamadosListCache,

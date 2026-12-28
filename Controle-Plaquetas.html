@@ -22,7 +22,7 @@
     <script src="js/services/ChamadosService.js?v=33"></script>
     <script src="js/services/MapService.js?v=73"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
-    <script src="js/controllers/AuditoriaController.js?v=73"></script>
+    <script src="js/controllers/OSController.js?v=1"></script>
     <script src="js/utils/SmartSearchEngine.js?v=6"></script>
     <script src="js/components/SmartSearchBar.js?v=6"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
@@ -8703,22 +8703,13 @@
             if (!protocoloOrId) return;
             const clean = String(protocoloOrId).replace(/^#/, '').trim();
 
-            if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function') {
-                try {
-                    await window.auditoriaController.abrirDetalhesOSModal(clean);
-                    return;
-                } catch (e) {
-                    console.warn("⚠️ [AuditoriaController] Falha ao abrir detalhes:", e);
-                }
+            if (!window.osController && window.OSController) {
+                window.osController = new window.OSController();
             }
 
-            // Fallback: se o auditoriaController não estiver instanciado, instancia e abre
-            if (window.AuditoriaController) {
-                if (!window.auditoriaController) {
-                    window.auditoriaController = new window.AuditoriaController();
-                }
+            if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function') {
                 try {
-                    await window.auditoriaController.abrirDetalhesOSModal(clean);
+                    await window.osController.abrirDetalhesOSModal(clean);
                 } catch (err) {
                     console.error("❌ Erro ao abrir modal de detalhes da OS:", err);
                     window.showAlertModal("Não foi possível carregar os detalhes da OS #" + clean);

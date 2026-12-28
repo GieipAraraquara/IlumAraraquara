@@ -19,6 +19,13 @@
                 <h3 id="system-dialog-title" class="text-base font-bold text-slate-900 mb-1">Aviso</h3>
                 <p id="system-dialog-message" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words"></p>
                 <input type="text" id="system-dialog-input" class="hidden mt-3 w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-sm text-slate-900" />
+                <div id="system-dialog-justification-container" class="hidden mt-4">
+                    <label for="system-dialog-justification" class="block text-xs font-medium text-slate-600 mb-1.5">
+                        Justificativa / Observação <span id="system-dialog-justification-badge" class="text-xs opacity-60 font-normal">(Opcional)</span>:
+                    </label>
+                    <textarea id="system-dialog-justification" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-xs text-slate-900 placeholder:text-slate-400 resize-none" placeholder="Informe o motivo ou observação..."></textarea>
+                    <p id="system-dialog-justification-error" class="hidden text-[11px] text-rose-600 font-semibold mt-1">Por favor, informe a justificativa para prosseguir.</p>
+                </div>
             </div>
         </div>
         <div class="mt-6 flex items-center justify-end gap-2.5">
@@ -120,8 +127,12 @@
             e.stopImmediatePropagation();
             closeDialog(activeMode === 'confirm' ? false : (activeMode === 'prompt' ? null : undefined));
         } else if (e.key === 'Enter') {
+            if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
             e.preventDefault();
-            if (activeMode === 'prompt') {
+            const confirmBtn = document.getElementById('system-dialog-confirm-btn');
+            if (confirmBtn && typeof confirmBtn.onclick === 'function') {
+                confirmBtn.onclick();
+            } else if (activeMode === 'prompt') {
                 const inputEl = document.getElementById('system-dialog-input');
                 closeDialog(inputEl ? inputEl.value : '');
             } else {
@@ -130,7 +141,23 @@
         }
     }
 
-    function openSystemDialog({ message, title, type, mode = 'alert', defaultValue = '', confirmText, cancelText }) {
+    function openSystemDialog({
+        message,
+        title,
+        type,
+        mode = 'alert',
+        defaultValue = '',
+        confirmText,
+        cancelText,
+        isHtml = false,
+        icon,
+        iconBgClass,
+        confirmBtnClass,
+        showCancelBtn = true,
+        showJustification = false,
+        requireJustification = false,
+        onConfirm = null
+    }) {
         ensureModalExists();
         return new Promise((resolve) => {
             if (activeResolve) {
@@ -143,9 +170,15 @@
 
             const modal = document.getElementById('system-dialog-modal');
             const box = document.getElementById('system-dialog-box');
+            const iconBgEl = document.getElementById('system-dialog-icon-bg');
+            const iconEl = document.getElementById('system-dialog-icon');
             const titleEl = document.getElementById('system-dialog-title');
             const msgEl = document.getElementById('system-dialog-message');
             const inputEl = document.getElementById('system-dialog-input');
+            const justContainer = document.getElementById('system-dialog-justification-container');
+            const justInput = document.getElementById('system-dialog-justification');
+            const justBadge = document.getElementById('system-dialog-justification-badge');
+            const justError = document.getElementById('system-dialog-justification-error');
             const cancelBtn = document.getElementById('system-dialog-cancel-btn');
             const confirmBtn = document.getElementById('system-dialog-confirm-btn');
 
@@ -153,8 +186,18 @@
             const resolvedType = inferDialogStyle(message, type);
             const defaultTitle = applyDialogTheme(resolvedType, isConfirmOrPrompt);
 
+            if (icon && iconEl) iconEl.textContent = icon;
+            if (iconBgClass && iconBgEl) iconBgEl.className = `w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${iconBgClass}`;
+            if (confirmBtnClass && confirmBtn) confirmBtn.className = `px-5 py-2 rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-sm cursor-pointer ${confirmBtnClass}`;
+
             titleEl.textContent = title || defaultTitle;
-            msgEl.textContent = String(message || '').replace(/^✅\s*/, '').replace(/^⚠️\s*/, '');
+            if (isHtml) {
+                msgEl.classList.remove('whitespace-pre-line');
+                msgEl.innerHTML = String(message || '');
+            } else {
+                msgEl.classList.add('whitespace-pre-line');
+                msgEl.textContent = String(message || '').replace(/^✅\s*/, '').replace(/^⚠️\s*/, '');
+            }
 
             if (mode === 'prompt') {
                 inputEl.classList.remove('hidden');
@@ -164,8 +207,28 @@
                 inputEl.value = '';
             }
 
+            if (justContainer && justInput) {
+                if (showJustification) {
+                    justContainer.classList.remove('hidden');
+                    justInput.value = '';
+                    justInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
+                    if (justError) justError.classList.add('hidden');
+                    if (justBadge) {
+                        justBadge.textContent = requireJustification ? '(Obrigatório)' : '(Opcional)';
+                        justBadge.className = requireJustification ? 'text-xs text-rose-600 font-bold' : 'text-xs opacity-60 font-normal';
+                    }
+                    justInput.oninput = () => {
+                        if (justError) justError.classList.add('hidden');
+                        justInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
+                    };
+                } else {
+                    justContainer.classList.add('hidden');
+                    justInput.value = '';
+                }
+            }
+
             if (isConfirmOrPrompt) {
-                cancelBtn.classList.remove('hidden');
+                cancelBtn.classList.toggle('hidden', showCancelBtn === false);
                 cancelBtn.textContent = cancelText || 'Cancelar';
                 confirmBtn.textContent = confirmText || 'Confirmar';
             } else {
@@ -175,8 +238,24 @@
 
             cancelBtn.onclick = () => closeDialog(mode === 'confirm' ? false : null);
             confirmBtn.onclick = () => {
-                if (mode === 'prompt') closeDialog(inputEl.value);
-                else closeDialog(mode === 'confirm' ? true : undefined);
+                if (showJustification && justInput) {
+                    const justVal = justInput.value.trim();
+                    if (requireJustification && !justVal) {
+                        justInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-300');
+                        if (justError) justError.classList.remove('hidden');
+                        justInput.focus();
+                        return;
+                    }
+                    if (typeof onConfirm === 'function') onConfirm(justVal);
+                    closeDialog(true);
+                    return;
+                }
+                if (mode === 'prompt') {
+                    closeDialog(inputEl.value);
+                } else {
+                    if (typeof onConfirm === 'function') onConfirm('');
+                    closeDialog(mode === 'confirm' ? true : undefined);
+                }
             };
             modal.onclick = (e) => {
                 if (e.target === modal) closeDialog(mode === 'confirm' ? false : (mode === 'prompt' ? null : undefined));
@@ -191,6 +270,8 @@
                 if (mode === 'prompt') {
                     inputEl.focus();
                     inputEl.select();
+                } else if (showJustification && justInput) {
+                    justInput.focus();
                 } else {
                     confirmBtn.focus();
                 }
@@ -210,6 +291,25 @@
 
     if (typeof window.showConfirmModal !== 'function') {
         window.showConfirmModal = function (message, options = {}) {
+            if (message && typeof message === 'object') {
+                const cfg = message;
+                return openSystemDialog({
+                    message: cfg.message || 'Deseja prosseguir?',
+                    title: cfg.title || 'Confirmar Ação',
+                    type: cfg.type || 'warning',
+                    mode: 'confirm',
+                    isHtml: true,
+                    icon: cfg.icon,
+                    iconBgClass: cfg.iconBgClass,
+                    confirmBtnClass: cfg.confirmBtnClass,
+                    confirmText: cfg.confirmText || 'Confirmar',
+                    cancelText: cfg.cancelText || 'Cancelar',
+                    showCancelBtn: cfg.showCancelBtn !== false,
+                    showJustification: cfg.showJustification !== false,
+                    requireJustification: cfg.requireJustification === true,
+                    onConfirm: cfg.onConfirm
+                });
+            }
             return openSystemDialog({
                 message,
                 title: options.title,

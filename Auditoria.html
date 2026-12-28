@@ -15,15 +15,15 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=30"></script>
-    <script src="js/services/ConfiguracoesService.js?v=3"></script>
-    <script src="js/domain/ChamadoModel.js?v=60"></script>
-    <script src="js/repositories/ChamadosRepository.js?v=40"></script>
-    <script src="js/repositories/LogsRepository.js?v=30"></script>
+    <script src="js/services/ConfiguracoesService.js?v=4"></script>
+    <script src="js/domain/ChamadoModel.js?v=62"></script>
+    <script src="js/repositories/ChamadosRepository.js?v=41"></script>
+    <script src="js/repositories/LogsRepository.js?v=33"></script>
     <script src="js/services/ChamadosService.js?v=36"></script>
     <script src="js/services/MapService.js?v=76"></script>
     <script src="js/services/PushNotificationService.js"></script>
-    <script src="js/services/MedicaoService.js?v=2"></script>
-    <script src="js/utils/SmartSearchEngine.js?v=3"></script>
+    <script src="js/services/MedicaoService.js?v=11"></script>
+    <script src="js/utils/SmartSearchEngine.js?v=4"></script>
     <script src="js/utils/confirmModal.js"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
@@ -33,7 +33,7 @@
     <script src="js/repositories/ProrrogacoesRepository.js?v=4"></script>
     <script src="js/services/ProrrogacoesService.js?v=5"></script>
     <script src="js/controllers/ProrrogacoesController.js?v=7"></script>
-    <script src="js/controllers/AuditoriaController.js?v=84"></script>
+    <script src="js/controllers/OSController.js?v=1"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=3"></script>
@@ -2124,8 +2124,8 @@
         const actionContainer = actionCell ? (actionCell.querySelector('.action-buttons') || actionCell) : null;
         renderDesfazerBtn(actionContainer);
 
-        if (id && window.auditoriaController) {
-            await window.auditoriaController.concluirAuditoria(id);
+        if (id && window.osController) {
+            await window.osController.concluirAuditoria(id);
         }
 
         if (typeof window.applyCombinedFilters === 'function') {
@@ -2161,8 +2161,8 @@
                 renderConcluirBtn(actionContainer);
                 closeConfirmModal();
 
-                if (id && window.auditoriaController) {
-                    await window.auditoriaController.desfazerAuditoria(id);
+                if (id && window.osController) {
+                    await window.osController.desfazerAuditoria(id);
                 }
 
                 if (typeof window.applyCombinedFilters === 'function') {
@@ -2173,8 +2173,8 @@
     };
 
     window.isCurrentUserManutentor = function() {
-        if (window.auditoriaController && typeof window.auditoriaController.isManutentorUser === 'function') {
-            return window.auditoriaController.isManutentorUser();
+        if (window.osController && typeof window.osController.isManutentorUser === 'function') {
+            return window.osController.isManutentorUser();
         }
         if (window.AuthGuard && window.AuthGuard._cachedAuthData) {
             const role = window.AuthGuard.getUserRole(window.AuthGuard._cachedAuthData.user, window.AuthGuard._cachedAuthData.profile);
@@ -3307,8 +3307,8 @@
 
                 // 4. Global Smart Search Filter
                 if (showRow) {
-                    if (window.auditoriaController && typeof window.auditoriaController.matchesSmartSearchRow === 'function') {
-                        if (!window.auditoriaController.matchesSmartSearchRow(row)) {
+                    if (window.osController && typeof window.osController.matchesSmartSearchRow === 'function') {
+                        if (!window.osController.matchesSmartSearchRow(row)) {
                             showRow = false;
                         }
                     } else if (!matchRowGlobalText(row, searchQuery)) {
@@ -3330,8 +3330,8 @@
             if (dateIndicator) dateIndicator.classList.toggle('hidden', !activeDatePredicate);
             if (protocolIndicator) protocolIndicator.classList.toggle('hidden', protocolSearchQuery.trim() === '' && !activeProtocolPrefix);
             if (actionIndicator) actionIndicator.classList.toggle('hidden', !activeActionFilter || activeActionFilter.includes('all') || activeActionFilter.length === 0);
-            if (window.auditoriaController && typeof window.auditoriaController.updateAuditoriaSmartSummary === 'function') {
-                window.auditoriaController.updateAuditoriaSmartSummary();
+            if (window.osController && typeof window.osController.updateAuditoriaSmartSummary === 'function') {
+                window.osController.updateAuditoriaSmartSummary();
             }
         }
 
@@ -3420,8 +3420,8 @@
                 }
 
                 // Global Smart Search Filter
-                if (showRow && window.auditoriaController && typeof window.auditoriaController.matchesSmartSearchRow === 'function') {
-                    if (!window.auditoriaController.matchesSmartSearchRow(row)) {
+                if (showRow && window.osController && typeof window.osController.matchesSmartSearchRow === 'function') {
+                    if (!window.osController.matchesSmartSearchRow(row)) {
                         showRow = false;
                     }
                 }
@@ -3445,8 +3445,8 @@
             if (pracaPlaquetaIndicator) pracaPlaquetaIndicator.classList.toggle('hidden', pracaPlaquetaSearchQuery.trim() === '');
             if (pracaStatusIndicator) pracaStatusIndicator.classList.toggle('hidden', !pracaActiveStatusFilter || pracaActiveStatusFilter.includes('all') || pracaActiveStatusFilter.length === 0);
             if (pracaProblemIndicator) pracaProblemIndicator.classList.toggle('hidden', !pracaActiveProblemFilter || pracaActiveProblemFilter.includes('all') || pracaActiveProblemFilter.length === 0);
-            if (window.auditoriaController && typeof window.auditoriaController.updateAuditoriaSmartSummary === 'function') {
-                window.auditoriaController.updateAuditoriaSmartSummary();
+            if (window.osController && typeof window.osController.updateAuditoriaSmartSummary === 'function') {
+                window.osController.updateAuditoriaSmartSummary();
             }
         }
 
@@ -3707,25 +3707,25 @@
 
             if (compSearchDebounceTimer) clearTimeout(compSearchDebounceTimer);
             compSearchDebounceTimer = setTimeout(() => {
-                if (window.auditoriaController && typeof window.auditoriaController.loadCompletedTablePaged === 'function') {
-                    window.auditoriaController.loadCompletedTablePaged(1);
+                if (window.osController && typeof window.osController.loadCompletedTablePaged === 'function') {
+                    window.osController.loadCompletedTablePaged(1);
                 }
             }, debounceMs);
         }
 
         // Expor funções globais de navegação da paginação
         window.irParaPaginaServicosConcluidos = function(page) {
-            if (window.auditoriaController && typeof window.auditoriaController.loadCompletedTablePaged === 'function') {
-                window.auditoriaController.loadCompletedTablePaged(page);
+            if (window.osController && typeof window.osController.loadCompletedTablePaged === 'function') {
+                window.osController.loadCompletedTablePaged(page);
                 const tbl = document.getElementById('completed-services-table');
                 if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         };
 
         window.alterarTamanhoPaginaServicosConcluidos = function(newSize) {
-            if (window.auditoriaController && window.auditoriaController.completedPagination) {
-                window.auditoriaController.completedPagination.pageSize = parseInt(newSize, 10) || 20;
-                window.auditoriaController.loadCompletedTablePaged(1);
+            if (window.osController && window.osController.completedPagination) {
+                window.osController.completedPagination.pageSize = parseInt(newSize, 10) || 20;
+                window.osController.loadCompletedTablePaged(1);
             }
         };
 
@@ -3951,8 +3951,8 @@
                 }
 
                 // Global Smart Search Filter
-                if (showRow && window.auditoriaController && typeof window.auditoriaController.matchesSmartSearchRow === 'function') {
-                    if (!window.auditoriaController.matchesSmartSearchRow(row)) {
+                if (showRow && window.osController && typeof window.osController.matchesSmartSearchRow === 'function') {
+                    if (!window.osController.matchesSmartSearchRow(row)) {
                         showRow = false;
                     }
                 }
@@ -3976,8 +3976,8 @@
             if (emgPlaquetaIndicator) emgPlaquetaIndicator.classList.toggle('hidden', emgPlaquetaSearchQuery.trim() === '');
             if (emgMaterialIndicator) emgMaterialIndicator.classList.toggle('hidden', emgMaterialSearchQuery.trim() === '');
             if (emgProblemIndicator) emgProblemIndicator.classList.toggle('hidden', !emgActiveProblemFilter || emgActiveProblemFilter.includes('all') || emgActiveProblemFilter.length === 0);
-            if (window.auditoriaController && typeof window.auditoriaController.updateAuditoriaSmartSummary === 'function') {
-                window.auditoriaController.updateAuditoriaSmartSummary();
+            if (window.osController && typeof window.osController.updateAuditoriaSmartSummary === 'function') {
+                window.osController.updateAuditoriaSmartSummary();
             }
         }
 
@@ -4288,25 +4288,8 @@
     var galeriaFotosIndexAtual = 0;
 
     window.abrirDetalhesOSModal = function(id) {
-        const path = (window.location.pathname || '').toLowerCase();
-        const sidebar = document.querySelector('app-sidebar');
-        const activePage = sidebar ? sidebar.getAttribute('active') : '';
-        const isAuditoria = path.includes('auditoria') || activePage === 'auditoria' || !!document.getElementById('tabelaChamadosAuditoria');
-
-        if (isAuditoria) {
-            if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function') {
-                return window.auditoriaController.abrirDetalhesOSModal(id);
-            }
-            if (window.painelController && typeof window.painelController.abrirDetalhesOSModal === 'function') {
-                return window.painelController.abrirDetalhesOSModal(id);
-            }
-        } else {
-            if (window.painelController && typeof window.painelController.abrirDetalhesOSModal === 'function') {
-                return window.painelController.abrirDetalhesOSModal(id);
-            }
-            if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function') {
-                return window.auditoriaController.abrirDetalhesOSModal(id);
-            }
+        if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function') {
+            return window.osController.abrirDetalhesOSModal(id);
         }
         console.warn('Controller não encontrado para abrir detalhes da OS:', id);
     };

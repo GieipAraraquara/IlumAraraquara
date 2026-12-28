@@ -28,17 +28,26 @@ class ChamadoModel {
         const rawFechArr = Array.isArray(this.fechamentosRaw)
             ? this.fechamentosRaw
             : (typeof this.fechamentosRaw === 'string' ? (() => { try { return JSON.parse(this.fechamentosRaw); } catch(e) { return []; } })() : []);
-        const activeFechList = (Array.isArray(rawFechArr) ? rawFechArr : [])
-            .filter(f => f && !f.desconsiderado)
+        const allFechList = (Array.isArray(rawFechArr) ? rawFechArr : [])
+            .filter(f => Boolean(f))
             .sort((a, b) => (Number(a.numero_fechamento || 0) - Number(b.numero_fechamento || 0)) || (new Date(a.data_fechamento || 0) - new Date(b.data_fechamento || 0)));
+        const activeFechList = allFechList.filter(f => !f.desconsiderado);
         const lastActiveFech = activeFechList.length > 0 ? activeFechList[activeFechList.length - 1] : null;
-        const ptsFromFech = (lastActiveFech && Array.isArray(lastActiveFech.fotos) && lastActiveFech.fotos.length > 0)
-            ? lastActiveFech.fotos
-            : null;
+        const lastAnyFech = allFechList.length > 0 ? allFechList[allFechList.length - 1] : null;
+        const fechForDisplay = lastActiveFech || lastAnyFech;
+        const getFechPoints = (f) => {
+            if (!f) return null;
+            let pts = f.fotos || f.pontos;
+            if (typeof pts === 'string') {
+                try { pts = JSON.parse(pts); } catch(e) { pts = null; }
+            }
+            return (Array.isArray(pts) && pts.length > 0) ? pts : null;
+        };
+        const ptsFromFech = getFechPoints(lastActiveFech) || getFechPoints(lastAnyFech);
 
         this.userEmail = cleanVal(data.user_email);
         this.operadorAbertura = cleanVal(data.operador_abertura) || cleanVal(data.operador) || cleanVal(data.cadastrado_por) || cleanVal(data.usuario_cadastro) || cleanVal(data.user_email) || cleanVal(data.solicitante_operador) || cleanVal(data.criado_por) || cleanVal(data.usuario_abertura) || '';
-        this.operadorFinalizacao = (lastActiveFech ? cleanVal(lastActiveFech.operador) : '')
+        this.operadorFinalizacao = (fechForDisplay ? cleanVal(fechForDisplay.operador) : '')
             || cleanVal(data.operador_finalizacao) 
             || cleanVal(data.finalizado_por) 
             || cleanVal(data.usuario_finalizacao) 
@@ -140,9 +149,39 @@ class ChamadoModel {
         this.coordenadaReparo = coordRepExtraida;
         this.descricao = data.descricao || data.observacao || data.observacoes || data.obs || '';
         this.observacaoInicial = data.observacao_inicial || data.observacao || data.observacoes || data.descricao || data.obs || '';
-        this.dataConclusao = (data.data_conclusao || data.data_fechamento || (lastActiveFech && lastActiveFech.data_fechamento)) ? new Date(data.data_conclusao || data.data_fechamento || lastActiveFech.data_fechamento) : null;
+        this.dataConclusao = (data.data_conclusao || data.data_fechamento || (fechForDisplay && fechForDisplay.data_fechamento)) ? new Date(data.data_conclusao || data.data_fechamento || fechForDisplay.data_fechamento) : null;
         this.justificativaStatus = cleanVal(data.justificativa_status) || '';
-        this.observacaoFinal = (lastActiveFech ? (cleanVal(lastActiveFech.observacoes) || cleanVal(lastActiveFech.relatorio_tecnico)) : '')
+        const parseFotosReabertura = (val) => {
+            let arr = val;
+            if (typeof arr === 'string') {
+                const trimmed = arr.trim();
+                if (!trimmed) return [];
+                try {
+                    arr = JSON.parse(trimmed);
+                } catch (e) {
+                    return [];
+                }
+            }
+            if (!Array.isArray(arr)) return [];
+            return arr
+                .map((item) => {
+                    if (typeof item === 'string') {
+                        const url = item.trim();
+                        return url ? { url, comentario: '' } : null;
+                    }
+                    if (item && typeof item === 'object') {
+                        const url = typeof item.url === 'string' ? item.url.trim() : '';
+                        const comentario = typeof item.comentario === 'string'
+                            ? item.comentario.trim()
+                            : String(item.comentario || '').trim();
+                        return url ? { url, comentario } : null;
+                    }
+                    return null;
+                })
+                .filter(item => item && (item.url.startsWith('http://') || item.url.startsWith('https://')));
+        };
+        this.fotosReabertura = parseFotosReabertura(data.fotos_reabertura);
+        this.observacaoFinal = (fechForDisplay ? (cleanVal(fechForDisplay.observacoes) || cleanVal(fechForDisplay.relatorio_tecnico)) : '')
             || data.observacao_final || data.observacao_conclusao || data.justificativa || '';
         this.anexoPlaquetaDivergente = activeFechList.length > 0
             ? activeFechList.some(f => f.anexo_plaqueta_divergente === true || f.anexo_plaqueta_divergente === 'true')
@@ -259,7 +298,7 @@ class ChamadoModel {
                             : 'inline-flex items-center gap-1.5 font-sans font-bold text-xs bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded-lg shadow-2xs transition-all cursor-pointer select-none active:scale-95 ml-1.5';
                         const iconSizeComp = isTable ? '12px' : '14px';
                         const btnLabelComp = 'Comparar';
-                        formatted = `<span class="inline-flex items-center flex-wrap gap-1">${formatted}<button type="button" onclick="${stopProp}window.painelController ? window.painelController.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event))" class="${btnClassComp}" title="Comparar a OS #${currentProt} com o Reparo Recente #${protMotivo} no mapa Mapbox"><span class="material-symbols-outlined text-[${iconSizeComp}] pointer-events-none">map</span><span>${btnLabelComp}</span></button></span>`;
+                        formatted = `<span class="inline-flex items-center flex-wrap gap-1">${formatted}<button type="button" onclick="${stopProp}window.osController ? window.osController.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event))" class="${btnClassComp}" title="Comparar a OS #${currentProt} com o Reparo Recente #${protMotivo} no mapa Mapbox"><span class="material-symbols-outlined text-[${iconSizeComp}] pointer-events-none">map</span><span>${btnLabelComp}</span></button></span>`;
                     }
                 }
             }
@@ -371,7 +410,7 @@ class ChamadoModel {
                 if (currentProt && info.protocolo) {
                     btnComparar = `
                         <button type="button" 
-                                onclick="${stopProp}window.painelController ? window.painelController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" 
+                                onclick="${stopProp}window.osController ? window.osController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" 
                                 class="${btnCompClass}" 
                                 title="Comparar a OS #${currentProt} com o Reparo Recente #${info.protocolo} no mapa Mapbox">
                             <span class="material-symbols-outlined text-[15px] leading-none text-amber-700 pointer-events-none">map</span>
@@ -465,7 +504,7 @@ class ChamadoModel {
                 if (currentProt && info.protocolo) {
                     btnComparar = `
                         <button type="button" 
-                                onclick="${stopProp}window.painelController ? window.painelController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" 
+                                onclick="${stopProp}window.osController ? window.osController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" 
                                 class="${btnCompClass}" 
                                 title="Comparar a OS #${currentProt} com o Reparo Recente #${info.protocolo} no mapa Mapbox">
                             <span class="material-symbols-outlined text-[12px] leading-none text-amber-700 pointer-events-none">map</span>
@@ -2039,26 +2078,103 @@ class ChamadoModel {
     }
 
     /**
-     * Calcula o SLA contratual desta OS baseado nas configurações gerais do sistema.
-     * Retorna { dataLimite, horasRestantes, diasRestantes, statusSla: 'ok'|'amarelo'|'critico'|'atrasado'|'concluido'|'pausado', label, badgeClass }
+     * Converte a lista de feriados configurados em Sets para checagem O(1)
+     */
+    static obterFeriadosSet(cfg) {
+        const exact = new Set();
+        const recurring = new Set();
+        let rawList = cfg && cfg.feriados_sla;
+        if (typeof rawList === 'string') {
+            try { rawList = JSON.parse(rawList); } catch (e) { rawList = []; }
+        }
+        if (!Array.isArray(rawList) || rawList.length === 0) {
+            if (typeof window !== 'undefined' && window.ConfiguracoesService && Array.isArray(window.ConfiguracoesService.defaultValues?.feriados_sla)) {
+                rawList = window.ConfiguracoesService.defaultValues.feriados_sla;
+            } else {
+                rawList = [];
+            }
+        }
+        rawList.forEach(item => {
+            if (!item) return;
+            const rawDate = typeof item === 'string' ? item.trim() : String(item.data || '').trim();
+            const isRec = typeof item === 'object' ? Boolean(item.recorrente) : (rawDate.length === 5);
+            if (!rawDate) return;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+                if (isRec) recurring.add(rawDate.slice(5));
+                else exact.add(rawDate);
+            } else if (/^\d{2}-\d{2}$/.test(rawDate)) {
+                recurring.add(rawDate);
+            }
+        });
+        return { exact, recurring };
+    }
+
+    /**
+     * Verifica se uma data é dia útil (segunda a sexta e não consta na lista de feriados)
+     */
+    static isDiaUtil(dateObj, feriadosSets) {
+        if (!dateObj || isNaN(dateObj.getTime())) return true;
+        const diaSemana = dateObj.getDay();
+        if (diaSemana === 0 || diaSemana === 6) return false; // 0=Domingo, 6=Sábado
+        if (feriadosSets) {
+            const yyyy = dateObj.getFullYear();
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+            if (feriadosSets.exact && feriadosSets.exact.has(`${yyyy}-${mm}-${dd}`)) return false;
+            if (feriadosSets.recurring && feriadosSets.recurring.has(`${mm}-${dd}`)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Calcula a data limite do SLA com vencimento no fim do dia útil (23:59:59.999)
+     */
+    static calcularDataLimiteSLA(dataBase, numDias, tipoContagem = 'uteis', feriadosSets = null) {
+        const d = new Date(dataBase.getTime());
+        const dias = Math.max(0, parseInt(numDias, 10) || 0);
+        if (tipoContagem === 'uteis') {
+            let restantes = dias;
+            while (restantes > 0) {
+                d.setDate(d.getDate() + 1);
+                if (ChamadoModel.isDiaUtil(d, feriadosSets)) {
+                    restantes--;
+                }
+            }
+        } else {
+            d.setDate(d.getDate() + dias);
+        }
+        // Regra contratual: vencimento no fim do último dia (23:59:59.999)
+        d.setHours(23, 59, 59, 999);
+        return d;
+    }
+
+    /**
+     * Calcula o SLA contratual desta OS baseado nas configurações gerais do sistema (Itens 7.1.1, 7.1.2, 7.1.3).
+     * Retorna { dataLimite, horasRestantes, diasAtrasoCorridos, categoriaSla, prazoDiasBase, diasProrrogados, prazoTotalDias, statusSla, label, badgeClass }
      */
     calcularSLA(customConfig) {
-        const cfg = customConfig || window.AppSettings || (window.ConfiguracoesService ? window.ConfiguracoesService.defaultValues : {
-            prazo_baixa_prioridade_dias: 15,
-            prazo_normal_dias: 7,
-            prazo_alta_prioridade_dias: 3,
-            prazo_urgente_horas: 24,
-            prazo_emergencia_horas: 6,
-            tipo_contagem_prazo: 'corridos',
-            alerta_vencimento_dias: 2,
-            alerta_critico_horas: 12
-        });
+        const defaultCfg = (window.ConfiguracoesService && window.ConfiguracoesService.defaultValues) ? window.ConfiguracoesService.defaultValues : {
+            prazo_corretivo_dias: 2,
+            prazo_rotina_dias: 7,
+            prazo_emergencia_dias: 2,
+            emergencia_usar_prazo_corretivo: true,
+            tipo_contagem_prazo: 'uteis',
+            alerta_vencimento_horas: 24,
+            alerta_critico_horas: 6,
+            feriados_sla: []
+        };
+        const cfg = customConfig || window.AppSettings || defaultCfg;
 
         const stNormSla = this.normalizedStatus;
         if (stNormSla === 'pendente' || stNormSla === 'bloqueada') {
             return {
                 dataLimite: null,
                 horasRestantes: null,
+                diasAtrasoCorridos: 0,
+                categoriaSla: 'pausado',
+                prazoDiasBase: 0,
+                diasProrrogados: 0,
+                prazoTotalDias: 0,
                 statusSla: 'pausado',
                 label: stNormSla === 'bloqueada' ? 'SLA pausado' : 'Aguard. liberação',
                 badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200 font-medium'
@@ -2070,57 +2186,36 @@ class ChamadoModel {
             : this.dataAbertura;
 
         if (!dataBaseSla || isNaN(dataBaseSla.getTime())) {
-            return { statusSla: 'ok', label: 'SLA --', badgeClass: 'hidden' };
+            return { statusSla: 'ok', diasAtrasoCorridos: 0, label: 'SLA --', badgeClass: 'hidden' };
         }
 
+        const prazoCorretivo = parseInt(cfg.prazo_corretivo_dias ?? cfg.prazo_normal_dias, 10) || 2;
+        const prazoRotina = parseInt(cfg.prazo_rotina_dias ?? cfg.prazo_baixa_prioridade_dias, 10) || 7;
+        const prazoEmergencia = parseInt(cfg.prazo_emergencia_dias, 10) || prazoCorretivo;
+
+        // Classificação contratual (7.1.1 Rotina, 7.1.2 Corretivos [Viário e Praça], 7.1.3 Emergência [Urgente / Emergência])
+        const catRaw = String(this.rawRow?.categoria_sla || this.rawRow?.tipo_servico || '').trim().toLowerCase();
         const prioNorm = String(this.prioridade || 'Normal').trim().toLowerCase();
-        let prazoHoras = (cfg.prazo_normal_dias || 7) * 24;
 
-        if (prioNorm.includes('emerg') || prioNorm.includes('risco')) {
-            prazoHoras = parseInt(cfg.prazo_emergencia_horas, 10) || 6;
-        } else if (prioNorm.includes('urg') || prioNorm.includes('crit')) {
-            prazoHoras = parseInt(cfg.prazo_urgente_horas, 10) || 24;
-        } else if (prioNorm.includes('alta')) {
-            prazoHoras = (parseInt(cfg.prazo_alta_prioridade_dias, 10) || 3) * 24;
-        } else if (prioNorm.includes('baixa')) {
-            prazoHoras = (parseInt(cfg.prazo_baixa_prioridade_dias, 10) || 15) * 24;
-        } else {
-            prazoHoras = (parseInt(cfg.prazo_normal_dias, 10) || 7) * 24;
+        let categoriaSla = 'corretivo';
+        let prazoDiasBase = prazoCorretivo;
+        let tipoContagem = cfg.tipo_contagem_corretivo || cfg.tipo_contagem_prazo || 'uteis';
+
+        if (catRaw.includes('rotina') || prioNorm.includes('rotina') || prioNorm.includes('baixa')) {
+            categoriaSla = 'rotina';
+            prazoDiasBase = prazoRotina;
+            tipoContagem = cfg.tipo_contagem_rotina || cfg.tipo_contagem_prazo || 'uteis';
+        } else if (catRaw.includes('emerg') || prioNorm.includes('emerg') || prioNorm.includes('risco') || prioNorm.includes('urg') || prioNorm.includes('crit')) {
+            categoriaSla = 'emergencia';
+            prazoDiasBase = prazoEmergencia;
+            tipoContagem = cfg.tipo_contagem_emergencia || cfg.tipo_contagem_prazo || 'uteis';
         }
 
-        // Se for dias úteis e o prazo for em dias (>= 24h)
-        const tipoContagem = cfg.tipo_contagem_prazo || 'corridos';
-        const dataLimite = new Date(dataBaseSla.getTime());
-
-        if (tipoContagem === 'uteis' && prazoHoras >= 24) {
-            let diasUteisRestantes = Math.round(prazoHoras / 24);
-            while (diasUteisRestantes > 0) {
-                dataLimite.setDate(dataLimite.getDate() + 1);
-                const diaSemana = dataLimite.getDay();
-                if (diaSemana !== 0 && diaSemana !== 6) { // 0=Domingo, 6=Sábado
-                    diasUteisRestantes--;
-                }
-            }
-        } else {
-            dataLimite.setTime(dataLimite.getTime() + (prazoHoras * 3600 * 1000));
-        }
-
-        // Soma dias prorrogados aprovados para esta OS específica
+        const feriadosSets = tipoContagem === 'uteis' ? ChamadoModel.obterFeriadosSet(cfg) : null;
         const diasProrrogados = Math.max(0, Number(this.diasProrrogados || 0));
-        if (diasProrrogados > 0) {
-            if (tipoContagem === 'uteis') {
-                let diasExtUteis = diasProrrogados;
-                while (diasExtUteis > 0) {
-                    dataLimite.setDate(dataLimite.getDate() + 1);
-                    const diaSemana = dataLimite.getDay();
-                    if (diaSemana !== 0 && diaSemana !== 6) {
-                        diasExtUteis--;
-                    }
-                }
-            } else {
-                dataLimite.setTime(dataLimite.getTime() + (diasProrrogados * 24 * 3600 * 1000));
-            }
-        }
+        const prazoTotalDias = prazoDiasBase + diasProrrogados;
+
+        const dataLimite = ChamadoModel.calcularDataLimiteSLA(dataBaseSla, prazoTotalDias, tipoContagem, feriadosSets);
 
         const agora = new Date();
         const isConcluida = this.normalizedStatus === 'concluida';
@@ -2128,20 +2223,39 @@ class ChamadoModel {
         const diffMs = dataLimite.getTime() - dataFimCalculo.getTime();
         const diffHoras = diffMs / (3600 * 1000);
 
-        const alertaDias = parseInt(cfg.alerta_vencimento_dias, 10) || 2;
-        const alertaCriticoHoras = parseInt(cfg.alerta_critico_horas, 10) || 12;
+        // Atraso em dias corridos após o vencimento (23:59:59 do último dia do prazo)
+        const diasAtrasoCorridos = diffMs < 0
+            ? Math.max(1, Math.ceil(Math.abs(diffMs) / (24 * 3600 * 1000)))
+            : 0;
+
+        const alertaAmareloHoras = (cfg.alerta_vencimento_horas !== undefined && cfg.alerta_vencimento_horas !== null && !isNaN(parseInt(cfg.alerta_vencimento_horas, 10)))
+            ? parseInt(cfg.alerta_vencimento_horas, 10)
+            : ((parseInt(cfg.alerta_vencimento_dias, 10) || 1) * 24);
+        const alertaCriticoHoras = (cfg.alerta_critico_horas !== undefined && cfg.alerta_critico_horas !== null && !isNaN(parseInt(cfg.alerta_critico_horas, 10)))
+            ? parseInt(cfg.alerta_critico_horas, 10)
+            : 6;
+
+        const metaBase = {
+            dataLimite,
+            horasRestantes: diffHoras,
+            diasAtrasoCorridos,
+            categoriaSla,
+            tipoContagem,
+            prazoDiasBase,
+            diasProrrogados,
+            prazoTotalDias
+        };
 
         if (isConcluida) {
             const noPrazo = diffMs >= 0;
             let label = 'No SLA';
             if (!noPrazo) {
                 const horasAtraso = Math.abs(Math.round(diffHoras));
-                const diasAtraso = Math.floor(horasAtraso / 24);
-                label = diasAtraso > 0 ? `c/ ${diasAtraso}d atraso` : `c/ ${horasAtraso}h atraso`;
+                const diasExib = Math.floor(horasAtraso / 24);
+                label = diasExib > 0 ? `c/ ${diasExib}d atraso` : `c/ ${Math.max(1, horasAtraso)}h atraso`;
             }
             return {
-                dataLimite,
-                horasRestantes: diffHoras,
+                ...metaBase,
                 statusSla: 'concluido',
                 label,
                 badgeClass: noPrazo ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
@@ -2150,43 +2264,39 @@ class ChamadoModel {
 
         if (diffMs < 0) {
             const horasAtraso = Math.abs(Math.round(diffHoras));
-            const diasAtraso = Math.floor(horasAtraso / 24);
-            const strAtraso = diasAtraso > 0 ? `${diasAtraso}d atrasada` : `${horasAtraso}h atrasada`;
+            const diasExib = Math.floor(horasAtraso / 24);
+            const strAtraso = diasExib > 0 ? `${diasExib}d atrasada` : `${Math.max(1, horasAtraso)}h atrasada`;
             return {
-                dataLimite,
-                horasRestantes: diffHoras,
+                ...metaBase,
                 statusSla: 'atrasado',
                 label: strAtraso,
                 badgeClass: 'bg-red-100 text-red-800 border border-red-300 font-bold'
             };
         }
 
-        if (diffHoras <= alertaCriticoHoras) {
+        if (alertaCriticoHoras > 0 && diffHoras <= alertaCriticoHoras) {
             const hRest = Math.max(1, Math.round(diffHoras));
             return {
-                dataLimite,
-                horasRestantes: diffHoras,
+                ...metaBase,
                 statusSla: 'critico',
                 label: `Vence em ${hRest}h`,
                 badgeClass: 'bg-red-50 text-red-700 border border-red-200 font-bold animate-pulse'
             };
         }
 
-        if (diffHoras <= (alertaDias * 24)) {
+        if (alertaAmareloHoras > 0 && diffHoras <= alertaAmareloHoras) {
             const diasRest = Math.max(1, Math.ceil(diffHoras / 24));
             return {
-                dataLimite,
-                horasRestantes: diffHoras,
+                ...metaBase,
                 statusSla: 'amarelo',
-                label: `Vence em ${diasRest}d`,
+                label: diffHoras <= 24 ? 'Vence hoje' : `Vence em ${diasRest}d`,
                 badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200 font-medium'
             };
         }
 
-        const diasRest = Math.ceil(diffHoras / 24);
+        const diasRest = Math.max(1, Math.ceil(diffHoras / 24));
         return {
-            dataLimite,
-            horasRestantes: diffHoras,
+            ...metaBase,
             statusSla: 'ok',
             label: `${diasRest}d restantes`,
             badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200 font-normal'

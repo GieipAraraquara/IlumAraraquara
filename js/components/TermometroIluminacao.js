@@ -30,19 +30,19 @@
                 <div class="flex items-center gap-2 flex-wrap">
                     <!-- Seletor de Período -->
                     <div class="inline-flex items-center bg-surface-container-low rounded-lg p-0.5 border border-outline-variant" role="group" aria-label="Período do Termômetro">
-                        <button type="button" data-term-period="1" onclick="window.painelController?.setTermometroPeriodo(1)" class="term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">Hoje</button>
-                        <button type="button" data-term-period="7" onclick="window.painelController?.setTermometroPeriodo(7)" class="term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md bg-secondary text-white shadow-sm transition-all cursor-pointer">7 dias</button>
-                        <button type="button" data-term-period="30" onclick="window.painelController?.setTermometroPeriodo(30)" class="term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">30 dias</button>
+                        <button type="button" data-term-period="1" onclick="window.osController?.setTermometroPeriodo(1)" class="term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">Hoje</button>
+                        <button type="button" data-term-period="7" onclick="window.osController?.setTermometroPeriodo(7)" class="term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md bg-secondary text-white shadow-sm transition-all cursor-pointer">7 dias</button>
+                        <button type="button" data-term-period="30" onclick="window.osController?.setTermometroPeriodo(30)" class="term-period-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">30 dias</button>
                     </div>
 
                     <!-- Copiar Resumo -->
-                    <button type="button" id="btn-termometro-copiar" onclick="window.painelController?.copiarResumoTermometro()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low hover:border-secondary/40 transition-all cursor-pointer shadow-xs" title="Copiar resumo executivo para WhatsApp ou e-mail">
+                    <button type="button" id="btn-termometro-copiar" onclick="window.osController?.copiarResumoTermometro()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low hover:border-secondary/40 transition-all cursor-pointer shadow-xs" title="Copiar resumo executivo para WhatsApp ou e-mail">
                         <span class="material-symbols-outlined text-[15px] text-secondary">content_copy</span>
                         <span class="hidden sm:inline">Copiar resumo</span>
                     </button>
 
                     <!-- Recolher / Expandir -->
-                    <button type="button" id="btn-termometro-toggle" onclick="window.painelController?.toggleTermometroCollapse()" class="p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all cursor-pointer" title="Recolher ou expandir o Termômetro">
+                    <button type="button" id="btn-termometro-toggle" onclick="window.osController?.toggleTermometroCollapse()" class="p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all cursor-pointer" title="Recolher ou expandir o Termômetro">
                         <span id="icon-termometro-toggle" class="material-symbols-outlined text-[17px]">expand_less</span>
                     </button>
                 </div>
@@ -61,11 +61,11 @@
                             <span id="term-balanco-periodo-label" class="text-[10px] font-semibold text-on-surface-variant">Últimos 7 dias</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
-                            <button type="button" data-term-filter="balanco:entraram" onclick="window.painelController?.toggleTermometroFilter('balanco', 'entraram')" class="term-filter-btn rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 px-2.5 py-2 text-center cursor-pointer transition-all" title="Clique para filtrar as OSs abertas neste período">
+                            <button type="button" data-term-filter="balanco:entraram" onclick="window.osController?.toggleTermometroFilter('balanco', 'entraram')" class="term-filter-btn rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 px-2.5 py-2 text-center cursor-pointer transition-all" title="Clique para filtrar as OSs abertas neste período">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Entraram</div>
                                 <div id="term-entraram" class="text-lg font-bold text-on-surface leading-tight mt-0.5 tabular-nums">--</div>
                             </button>
-                            <button type="button" data-term-filter="balanco:fecharam" onclick="window.painelController?.toggleTermometroFilter('balanco', 'fecharam')" class="term-filter-btn rounded-lg bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 px-2.5 py-2 text-center cursor-pointer transition-all" title="Clique para filtrar as OSs concluídas neste período">
+                            <button type="button" data-term-filter="balanco:fecharam" onclick="window.osController?.toggleTermometroFilter('balanco', 'fecharam')" class="term-filter-btn rounded-lg bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 px-2.5 py-2 text-center cursor-pointer transition-all" title="Clique para filtrar as OSs concluídas neste período">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Fecharam</div>
                                 <div id="term-fecharam" class="text-lg font-bold text-emerald-700 leading-tight mt-0.5 tabular-nums">--</div>
                             </button>
@@ -109,7 +109,7 @@
                         </div>
 
                         <div class="space-y-1.5">
-                            <button type="button" data-term-filter="sla:atrasado" onclick="window.painelController?.toggleTermometroFilter('sla', 'atrasado')" class="term-filter-btn w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100/80 transition-all cursor-pointer text-left">
+                            <button type="button" data-term-filter="sla:atrasado" onclick="window.osController?.toggleTermometroFilter('sla', 'atrasado')" class="term-filter-btn w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100/80 transition-all cursor-pointer text-left">
                                 <span class="flex items-center gap-2 text-xs font-semibold text-red-800">
                                     <span class="w-2.5 h-2.5 rounded-full bg-red-600 flex-none"></span>
                                     Vencidas
@@ -120,7 +120,7 @@
                                 </span>
                             </button>
 
-                            <button type="button" data-term-filter="sla:alerta" onclick="window.painelController?.toggleTermometroFilter('sla', 'alerta')" class="term-filter-btn w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100/80 transition-all cursor-pointer text-left">
+                            <button type="button" data-term-filter="sla:alerta" onclick="window.osController?.toggleTermometroFilter('sla', 'alerta')" class="term-filter-btn w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100/80 transition-all cursor-pointer text-left">
                                 <span class="flex items-center gap-2 text-xs font-semibold text-amber-800">
                                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500 flex-none"></span>
                                     Vencendo / Críticas
@@ -131,7 +131,7 @@
                                 </span>
                             </button>
 
-                            <button type="button" data-term-filter="sla:ok" onclick="window.painelController?.toggleTermometroFilter('sla', 'ok')" class="term-filter-btn w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 transition-all cursor-pointer text-left">
+                            <button type="button" data-term-filter="sla:ok" onclick="window.osController?.toggleTermometroFilter('sla', 'ok')" class="term-filter-btn w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 transition-all cursor-pointer text-left">
                                 <span class="flex items-center gap-2 text-xs font-semibold text-emerald-800">
                                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 flex-none"></span>
                                     No prazo
@@ -162,7 +162,7 @@
                         </div>
 
                         <div class="space-y-1.5">
-                            <button type="button" data-term-filter="aging:0-2" onclick="window.painelController?.toggleTermometroFilter('aging', '0-2')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-surface-container-low transition-all cursor-pointer text-left">
+                            <button type="button" data-term-filter="aging:0-2" onclick="window.osController?.toggleTermometroFilter('aging', '0-2')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-surface-container-low transition-all cursor-pointer text-left">
                                 <span class="text-[11px] font-bold text-on-surface-variant w-12 flex-none">0–2 d</span>
                                 <div class="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
                                     <div id="term-aging-bar-0-2" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -170,7 +170,7 @@
                                 <span id="term-aging-0-2" class="text-xs font-bold text-on-surface w-8 text-right tabular-nums">--</span>
                             </button>
 
-                            <button type="button" data-term-filter="aging:3-5" onclick="window.painelController?.toggleTermometroFilter('aging', '3-5')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-surface-container-low transition-all cursor-pointer text-left">
+                            <button type="button" data-term-filter="aging:3-5" onclick="window.osController?.toggleTermometroFilter('aging', '3-5')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-surface-container-low transition-all cursor-pointer text-left">
                                 <span class="text-[11px] font-bold text-on-surface-variant w-12 flex-none">3–5 d</span>
                                 <div class="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
                                     <div id="term-aging-bar-3-5" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -178,7 +178,7 @@
                                 <span id="term-aging-3-5" class="text-xs font-bold text-on-surface w-8 text-right tabular-nums">--</span>
                             </button>
 
-                            <button type="button" data-term-filter="aging:6-10" onclick="window.painelController?.toggleTermometroFilter('aging', '6-10')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-surface-container-low transition-all cursor-pointer text-left">
+                            <button type="button" data-term-filter="aging:6-10" onclick="window.osController?.toggleTermometroFilter('aging', '6-10')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-surface-container-low transition-all cursor-pointer text-left">
                                 <span class="text-[11px] font-bold text-on-surface-variant w-12 flex-none">6–10 d</span>
                                 <div class="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
                                     <div id="term-aging-bar-6-10" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -186,7 +186,7 @@
                                 <span id="term-aging-6-10" class="text-xs font-bold text-on-surface w-8 text-right tabular-nums">--</span>
                             </button>
 
-                            <button type="button" data-term-filter="aging:10plus" onclick="window.painelController?.toggleTermometroFilter('aging', '10plus')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-red-50 transition-all cursor-pointer text-left">
+                            <button type="button" data-term-filter="aging:10plus" onclick="window.osController?.toggleTermometroFilter('aging', '10plus')" class="term-filter-btn w-full flex items-center gap-2 px-2 py-1 rounded-md hover:bg-red-50 transition-all cursor-pointer text-left">
                                 <span class="text-[11px] font-bold text-red-700 w-12 flex-none">+10 d</span>
                                 <div class="flex-1 h-2.5 bg-surface-container-high rounded-full overflow-hidden">
                                     <div id="term-aging-bar-10plus" class="h-full bg-red-600 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -206,8 +206,8 @@
     </div>`;
 
             // Se os dados já estiverem carregados (ex.: navegação SPA), popula imediatamente
-            if (window.painelController && Array.isArray(window.painelController.chamadosList) && window.painelController.chamadosList.length > 0) {
-                window.painelController.updateTermometroContratada();
+            if (window.osController && Array.isArray(window.osController.chamadosList) && window.osController.chamadosList.length > 0) {
+                window.osController.updateTermometroContratada();
             }
         }
     }

@@ -48,7 +48,7 @@ class ChamadosRepository {
             'plaqueta_final', 'coordenada_reparo', 'qtd_eletricistas',
             'tempo_total_minutos', 'foto_entrada', 'observacao_final', 'justificativa_status', 'tipo_os', 'pontos_inicial',
             'materiais', 'historico_sessoes', 'pontos_final', 'texto_auditoria_ocr', 'anexo_plaqueta_divergente',
-            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados'
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados', 'fotos_reabertura'
         ].join(',');
     }
 
@@ -62,7 +62,7 @@ class ChamadosRepository {
             'cpf_solicitante', 'municipe_nome', 'user_id', 'user_email', 'origem_login',
             'operador', 'status_auditoria', 'data_conclusao_auditoria',
             'motivo_aprovacao', 'justificativa_status', 'glosas', 'pontos_inicial',
-            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados'
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados', 'fotos_reabertura'
         ].join(',');
     }
 
@@ -79,7 +79,7 @@ class ChamadosRepository {
             'glosas', 'praca_nome', 'problemas', 'endereco', 'coordenada', 'plaqueta_inicial',
             'plaqueta_final', 'coordenada_reparo', 'qtd_eletricistas', 'historico_sessoes',
             'tempo_total_minutos', 'foto_entrada', 'observacao_final', 'justificativa_status', 'tipo_os', 'anexo_plaqueta_divergente',
-            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados'
+            'travada_pagamento', 'medicao_periodo_travado', 'travada_em', 'travada_por', 'dias_prorrogados', 'fotos_reabertura'
         ].join(',');
     }
 
@@ -192,7 +192,7 @@ class ChamadosRepository {
                 chunks.push(protocolosVisiveis.slice(i, i + CHUNK_SIZE));
             }
 
-            const COLUNAS_FECHAMENTO = 'id, protocolo, numero_fechamento, data_fechamento, operador, materiais, relatorio_tecnico, ponto_referencia, os_id, created_at, desconsiderado, desconsiderado_em, desconsiderado_por, motivo_desconsideracao';
+            const COLUNAS_FECHAMENTO = 'id, protocolo, numero_fechamento, data_fechamento, operador, materiais, relatorio_tecnico, ponto_referencia, os_id, fotos, created_at, desconsiderado, desconsiderado_em, desconsiderado_por, motivo_desconsideracao';
 
             const promessas = chunks.map(chunk =>
                 client
@@ -272,15 +272,26 @@ class ChamadosRepository {
                 let offset = 0;
                 let allRows = [];
                 let hasMore = true;
+                let colsAtivas = colunas;
 
                 while (hasMore) {
                     const to = offset + PAGE_SIZE - 1;
-                    const res = await client
+                    let res = await client
                         .from(sourceName)
-                        .select(colunas)
+                        .select(colsAtivas)
                         .or(filtroOrTemporal)
                         .order('data_abertura', { ascending: false })
                         .range(offset, to);
+
+                    if (res.error && offset === 0 && this._isMissingColumnError(res.error, 'fotos_reabertura')) {
+                        colsAtivas = this._stripColumn(colsAtivas, 'fotos_reabertura');
+                        res = await client
+                            .from(sourceName)
+                            .select(colsAtivas)
+                            .or(filtroOrTemporal)
+                            .order('data_abertura', { ascending: false })
+                            .range(offset, to);
+                    }
 
                     if (res.error) {
                         console.warn(`⚠️ [ChamadosRepository] Erro ao consultar ${sourceName} no range [${offset}-${to}]:`, res.error);
@@ -448,6 +459,23 @@ class ChamadosRepository {
         }
     }
 
+    _isMissingColumnError(err, colName) {
+        const msg = err && err.message ? String(err.message) : '';
+        return Boolean(
+            msg &&
+            msg.includes(colName) &&
+            (msg.includes('does not exist') || msg.includes('Could not find'))
+        );
+    }
+
+    _stripColumn(colunasStr, colName) {
+        return String(colunasStr || '')
+            .split(',')
+            .map(c => c.trim())
+            .filter(c => c && c !== colName)
+            .join(',');
+    }
+
     /**
      * Busca cirúrgica de uma única OS sob demanda com todas as colunas de detalhe
      * (pontos_final, pontos_inicial, materiais, historico_sessoes, texto_auditoria_ocr e fechamentos_os).
@@ -469,11 +497,19 @@ class ChamadosRepository {
 
             // 1. Tenta buscar na view unificada completa
             try {
-                const resView = await client
+                let resView = await client
                     .from(this.viewName)
                     .select(colunasDet)
                     .or(mainFilter)
                     .maybeSingle();
+
+                if (resView.error && this._isMissingColumnError(resView.error, 'fotos_reabertura')) {
+                    resView = await client
+                        .from(this.viewName)
+                        .select(this._stripColumn(colunasDet, 'fotos_reabertura'))
+                        .or(mainFilter)
+                        .maybeSingle();
+                }
 
                 if (!resView.error && resView.data) {
                     row = resView.data;
@@ -584,20 +620,35 @@ class ChamadosRepository {
             const filtroOrTemporal = `data_abertura.gte.${dataCorteIso},status.neq.Concluída,status.neq.Concluida`;
 
             let data = null;
-            const resView = await client
+            let resView = await client
                 .from(this.viewName)
                 .select(colunasView)
                 .or(filtroOrTemporal)
                 .order('data_abertura', { ascending: false });
 
+            if (resView.error && this._isMissingColumnError(resView.error, 'fotos_reabertura')) {
+                resView = await client
+                    .from(this.viewName)
+                    .select(this._stripColumn(colunasView, 'fotos_reabertura'))
+                    .or(filtroOrTemporal)
+                    .order('data_abertura', { ascending: false });
+            }
+
             if (!resView.error && resView.data && resView.data.length > 0) {
                 data = resView.data;
             } else {
-                const resPrimary = await client
+                let resPrimary = await client
                     .from(this.primaryTable)
                     .select(colunasTabela)
                     .or(filtroOrTemporal)
                     .order('data_abertura', { ascending: false });
+                if (resPrimary.error && this._isMissingColumnError(resPrimary.error, 'fotos_reabertura')) {
+                    resPrimary = await client
+                        .from(this.primaryTable)
+                        .select(this._stripColumn(colunasTabela, 'fotos_reabertura'))
+                        .or(filtroOrTemporal)
+                        .order('data_abertura', { ascending: false });
+                }
                 data = resPrimary.data || [];
             }
 
@@ -723,6 +774,65 @@ class ChamadosRepository {
             const from = (page - 1) * pageSize;
             const to = from + pageSize - 1;
 
+            // Pré-busca de protocolos por plaqueta em fechamentos_os (inclusive desconsiderados) e cache em memória
+            let protocolosPorPlaqueta = [];
+            if (plaqueta && String(plaqueta).trim() !== '') {
+                const cleanPlq = String(plaqueta).trim();
+                const cleanPlqUpper = cleanPlq.toUpperCase();
+                const protSet = new Set();
+
+                try {
+                    const variants = Array.from(new Set([cleanPlq, cleanPlqUpper]));
+                    const fechQueries = variants.map(v =>
+                        client
+                            .from('fechamentos_os')
+                            .select('protocolo')
+                            .contains('fotos', JSON.stringify([{ plaqueta: v }]))
+                            .limit(200)
+                    );
+                    const fechResults = await Promise.all(fechQueries);
+                    fechResults.forEach(r => {
+                        if (!r.error && Array.isArray(r.data)) {
+                            r.data.forEach(row => {
+                                if (row && row.protocolo) protSet.add(String(row.protocolo).trim());
+                            });
+                        }
+                    });
+                } catch (ePlqFech) {
+                    console.warn('⚠️ [ChamadosRepository] Falha ao buscar plaqueta em fechamentos_os:', ePlqFech);
+                }
+
+                try {
+                    const memList = (typeof window !== 'undefined' && (window.chamadosListCache || window.osController?.chamadosList)) || [];
+                    const normTarget = cleanPlqUpper.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    memList.forEach(item => {
+                        if (!item || !item.protocolo) return;
+                        const candidates = [
+                            item.plaquetaInicial,
+                            item.plaquetaFinal,
+                            ...(Array.isArray(item.plaquetasFinalList) ? item.plaquetasFinalList : [])
+                        ];
+                        if (Array.isArray(item.fechamentosList)) {
+                            item.fechamentosList.forEach(f => {
+                                const pts = f && (f.pontos || f.fotos);
+                                if (Array.isArray(pts)) {
+                                    pts.forEach(pt => {
+                                        if (pt && (pt.plaqueta || pt.plaqueta_final)) candidates.push(pt.plaqueta || pt.plaqueta_final);
+                                    });
+                                }
+                            });
+                        }
+                        const hit = candidates.some(c => {
+                            if (!c) return false;
+                            return String(c).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normTarget);
+                        });
+                        if (hit) protSet.add(String(item.protocolo).trim());
+                    });
+                } catch (eMem) {}
+
+                protocolosPorPlaqueta = Array.from(protSet).slice(0, 150);
+            }
+
             // Função auxiliar para aplicar filtros comuns
             const applyFilters = (query) => {
                 // Apenas concluídas
@@ -749,10 +859,15 @@ class ChamadosRepository {
                     query = query.ilike('protocolo', `%${cleanProt}%`);
                 }
 
-                // Filtro por Plaqueta (inicial ou final)
+                // Filtro por Plaqueta (inicial, final ou protocolos encontrados em fechamentos_os — inclusive desconsiderados)
                 if (plaqueta && String(plaqueta).trim() !== '') {
                     const cleanPlq = String(plaqueta).trim();
-                    query = query.or(`plaqueta_final.ilike.%${cleanPlq}%,plaqueta_inicial.ilike.%${cleanPlq}%`);
+                    if (protocolosPorPlaqueta.length > 0) {
+                        const inList = protocolosPorPlaqueta.map(p => `"${p.replace(/"/g, '')}"`).join(',');
+                        query = query.or(`plaqueta_final.ilike.%${cleanPlq}%,plaqueta_inicial.ilike.%${cleanPlq}%,protocolo.in.(${inList})`);
+                    } else {
+                        query = query.or(`plaqueta_final.ilike.%${cleanPlq}%,plaqueta_inicial.ilike.%${cleanPlq}%`);
+                    }
                 }
 
                 // Filtro por Material
@@ -803,6 +918,16 @@ class ChamadosRepository {
 
             let res = await query;
 
+            if (res.error && this._isMissingColumnError(res.error, 'fotos_reabertura')) {
+                let retryView = client
+                    .from(this.viewName)
+                    .select(this._stripColumn(colunasView, 'fotos_reabertura'), { count: 'exact' });
+                retryView = applyFilters(retryView);
+                retryView = retryView.order('data_fechamento', { ascending: false, nullsFirst: false });
+                retryView = retryView.range(from, to);
+                res = await retryView;
+            }
+
             // Se falhou ou a view não tem suporte, tenta na tabela primária ordens_servico
             if (res.error || !res.data) {
                 console.warn('⚠️ [ChamadosRepository] Consulta paginada na view falhou, tentando na tabela primária:', res.error);
@@ -815,6 +940,16 @@ class ChamadosRepository {
                 queryPrimary = queryPrimary.range(from, to);
 
                 res = await queryPrimary;
+
+                if (res.error && this._isMissingColumnError(res.error, 'fotos_reabertura')) {
+                    let retryPrimary = client
+                        .from(this.primaryTable)
+                        .select(this._stripColumn(colunasTabela, 'fotos_reabertura'), { count: 'exact' });
+                    retryPrimary = applyFilters(retryPrimary);
+                    retryPrimary = retryPrimary.order('data_fechamento', { ascending: false, nullsFirst: false });
+                    retryPrimary = retryPrimary.range(from, to);
+                    res = await retryPrimary;
+                }
             }
 
             const rawList = res.data || [];
@@ -989,10 +1124,29 @@ class ChamadosRepository {
     /**
      * Updates status for an OS across ordens_servico and ordens_servico_pracas
      */
-    async updateStatus(idOrProtocol, newStatus, justification = '', updateDate = true) {
+    async updateStatus(idOrProtocol, newStatus, justification = '', updateDate = true, extraOptions = {}) {
         try {
             const osAnterior = await this.verificarOSTravada(idOrProtocol);
             const client = this.getClient();
+            const fotosReabertura = Array.isArray(extraOptions?.fotosReabertura)
+                ? extraOptions.fotosReabertura
+                    .map((item) => {
+                        if (typeof item === 'string') {
+                            const urlLimpa = item.trim();
+                            return urlLimpa ? { url: urlLimpa, comentario: '' } : null;
+                        }
+                        if (item && typeof item === 'object') {
+                            const urlLimpa = typeof item.url === 'string' ? item.url.trim() : '';
+                            if (!urlLimpa) return null;
+                            const comentarioLimpo = typeof item.comentario === 'string'
+                                ? item.comentario.trim()
+                                : String(item.comentario || '').trim();
+                            return { url: urlLimpa, comentario: comentarioLimpo };
+                        }
+                        return null;
+                    })
+                    .filter(Boolean)
+                : null;
             const updatePayload = {
                 status: newStatus,
                 ...(justification ? { justificativa_status: justification } : {})
@@ -1010,6 +1164,9 @@ class ChamadosRepository {
                 // Registra o momento de liberação/aviso à empresa sem sobrescrever a data_abertura original
                 if (updateDate) {
                     updatePayload.data_liberacao = nowIso;
+                }
+                if (fotosReabertura !== null) {
+                    updatePayload.fotos_reabertura = fotosReabertura;
                 }
             } else if (newStatus === 'Pendente') {
                 updatePayload.data_conclusao = null;
@@ -1124,7 +1281,8 @@ class ChamadosRepository {
                         dadosNovos: {
                             status: newStatus,
                             justificativa: justification || null,
-                            ...(newStatus === 'Aberta' && updateDate ? { data_liberacao: rec.data_liberacao || null } : {})
+                            ...(newStatus === 'Aberta' && updateDate ? { data_liberacao: rec.data_liberacao || null } : {}),
+                            ...(fotosReabertura && fotosReabertura.length > 0 ? { fotos_reabertura: fotosReabertura } : {})
                         },
                         origemTela: 'Painel'
                     }).catch(err => console.warn('⚠️ [ChamadosRepository] Falha ao registrar log de status:', err));
@@ -1143,7 +1301,9 @@ class ChamadosRepository {
                     const protocoloReal = String(prot || '').replace(/^#/, '').trim();
                     const justLimpa = String(justification || '').trim();
                     const statusAnteriorInfo = statusAnteriorRaw ? ` (anteriormente ${statusAnteriorRaw})` : '';
-                    const mensagemNotif = `A OS #${protocoloReal}${statusAnteriorInfo} foi reaberta e voltou para Em aberto.${justLimpa ? ` Justificativa: ${justLimpa}` : ''}`;
+                    const qtdFotos = fotosReabertura ? fotosReabertura.length : 0;
+                    const fotosInfo = qtdFotos > 0 ? ` (${qtdFotos} imagem(ns) de prova anexada(s))` : '';
+                    const mensagemNotif = `A OS #${protocoloReal}${statusAnteriorInfo} foi reaberta e voltou para Em aberto.${justLimpa ? ` Justificativa: ${justLimpa}` : ''}${fotosInfo}`;
 
                     window.NotificacoesService.criarNotificacao({
                         tipo: 'os_reaberta',
@@ -1158,7 +1318,8 @@ class ChamadosRepository {
                             status_anterior: statusAnteriorRaw || null,
                             status_novo: newStatus,
                             justificativa: justLimpa || null,
-                            data_atualizada: Boolean(updateDate)
+                            data_atualizada: Boolean(updateDate),
+                            ...(qtdFotos > 0 ? { fotos_reabertura: fotosReabertura } : {})
                         }
                     });
                 }

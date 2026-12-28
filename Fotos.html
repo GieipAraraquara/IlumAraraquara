@@ -23,7 +23,7 @@
     <script src="js/services/MapService.js?v=73"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
-    <script src="js/controllers/PainelController.js?v=33"></script>
+    <script src="js/controllers/OSController.js?v=1"></script>
     <script src="js/controllers/FotosController.js?v=2"></script>
     <script src="js/utils/SmartSearchEngine.js?v=7"></script>
     <script src="js/components/SmartSearchBar.js?v=7"></script>
@@ -1054,8 +1054,8 @@
         const osId = row ? row.getAttribute('data-id') : null;
         const protocol = osId || (row ? (row.cells[0]?.textContent.trim() || 'esta OS') : 'esta OS');
 
-        if (window.painelController && typeof window.painelController.handleStatusAction === 'function') {
-            window.painelController.handleStatusAction(protocol || osId, 'aberto', event);
+        if (window.osController && typeof window.osController.handleStatusAction === 'function') {
+            window.osController.handleStatusAction(protocol || osId, 'aberto', event);
             return;
         }
 
@@ -1070,8 +1070,8 @@
                 try {
                     const repo = new window.ChamadosRepository();
                     await repo.updateStatus(protocol || osId, 'Aberta');
-                    if (window.painelController && typeof window.painelController.loadData === 'function') {
-                        window.painelController.loadData();
+                    if (window.osController && typeof window.osController.loadData === 'function') {
+                        window.osController.loadData();
                     } else {
                         window.location.reload();
                     }
@@ -1088,8 +1088,8 @@
         const osId = row ? row.getAttribute('data-id') : null;
         const protocol = osId || (row ? (row.cells[0]?.textContent.trim() || 'esta OS') : 'esta OS');
 
-        if (window.painelController && typeof window.painelController.handleStatusAction === 'function') {
-            window.painelController.handleStatusAction(protocol || osId, 'cancelada', event);
+        if (window.osController && typeof window.osController.handleStatusAction === 'function') {
+            window.osController.handleStatusAction(protocol || osId, 'cancelada', event);
             return;
         }
 
@@ -1105,8 +1105,8 @@
                 try {
                     const repo = new window.ChamadosRepository();
                     await repo.updateStatus(protocol || osId, 'Cancelada');
-                    if (window.painelController && typeof window.painelController.loadData === 'function') {
-                        window.painelController.loadData();
+                    if (window.osController && typeof window.osController.loadData === 'function') {
+                        window.osController.loadData();
                     } else {
                         window.location.reload();
                     }
@@ -1124,8 +1124,8 @@
         const protocol = osId || (row ? (row.cells[0]?.textContent.trim() || 'esta OS') : 'esta OS');
 
         let item = null;
-        if (window.painelController && Array.isArray(window.painelController.chamadosList)) {
-            item = window.painelController.chamadosList.find(c => String(c.protocolo || "").toUpperCase() === String(protocol).toUpperCase() || String(c.id || "") === String(osId));
+        if (window.osController && Array.isArray(window.osController.chamadosList)) {
+            item = window.osController.chamadosList.find(c => String(c.protocolo || "").toUpperCase() === String(protocol).toUpperCase() || String(c.id || "") === String(osId));
         }
 
         if (typeof window.abrirModalFinalizarOS === 'function') {
@@ -1139,8 +1139,8 @@
         const osId = row ? row.getAttribute('data-id') : null;
         const protocol = osId || (row ? (row.cells[0]?.textContent.trim() || 'esta OS') : 'esta OS');
 
-        if (window.painelController && typeof window.painelController.handleStatusAction === 'function') {
-            window.painelController.handleStatusAction(protocol || osId, 'aberto', event);
+        if (window.osController && typeof window.osController.handleStatusAction === 'function') {
+            window.osController.handleStatusAction(protocol || osId, 'aberto', event);
             return;
         }
 
@@ -1156,8 +1156,8 @@
                 try {
                     const repo = new window.ChamadosRepository();
                     await repo.updateStatus(protocol || osId, 'Aberta', justification);
-                    if (window.painelController && typeof window.painelController.loadData === 'function') {
-                        window.painelController.loadData();
+                    if (window.osController && typeof window.osController.loadData === 'function') {
+                        window.osController.loadData();
                     } else {
                         window.location.reload();
                     }
@@ -1706,7 +1706,7 @@
         }
 
         function applyCombinedFilters() {
-            const currentPrefix = (window.painelController?.activeFilters?.protocolPrefix) || window.activeProtocolPrefix || '';
+            const currentPrefix = (window.osController?.activeFilters?.protocolPrefix) || window.activeProtocolPrefix || '';
 
             // 1. Main OS Table Rows
             const mainRows = document.querySelectorAll('#os-table tbody tr:not(#no-audit-results)');
@@ -1755,14 +1755,14 @@
         }
 
         window.toggleProtocolPrefix = function(prefix) {
-            if (window.painelController) {
-                if (window.painelController.activeFilters.protocolPrefix === prefix) {
-                    window.painelController.activeFilters.protocolPrefix = '';
+            if (window.osController) {
+                if (window.osController.activeFilters.protocolPrefix === prefix) {
+                    window.osController.activeFilters.protocolPrefix = '';
                 } else {
-                    window.painelController.activeFilters.protocolPrefix = prefix;
+                    window.osController.activeFilters.protocolPrefix = prefix;
                 }
                 window.updateProtocolPrefixUI();
-                window.painelController.renderTable();
+                window.osController.renderTable();
             } else {
                 if (window.activeProtocolPrefix === prefix) {
                     window.activeProtocolPrefix = '';
@@ -1776,7 +1776,7 @@
         };
 
         window.updateProtocolPrefixUI = function() {
-            const currentPrefix = (window.painelController?.activeFilters?.protocolPrefix) || window.activeProtocolPrefix || '';
+            const currentPrefix = (window.osController?.activeFilters?.protocolPrefix) || window.activeProtocolPrefix || '';
             const btnPraca = document.getElementById('protocol-btn-praca');
             const btnViaria = document.getElementById('protocol-btn-viaria');
             const indicators = [document.getElementById('protocol-filter-indicator'), document.getElementById('pendentes-protocol-filter-indicator')];
@@ -1926,9 +1926,9 @@
         window.applyQuickFilter = function(type) {
             activeDatePredicate = buildDatePredicate(type);
             window.updateQuickDateUI('date-filter-dropdown', type);
-            if (window.painelController) {
-                window.painelController.activeFilters.datePredicate = activeDatePredicate;
-                window.painelController.renderTable();
+            if (window.osController) {
+                window.osController.activeFilters.datePredicate = activeDatePredicate;
+                window.osController.renderTable();
             }
             closeAllFilterDropdowns();
             applyCombinedFilters();
@@ -1940,9 +1940,9 @@
             if (!startVal || !endVal) return;
             activeDatePredicate = buildDatePredicate('custom', startVal, endVal);
             window.updateQuickDateUI('date-filter-dropdown', 'custom');
-            if (window.painelController) {
-                window.painelController.activeFilters.datePredicate = activeDatePredicate;
-                window.painelController.renderTable();
+            if (window.osController) {
+                window.osController.activeFilters.datePredicate = activeDatePredicate;
+                window.osController.renderTable();
             }
             closeAllFilterDropdowns();
             applyCombinedFilters();
@@ -1971,13 +1971,13 @@
             if (problemAll) problemAll.checked = true;
             document.querySelectorAll('input[name="problem-filter"].problem-checkbox').forEach(cb => cb.checked = true);
 
-            if (window.painelController) {
-                window.painelController.activeFilters.datePredicate = null;
-                window.painelController.activeFilters.protocolPrefix = '';
-                window.painelController.activeFilters.protocol = '';
-                window.painelController.activeFilters.status = ['all'];
-                window.painelController.activeFilters.problem = ['all'];
-                window.painelController.renderTable();
+            if (window.osController) {
+                window.osController.activeFilters.datePredicate = null;
+                window.osController.activeFilters.protocolPrefix = '';
+                window.osController.activeFilters.protocol = '';
+                window.osController.activeFilters.status = ['all'];
+                window.osController.activeFilters.problem = ['all'];
+                window.osController.renderTable();
             }
 
             window.updateProtocolPrefixUI();
@@ -1990,10 +1990,10 @@
             protocolSearchQuery = '';
             window.activeProtocolPrefix = '';
             if (protocolSearchInput) protocolSearchInput.value = '';
-            if (window.painelController) {
-                window.painelController.activeFilters.protocolPrefix = '';
-                window.painelController.activeFilters.protocol = '';
-                window.painelController.renderTable();
+            if (window.osController) {
+                window.osController.activeFilters.protocolPrefix = '';
+                window.osController.activeFilters.protocol = '';
+                window.osController.renderTable();
             }
             window.updateProtocolPrefixUI();
             closeAllFilterDropdowns();
@@ -2002,9 +2002,9 @@
 
         window.clearDateFilter = function() {
             activeDatePredicate = null;
-            if (window.painelController) {
-                window.painelController.activeFilters.datePredicate = null;
-                window.painelController.renderTable();
+            if (window.osController) {
+                window.osController.activeFilters.datePredicate = null;
+                window.osController.renderTable();
             }
             const start = document.getElementById('range-start');
             const end = document.getElementById('range-end');
@@ -2021,9 +2021,9 @@
             if (statusAll) statusAll.checked = true;
             document.querySelectorAll('input[name="status-filter"].status-checkbox').forEach(cb => cb.checked = true);
 
-            if (window.painelController) {
-                window.painelController.activeFilters.status = ['all'];
-                window.painelController.renderTable();
+            if (window.osController) {
+                window.osController.activeFilters.status = ['all'];
+                window.osController.renderTable();
             }
 
             closeAllFilterDropdowns();
@@ -2036,9 +2036,9 @@
             if (problemAll) problemAll.checked = true;
             document.querySelectorAll('input[name="problem-filter"].problem-checkbox').forEach(cb => cb.checked = true);
 
-            if (window.painelController) {
-                window.painelController.activeFilters.problem = ['all'];
-                window.painelController.renderTable();
+            if (window.osController) {
+                window.osController.activeFilters.problem = ['all'];
+                window.osController.renderTable();
             }
 
             closeAllFilterDropdowns();

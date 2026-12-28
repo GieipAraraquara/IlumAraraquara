@@ -104,7 +104,7 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
         event.stopPropagation();
     }
 
-    // 1. Search for item in PainelController or AuditoriaController chamadosList, or check if osId is an object
+    // 1. Search for item in OSController chamadosList, or check if osId is an object
     let item = null;
     if (typeof osId === 'object' && osId !== null) {
         item = osId;
@@ -118,50 +118,28 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
             item = window.currentModalItem;
         }
     }
-    if (!item && window.auditoriaController) {
-        if (window.auditoriaController.currentModalItem) {
-            const curP = String(window.auditoriaController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-            const curId = String(window.auditoriaController.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
+    if (!item && window.osController) {
+        if (window.osController.currentModalItem) {
+            const curP = String(window.osController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+            const curId = String(window.osController.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
             if (curP === cleanId || curId === cleanId) {
-                item = window.auditoriaController.currentModalItem;
+                item = window.osController.currentModalItem;
             }
         }
-        if (!item && Array.isArray(window.auditoriaController.concludedList)) {
-            item = window.auditoriaController.concludedList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
-        }
-        if (!item && Array.isArray(window.auditoriaController.viariaConcludedList)) {
-            item = window.auditoriaController.viariaConcludedList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
-        }
-        if (!item && Array.isArray(window.auditoriaController.chamadosList)) {
-            item = window.auditoriaController.chamadosList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
-        }
-    }
-    if (!item && window.painelController) {
-        if (window.painelController.currentModalItem) {
-            const curP = String(window.painelController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-            const curId = String(window.painelController.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
-            if (curP === cleanId || curId === cleanId) {
-                item = window.painelController.currentModalItem;
+        const osLists = [
+            window.osController.concludedList,
+            window.osController.viariaConcludedList,
+            window.osController.chamadosList
+        ];
+        for (const list of osLists) {
+            if (item) break;
+            if (Array.isArray(list)) {
+                item = list.find(c => {
+                    const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+                    const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
+                    return p === cleanId || cid === cleanId;
+                });
             }
-        }
-        if (!item && Array.isArray(window.painelController.chamadosList)) {
-            item = window.painelController.chamadosList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
         }
     }
     if (!item && Array.isArray(window.chamadosListCache)) {
@@ -210,8 +188,8 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
             if (fullRow) {
                 const ModelClass = window.ChamadoModel;
                 item = (fullRow instanceof ModelClass) ? fullRow : (ModelClass && typeof ModelClass.fromRow === 'function' ? ModelClass.fromRow(fullRow) : (ModelClass ? new ModelClass(fullRow) : fullRow));
-                if (window.auditoriaController && Array.isArray(window.auditoriaController.chamadosList)) {
-                    window.auditoriaController.chamadosList.push(item);
+                if (window.osController && Array.isArray(window.osController.chamadosList)) {
+                    window.osController.chamadosList.push(item);
                 }
             }
         } catch (errRepo) {
@@ -611,50 +589,28 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
             item = window.currentModalItem;
         }
     }
-    if (!item && window.auditoriaController) {
-        if (window.auditoriaController.currentModalItem) {
-            const curP = String(window.auditoriaController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-            const curId = String(window.auditoriaController.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
+    if (!item && window.osController) {
+        if (window.osController.currentModalItem) {
+            const curP = String(window.osController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+            const curId = String(window.osController.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
             if (curP === cleanId || curId === cleanId) {
-                item = window.auditoriaController.currentModalItem;
+                item = window.osController.currentModalItem;
             }
         }
-        if (!item && Array.isArray(window.auditoriaController.concludedList)) {
-            item = window.auditoriaController.concludedList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
-        }
-        if (!item && Array.isArray(window.auditoriaController.viariaConcludedList)) {
-            item = window.auditoriaController.viariaConcludedList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
-        }
-        if (!item && Array.isArray(window.auditoriaController.chamadosList)) {
-            item = window.auditoriaController.chamadosList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
-        }
-    }
-    if (!item && window.painelController) {
-        if (window.painelController.currentModalItem) {
-            const curP = String(window.painelController.currentModalItem.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-            const curId = String(window.painelController.currentModalItem.id || '').replace(/^#/, '').trim().toUpperCase();
-            if (curP === cleanId || curId === cleanId) {
-                item = window.painelController.currentModalItem;
+        const osLists = [
+            window.osController.concludedList,
+            window.osController.viariaConcludedList,
+            window.osController.chamadosList
+        ];
+        for (const list of osLists) {
+            if (item) break;
+            if (Array.isArray(list)) {
+                item = list.find(c => {
+                    const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+                    const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
+                    return p === cleanId || cid === cleanId;
+                });
             }
-        }
-        if (!item && Array.isArray(window.painelController.chamadosList)) {
-            item = window.painelController.chamadosList.find(c => {
-                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-                return p === cleanId || cid === cleanId;
-            });
         }
     }
     if (!item && Array.isArray(window.chamadosListCache)) {
@@ -704,8 +660,8 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
             if (fullRow) {
                 const ModelClass = window.ChamadoModel;
                 item = (fullRow instanceof ModelClass) ? fullRow : (ModelClass && typeof ModelClass.fromRow === 'function' ? ModelClass.fromRow(fullRow) : (ModelClass ? new ModelClass(fullRow) : fullRow));
-                if (window.auditoriaController && Array.isArray(window.auditoriaController.chamadosList)) {
-                    window.auditoriaController.chamadosList.push(item);
+                if (window.osController && Array.isArray(window.osController.chamadosList)) {
+                    window.osController.chamadosList.push(item);
                 }
             }
         } catch (errRepo) {
@@ -1396,7 +1352,7 @@ window.toggleCpflEntornoNoMapa = function() {
 
 /**
  * Consulta pontos da CPFL no Supabase dentro de um raio (bounding box) ao redor da OS
- * e os renderiza no mapa compartilhado (AuditoriaController / PainelController).
+ * e os renderiza no mapa compartilhado (OSController).
  */
 window.renderizarCpflEntornoNoMapa = async function(mapInstance, lat, lng, raioMetros = 200) {
     window.atualizarBotaoCpflEntorno();

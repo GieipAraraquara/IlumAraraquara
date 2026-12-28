@@ -20,22 +20,20 @@
                     return window.medicaoController ? (window.medicaoController.chamadosList || []) : (window.chamadosListCache || []);
                 }
                 if (this.context === 'auditoria') {
-                    return window.auditoriaController ? (window.auditoriaController.chamadosList || []) : (window.chamadosListCache || []);
+                    return window.osController ? (window.osController.chamadosList || []) : (window.chamadosListCache || []);
                 }
                 return (
-                    window.painelController
-                        ? window.painelController.chamadosList
-                        : (window.auditoriaController
-                            ? window.auditoriaController.chamadosList
-                            : (window.medicaoController
-                                ? (window.medicaoController.chamadosList || [])
-                                : (window.chamadosListCache || [])))
+                    window.osController
+                        ? window.osController.chamadosList
+                        : (window.medicaoController
+                            ? (window.medicaoController.chamadosList || [])
+                            : (window.chamadosListCache || []))
                 );
             });
             this.isManutentor = typeof options.isManutentor === 'function' ? options.isManutentor : (() => {
                 if (this.context === 'medicao' || this.context === 'plaquetas') return false;
                 return Boolean(window.isManutentorView) ||
-                    Boolean(window.auditoriaController && typeof window.auditoriaController.isManutentorUser === 'function' && window.auditoriaController.isManutentorUser());
+                    Boolean(window.osController && typeof window.osController.isManutentorUser === 'function' && window.osController.isManutentorUser());
             });
 
             this.state = {
@@ -433,14 +431,12 @@
                 window.fotosController.setSmartSearchState(snapshot);
             } else if (this.context === 'medicao' && window.medicaoController && typeof window.medicaoController.setSmartSearchState === 'function') {
                 window.medicaoController.setSmartSearchState(snapshot);
-            } else if (this.context === 'auditoria' && window.auditoriaController && typeof window.auditoriaController.setSmartSearchState === 'function') {
-                window.auditoriaController.setSmartSearchState(snapshot);
+            } else if (this.context === 'auditoria' && window.osController && typeof window.osController.setSmartSearchState === 'function') {
+                window.osController.setSmartSearchState(snapshot);
             } else if (this.context === 'mapa' && typeof window.mapaSmartSearchChanged === 'function') {
                 window.mapaSmartSearchChanged(snapshot);
-            } else if (window.painelController && typeof window.painelController.setSmartSearchState === 'function') {
-                window.painelController.setSmartSearchState(snapshot);
-            } else if (window.auditoriaController && typeof window.auditoriaController.setSmartSearchState === 'function') {
-                window.auditoriaController.setSmartSearchState(snapshot);
+            } else if (window.osController && typeof window.osController.setSmartSearchState === 'function') {
+                window.osController.setSmartSearchState(snapshot);
             } else if (window.medicaoController && typeof window.medicaoController.setSmartSearchState === 'function') {
                 window.medicaoController.setSmartSearchState(snapshot);
             } else if (typeof window.mapaSmartSearchChanged === 'function') {

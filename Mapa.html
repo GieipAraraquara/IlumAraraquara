@@ -26,11 +26,13 @@
     <script src="js/services/MapService.js?v=78"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/services/PerimetrosBloqueadosService.js?v=1"></script>
+    <script src="js/config/cloudinaryConfig.js"></script>
+    <script src="js/services/CloudinaryService.js"></script>
     <script src="js/utils/SmartSearchEngine.js?v=3"></script>
     <script src="js/utils/confirmModal.js"></script>
     <script src="js/components/SmartSearchBar.js?v=3"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
-    <script src="js/controllers/PainelController.js?v=51"></script>
+    <script src="js/controllers/OSController.js?v=1"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=3"></script>
@@ -1636,6 +1638,8 @@
                 userId: c.userId || c.rawRow?.user_id || '',
                 descricao: c.problemaInicial || '',
                 logs: c.observacaoFinal || '',
+                justificativaStatus: c.justificativaStatus || c.rawRow?.justificativa_status || '',
+                fotosReabertura: c.fotosReabertura || c.rawRow?.fotos_reabertura || [],
                 fotos: c.fotosEvidencias || [],
                 pontos: pontosProcessados,
                 _originalModel: c,
@@ -3452,6 +3456,93 @@
             </div>`;
         }
 
+        // BLOCO DE JUSTIFICATIVA DE STATUS & PROVAS DE REABERTURA
+        const mOs = os._originalModel || os;
+        const justStatusOS = os.justificativaStatus || mOs.justificativaStatus || os.rawRow?.justificativa_status || mOs.rawRow?.justificativa_status || '';
+        const escapeHtmlReab = (str) => String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        let rawFotosReab = os.fotosReabertura ?? mOs.fotosReabertura ?? os.rawRow?.fotos_reabertura ?? mOs.rawRow?.fotos_reabertura ?? [];
+        if (typeof rawFotosReab === 'string') {
+            const trimmedReab = rawFotosReab.trim();
+            if (trimmedReab.startsWith('[')) {
+                try { rawFotosReab = JSON.parse(trimmedReab); } catch (e) { rawFotosReab = []; }
+            } else if (trimmedReab) {
+                rawFotosReab = [trimmedReab];
+            } else {
+                rawFotosReab = [];
+            }
+        }
+        const fotosReab = Array.isArray(rawFotosReab)
+            ? rawFotosReab
+                .map((item) => {
+                    if (!item) return null;
+                    const url = typeof item === 'string' ? item.trim() : (typeof item.url === 'string' ? item.url.trim() : '');
+                    if (!url || url === 'null' || url === 'undefined') return null;
+                    const comentario = (typeof item === 'object' && typeof item.comentario === 'string') ? item.comentario.trim() : '';
+                    return { url, comentario };
+                })
+                .filter(Boolean)
+                .map((foto, idx) => ({
+                    url: foto.url,
+                    comentario: foto.comentario,
+                    titulo: foto.comentario ? `Prova de Reabertura ${idx + 1} — ${foto.comentario}` : `Prova de Reabertura ${idx + 1}`
+                }))
+            : [];
+
+        if (justStatusOS) {
+            const safeJust = escapeHtmlReab(justStatusOS);
+            html += `<div class="mt-2 p-2 bg-blue-500/10 border border-blue-500/25 rounded-lg text-[11px] text-on-surface"><b class="text-blue-700">Justificativa:</b> ${safeJust}</div>`;
+        }
+
+        if (fotosReab.length > 0) {
+            const hasAnyComment = fotosReab.some(f => Boolean(f.comentario));
+            const gridClass = hasAnyComment ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-3 gap-1.5';
+            html += `
+            <div class="mt-3 p-2.5 bg-surface-container-low border border-blue-500/30 rounded-xl shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <strong class="text-xs font-bold text-blue-700 flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-blue-600">fact_check</span>
+                        <span>Provas de Reabertura (${fotosReab.length})</span>
+                    </strong>
+                </div>
+                <div class="${gridClass}">`;
+
+            fotosReab.forEach((foto, fIdx) => {
+                const thumbUrl = window.cloudinaryService?.otimizarUrl(foto.url, { width: 240 }) || foto.url;
+                const safeUrl = escapeHtmlReab(thumbUrl);
+                const safeTitle = escapeHtmlReab(foto.titulo || `Prova de Reabertura ${fIdx + 1}`);
+                const safeComment = foto.comentario ? escapeHtmlReab(foto.comentario) : '';
+                if (hasAnyComment) {
+                    html += `
+                    <div data-reabertura-foto-idx="${fIdx}" class="flex flex-col rounded-lg overflow-hidden border border-outline-variant/60 bg-surface-container-lowest cursor-pointer shadow-sm hover:shadow-md transition-all group">
+                        <div class="relative aspect-video bg-slate-900 overflow-hidden">
+                            <img src="${safeUrl}" alt="${safeTitle}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                            <div class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 text-white rounded p-0.5">
+                                <span class="material-symbols-outlined text-[12px]">zoom_in</span>
+                            </div>
+                        </div>
+                        ${safeComment ? `<div class="p-1.5 text-[10.5px] text-on-surface leading-snug break-words bg-surface-container-lowest">${safeComment}</div>` : ''}
+                    </div>`;
+                } else {
+                    html += `
+                    <div data-reabertura-foto-idx="${fIdx}" class="relative group rounded-lg overflow-hidden border border-outline-variant/60 cursor-pointer shadow-sm hover:shadow-md transition-all aspect-square bg-slate-900">
+                        <img src="${safeUrl}" alt="${safeTitle}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                        <div class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 text-white rounded p-0.5">
+                            <span class="material-symbols-outlined text-[12px]">zoom_in</span>
+                        </div>
+                    </div>`;
+                }
+            });
+
+            html += `
+                </div>
+            </div>`;
+        }
+
         // BLOCO DE FOTOS E EVIDÊNCIAS (Robusto)
         const listaFotos = obterFotosEvidenciasOS(os);
         if (listaFotos && Array.isArray(listaFotos) && listaFotos.length > 0) {
@@ -3506,6 +3597,18 @@
         </div>`;
 
         painel.innerHTML = html;
+
+        if (fotosReab.length > 0) {
+            painel.querySelectorAll('[data-reabertura-foto-idx]').forEach((el) => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const idx = parseInt(el.getAttribute('data-reabertura-foto-idx'), 10) || 0;
+                    if (typeof window.abrirGaleriaFotosModal === 'function') {
+                        window.abrirGaleriaFotosModal(fotosReab, idx, `Provas de Reabertura - OS #${os.protocolo}`);
+                    }
+                });
+            });
+        }
     }
 
     let osReversaoPendente = null;
@@ -3521,11 +3624,12 @@
                 confirmText: 'Reabrir OS',
                 requireJustification: true,
                 showDateOption: true,
-                onConfirm: async (justification, dateOption) => {
+                showImageUpload: true,
+                onConfirm: async (justification, dateOption, selectedFiles, setProgressText) => {
                     osReversaoPendente = protocolo;
                     const obsEl = document.getElementById('obsModalReversao');
                     if (obsEl) obsEl.value = justification;
-                    await executarReversaoOSConfirmado(dateOption);
+                    await executarReversaoOSConfirmado(dateOption, selectedFiles, setProgressText);
                 }
             });
             return;
@@ -3544,7 +3648,7 @@
         osReversaoPendente = null;
     }
 
-    async function executarReversaoOSConfirmado(dateOption = 'atualizar') {
+    async function executarReversaoOSConfirmado(dateOption = 'atualizar', selectedFiles = [], setProgressText = null) {
         if (!osReversaoPendente) return;
         if (currentUserRole !== 'admin') {
             window.showAlertModal("Apenas administradores possuem permissão para realizar esta alteração.");
@@ -3557,6 +3661,39 @@
             window.showAlertModal("Por favor, informe a justificativa para reverter a Ordem de Serviço.");
             return;
         }
+
+        let urlsFotos = [];
+        if (Array.isArray(selectedFiles) && selectedFiles.length > 0) {
+            const onProgress = (atual, total) => {
+                if (typeof setProgressText === 'function') {
+                    setProgressText(`Enviando foto ${atual}/${total}...`);
+                }
+            };
+            if (window.cloudinaryService && typeof window.cloudinaryService.uploadProvasReabertura === 'function') {
+                urlsFotos = await window.cloudinaryService.uploadProvasReabertura(prot, selectedFiles, onProgress);
+            } else if (window.cloudinaryService && typeof window.cloudinaryService.uploadMultiple === 'function') {
+                const folderProvas = `${(window.CloudinaryConfig && window.CloudinaryConfig.folder) || 'sistema_os'}/reaberturas`;
+                const rawFiles = selectedFiles.map(item => (item && item.file) ? item.file : item);
+                const uploadedUrls = await window.cloudinaryService.uploadMultiple(rawFiles, folderProvas, onProgress);
+                urlsFotos = (Array.isArray(uploadedUrls) ? uploadedUrls : [])
+                    .map((url, idx) => {
+                        const urlStr = typeof url === 'string' ? url.trim() : (url && typeof url.url === 'string' ? url.url.trim() : '');
+                        if (!urlStr) return null;
+                        const entry = selectedFiles[idx];
+                        const comentario = (entry && typeof entry === 'object' && typeof entry.comentario === 'string') ? entry.comentario.trim() : '';
+                        return { url: urlStr, comentario };
+                    })
+                    .filter(Boolean);
+            } else {
+                throw new Error('Serviço de upload de imagens (Cloudinary) não está disponível.');
+            }
+            urlsFotos = Array.isArray(urlsFotos) ? urlsFotos.filter(Boolean) : [];
+        }
+
+        if (typeof setProgressText === 'function') {
+            setProgressText('Reabrindo OS...');
+        }
+
         fecharModalReversao();
 
         const updateDate = (dateOption !== 'manter');
@@ -3567,6 +3704,12 @@
             osEncontrada.status = "Aberta";
             osEncontrada.rawStatus = "Aberta";
             osEncontrada.normalizedStatus = "aberto";
+            osEncontrada.justificativaStatus = obs;
+            osEncontrada.fotosReabertura = urlsFotos;
+            if (osEncontrada.rawRow) {
+                osEncontrada.rawRow.justificativa_status = obs;
+                osEncontrada.rawRow.fotos_reabertura = urlsFotos;
+            }
             if (updateDate) {
                 const nowIso = new Date().toISOString();
                 osEncontrada.dataAbertura = nowIso;
@@ -3575,6 +3718,8 @@
             if (osEncontrada._originalModel) {
                 osEncontrada._originalModel.rawStatus = "Aberta";
                 osEncontrada._originalModel.normalizedStatus = "aberto";
+                osEncontrada._originalModel.justificativaStatus = obs;
+                osEncontrada._originalModel.fotosReabertura = urlsFotos;
                 if (updateDate) {
                     osEncontrada._originalModel.dataAbertura = new Date().toISOString();
                 }
@@ -3594,10 +3739,10 @@
             const targetIdOrProtocol = osEncontrada ? (osEncontrada.protocolo || osEncontrada.id) : prot;
             if (targetIdOrProtocol) {
                 if (window.chamadosService && typeof window.chamadosService.changeChamadoStatus === 'function') {
-                    await window.chamadosService.changeChamadoStatus(targetIdOrProtocol, 'aberto', obs, updateDate);
+                    await window.chamadosService.changeChamadoStatus(targetIdOrProtocol, 'aberto', obs, updateDate, { fotosReabertura: urlsFotos });
                 } else if (window.ChamadosRepository) {
                     const repo = new window.ChamadosRepository();
-                    await repo.updateStatus(targetIdOrProtocol, 'Aberta', obs, updateDate);
+                    await repo.updateStatus(targetIdOrProtocol, 'Aberta', obs, updateDate, { fotosReabertura: urlsFotos });
                 }
             }
         } catch(e) {
@@ -5855,7 +6000,7 @@
 
         if (container) {
             container.innerHTML = construirHtmlModalDetalhesPrincipal(item);
-            const ctrl = window.painelController || (window.PainelController ? new window.PainelController() : null);
+            const ctrl = window.osController || (window.OSController ? new window.OSController() : null);
             if (ctrl && typeof ctrl.carregarLogsNoModal === 'function') {
                 ctrl.carregarLogsNoModal(item.protocolo);
             }
@@ -5874,8 +6019,8 @@
     };
 
     window.construirHtmlModalDetalhesPrincipal = function(item) {
-        if (window.PainelController && typeof window.PainelController.prototype.buildDetalhesOSModalHtml === 'function') {
-            const ctrl = window.painelController || new window.PainelController();
+        if (window.OSController && typeof window.OSController.prototype.buildDetalhesOSModalHtml === 'function') {
+            const ctrl = window.osController || new window.OSController();
             return ctrl.buildDetalhesOSModalHtml(item);
         }
         return '';

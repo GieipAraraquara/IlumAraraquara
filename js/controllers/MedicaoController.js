@@ -218,12 +218,12 @@
                 this.chamadosService = new window.ChamadosService();
             }
 
-            // Garante inicialização do PainelController auxiliar para abertura e manipulação do modal de detalhes da OS
-            if (!window.painelController && window.PainelController) {
-                window.painelController = new window.PainelController();
+            // Garante inicialização do OSController auxiliar para abertura e manipulação do modal de detalhes da OS
+            if (!window.osController && window.OSController) {
+                window.osController = new window.OSController();
             }
-            if (window.painelController) {
-                window.painelController.medicaoService = this.medicaoService;
+            if (window.osController) {
+                window.osController.medicaoService = this.medicaoService;
             }
 
             this.popularSeletorMeses();
@@ -429,19 +429,35 @@
                     }
                 }
 
-                // Sincroniza cache global e com o painelController para renderizar todos os detalhes no modal
+                // Sincroniza cache global e com o osController para renderizar todos os detalhes no modal
                 window.chamadosListCache = this.chamadosList;
-                if (window.painelController) {
-                    window.painelController.chamadosList = this.chamadosList;
-                    window.painelController.medicaoService = this.medicaoService;
+                if (window.osController) {
+                    window.osController.chamadosList = this.chamadosList;
+                    window.osController.medicaoService = this.medicaoService;
                 }
 
                 this.popularSeletorOperadores();
-                this.renderMedicaoMensal();
                 this.processarECalcular();
+                this.renderMedicaoMensal();
                 if (typeof this.renderMedicaoPorProtocolo === 'function') this.renderMedicaoPorProtocolo();
                 this.atualizarBadgeReunioesSemanais();
                 this.atualizarEstadoBotaoTravaMedicao();
+
+                // Se o modal de detalhamento do material estiver aberto, re-renderiza com os dados atualizados
+                const modalDetMat = document.getElementById('modal-detalhes-medicao');
+                if (modalDetMat && !modalDetMat.classList.contains('hidden') && this.selectedMedicaoItem) {
+                    const prevMarca = String(this.selectedMedicaoItem.marca || '').toUpperCase();
+                    const prevDesc = String(this.selectedMedicaoItem.descricao || '').toUpperCase();
+                    const updatedItem = (this.medicaoConsolidadoAllItems || []).find(it =>
+                        String(it.marca || '').toUpperCase() === prevMarca &&
+                        String(it.descricao || '').toUpperCase() === prevDesc
+                    );
+                    if (updatedItem) {
+                        this.abrirModalDetalhesMedicao(updatedItem);
+                    } else {
+                        this.fecharModalDetalhesMedicao();
+                    }
+                }
             } catch (e) {
                 console.error('❌ [MedicaoController] Erro ao carregar chamados:', e);
             } finally {
@@ -2961,7 +2977,7 @@
                 }
             });
 
-            // Ouvinte para anistia ou alteração de glosa vinda do modal do PainelController ou de outra aba
+            // Ouvinte para anistia ou alteração de glosa vinda do modal do OSController ou de outra aba
             window.addEventListener('glosa-anistia-atualizada', () => {
                 if (this.medicaoService) {
                     this.medicaoService.overrides = this.medicaoService.carregarOverrides();
@@ -3815,6 +3831,7 @@
         }
 
         extrairMateriaisDaOS(item) {
+            const round2 = (val) => Math.round((Number(val) || 0) * 100) / 100;
             const matsDaOS = [];
             let totalQtdOS = 0;
             let totalHorasOS = 0;
@@ -3849,20 +3866,23 @@
 
                 if (matStr) {
                     const { marca, desc, unidade, valorUnitario, valorUnitarioBdi } = this.resolveMarcaEMaterial(matStr, 'UN');
-                    const vUnit = Number(valorUnitario) || 0;
-                    const vUnitBdi = Number(valorUnitarioBdi) || 0;
+                    const finalUnidade = unidade || 'UN';
+                    const numQtd = finalUnidade === 'H' ? round2(qty) : (Number(qty) || 1);
+                    const vUnit = round2(valorUnitario);
+                    const vUnitBdi = round2(valorUnitarioBdi);
                     matsDaOS.push({
                         marca: marca,
                         descricao: desc,
-                        unidade: unidade || 'UN',
-                        quantidade: qty,
+                        unidade: finalUnidade,
+                        quantidade: numQtd,
                         valorUnitario: vUnit,
                         valorUnitarioBdi: vUnitBdi,
-                        subtotalComBdi: qty * vUnitBdi,
+                        subtotalSemBdi: round2(numQtd * vUnit),
+                        subtotalComBdi: round2(numQtd * vUnitBdi),
                         categoria: 'Material Aplicado',
                         isMaoDeObra: false
                     });
-                    totalQtdOS += qty;
+                    totalQtdOS += numQtd;
                 }
             });
 
@@ -3883,13 +3903,13 @@
                 if (durMin && durMin > 0) {
                     const horasSessao = durMin / 60;
                     const numEletricistas = parseInt(sess.qtd_eletricistas, 10) || 1;
-                    const totalHorasCalculadas = horasSessao * numEletricistas;
+                    const totalHorasCalculadas = round2(horasSessao * numEletricistas);
 
-                    totalHorasOS += totalHorasCalculadas;
+                    totalHorasOS = round2(totalHorasOS + totalHorasCalculadas);
 
                     const resEletricista = this.resolveMarcaEMaterial('ELETRICISTA COM ENCARGOS COMPLEMENTARES (H)', 'H');
-                    const vUnit = Number(resEletricista.valorUnitario) || 0;
-                    const vUnitBdi = Number(resEletricista.valorUnitarioBdi) || 0;
+                    const vUnit = round2(resEletricista.valorUnitario);
+                    const vUnitBdi = round2(resEletricista.valorUnitarioBdi);
 
                     matsDaOS.push({
                         marca: 'MÃO DE OBRA',
@@ -3898,7 +3918,8 @@
                         quantidade: totalHorasCalculadas,
                         valorUnitario: vUnit,
                         valorUnitarioBdi: vUnitBdi,
-                        subtotalComBdi: totalHorasCalculadas * vUnitBdi,
+                        subtotalSemBdi: round2(totalHorasCalculadas * vUnit),
+                        subtotalComBdi: round2(totalHorasCalculadas * vUnitBdi),
                         categoria: 'Sessão de Praça (Mão de Obra)',
                         isMaoDeObra: true
                     });
@@ -3923,20 +3944,23 @@
                             }
                         }
                         const { marca, desc, unidade, valorUnitario, valorUnitarioBdi } = this.resolveMarcaEMaterial(mStr, 'UN');
-                        const vUnit = Number(valorUnitario) || 0;
-                        const vUnitBdi = Number(valorUnitarioBdi) || 0;
+                        const finalUnidade = unidade || 'UN';
+                        const numQtd = finalUnidade === 'H' ? round2(mQtd) : (Number(mQtd) || 1);
+                        const vUnit = round2(valorUnitario);
+                        const vUnitBdi = round2(valorUnitarioBdi);
                         matsDaOS.push({
                             marca: marca,
                             descricao: desc,
-                            unidade: unidade || 'UN',
-                            quantidade: mQtd,
+                            unidade: finalUnidade,
+                            quantidade: numQtd,
                             valorUnitario: vUnit,
                             valorUnitarioBdi: vUnitBdi,
-                            subtotalComBdi: mQtd * vUnitBdi,
+                            subtotalSemBdi: round2(numQtd * vUnit),
+                            subtotalComBdi: round2(numQtd * vUnitBdi),
                             categoria: 'Material em Sessão Praça',
                             isMaoDeObra: false
                         });
-                        totalQtdOS += mQtd;
+                        totalQtdOS += numQtd;
                     });
                 }
             });
@@ -3994,6 +4018,11 @@
                         addressPoints = [item.endereco || item.pracaNome || 'Endereço não informado'];
                     }
 
+                    const round2 = (val) => Math.round((Number(val) || 0) * 100) / 100;
+                    const totalBrutoSemBdi = round2(matsDaOS.reduce((acc, m) => acc + (Number(m.subtotalSemBdi) || 0), 0));
+                    const totalBrutoComBdi = round2(matsDaOS.reduce((acc, m) => acc + (Number(m.subtotalComBdi) || 0), 0));
+                    const hasItemSemPreco = matsDaOS.some(m => (Number(m.valorUnitarioBdi) || 0) <= 0);
+
                     protocolosResult.push({
                         protocolo: prot,
                         chamado: item,
@@ -4011,6 +4040,10 @@
                         materiais: matsDaOS,
                         totalQtdMateriais: totalQtdOS,
                         totalHorasEletricista: totalHorasOS,
+                        totalBrutoSemBdi: totalBrutoSemBdi,
+                        totalBrutoComBdi: totalBrutoComBdi,
+                        hasItemSemPreco: hasItemSemPreco,
+                        travadaPagamento: Boolean(item.travadaPagamento),
                         tecnico: item.displayOperadorFinalizacao || item.displayOperadorAbertura || item.operador || 'Técnico Responsável'
                     });
                 }
@@ -4030,6 +4063,7 @@
 
         renderMedicaoPorProtocolo() {
             const tbody = document.getElementById('medicao-protocolos-tbody');
+            const tfoot = document.getElementById('medicao-protocolos-tfoot');
             const emptyState = document.getElementById('medicao-protocolos-empty-state');
             if (!tbody) return;
 
@@ -4100,6 +4134,7 @@
             this.updateMedicaoSmartSummary();
 
             tbody.innerHTML = '';
+            if (tfoot) tfoot.innerHTML = '';
             if (filteredProtocols.length === 0) {
                 if (emptyState) emptyState.classList.remove('hidden');
                 return;
@@ -4107,7 +4142,10 @@
                 if (emptyState) emptyState.classList.add('hidden');
             }
 
+            const round2 = (val) => Math.round((Number(val) || 0) * 100) / 100;
             const formatCurrency = (val) => (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const escapeAttr = (str) => String(str ?? '').replace(/"/g, '&quot;');
+            const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const formatShortDate = (dt) => {
                 if (!dt) return '--/--';
                 const d = (dt instanceof Date) ? dt : new Date(dt);
@@ -4116,6 +4154,12 @@
                 const month = String(d.getMonth() + 1).padStart(2, '0');
                 return `${day}/${month}`;
             };
+
+            let somaGeralSemBdi = 0;
+            let somaGeralBruto = 0;
+            let somaGeralGlosa = 0;
+            let somaGeralLiquido = 0;
+            let countOSsComGlosa = 0;
 
             filteredProtocols.forEach(os => {
                 const tr = document.createElement('tr');
@@ -4132,16 +4176,46 @@
                 else if (os.normalizedStatus === 'cancelada' || os.normalizedStatus === 'rejeitada') badgeSt = 'bg-rose-100 text-rose-800 border-rose-200';
                 else if (os.normalizedStatus === 'pendente') badgeSt = 'bg-amber-100 text-amber-800 border-amber-200';
 
+                const valorSemBdi = round2(os.totalBrutoSemBdi ?? os.materiais.reduce((acc, m) => acc + (Number(m.subtotalSemBdi) || 0), 0));
+                const valorBruto = round2(os.totalBrutoComBdi ?? os.materiais.reduce((acc, m) => acc + (Number(m.subtotalComBdi) || 0), 0));
+                const percGlosa = Number(os.percentualGlosa) || 0;
+                const valorGlosa = round2(valorBruto * (percGlosa / 100));
+                const valorLiquido = Math.max(0, round2(valorBruto - valorGlosa));
+
+                somaGeralSemBdi = round2(somaGeralSemBdi + valorSemBdi);
+                somaGeralBruto = round2(somaGeralBruto + valorBruto);
+                somaGeralGlosa = round2(somaGeralGlosa + valorGlosa);
+                somaGeralLiquido = round2(somaGeralLiquido + valorLiquido);
+                if (percGlosa > 0) countOSsComGlosa++;
+
                 const shl = os._smartHL || {};
                 const materiaisChips = os.materiais.map(m => {
                     const isHoras = m.isMaoDeObra;
                     const qtdFmt = isHoras ? m.quantidade.toFixed(2) : m.quantidade;
-                    const totalFmt = formatCurrency(m.subtotalComBdi);
+                    const unitSemBdiFmt = formatCurrency(m.valorUnitario || 0);
+                    const unitBdiFmt = formatCurrency(m.valorUnitarioBdi || 0);
+                    const totalFmt = formatCurrency(m.subtotalComBdi || 0);
+                    const semPreco = (Number(m.valorUnitarioBdi) || 0) <= 0;
                     const matHlTerms = [...(shl.materiais || []), ...(shl.marca || [])];
+
+                    const chipTooltipHtml = `
+                        <div class="flex flex-col gap-1 text-[11px]">
+                            <div class="font-semibold text-white leading-snug">${escapeHtml(m.descricao)}</div>
+                            ${m.marca && m.marca !== 'PRÓPRIO' ? `<div class="text-[10px] text-purple-300 font-mono">Marca/Tipo: ${escapeHtml(m.marca)}</div>` : ''}
+                            <div class="mt-1 pt-1 border-t border-slate-700/80 space-y-0.5 font-mono text-[10.5px]">
+                                <div class="flex justify-between gap-4"><span class="text-slate-400">Quantidade:</span><span class="text-slate-100 font-bold">${qtdFmt} ${escapeHtml(m.unidade)}</span></div>
+                                <div class="flex justify-between gap-4"><span class="text-slate-400">Unit. (s/ BDI):</span><span class="text-slate-300">${unitSemBdiFmt}</span></div>
+                                <div class="flex justify-between gap-4"><span class="text-slate-400">Unit. (c/ BDI):</span><span class="text-sky-300 font-semibold">${unitBdiFmt}</span></div>
+                                <div class="flex justify-between gap-4 pt-1 border-t border-slate-700/60"><span class="text-slate-200 font-sans font-semibold">Subtotal (c/ BDI):</span><span class="${semPreco ? 'text-amber-300' : 'text-emerald-400'} font-bold">${totalFmt}</span></div>
+                            </div>
+                            ${semPreco ? `<div class="mt-1 px-2 py-1 rounded bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[10px]">Item sem preço correspondente na tabela contratual.</div>` : ''}
+                        </div>
+                    `;
+                    const safeChipTooltip = escapeAttr(chipTooltipHtml);
 
                     if (isHoras) {
                         return `
-                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-amber-50 text-amber-950 border border-amber-200 shadow-2xs font-medium">
+                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-amber-50 text-amber-950 border border-amber-200 shadow-2xs font-medium cursor-help" data-audit-explicacao="${safeChipTooltip}" data-audit-title="Cálculo de Mão de Obra">
                                 <span class="material-symbols-outlined text-[13px] text-amber-700">engineering</span>
                                 <span>${this.hlMedicao(m.descricao, matHlTerms)}</span>
                                 <span class="font-bold text-amber-800 font-mono whitespace-nowrap">(${qtdFmt} ${m.unidade})</span>
@@ -4149,8 +4223,8 @@
                         `;
                     } else {
                         return `
-                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-surface-container-lowest text-slate-800 border border-outline-variant/60 shadow-2xs group-hover:border-purple-300 transition-colors">
-                                <span class="material-symbols-outlined text-[13px] text-secondary">inventory_2</span>
+                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] ${semPreco ? 'bg-amber-50/70 border-amber-300' : 'bg-surface-container-lowest border-outline-variant/60'} text-slate-800 border shadow-2xs group-hover:border-purple-300 transition-colors cursor-help" data-audit-explicacao="${safeChipTooltip}" data-audit-title="Cálculo do Material">
+                                <span class="material-symbols-outlined text-[13px] ${semPreco ? 'text-amber-600' : 'text-secondary'}">${semPreco ? 'warning' : 'inventory_2'}</span>
                                 <span class="font-medium">${this.hlMedicao(m.descricao, matHlTerms)}</span>
                                 ${m.marca && m.marca !== 'PRÓPRIO' ? `<span class="text-[9px] font-mono px-1 py-0.2 bg-purple-100 text-purple-800 border border-purple-200 rounded shrink-0">${this.hlMedicao(m.marca, matHlTerms)}</span>` : ''}
                                 <span class="font-bold text-secondary font-mono whitespace-nowrap">(${qtdFmt} ${m.unidade})</span>
@@ -4158,6 +4232,83 @@
                         `;
                     }
                 }).join('');
+
+                const infracoesAtivas = (os.infracoes || []).filter(inf => !inf.anistiado);
+                const osTooltipHtml = `
+                    <div class="flex flex-col gap-1.5 w-full text-left">
+                        <div class="text-[10px] uppercase font-bold text-amber-400 border-b border-slate-700/80 pb-1 mb-0.5 flex items-center justify-between gap-3">
+                            <span>Materiais / Itens Aplicados (${os.materiais.length})</span>
+                            <span class="font-mono text-emerald-300 font-bold">OS #${escapeHtml(os.protocolo)}</span>
+                        </div>
+                        <div class="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto pr-1">
+                            ${os.materiais.map(m => {
+                                const isHoras = m.isMaoDeObra;
+                                const qtdFmt = isHoras ? m.quantidade.toFixed(2) : m.quantidade;
+                                const unitFmt = formatCurrency(m.valorUnitarioBdi || 0);
+                                const totalFmt = formatCurrency(m.subtotalComBdi || 0);
+                                const semPreco = (Number(m.valorUnitarioBdi) || 0) <= 0;
+                                const temMultiplasUnidades = m.quantidade > 1 || isHoras;
+
+                                if (isHoras) {
+                                    return `
+                                        <div class="flex items-start justify-between gap-2 px-2.5 py-1.5 rounded text-[11px] bg-amber-950/40 text-amber-200 border border-amber-500/30">
+                                            <div class="flex items-start gap-1.5 flex-1 min-w-0">
+                                                <span class="material-symbols-outlined text-[14px] text-amber-400 shrink-0 mt-0.5">engineering</span>
+                                                <span class="font-medium text-[11px] leading-snug break-words">${escapeHtml(m.descricao)}</span>
+                                            </div>
+                                            <div class="flex flex-col items-end shrink-0 ml-2">
+                                                <span class="text-[10px] text-amber-300/80 font-mono">${qtdFmt} ${escapeHtml(m.unidade)} &times; ${unitFmt}</span>
+                                                <span class="text-emerald-400 font-bold font-mono text-[11px]">${totalFmt}</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                } else {
+                                    return `
+                                        <div class="flex items-start justify-between gap-2 px-2.5 py-1.5 rounded text-[11px] ${semPreco ? 'bg-amber-950/30 border-amber-500/40' : 'bg-slate-800/80 border-slate-700/80'} text-slate-200 border">
+                                            <div class="flex items-start gap-1.5 flex-1 min-w-0">
+                                                <span class="material-symbols-outlined text-[14px] ${semPreco ? 'text-amber-400' : 'text-sky-400'} shrink-0 mt-0.5">${semPreco ? 'warning' : 'inventory_2'}</span>
+                                                <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                                                    <span class="font-medium text-[11px] leading-snug break-words">${escapeHtml(m.descricao)}</span>
+                                                    ${m.marca && m.marca !== 'PRÓPRIO' ? `<span class="text-[9.5px] font-mono px-1.5 py-0.2 bg-purple-900/60 text-purple-200 border border-purple-500/40 rounded shrink-0">${escapeHtml(m.marca)}</span>` : ''}
+                                                </div>
+                                            </div>
+                                            <div class="flex flex-col items-end shrink-0 ml-2">
+                                                ${temMultiplasUnidades ? `
+                                                    <span class="text-[10px] text-sky-300/80 font-mono">${qtdFmt} ${escapeHtml(m.unidade)} &times; ${unitFmt}</span>
+                                                    <span class="${semPreco ? 'text-amber-300' : 'text-emerald-400'} font-bold font-mono text-[11px]">${totalFmt}</span>
+                                                ` : `
+                                                    <span class="text-[10px] text-slate-400 font-mono">1 ${escapeHtml(m.unidade)}</span>
+                                                    <span class="${semPreco ? 'text-amber-300' : 'text-emerald-400'} font-bold font-mono text-[11px]">${totalFmt}</span>
+                                                `}
+                                            </div>
+                                        </div>
+                                    `;
+                                }
+                            }).join('')}
+                        </div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-700/80 space-y-1 text-[11px] bg-slate-900/60 px-2.5 py-1.5 rounded">
+                            <div class="flex items-center justify-between gap-4 text-[10.5px]">
+                                <span class="text-slate-400">Total Sem BDI:</span>
+                                <span class="font-mono text-slate-300">${formatCurrency(valorSemBdi)}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-4">
+                                <span class="text-slate-200 font-semibold">Total Bruto (c/ BDI):</span>
+                                <span class="font-mono font-bold text-emerald-300 text-xs">${formatCurrency(valorBruto)}</span>
+                            </div>
+                            ${percGlosa > 0 ? `
+                                <div class="flex items-center justify-between gap-4 pt-1 border-t border-slate-700/60 text-rose-300">
+                                    <span>Glosa TR (-${percGlosa.toFixed(1).replace(/\.0$/, '')}%${infracoesAtivas.length ? ` · ${infracoesAtivas.map(i => escapeHtml(i.artigoTR || i.nome)).join(', ')}` : ''}):</span>
+                                    <span class="font-mono font-bold">-${formatCurrency(valorGlosa)}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-4 text-emerald-400 font-bold">
+                                    <span>Total Líquido (TR):</span>
+                                    <span class="font-mono text-xs">${formatCurrency(valorLiquido)}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                const safeOsTooltip = escapeAttr(osTooltipHtml);
 
                 let enderecoHtml = '';
                 if (os.points && os.points.length > 1) {
@@ -4224,10 +4375,50 @@
                             ${materiaisChips}
                         </div>
                     </td>
+                    <td class="py-3 px-3 text-right whitespace-nowrap align-top">
+                        <div class="cursor-help inline-flex flex-col items-end group/valor px-1.5 py-0.5 rounded hover:bg-surface-container transition-colors" data-audit-explicacao="${safeOsTooltip}" data-audit-title="Composição de Preço · OS #${escapeAttr(os.protocolo)}">
+                            <span class="inline-flex items-center gap-1 font-mono font-bold text-xs ${os.hasItemSemPreco ? 'text-amber-700' : 'text-slate-800'} border-b border-dotted border-outline-variant group-hover/valor:border-secondary">
+                                ${os.hasItemSemPreco ? `<span class="material-symbols-outlined text-[13px] text-amber-600">warning</span>` : ''}
+                                <span>${formatCurrency(valorBruto)}</span>
+                            </span>
+                            ${percGlosa > 0 ? `
+                                <span class="text-[10px] font-mono font-semibold text-rose-600 mt-0.5">-${percGlosa.toFixed(1).replace(/\.0$/, '')}% · Líq: <span class="text-emerald-700 font-bold">${formatCurrency(valorLiquido)}</span></span>
+                            ` : `
+                                <span class="text-[10px] text-on-surface-variant mt-0.5">${os.materiais.length} item(ns) · c/ BDI</span>
+                            `}
+                        </div>
+                    </td>
                 `;
 
                 tbody.appendChild(tr);
             });
+
+            if (tfoot) {
+                const resumoFooterTooltip = escapeAttr(`
+                    <div class="flex flex-col gap-1 text-[11px] font-mono">
+                        <div class="flex justify-between gap-4"><span class="text-slate-400 font-sans">OSs listadas:</span><span class="text-white font-bold">${filteredProtocols.length}</span></div>
+                        <div class="flex justify-between gap-4"><span class="text-slate-400 font-sans">Total Sem BDI:</span><span class="text-slate-300">${formatCurrency(somaGeralSemBdi)}</span></div>
+                        <div class="flex justify-between gap-4"><span class="text-slate-200 font-sans font-semibold">Total Bruto (c/ BDI):</span><span class="text-emerald-300 font-bold">${formatCurrency(somaGeralBruto)}</span></div>
+                        ${somaGeralGlosa > 0 ? `
+                            <div class="flex justify-between gap-4 pt-1 border-t border-slate-700/60 text-rose-300"><span class="font-sans">Glosas TR (${countOSsComGlosa} OSs):</span><span class="font-bold">-${formatCurrency(somaGeralGlosa)}</span></div>
+                            <div class="flex justify-between gap-4 text-emerald-400 font-bold"><span class="font-sans">Total Líquido (TR):</span><span>${formatCurrency(somaGeralLiquido)}</span></div>
+                        ` : ''}
+                    </div>
+                `);
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-3 px-4 text-right text-slate-700 uppercase tracking-wider text-[11px]">
+                            Total (${filteredProtocols.length} OS${filteredProtocols.length === 1 ? '' : 's'} listada${filteredProtocols.length === 1 ? '' : 's'}):
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <div class="cursor-help inline-flex flex-col items-end px-1.5 py-0.5 rounded hover:bg-slate-200/70 transition-colors" data-audit-explicacao="${resumoFooterTooltip}" data-audit-title="Resumo Financeiro das OSs Filtradas">
+                                <span class="font-mono font-extrabold text-xs text-slate-900 border-b border-dotted border-slate-400">${formatCurrency(somaGeralBruto)}</span>
+                                ${somaGeralGlosa > 0 ? `<span class="text-[10px] font-mono font-bold text-emerald-700 mt-0.5">Líq: ${formatCurrency(somaGeralLiquido)}</span>` : `<span class="text-[10px] font-normal text-slate-500 mt-0.5">s/ BDI: ${formatCurrency(somaGeralSemBdi)}</span>`}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
         }
 
         setMedicaoProtocoloTipo(tipo) {

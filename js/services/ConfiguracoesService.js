@@ -4,19 +4,46 @@
  */
 
 class ConfiguracoesService {
+    static get FERIADOS_PADRAO_ARARAQUARA() {
+        return [
+            { data: '01-01', descricao: 'Confraternização Universal', recorrente: true },
+            { data: '04-21', descricao: 'Tiradentes', recorrente: true },
+            { data: '05-01', descricao: 'Dia do Trabalhador', recorrente: true },
+            { data: '07-09', descricao: 'Revolução Constitucionalista (SP)', recorrente: true },
+            { data: '08-22', descricao: 'Aniversário de Araraquara', recorrente: true },
+            { data: '09-07', descricao: 'Independência do Brasil', recorrente: true },
+            { data: '10-12', descricao: 'Nossa Senhora Aparecida', recorrente: true },
+            { data: '11-02', descricao: 'Finados', recorrente: true },
+            { data: '11-15', descricao: 'Proclamação da República', recorrente: true },
+            { data: '11-20', descricao: 'Dia da Consciência Negra', recorrente: true },
+            { data: '12-25', descricao: 'Natal', recorrente: true }
+        ];
+    }
+
     constructor() {
         this.cache = null;
         this.tableName = 'configuracoes_sistema';
         this.defaultValues = {
             id: 1,
-            prazo_baixa_prioridade_dias: 15,
-            prazo_normal_dias: 7,
-            prazo_alta_prioridade_dias: 3,
-            prazo_urgente_horas: 24,
-            prazo_emergencia_horas: 6,
-            tipo_contagem_prazo: 'corridos',
-            alerta_vencimento_dias: 2,
-            alerta_critico_horas: 12,
+            // Novo modelo contratual (Itens 7.1.1, 7.1.2, 7.1.3)
+            prazo_corretivo_dias: 2,
+            prazo_rotina_dias: 7,
+            prazo_emergencia_dias: 2,
+            tipo_contagem_corretivo: 'uteis',
+            tipo_contagem_emergencia: 'uteis',
+            tipo_contagem_rotina: 'uteis',
+            emergencia_usar_prazo_corretivo: false,
+            tipo_contagem_prazo: 'uteis',
+            alerta_vencimento_horas: 24,
+            alerta_critico_horas: 6,
+            feriados_sla: ConfiguracoesService.FERIADOS_PADRAO_ARARAQUARA.map(f => ({ ...f })),
+            // Campos legados mantidos por compatibilidade retroativa
+            prazo_baixa_prioridade_dias: 7,
+            prazo_normal_dias: 2,
+            prazo_alta_prioridade_dias: 2,
+            prazo_urgente_horas: 48,
+            prazo_emergencia_horas: 48,
+            alerta_vencimento_dias: 1,
             exigir_foto_antes: true,
             exigir_foto_depois: true,
             exigir_geolocalizacao_conclusao: true,
@@ -86,7 +113,25 @@ class ConfiguracoesService {
             }
 
             if (data) {
-                this.cache = { ...this.defaultValues, ...data };
+                const merged = { ...this.defaultValues, ...data };
+                // Normaliza feriados_sla (JSONB ou string)
+                if (typeof merged.feriados_sla === 'string') {
+                    try { merged.feriados_sla = JSON.parse(merged.feriados_sla); } catch (e) { merged.feriados_sla = []; }
+                }
+                if (!Array.isArray(merged.feriados_sla) || merged.feriados_sla.length === 0) {
+                    // Se o banco ainda não tem a coluna feriados_sla, tenta recuperar fallback local ou padrão
+                    try {
+                        const localFeriados = localStorage.getItem('sistema_os_feriados_sla_fallback');
+                        if (localFeriados) {
+                            const parsed = JSON.parse(localFeriados);
+                            if (Array.isArray(parsed)) merged.feriados_sla = parsed;
+                        }
+                    } catch (e) {}
+                    if (!Array.isArray(merged.feriados_sla) || merged.feriados_sla.length === 0) {
+                        merged.feriados_sla = ConfiguracoesService.FERIADOS_PADRAO_ARARAQUARA.map(f => ({ ...f }));
+                    }
+                }
+                this.cache = merged;
             } else {
                 this.cache = { ...this.defaultValues };
             }
@@ -118,6 +163,13 @@ class ConfiguracoesService {
             updated_at: new Date().toISOString()
         };
 
+        // Mantém fallback local de feriados caso o SQL 08 ainda não tenha sido aplicado no banco
+        try {
+            if (Array.isArray(payload.feriados_sla)) {
+                localStorage.setItem('sistema_os_feriados_sla_fallback', JSON.stringify(payload.feriados_sla));
+            }
+        } catch (e) {}
+
         // Identificar usuário logado para auditoria
         try {
             const user = window.AuthGuard?._cachedAuthData?.user || (await client.auth.getUser())?.data?.user;
@@ -128,11 +180,38 @@ class ConfiguracoesService {
             console.warn('⚠️ Não foi possível obter ID do usuário para auditoria:', e);
         }
 
-        const { data, error } = await client
+        let { data, error } = await client
             .from(this.tableName)
             .upsert(payload, { onConflict: 'id' })
             .select()
             .single();
+
+        // Fallback gracioso caso as novas colunas do SQL 08 ainda não tenham sido criadas no Supabase
+        if (error && (error.code === 'PGRST204' || error.code === '42703' || String(error.message || '').includes('column'))) {
+            console.warn('⚠️ [ConfiguracoesService] Colunas novas de SLA ainda não existem no Supabase. Execute scripts/sql/08_sla_contratual_feriados.sql. Salvando campos compatíveis...');
+            const legacyPayload = { ...payload };
+            delete legacyPayload.prazo_corretivo_dias;
+            delete legacyPayload.prazo_rotina_dias;
+            delete legacyPayload.prazo_emergencia_dias;
+            delete legacyPayload.tipo_contagem_corretivo;
+            delete legacyPayload.tipo_contagem_emergencia;
+            delete legacyPayload.tipo_contagem_rotina;
+            delete legacyPayload.emergencia_usar_prazo_corretivo;
+            delete legacyPayload.alerta_vencimento_horas;
+            delete legacyPayload.feriados_sla;
+
+            const retry = await client
+                .from(this.tableName)
+                .upsert(legacyPayload, { onConflict: 'id' })
+                .select()
+                .single();
+
+            if (retry.error) {
+                throw retry.error;
+            }
+            data = { ...retry.data, ...payload };
+            error = null;
+        }
 
         if (error) {
             console.error('❌ [ConfiguracoesService] Erro ao salvar configurações:', {

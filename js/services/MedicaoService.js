@@ -12,14 +12,14 @@
         {
             id: 'atraso_execucao',
             nome: 'Atraso na Conclusão da OS (Item 7.1.4)',
-            descricao: 'Desconto por dia útil de atraso no atendimento com aplicação de teto/trava máxima de dias.',
+            descricao: 'Desconto por dia corrido de atraso após o vencimento do prazo contratual (unificado com SLA & Prazos e Feriados).',
             artigoTR: 'Item 7.1.4',
             ativo: true,
             tipo: 'atraso_dias_uteis',
             percentualPorDia: 10.0,
             limiteDiasUteis: 10,
-            prazoDiasCorretivaSimples: 3, // Item 7.1.2.1: Troca lâmpada/relé até 3 dias corridos
-            prazoDiasCorretivaGeral: 2,   // Item 7.1.2: Corretivo em geral até 2 dias úteis
+            prazoDiasCorretivaSimples: 2, // Unificado com Item 7.1.2 (2 dias úteis)
+            prazoDiasCorretivaGeral: 2,   // Item 7.1.2: Corretivo (Viário e Praça) em até 2 dias úteis
             prazoDiasRotina: 7            // Item 7.1.1: Rotina em até 7 dias úteis
         },
         {
@@ -676,21 +676,54 @@
          */
         avaliarInfracoesOS(os) {
             const infracoes = [];
-            const dtAbertura = os.dataAbertura ? new Date(os.dataAbertura) : null;
+            const dtInicioSla = (os.dataLiberacao && !isNaN(new Date(os.dataLiberacao).getTime()))
+                ? new Date(os.dataLiberacao)
+                : (os.dataAbertura ? new Date(os.dataAbertura) : null);
             const dtConclusao = os.dataConclusao ? new Date(os.dataConclusao) : null;
             const prob = String(os.problemaEncontrado || os.problemaInicial || '').toLowerCase();
             const prot = os.protocolo || 'OS';
             const osOverrides = this.overrides[prot] || {};
 
-            // 1. REGRA: Atraso na Conclusão (Item 7.1.4)
+            // 1. REGRA: Atraso na Conclusão (Item 7.1.4) — Unificada com a régua contratual de SLA (Configuracoes.html)
             const rAtraso = this.regras.find(r => r.id === 'atraso_execucao');
-            if (rAtraso && rAtraso.ativo && dtAbertura && dtConclusao) {
-                const isSimples = prob.includes('lampada') || prob.includes('lâmpada') || prob.includes('rele') || prob.includes('relé');
-                const baseTolerancia = isSimples ? (Number(rAtraso.prazoDiasCorretivaSimples) || 3) : (Number(rAtraso.prazoDiasCorretivaGeral) || 2);
+            if (rAtraso && rAtraso.ativo && dtInicioSla && dtConclusao) {
+                const cfgSla = (typeof window !== 'undefined' && (window.AppSettings || window.ConfiguracoesService?.defaultValues)) || {};
                 const diasProrrogados = Math.max(0, Number(os.diasProrrogados || os.rawRow?.dias_prorrogados || 0));
-                const diasTolerancia = baseTolerancia + diasProrrogados;
-                let diasPassados = isSimples ? this.calcularDiasCorridos(dtAbertura, dtConclusao) : this.calcularDiasUteis(dtAbertura, dtConclusao);
-                let diasAtraso = Math.max(0, diasPassados - diasTolerancia);
+
+                let baseTolerancia = parseInt(cfgSla.prazo_corretivo_dias ?? cfgSla.prazo_normal_dias, 10) || Number(rAtraso.prazoDiasCorretivaGeral) || 2;
+                let tipoContagemUsado = cfgSla.tipo_contagem_corretivo || cfgSla.tipo_contagem_prazo || 'uteis';
+                let diasTolerancia = baseTolerancia + diasProrrogados;
+                let diasAtraso = 0;
+
+                if (typeof os.calcularSLA === 'function') {
+                    const slaRes = os.calcularSLA(cfgSla);
+                    if (slaRes && typeof slaRes.diasAtrasoCorridos === 'number') {
+                        baseTolerancia = slaRes.prazoDiasBase || baseTolerancia;
+                        tipoContagemUsado = slaRes.tipoContagem || tipoContagemUsado;
+                        diasTolerancia = slaRes.prazoTotalDias || (baseTolerancia + diasProrrogados);
+                        diasAtraso = slaRes.diasAtrasoCorridos;
+                    }
+                } else if (typeof window !== 'undefined' && window.ChamadoModel && typeof window.ChamadoModel.calcularDataLimiteSLA === 'function') {
+                    const prioNorm = String(os.prioridade || 'Normal').trim().toLowerCase();
+                    const catRaw = String(os.rawRow?.categoria_sla || os.rawRow?.tipo_servico || '').trim().toLowerCase();
+                    const prazoRotina = parseInt(cfgSla.prazo_rotina_dias ?? cfgSla.prazo_baixa_prioridade_dias, 10) || Number(rAtraso.prazoDiasRotina) || 7;
+                    const prazoEmergencia = parseInt(cfgSla.prazo_emergencia_dias, 10) || baseTolerancia;
+                    if (catRaw.includes('rotina') || prioNorm.includes('rotina') || prioNorm.includes('baixa')) {
+                        baseTolerancia = prazoRotina;
+                        tipoContagemUsado = cfgSla.tipo_contagem_rotina || cfgSla.tipo_contagem_prazo || 'uteis';
+                    } else if (catRaw.includes('emerg') || prioNorm.includes('emerg') || prioNorm.includes('risco') || prioNorm.includes('urg') || prioNorm.includes('crit')) {
+                        baseTolerancia = prazoEmergencia;
+                        tipoContagemUsado = cfgSla.tipo_contagem_emergencia || cfgSla.tipo_contagem_prazo || 'uteis';
+                    }
+                    diasTolerancia = baseTolerancia + diasProrrogados;
+                    const feriadosSets = tipoContagemUsado === 'uteis' ? window.ChamadoModel.obterFeriadosSet(cfgSla) : null;
+                    const dataLimite = window.ChamadoModel.calcularDataLimiteSLA(dtInicioSla, diasTolerancia, tipoContagemUsado, feriadosSets);
+                    const diffMs = dataLimite.getTime() - dtConclusao.getTime();
+                    diasAtraso = diffMs < 0 ? Math.max(1, Math.ceil(Math.abs(diffMs) / (24 * 3600 * 1000))) : 0;
+                } else {
+                    const diasPassados = tipoContagemUsado === 'uteis' ? this.calcularDiasUteis(dtInicioSla, dtConclusao) : this.calcularDiasCorridos(dtInicioSla, dtConclusao);
+                    diasAtraso = Math.max(0, diasPassados - diasTolerancia);
+                }
 
                 if (diasAtraso > 0) {
                     const limite = Number(rAtraso.limiteDiasUteis) || 10;
@@ -698,8 +731,9 @@
                     let perc = Math.min(100.0, diasCalculados * (Number(rAtraso.percentualPorDia) || 10.0));
 
                     const isAnistiado = osOverrides['atraso_execucao']?.ignorarGlosa;
-                    const msgLimite = diasAtraso > limite ? ` (limitado ao teto de ${limite}d úteis)` : '';
-                    const msgProrrog = diasProrrogados > 0 ? ` (${baseTolerancia}d + ${diasProrrogados}d prorrogados)` : '';
+                    const unidadePrazo = tipoContagemUsado === 'uteis' ? 'd úteis' : 'd corridos';
+                    const msgLimite = diasAtraso > limite ? ` (limitado ao teto de ${limite}d)` : '';
+                    const msgProrrog = diasProrrogados > 0 ? ` (${baseTolerancia}${unidadePrazo} + ${diasProrrogados}d prorrogados)` : ` (${baseTolerancia}${unidadePrazo})`;
                     infracoes.push({
                         regraId: 'atraso_execucao',
                         nome: rAtraso.nome,
@@ -711,14 +745,15 @@
                         percentualGlosa: perc,
                         anistiado: Boolean(isAnistiado),
                         justificativa: osOverrides['atraso_execucao']?.justificativa || '',
-                        detalhe: `${diasAtraso} dia(s) de atraso além da tolerância (${diasTolerancia}d${msgProrrog})${msgLimite}. Glosa: ${perc}%.`
+                        detalhe: `${diasAtraso} dia(s) corrido(s) de atraso além do prazo${msgProrrog}${msgLimite}. Glosa: ${perc}%.`
                     });
                 }
             }
 
             // 2. REGRA: Plaqueta de Identificação (Item 7.6.3)
+            // OSs de Praça Pública e Atendimento Direto/Emergencial não utilizam plaqueta de identificação viária
             const rPlaq = this.regras.find(r => r.id === 'sem_plaqueta');
-            if (rPlaq && rPlaq.ativo) {
+            if (rPlaq && rPlaq.ativo && !os.isPraca && !os.isDireto) {
                 const plaqFin = String(os.plaquetaFinal || os.plaqueta || '').trim();
                 const plaqIni = String(os.plaquetaInicial || '').trim();
                 const semPlaqueta = (!plaqFin || plaqFin === '[---]' || plaqFin === '---' || plaqFin === 'SEM PLAQUETA') &&

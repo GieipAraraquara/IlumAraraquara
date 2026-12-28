@@ -1029,22 +1029,110 @@
         }
     }
 
+    function getFechamentosSearchInfo(item, fmt) {
+        const plaquetas = new Set();
+        const operadores = new Set();
+        const problemas = new Set();
+        const coordenadas = new Set();
+        const textos = [];
+        const materiais = [];
+
+        if (!item) {
+            return { plaquetas: [], operadores: [], problemas: [], coordenadas: [], textos: '', materiais: [] };
+        }
+
+        const addPlaq = (val) => {
+            const s = fmt ? fmt(val) : String(val || '').trim();
+            if (s && s !== 'Não informada' && s !== '---' && s !== 'null' && !s.toUpperCase().includes('FOTOS_COMPLEMENTARES')) {
+                plaquetas.add(s);
+            }
+        };
+
+        addPlaq(item.plaquetaInicial);
+        addPlaq(item.plaquetaFinal);
+
+        if (Array.isArray(item.plaquetasFinalList)) {
+            item.plaquetasFinalList.forEach(addPlaq);
+        }
+
+        const fechList = Array.isArray(item.fechamentosList)
+            ? item.fechamentosList
+            : (Array.isArray(item.fechamentosRaw) ? item.fechamentosRaw : (Array.isArray(item.fechamentos_os) ? item.fechamentos_os : []));
+
+        fechList.forEach(f => {
+            if (!f || typeof f !== 'object') return;
+            if (f.operador) operadores.add(String(f.operador).trim());
+            if (f.relatorio_tecnico) textos.push(String(f.relatorio_tecnico));
+            if (f.observacoes) textos.push(String(f.observacoes));
+            if (f.ponto_referencia) textos.push(String(f.ponto_referencia));
+            if (f.motivo_desconsideracao) textos.push(String(f.motivo_desconsideracao));
+
+            if (f.materiais) {
+                if (window.ChamadoModel && typeof window.ChamadoModel.parseMaterialsList === 'function') {
+                    const parsed = window.ChamadoModel.parseMaterialsList(f.materiais);
+                    if (Array.isArray(parsed)) materiais.push(...parsed);
+                } else if (Array.isArray(f.materiais)) {
+                    f.materiais.forEach(m => {
+                        if (typeof m === 'string') materiais.push(m);
+                        else if (m && typeof m === 'object') materiais.push(m.nome || m.descricao || m.material || JSON.stringify(m));
+                    });
+                } else if (typeof f.materiais === 'string') {
+                    materiais.push(f.materiais);
+                }
+            }
+
+            let pts = f.pontos || f.fotos;
+            if (typeof pts === 'string') {
+                try { pts = JSON.parse(pts); } catch (e) { pts = null; }
+            }
+            if (Array.isArray(pts)) {
+                pts.forEach(pt => {
+                    if (!pt || typeof pt !== 'object') return;
+                    addPlaq(pt.plaqueta || pt.plaqueta_final || pt.plaqueta_inicial);
+                    const prob = pt.problema_encontrado || pt.problema;
+                    if (prob) problemas.add(String(prob).trim());
+                    const coord = pt.coordenada_reparo || pt.coordenada || (pt.lat && pt.lng ? `${pt.lat}, ${pt.lng}` : '');
+                    if (coord) coordenadas.add(String(coord).trim());
+                    if (pt.endereco || pt.local) textos.push(String(pt.endereco || pt.local));
+                });
+            }
+        });
+
+        return {
+            plaquetas: Array.from(plaquetas),
+            operadores: Array.from(operadores),
+            problemas: Array.from(problemas),
+            coordenadas: Array.from(coordenadas),
+            textos: textos.join(' '),
+            materiais
+        };
+    }
+
     function getMaterialsText(item) {
         if (!item) return '';
+        const parts = [];
         if (window.ChamadoModel && typeof window.ChamadoModel.parseMaterialsList === 'function') {
             const list = window.ChamadoModel.parseMaterialsList(item.materialUtilizado);
-            if (Array.isArray(list) && list.length > 0) return list.join(', ');
+            if (Array.isArray(list) && list.length > 0) parts.push(...list);
+        } else if (item.materialUtilizado) {
+            parts.push(typeof item.materialUtilizado === 'string' ? item.materialUtilizado : JSON.stringify(item.materialUtilizado));
         }
-        return typeof item.materialUtilizado === 'string'
-            ? item.materialUtilizado
-            : (item.materialUtilizado ? JSON.stringify(item.materialUtilizado) : '');
+
+        // Inclui materiais de todos os fechamentos (inclusive desconsiderados) apenas para busca
+        const fechInfo = getFechamentosSearchInfo(item);
+        if (fechInfo.materiais.length > 0) {
+            parts.push(...fechInfo.materiais);
+        }
+        return parts.join(', ');
     }
 
     function matchSingleTokenAllFields(item, token, fmt, highlights) {
+        const fechInfo = getFechamentosSearchInfo(item, fmt);
         const protStr = fmt(item.protocolo);
         const protClean = cleanStr(protStr);
         const plaqIni = fmt(item.plaquetaInicial);
         const plaqFin = fmt(item.plaquetaFinal);
+        const allPlaqs = fechInfo.plaquetas;
         const addrStr = fmt(item.endereco);
         const pracaStr = fmt(item.pracaNome);
         const ptsList = Array.isArray(item.addressPointsIniciais) ? item.addressPointsIniciais.map(p => fmt(p)) : [];
@@ -1064,7 +1152,7 @@
         const statusRaw = item.rawStatus || '';
         const municipe = fmt(item.municipeNome);
         const opAbert = item.operadorAbertura || '';
-        const opFin = item.operadorFinalizacao || '';
+        const opFin = [item.operadorFinalizacao || '', ...fechInfo.operadores].filter(Boolean).join(' ');
         const motivo = item.motivoAprovacao || '';
         const prio = item.prioridade || '';
         const materialsStr = getMaterialsText(item);
@@ -1079,7 +1167,7 @@
             score += protClean === token ? 100 : (protClean.startsWith(token) ? 75 : 55);
             highlights.protocolo.push(token);
         }
-        if (cleanStr(plaqIni).includes(token) || cleanStr(plaqFin).includes(token)) {
+        if (cleanStr(plaqIni).includes(token) || cleanStr(plaqFin).includes(token) || allPlaqs.some(pl => cleanStr(pl).includes(token))) {
             tokenMatched = true;
             score += 65;
             highlights.endereco.push(token);
@@ -1089,7 +1177,9 @@
             cleanStr(pracaStr).includes(token) ||
             ptsList.some(pt => cleanStr(pt).includes(token)) ||
             cleanStr(coordIni).includes(token) ||
-            cleanStr(coordRep).includes(token)
+            cleanStr(coordRep).includes(token) ||
+            fechInfo.coordenadas.some(c => cleanStr(c).includes(token)) ||
+            cleanStr(fechInfo.textos).includes(token)
         ) {
             tokenMatched = true;
             score += 55;
@@ -1099,6 +1189,7 @@
             cleanStr(probIni).includes(token) ||
             cleanStr(probEnc).includes(token) ||
             cleanStr(probLabel).includes(token) ||
+            fechInfo.problemas.some(p => cleanStr(p).includes(token)) ||
             (token.length >= 4 && parseProblemCodes(token).includes(item.problemSelectValue))
         ) {
             tokenMatched = true;
@@ -1167,11 +1258,13 @@
         const val = String(rawValue || '').trim();
         if (!val) return { matched: true, score: 0, matchedFields: [], highlightTermsByField: {} };
 
+        const fechInfo = getFechamentosSearchInfo(item, fmt);
         const q = cleanStr(val);
         const protStr = fmt(item.protocolo);
         const protClean = cleanStr(protStr);
         const plaqIni = fmt(item.plaquetaInicial);
         const plaqFin = fmt(item.plaquetaFinal);
+        const allPlaqs = fechInfo.plaquetas;
         const addrStr = fmt(item.endereco);
         const pracaStr = fmt(item.pracaNome);
         const ptsList = Array.isArray(item.addressPointsIniciais) ? item.addressPointsIniciais.map(p => fmt(p)) : [];
@@ -1188,7 +1281,7 @@
         const statusNorm = item.normalizedStatus || '';
         const statusRaw = item.rawStatus || '';
         const opAbert = item.operadorAbertura || '';
-        const opFin = item.operadorFinalizacao || '';
+        const opFin = [item.operadorFinalizacao || '', ...fechInfo.operadores].filter(Boolean).join(' ');
         const userEmail = item.userEmail || '';
 
         const slaInfo = (typeof item.calcularSLA === 'function') ? item.calcularSLA() : null;
@@ -1229,8 +1322,12 @@
         }
 
         if (mode === 'plaqueta') {
-            if (cleanStr(plaqIni).includes(q) || cleanStr(plaqFin).includes(q)) {
-                score = (cleanStr(plaqIni) === q || cleanStr(plaqFin) === q) ? 95 : 70;
+            const matchedPlaq = cleanStr(plaqIni).includes(q)
+                || cleanStr(plaqFin).includes(q)
+                || allPlaqs.some(pl => cleanStr(pl).includes(q));
+            if (matchedPlaq) {
+                const exactHit = cleanStr(plaqIni) === q || cleanStr(plaqFin) === q || allPlaqs.some(pl => cleanStr(pl) === q);
+                score = exactHit ? 95 : 70;
                 matchedFields.push('plaqueta');
                 highlights.endereco.push(val);
             }
@@ -1242,7 +1339,9 @@
                 cleanStr(pracaStr).includes(q) ||
                 ptsList.some(pt => cleanStr(pt).includes(q)) ||
                 cleanStr(coordIni).includes(q) ||
-                cleanStr(coordRep).includes(q);
+                cleanStr(coordRep).includes(q) ||
+                fechInfo.coordenadas.some(c => cleanStr(c).includes(q)) ||
+                cleanStr(fechInfo.textos).includes(q);
             if (addrHit) {
                 score = cleanStr(pracaStr).startsWith(q) || cleanStr(addrStr).startsWith(q) ? 80 : 60;
                 matchedFields.push('endereco');
@@ -1256,7 +1355,8 @@
             const codeMatch = probCodes.length > 0 && probCodes.includes(item.problemSelectValue);
             const textMatch = cleanStr(probIni).includes(q) ||
                 cleanStr(probEnc).includes(q) ||
-                cleanStr(probLabel).includes(q);
+                cleanStr(probLabel).includes(q) ||
+                fechInfo.problemas.some(p => cleanStr(p).includes(q));
             if (codeMatch || textMatch) {
                 score = 75;
                 matchedFields.push('problema');
@@ -1778,9 +1878,11 @@
             const seenPlaq = new Set();
             for (const item of list) {
                 if (seenPlaq.size >= 3) break;
-                const p1 = fmt(item.plaquetaInicial);
-                const p2 = fmt(item.plaquetaFinal);
-                [p1, p2].forEach(pl => {
+                const fechInfo = getFechamentosSearchInfo(item, fmt);
+                const candidates = fechInfo.plaquetas.length > 0
+                    ? fechInfo.plaquetas
+                    : [fmt(item.plaquetaInicial), fmt(item.plaquetaFinal)];
+                candidates.forEach(pl => {
                     if (pl && pl !== 'Não informada' && cleanStr(pl).includes(q) && !seenPlaq.has(pl) && !hasChip('plaqueta', pl)) {
                         seenPlaq.add(pl);
                         suggestions.push({
@@ -2752,7 +2854,8 @@
                 return anyHit;
             }
             if (mode === 'plaqueta') {
-                const chPlaqs = chamado ? cleanStr(`${chamado.plaquetaInicial || ''} ${chamado.plaquetaFinal || ''}`) : '';
+                const fechPlaqs = chamado ? getFechamentosSearchInfo(chamado).plaquetas.join(' ') : '';
+                const chPlaqs = chamado ? cleanStr(`${chamado.plaquetaInicial || ''} ${chamado.plaquetaFinal || ''} ${fechPlaqs}`) : '';
                 if (plaqNorm.includes(q) || chPlaqs.includes(q)) {
                     hl.plaqueta.push(val);
                     return true;

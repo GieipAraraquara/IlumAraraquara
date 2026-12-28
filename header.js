@@ -1,7 +1,7 @@
 ﻿(function () {
     if (!window.showAlertModal && !document.querySelector('script[src*="systemDialog.js"]')) {
         const s = document.createElement('script');
-        s.src = 'js/utils/systemDialog.js';
+        s.src = 'js/utils/systemDialog.js?v=2';
         document.head.appendChild(s);
     }
     if (!window.NotificacoesService && !document.querySelector('script[src*="NotificacoesService.js"]')) {

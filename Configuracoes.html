@@ -15,10 +15,11 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=31"></script>
-    <script src="js/services/ConfiguracoesService.js?v=2"></script>
-    <script src="js/services/MedicaoService.js?v=1"></script>
+    <script src="js/services/ConfiguracoesService.js?v=4"></script>
+    <script src="js/services/MedicaoService.js?v=11"></script>
     <script src="js/services/PerimetrosBloqueadosService.js?v=1"></script>
     <script src="js/services/PracasService.js?v=2"></script>
+    <script src="js/services/MateriaisService.js?v=1"></script>
     
     <!-- Mapbox GL JS & Mapbox GL Draw -->
     
@@ -128,6 +129,197 @@
             z-index: 100 !important;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
         }
+
+        /* UI/UX dedicada para Feriados e Pontos Facultativos (SLA) */
+        .feriados-form-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 18px;
+        }
+        .feriados-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .feriados-field label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+        }
+        .feriados-input {
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 13px;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .feriados-input:focus {
+            border-color: #0051d5;
+            box-shadow: 0 0 0 3px rgba(0, 81, 213, 0.12);
+        }
+        .feriados-recorrente-pill {
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .feriados-recorrente-pill:hover {
+            border-color: #94a3b8;
+            background: #f1f5f9;
+        }
+        .feriados-add-btn {
+            height: 38px;
+            padding: 0 18px;
+            border-radius: 10px;
+            border: none;
+            background: #0051d5;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+        .feriados-add-btn:hover {
+            background: #003ea6;
+        }
+        .feriados-add-btn:active {
+            transform: scale(0.98);
+        }
+        .feriados-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
+            max-height: 340px;
+            overflow-y: auto;
+            padding: 2px 4px 4px 2px;
+        }
+        .feriado-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        }
+        .feriado-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+            transform: translateY(-1px);
+        }
+        .feriado-cal {
+            width: 46px;
+            min-width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #d1fae5;
+            background: #f0fdf4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            flex-shrink: 0;
+        }
+        .feriado-cal.pontual {
+            border-color: #dbeafe;
+            background: #eff6ff;
+        }
+        .feriado-cal-mes {
+            width: 100%;
+            text-align: center;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 2px 0;
+            background: #059669;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+        .feriado-cal.pontual .feriado-cal-mes {
+            background: #2563eb;
+        }
+        .feriado-cal-dia {
+            font-size: 17px;
+            font-weight: 800;
+            color: #065f46;
+            line-height: 1;
+            margin-top: 5px;
+            font-variant-numeric: tabular-nums;
+        }
+        .feriado-cal.pontual .feriado-cal-dia {
+            color: #1e40af;
+        }
+        .feriado-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .feriado-titulo {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.3;
+        }
+        .feriado-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 3px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #64748b;
+        }
+        .feriado-del-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .feriado-del-btn:hover {
+            background: #fef2f2;
+            color: #dc2626;
+        }
     </style>
 </head>
 <body class="bg-background font-body-md text-on-surface antialiased min-h-screen sidebar-collapsed">
@@ -185,7 +377,7 @@
                 </button>
                 <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('regras', this)">
                     <span class="material-symbols-outlined text-lg">verified</span>
-                    Regras & Vistoria
+                    Regras
                 </button>
                 <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('medicao', this)">
                     <span class="material-symbols-outlined text-lg">receipt_long</span>
@@ -217,95 +409,167 @@
                 
                 <!-- ABA 1: SLA & PRAZOS -->
                 <section id="tab-sla" class="tab-content space-y-6">
+                    <!-- Card 1: Prazos Contratuais (Item 7.1 do TR) -->
                     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
-                        <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-secondary">timer</span>
-                            Prazos Máximos de Resolução por Prioridade
-                        </h2>
-                        <p class="text-xs text-on-surface-variant mb-6">Determina a régua de SLA utilizada para apuração de metas contratuais e relatórios de medição.</p>
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+                            <div>
+                                <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-secondary">gavel</span>
+                                    Prazos Contratuais de Atendimento (Item 7.1 do TR)
+                                </h2>
+                                <p class="text-xs text-on-surface-variant mt-1">Régua única utilizada simultaneamente no Painel, Auditoria e apuração de glosas na Medição (OSs Viárias e Praças).</p>
+                            </div>
+                            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9999px; font-size: 11.5px; font-weight: 600; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; white-space: nowrap;">
+                                <span class="material-symbols-outlined" style="font-size: 15px;">verified</span>
+                                <span>Vence às 23:59 do último dia útil</span>
+                            </span>
+                        </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant/40">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Baixa Prioridade</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Ex: melhorias, vistorias preventivas</span>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <!-- 7.1.2 Serviços Corretivos -->
+                            <div class="bg-blue-50/40 p-4 rounded-xl border border-blue-200/80 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <label for="prazo_corretivo_dias" class="text-xs font-bold uppercase tracking-wider text-blue-900">7.1.2 • Serviços Corretivos</label>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">Padrão</span>
+                                    </div>
+                                    <span class="text-xs text-on-surface-variant block mb-3">Aplica-se a todas as OSs corretivas (Viário e Praça). Para prazo maior em Praças, solicitar prorrogação.</span>
+                                </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="number" min="1" id="prazo_baixa_prioridade_dias" name="prazo_baixa_prioridade_dias" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
-                                    <span class="text-xs font-medium text-on-surface-variant">dias</span>
+                                    <input type="number" min="1" id="prazo_corretivo_dias" name="prazo_corretivo_dias" class="w-24 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
+                                    <select id="tipo_contagem_corretivo" name="tipo_contagem_corretivo" class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-semibold text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary cursor-pointer">
+                                        <option value="uteis">dias úteis</option>
+                                        <option value="corridos">dias corridos</option>
+                                    </select>
                                 </div>
                             </div>
 
-                            <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant/40">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Prioridade Normal</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Padrão da maioria das solicitações</span>
+                            <!-- 7.1.3 Serviços de Emergência -->
+                            <div class="bg-red-50/40 p-4 rounded-xl border border-red-200/80 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <label for="prazo_emergencia_dias" class="text-xs font-bold uppercase tracking-wider text-red-900">7.1.3 • Serviços de Emergência</label>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Urgente / Emergência</span>
+                                    </div>
+                                    <span class="text-xs text-on-surface-variant block mb-3">Aplica-se a atendimentos urgentes, prioritários ou situações de risco em vias e praças.</span>
+                                </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="number" min="1" id="prazo_normal_dias" name="prazo_normal_dias" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
-                                    <span class="text-xs font-medium text-on-surface-variant">dias</span>
+                                    <input type="number" min="1" id="prazo_emergencia_dias" name="prazo_emergencia_dias" class="w-24 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
+                                    <select id="tipo_contagem_emergencia" name="tipo_contagem_emergencia" class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-semibold text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary cursor-pointer">
+                                        <option value="uteis">dias úteis</option>
+                                        <option value="corridos">dias corridos</option>
+                                    </select>
                                 </div>
                             </div>
 
-                            <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant/40">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Alta Prioridade</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Avenidas principais ou praças</span>
+                            <!-- 7.1.1 Serviços de Rotina -->
+                            <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant/60 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <label for="prazo_rotina_dias" class="text-xs font-bold uppercase tracking-wider text-on-surface">7.1.1 • Serviços de Rotina</label>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Prioridade Baixa</span>
+                                    </div>
+                                    <span class="text-xs text-on-surface-variant block mb-3">Reservado para serviços de rotina / preventivos (aplicado quando a OS tiver prioridade Baixa ou categoria Rotina).</span>
+                                </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="number" min="1" id="prazo_alta_prioridade_dias" name="prazo_alta_prioridade_dias" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
-                                    <span class="text-xs font-medium text-on-surface-variant">dias</span>
+                                    <input type="number" min="1" id="prazo_rotina_dias" name="prazo_rotina_dias" class="w-24 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
+                                    <select id="tipo_contagem_rotina" name="tipo_contagem_rotina" class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-semibold text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary cursor-pointer">
+                                        <option value="uteis">dias úteis</option>
+                                        <option value="corridos">dias corridos</option>
+                                    </select>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="bg-amber-50/50 p-4 rounded-xl border border-amber-200">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-amber-800 mb-1">Urgência Crítica</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Vias de fluxo intenso apagadas</span>
-                                <div class="flex items-center gap-2">
-                                    <input type="number" min="1" id="prazo_urgente_horas" name="prazo_urgente_horas" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
-                                    <span class="text-xs font-medium text-on-surface-variant">horas</span>
+                        <!-- Nota sobre Prazos, Feriados e Prorrogações -->
+                        <div class="mt-5 pt-5 border-t border-outline-variant/40">
+                            <div class="bg-amber-50/50 p-4 rounded-xl border border-amber-200/80 flex items-start gap-3">
+                                <span class="material-symbols-outlined text-amber-600 text-[22px] mt-0.5 flex-shrink-0">info</span>
+                                <div class="text-xs text-amber-950 leading-relaxed space-y-1">
+                                    <div class="font-bold text-amber-900">Como funcionam os prazos e prorrogações</div>
+                                    <p>• <strong>Prioridades:</strong> <em>Normal</em> segue Corretivos (7.1.2), <em>Urgente / Emergência</em> segue Emergência (7.1.3) e <em>Baixa</em> segue Rotina (7.1.1).</p>
+                                    <p>• <strong>Dias Úteis vs. Corridos:</strong> quando configurado como <em>dias úteis</em>, sábados, domingos e feriados cadastrados abaixo são pulados automaticamente.</p>
+                                    <p>• <strong>Vencimento e Atraso:</strong> a OS vence às <strong>23:59</strong> do último dia do prazo; após vencer, o atraso conta sempre em <strong>dias corridos</strong> (inclusive na Medição). Prorrogações aprovadas somam dias extras no mesmo critério do serviço.</p>
                                 </div>
-                            </div>
-
-                            <div class="bg-red-50/50 p-4 rounded-xl border border-red-200">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-red-800 mb-1">Emergência / Risco à Vida</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Poste abalroado, fio rompido</span>
-                                <div class="flex items-center gap-2">
-                                    <input type="number" min="1" id="prazo_emergencia_horas" name="prazo_emergencia_horas" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold focus:border-secondary focus:ring-1 focus:ring-secondary" required />
-                                    <span class="text-xs font-medium text-on-surface-variant">horas</span>
-                                </div>
-                            </div>
-
-                            <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant/40">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Cálculo de Prazo</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Critério de contagem do SLA</span>
-                                <select id="tipo_contagem_prazo" name="tipo_contagem_prazo" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-medium focus:border-secondary focus:ring-1 focus:ring-secondary">
-                                    <option value="corridos">Dias Corridos (contínuo)</option>
-                                    <option value="uteis">Dias Úteis (exclui fins de semana)</option>
-                                </select>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Card 2: Gatilhos de Alerta Preventivo -->
                     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
                         <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
                             <span class="material-symbols-outlined text-amber-600">notification_important</span>
                             Gatilhos de Alerta Preventivo de SLA
                         </h2>
-                        <p class="text-xs text-on-surface-variant mb-6">Configure com quanta antecedência o sistema alerta sobre risco de vencimento.</p>
+                        <p class="text-xs text-on-surface-variant mb-5">Configure com quantas horas de antecedência antes do vencimento (23:59) o sistema destaca a OS como Atenção ou Crítica.</p>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Alerta Amarelo (Atenção)</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Dias de antecedência para aviso de prazo</span>
+                            <div class="p-4 rounded-xl border border-amber-200/70 bg-amber-50/30">
+                                <label for="alerta_vencimento_horas" class="block text-xs font-semibold uppercase tracking-wider text-amber-900 mb-1">Alerta Amarelo (Atenção)</label>
+                                <span class="text-xs text-on-surface-variant block mb-3">Ex.: 24 horas antes = destaca no último dia útil do prazo</span>
                                 <div class="flex items-center gap-2">
-                                    <input type="number" min="0" id="alerta_vencimento_dias" name="alerta_vencimento_dias" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold" required />
-                                    <span class="text-xs font-medium text-on-surface-variant">dias antes</span>
+                                    <input type="number" min="0" id="alerta_vencimento_horas" name="alerta_vencimento_horas" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold" required />
+                                    <span class="text-xs font-medium text-on-surface-variant whitespace-nowrap">horas antes</span>
                                 </div>
                             </div>
 
-                            <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Alerta Crítico (Horas Finais)</label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Horas antes do vencimento definitivo</span>
+                            <div class="p-4 rounded-xl border border-red-200/70 bg-red-50/30">
+                                <label for="alerta_critico_horas" class="block text-xs font-semibold uppercase tracking-wider text-red-900 mb-1">Alerta Crítico (Horas Finais)</label>
+                                <span class="text-xs text-on-surface-variant block mb-3">Ex.: 6 horas antes do vencimento definitivo</span>
                                 <div class="flex items-center gap-2">
                                     <input type="number" min="0" id="alerta_critico_horas" name="alerta_critico_horas" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold" required />
-                                    <span class="text-xs font-medium text-on-surface-variant">horas antes</span>
+                                    <span class="text-xs font-medium text-on-surface-variant whitespace-nowrap">horas antes</span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Calendário de Feriados -->
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                        <div class="mb-5">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="material-symbols-outlined text-emerald-600 text-[22px]">event_busy</span>
+                                <h2 class="text-lg font-bold text-on-surface">Feriados e Pontos Facultativos (Dias Não Úteis)</h2>
+                                <span id="badge-total-feriados" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">0</span>
+                            </div>
+                            <p class="text-xs text-on-surface-variant mt-1">Datas listadas abaixo são puladas automaticamente na contagem de dias úteis do SLA e da Medição. Sábados e domingos já são excluídos por padrão.</p>
+                        </div>
+
+                        <!-- Barra horizontal limpa para adicionar feriado -->
+                        <div class="feriados-form-bar">
+                            <div class="feriados-field" style="width: 170px;">
+                                <label for="novo-feriado-data">Data</label>
+                                <input type="date" id="novo-feriado-data" class="feriados-input" />
+                            </div>
+                            <div class="feriados-field" style="flex: 1; min-width: 220px;">
+                                <label for="novo-feriado-descricao">Descrição do Feriado / Ponto Facultativo</label>
+                                <input type="text" id="novo-feriado-descricao" placeholder="Ex: Corpus Christi, Sexta-Feira Santa, Carnaval..." class="feriados-input" onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarFeriadoSla();}" />
+                            </div>
+                            <div class="feriados-field">
+                                <label style="visibility: hidden;">Recorrência</label>
+                                <label class="feriados-recorrente-pill" title="Marque para feriados fixos que se repetem todo ano na mesma data">
+                                    <input type="checkbox" id="novo-feriado-recorrente" style="width: 15px; height: 15px; accent-color: #0051d5; cursor: pointer;" />
+                                    <span>Repete todo ano</span>
+                                </label>
+                            </div>
+                            <div class="feriados-field">
+                                <label style="visibility: hidden;">Ação</label>
+                                <button type="button" onclick="adicionarFeriadoSla()" class="feriados-add-btn">
+                                    <span class="material-symbols-outlined text-[17px]">add</span>
+                                    Adicionar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Legenda discreta -->
+                        <div class="flex items-center gap-4 text-[11px] text-on-surface-variant mb-3 px-1">
+                            <span class="inline-flex items-center gap-1.5"><span style="width: 10px; height: 10px; border-radius: 3px; background: #059669; display: inline-block;"></span> Feriado fixo anual</span>
+                            <span class="inline-flex items-center gap-1.5"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2563eb; display: inline-block;"></span> Data específica (móvel / ponto facultativo)</span>
+                        </div>
+
+                        <!-- Lista de Feriados estilo calendário -->
+                        <div id="lista-feriados-sla" class="feriados-grid">
+                            <!-- Preenchido dinamicamente via JS -->
                         </div>
                     </div>
                 </section>
@@ -366,44 +630,20 @@
                         </div>
                     </div>
 
-                    <!-- Card de Marcas Autorizadas de Ativos (Luminárias Viárias e Relés) -->
+                    <!-- Card de Operadores Permitidos em Protocolos Emergenciais Diretos -->
                     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
-                        <div class="flex items-center justify-between mb-1">
-                            <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
-                                <span class="material-symbols-outlined text-secondary">verified</span>
-                                Marcas Autorizadas de Ativos (Plaquetas & Postes)
-                            </h2>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-secondary border border-secondary/20">Vínculo Automático na Baixa</span>
-                        </div>
-                        <p class="text-xs text-on-surface-variant mb-6">Defina quais marcas prefixadas disparam o registro de troca de luminária e relé no controle de postes. Separe por vírgula se houver mais de uma.</p>
+                        <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-red-500">emergency</span>
+                            Protocolo Emergencial Direto
+                        </h2>
+                        <p class="text-xs text-on-surface-variant mb-4">Defina os operadores autorizados a gerar atendimento emergencial direto pelo campo de protocolo na tela Finalizar.</p>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1 flex items-center gap-1.5">
-                                    <span class="material-symbols-outlined text-[16px] text-amber-500">lightbulb</span>
-                                    Marcas de Luminária Pública Viária
-                                </label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Apenas materiais com estes prefixos atualizam potência e luminária no poste (ex: INSIGHT).</span>
-                                <input type="text" id="marcas_luminaria_viaria" name="marcas_luminaria_viaria" placeholder="Ex: INSIGHT" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold text-on-surface" />
-                            </div>
-
-                            <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1 flex items-center gap-1.5">
-                                    <span class="material-symbols-outlined text-[16px] text-blue-500">power</span>
-                                    Marcas de Relé Fotoelétrico Padrão
-                                </label>
-                                <span class="text-xs text-on-surface-variant block mb-3">Apenas materiais com estes prefixos atualizam a data da última troca de relé (ex: EXATRON).</span>
-                                <input type="text" id="marcas_rele_padrao" name="marcas_rele_padrao" placeholder="Ex: EXATRON" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold text-on-surface" />
-                            </div>
-                        </div>
-
-                        <!-- Operadores Permitidos em Protocolos Emergenciais Diretos -->
-                        <div class="mt-6 p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
+                        <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
                             <label for="nomes_operadores_emergencia" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1 flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[16px] text-red-500">emergency</span>
-                                Operadores Permitidos (Protocolo Emergencial Direto)
+                                <span class="material-symbols-outlined text-[16px] text-red-500">badge</span>
+                                Operadores Permitidos
                             </label>
-                            <span class="text-xs text-on-surface-variant block mb-3">Nomes de operadores aceitos no campo de protocolo da tela Finalizar para gerar atendimento emergencial direto (ex: IGOR, FERNANDO, CARLOS, ANA, ERNESTO, VALTER). Separe por vírgula.</span>
+                            <span class="text-xs text-on-surface-variant block mb-3">Nomes de operadores aceitos (ex: IGOR, FERNANDO, CARLOS, ANA, ERNESTO, VALTER). Separe por vírgula.</span>
                             <input type="text" id="nomes_operadores_emergencia" name="nomes_operadores_emergencia" placeholder="Ex: IGOR, FERNANDO, CARLOS, ANA, ERNESTO, VALTER" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold text-on-surface uppercase" />
                         </div>
                     </div>
@@ -486,50 +726,237 @@
                     </div>
                 </section>
 
-                <!-- ABA WHITELIST: MATERIAIS PERMITIDOS EM OS VIÁRIA -->
+                <!-- ABA MATERIAIS: CATÁLOGO DO CONTRATO + WHITELIST OS VIÁRIA -->
                 <section id="tab-whitelist" class="tab-content hidden space-y-6">
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-outline-variant/40">
-                            <div>
-                                <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-amber-600">inventory_2</span>
-                                    Whitelist de Materiais para OS Viária (Poste CPFL)
-                                </h2>
-                                <p class="text-xs text-on-surface-variant">
-                                    Cadastre os termos autorizados para Ordens de Serviço Viárias e a quantidade máxima permitida por ponto. Qualquer material estranho ou quantidade excedente disparará a coluna <strong>Material Divergente?</strong> na Auditoria.
-                                </p>
-                            </div>
-                            <button type="button" onclick="adicionarItemWhitelistModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer flex-shrink-0">
-                                <span class="material-symbols-outlined text-base">add_circle</span>
-                                Adicionar Material
+                    <!-- Sub-abas de Materiais -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-3 shadow-sm">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="subtab-btn-catalogo" onclick="trocarSubAbaMateriais('catalogo')" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer bg-amber-600 text-white shadow-sm">
+                                <span class="material-symbols-outlined text-base">list_alt</span>
+                                Catálogo do Contrato
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white" id="badge-sub-catalogo">0</span>
+                            </button>
+                            <button type="button" id="subtab-btn-whitelist" onclick="trocarSubAbaMateriais('whitelist')" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high">
+                                <span class="material-symbols-outlined text-base">verified_user</span>
+                                Whitelist OS Viária
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" id="badge-sub-whitelist">0</span>
+                            </button>
+                            <button type="button" id="subtab-btn-marcas" onclick="trocarSubAbaMateriais('marcas')" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high">
+                                <span class="material-symbols-outlined text-base">verified</span>
+                                Marcas Autorizadas
                             </button>
                         </div>
+                        <span id="materiais-sync-status" class="text-[11px] text-on-surface-variant flex items-center gap-1.5 px-2">
+                            <span class="material-symbols-outlined text-sm text-emerald-600">sync</span>
+                            Sincronizado com Finalizar, Auditoria e Medição
+                        </span>
+                    </div>
 
-                        <!-- Info Box -->
-                        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 flex items-start gap-2.5">
-                            <span class="material-symbols-outlined text-amber-600 text-[20px] flex-shrink-0 mt-0.5">help</span>
-                            <div class="space-y-1">
-                                <div><strong>Como funciona a validação:</strong> O sistema busca o <em>Termo de Busca / Palavra-Chave</em> dentro da descrição completa de cada material lançado na OS Viária (prefixo <code>I</code>).</div>
-                                <div class="text-[11px] text-amber-800">• <strong>Qtd Máx por Ponto &gt; 0:</strong> Exige que o total do material na OS não ultrapasse <code>(Qtd Máx × Pontos Reparados)</code>. Ex: máx 2 por ponto em OS de 1 ponto permite até 2 unidades.</div>
-                                <div class="text-[11px] text-amber-800">• <strong>Qtd Máx = 0:</strong> Indica <em>Ilimitado / Conforme necessidade</em> (o material é autorizado na viária sem teto fixo unitário por ponto).</div>
+                    <!-- SUB-ABA 1: CATÁLOGO DO CONTRATO (materiais_contrato) -->
+                    <div id="panel-materiais-catalogo" class="space-y-5">
+                        <!-- KPIs Rápidos -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-xl">inventory_2</span>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant block">Total de Itens</span>
+                                    <strong id="kpi-mat-total" class="text-xl font-bold text-on-surface">0</strong>
+                                </div>
+                            </div>
+                            <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-secondary flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-xl">sell</span>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant block">Marcas Cadastradas</span>
+                                    <strong id="kpi-mat-marcas" class="text-xl font-bold text-on-surface">0</strong>
+                                </div>
+                            </div>
+                            <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-xl">payments</span>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant block">Itens c/ Preço BDI</span>
+                                    <strong id="kpi-mat-bdi" class="text-xl font-bold text-on-surface">0</strong>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Tabela de Itens da Whitelist -->
-                        <div class="overflow-x-auto rounded-xl border border-outline-variant/60">
-                            <table class="w-full text-left text-xs" id="tabela-whitelist-materiais">
-                                <thead class="bg-surface-container-high/60 text-on-surface-variant font-semibold border-b border-outline-variant/40 uppercase tracking-wider text-[11px]">
-                                    <tr>
-                                        <th class="py-3 px-4">Descrição Amigável</th>
-                                        <th class="py-3 px-4">Termo / Palavra-Chave (Validador)</th>
-                                        <th class="py-3 px-4 text-center">Qtd Máx / Ponto</th>
-                                        <th class="py-3 px-4 text-right">Ações</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tabela-whitelist-corpo" class="divide-y divide-outline-variant/30">
-                                    <!-- Renderizado via Javascript -->
-                                </tbody>
-                            </table>
+                        <!-- Card Principal do Catálogo -->
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm space-y-5">
+                            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-outline-variant/40">
+                                <div>
+                                    <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-amber-600">list_alt</span>
+                                        Catálogo Oficial de Materiais e Serviços
+                                    </h2>
+                                    <p class="text-xs text-on-surface-variant">
+                                        Gerencie os itens disponíveis na tabela <code class="bg-surface-container-high px-1.5 py-0.5 rounded font-mono text-[11px]">materiais_contrato</code>. Alterações são salvas imediatamente no banco e refletidas em todas as telas.
+                                    </p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                                    <button type="button" onclick="carregarCatalogoMateriais(true)" class="px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Recarregar do Supabase">
+                                        <span class="material-symbols-outlined text-base" id="icon-refresh-materiais">refresh</span>
+                                        Atualizar
+                                    </button>
+                                    <button type="button" onclick="exportarCatalogoMateriaisCSV()" class="px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Baixar planilha CSV (Excel)">
+                                        <span class="material-symbols-outlined text-base text-emerald-600">download</span>
+                                        Exportar CSV
+                                    </button>
+                                    <button type="button" onclick="abrirModalImportarMateriaisCSV()" class="px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Importar ou atualizar itens via CSV">
+                                        <span class="material-symbols-outlined text-base text-secondary">upload_file</span>
+                                        Importar CSV
+                                    </button>
+                                    <button type="button" onclick="abrirModalNovoMaterial()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                        <span class="material-symbols-outlined text-base">add_circle</span>
+                                        Novo Material
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Barra de Busca e Filtros -->
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                                <div class="md:col-span-6 relative">
+                                    <span class="material-symbols-outlined text-on-surface-variant text-lg absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                                    <input type="text" id="filtro-materiais-busca" oninput="filtrarCatalogoMateriais()" onkeydown="if(event.key==='Enter'){event.preventDefault();}" placeholder="Buscar por descrição, marca ou unidade..." class="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant/70 rounded-xl text-xs font-medium text-on-surface focus:bg-surface-container-lowest focus:border-amber-600 focus:ring-1 focus:ring-amber-600" />
+                                </div>
+                                <div class="md:col-span-3">
+                                    <select id="filtro-materiais-marca" onchange="filtrarCatalogoMateriais()" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant/70 rounded-xl text-xs font-medium text-on-surface focus:border-amber-600 focus:ring-1 focus:ring-amber-600 cursor-pointer">
+                                        <option value="">Todas as Marcas</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-3">
+                                    <select id="filtro-materiais-unidade" onchange="filtrarCatalogoMateriais()" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant/70 rounded-xl text-xs font-medium text-on-surface focus:border-amber-600 focus:ring-1 focus:ring-amber-600 cursor-pointer">
+                                        <option value="">Todas as Unidades</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[11px] text-on-surface-variant px-1">
+                                <span id="contador-materiais-filtrados">Carregando catálogo...</span>
+                                <button type="button" id="btn-limpar-filtros-materiais" onclick="limparFiltrosCatalogoMateriais()" class="hidden text-amber-700 font-semibold hover:underline cursor-pointer">Limpar filtros</button>
+                            </div>
+
+                            <!-- Tabela do Catálogo -->
+                            <div class="overflow-x-auto rounded-xl border border-outline-variant/60 max-h-[540px] overflow-y-auto">
+                                <table class="w-full text-left text-xs" id="tabela-catalogo-materiais">
+                                    <thead class="bg-surface-container-high/90 backdrop-blur text-on-surface-variant font-semibold border-b border-outline-variant/40 uppercase tracking-wider text-[11px] sticky top-0 z-10">
+                                        <tr>
+                                            <th class="py-3 px-4">Marca</th>
+                                            <th class="py-3 px-4">Material / Serviço</th>
+                                            <th class="py-3 px-3 text-center">Unid.</th>
+                                            <th class="py-3 px-3 text-right whitespace-nowrap">Valor Unit.</th>
+                                            <th class="py-3 px-3 text-right whitespace-nowrap">Valor c/ BDI</th>
+                                            <th class="py-3 px-4 text-right">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabela-catalogo-materiais-corpo" class="divide-y divide-outline-variant/30 bg-surface-container-lowest">
+                                        <tr>
+                                            <td colspan="6" class="py-10 text-center text-on-surface-variant">
+                                                <span class="material-symbols-outlined text-2xl animate-spin text-amber-600 block mb-1">progress_activity</span>
+                                                Carregando catálogo de materiais...
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-ABA 2: WHITELIST OS VIÁRIA -->
+                    <div id="panel-materiais-whitelist" class="hidden space-y-5">
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm space-y-5">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-outline-variant/40">
+                                <div>
+                                    <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-amber-600">verified_user</span>
+                                        Whitelist de Materiais para OS Viária (Poste CPFL)
+                                    </h2>
+                                    <p class="text-xs text-on-surface-variant">
+                                        Cadastre os termos autorizados para Ordens de Serviço Viárias e a quantidade máxima permitida por ponto. Qualquer material estranho ou quantidade excedente disparará a coluna <strong>Material Divergente?</strong> na Auditoria.
+                                    </p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                                    <button type="button" onclick="abrirModalWhitelistDoCatalogo()" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+                                        <span class="material-symbols-outlined text-base">playlist_add</span>
+                                        Adicionar do Catálogo
+                                    </button>
+                                    <button type="button" onclick="adicionarItemWhitelistModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                        <span class="material-symbols-outlined text-base">add_circle</span>
+                                        Termo Personalizado
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Info Box -->
+                            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-amber-600 text-[20px] flex-shrink-0 mt-0.5">help</span>
+                                <div class="space-y-1">
+                                    <div><strong>Como funciona a validação:</strong> O sistema busca o <em>Termo de Busca / Palavra-Chave</em> dentro da descrição completa de cada material lançado na OS Viária (prefixo <code>I</code>).</div>
+                                    <div class="text-[11px] text-amber-800">• <strong>Qtd Máx por Ponto &gt; 0:</strong> Exige que o total do material na OS não ultrapasse <code>(Qtd Máx × Pontos Reparados)</code>. Ex: máx 2 por ponto em OS de 1 ponto permite até 2 unidades.</div>
+                                    <div class="text-[11px] text-amber-800">• <strong>Qtd Máx = 0:</strong> Indica <em>Ilimitado / Conforme necessidade</em> (o material é autorizado na viária sem teto fixo unitário por ponto).</div>
+                                </div>
+                            </div>
+
+                            <!-- Busca rápida na Whitelist -->
+                            <div class="relative max-w-md">
+                                <span class="material-symbols-outlined text-on-surface-variant text-lg absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                                <input type="text" id="filtro-whitelist-busca" oninput="renderizarTabelaWhitelist()" onkeydown="if(event.key==='Enter'){event.preventDefault();}" placeholder="Filtrar regras da whitelist..." class="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant/70 rounded-xl text-xs font-medium text-on-surface focus:bg-surface-container-lowest focus:border-amber-600 focus:ring-1 focus:ring-amber-600" />
+                            </div>
+
+                            <!-- Tabela de Itens da Whitelist -->
+                            <div class="overflow-x-auto rounded-xl border border-outline-variant/60">
+                                <table class="w-full text-left text-xs" id="tabela-whitelist-materiais">
+                                    <thead class="bg-surface-container-high/60 text-on-surface-variant font-semibold border-b border-outline-variant/40 uppercase tracking-wider text-[11px]">
+                                        <tr>
+                                            <th class="py-3 px-4">Descrição Amigável</th>
+                                            <th class="py-3 px-4">Termo / Palavra-Chave (Validador)</th>
+                                            <th class="py-3 px-4 text-center">Qtd Máx / Ponto</th>
+                                            <th class="py-3 px-4 text-right">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabela-whitelist-corpo" class="divide-y divide-outline-variant/30">
+                                        <!-- Renderizado via Javascript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-ABA 3: MARCAS AUTORIZADAS DE ATIVOS (PLAQUETAS & POSTES) -->
+                    <div id="panel-materiais-marcas" class="hidden space-y-5">
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
+                                <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-secondary">verified</span>
+                                    Marcas Autorizadas de Ativos (Plaquetas & Postes)
+                                </h2>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-secondary border border-secondary/20 w-fit">Vínculo Automático na Baixa</span>
+                            </div>
+                            <p class="text-xs text-on-surface-variant mb-6">Defina quais marcas prefixadas disparam o registro de troca de luminária e relé no controle de postes. Separe por vírgula se houver mais de uma.</p>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1 flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined text-[16px] text-amber-500">lightbulb</span>
+                                        Marcas de Luminária Pública Viária
+                                    </label>
+                                    <span class="text-xs text-on-surface-variant block mb-3">Apenas materiais com estes prefixos atualizam potência e luminária no poste (ex: INSIGHT).</span>
+                                    <input type="text" id="marcas_luminaria_viaria" name="marcas_luminaria_viaria" placeholder="Ex: INSIGHT" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold text-on-surface" />
+                                </div>
+
+                                <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1 flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined text-[16px] text-blue-500">power</span>
+                                        Marcas de Relé Fotoelétrico Padrão
+                                    </label>
+                                    <span class="text-xs text-on-surface-variant block mb-3">Apenas materiais com estes prefixos atualizam a data da última troca de relé (ex: EXATRON).</span>
+                                    <input type="text" id="marcas_rele_padrao" name="marcas_rele_padrao" placeholder="Ex: EXATRON" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold text-on-surface" />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -1145,6 +1572,221 @@
 
     </main>
 
+    <!-- Modal de Cadastro / Edição de Material do Contrato -->
+    <div id="modal-material-contrato" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-material-contrato-card">
+            
+            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-xl">inventory_2</span>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-on-surface" id="modal-material-titulo">Novo Material do Contrato</h3>
+                        <p class="text-xs text-on-surface-variant">Salvo diretamente na tabela materiais_contrato</p>
+                    </div>
+                </div>
+                <button type="button" onclick="fecharModalMaterialContrato()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-lg transition cursor-pointer">
+                    <span class="material-symbols-outlined text-lg">close</span>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <input type="hidden" id="material-contrato-id" value="" />
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1">
+                            Marca / Fabricante
+                        </label>
+                        <input type="text" id="material-marca-input" list="datalist-marcas-materiais" placeholder="Ex: INSIGHT, EXATRON, LICITANTE" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-semibold focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-on-surface" />
+                        <datalist id="datalist-marcas-materiais"></datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1">
+                            Unidade
+                        </label>
+                        <input type="text" id="material-unidade-input" list="datalist-unidades-materiais" placeholder="Ex: UN, M, H" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-bold uppercase focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-on-surface" />
+                        <datalist id="datalist-unidades-materiais">
+                            <option value="UN"></option>
+                            <option value="M"></option>
+                            <option value="H"></option>
+                            <option value="m²"></option>
+                            <option value="m³"></option>
+                            <option value="CJ"></option>
+                            <option value="JG"></option>
+                            <option value="KG"></option>
+                            <option value="PÇ"></option>
+                            <option value="L"></option>
+                        </datalist>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1">
+                        Descrição do Material / Serviço <span class="text-rose-600">*</span>
+                    </label>
+                    <textarea id="material-descricao-input" rows="2" placeholder="Ex: Luminária Pública LED Retangular 100W..." class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-medium focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-on-surface resize-none" required></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div class="p-3 rounded-xl border border-outline-variant/50 bg-surface-container-low/60">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1">
+                            Valor Unitário (sem BDI)
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-on-surface-variant">R$</span>
+                            <input type="text" id="material-valor-unit-input" placeholder="0,00" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs font-bold text-on-surface focus:border-amber-600 focus:ring-1 focus:ring-amber-600" />
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                                Valor Unitário c/ BDI
+                            </label>
+                            <button type="button" onclick="calcularBDIMaterialModal()" class="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer" title="Aplicar percentual de BDI sobre o Valor Unitário">
+                                + Calcular BDI
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-emerald-700">R$</span>
+                            <input type="text" id="material-valor-bdi-input" placeholder="0,00" class="w-full bg-surface-container-lowest border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
+                <button type="button" onclick="fecharModalMaterialContrato()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button type="button" id="btn-salvar-material-contrato" onclick="salvarMaterialContratoModal()" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
+                    <span class="material-symbols-outlined text-base">save</span>
+                    <span>Salvar Material</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Importação CSV do Catálogo de Materiais -->
+    <div id="modal-importar-materiais-csv" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-importar-materiais-csv-card">
+            
+            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-secondary flex items-center justify-center">
+                        <span class="material-symbols-outlined text-xl">upload_file</span>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-on-surface">Importar Materiais via CSV</h3>
+                        <p class="text-xs text-on-surface-variant">Atualize preços ou adicione itens em lote usando uma planilha CSV</p>
+                    </div>
+                </div>
+                <button type="button" onclick="fecharModalImportarMateriaisCSV()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-lg transition cursor-pointer">
+                    <span class="material-symbols-outlined text-lg">close</span>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-900 space-y-1">
+                    <div><strong>Formato esperado:</strong> Arquivo <code>.csv</code> separado por ponto-e-vírgula (<code>;</code>) ou vírgula (<code>,</code>) com colunas:</div>
+                    <div class="font-mono text-[11px] text-blue-800">Marca ; Material/Serviço ; Unidade de Medida ; Valor Unitário ; Valor Unitário c/ BDI</div>
+                    <div class="text-[11px] text-blue-700 pt-0.5">Dica: Clique em <strong>Exportar CSV</strong> antes para baixar o modelo já preenchido com os itens atuais.</div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1.5">Selecione o arquivo CSV</label>
+                        <input type="file" id="input-arquivo-materiais-csv" accept=".csv,text/csv" onchange="aoSelecionarArquivoMateriaisCSV(event)" class="w-full text-xs text-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-secondary file:text-white hover:file:bg-blue-700 cursor-pointer border border-outline-variant rounded-xl p-1.5 bg-surface-container-low" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1.5">Modo de Importação</label>
+                        <select id="select-modo-importacao-csv" class="w-full px-3 py-2.5 bg-surface-container-low border border-outline-variant rounded-xl text-xs font-semibold text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary cursor-pointer">
+                            <option value="mesclar">Mesclar (atualiza existentes e insere novos)</option>
+                            <option value="somente_novos">Somente novos (ignora itens já cadastrados)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Prévia dos itens lidos do CSV -->
+                <div id="preview-importacao-csv-container" class="hidden space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span id="preview-importacao-csv-resumo" class="text-xs font-bold text-emerald-700"></span>
+                        <span class="text-[11px] text-on-surface-variant">Exibindo até 10 primeiros itens</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-outline-variant/60 max-h-56 overflow-y-auto">
+                        <table class="w-full text-left text-[11px]">
+                            <thead class="bg-surface-container-high/80 text-on-surface-variant font-semibold uppercase sticky top-0">
+                                <tr>
+                                    <th class="py-2 px-3">Marca</th>
+                                    <th class="py-2 px-3">Material / Serviço</th>
+                                    <th class="py-2 px-2 text-center">Unid.</th>
+                                    <th class="py-2 px-2 text-right">Unit.</th>
+                                    <th class="py-2 px-3 text-right">c/ BDI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="preview-importacao-csv-corpo" class="divide-y divide-outline-variant/30"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
+                <button type="button" onclick="fecharModalImportarMateriaisCSV()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button type="button" id="btn-confirmar-importacao-csv" onclick="executarImportacaoMateriaisCSV()" disabled class="px-5 py-2 rounded-xl bg-secondary text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
+                    <span class="material-symbols-outlined text-base">cloud_upload</span>
+                    <span>Confirmar Importação</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Adicionar Item do Catálogo à Whitelist -->
+    <div id="modal-whitelist-catalogo" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-whitelist-catalogo-card">
+            
+            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-xl">playlist_add</span>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-on-surface">Adicionar Material do Catálogo à Whitelist</h3>
+                        <p class="text-xs text-on-surface-variant">Selecione um item do contrato para autorizá-lo automaticamente na OS Viária</p>
+                    </div>
+                </div>
+                <button type="button" onclick="fecharModalWhitelistDoCatalogo()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-lg transition cursor-pointer">
+                    <span class="material-symbols-outlined text-lg">close</span>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                    <div class="relative flex-1">
+                        <span class="material-symbols-outlined text-on-surface-variant text-lg absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                        <input type="text" id="busca-whitelist-catalogo" oninput="renderizarListaWhitelistCatalogo()" placeholder="Buscar material no catálogo do contrato..." class="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant rounded-xl text-xs font-medium focus:bg-surface-container-lowest focus:border-amber-600 focus:ring-1 focus:ring-amber-600" />
+                    </div>
+                    <div class="flex items-center gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-1.5">
+                        <label class="text-[11px] font-bold text-amber-900 whitespace-nowrap">Máx / ponto:</label>
+                        <input type="number" min="0" max="100" id="whitelist-catalogo-max-padrao" value="1" class="w-16 bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-center text-amber-900" title="0 = Ilimitado" />
+                    </div>
+                </div>
+
+                <div class="overflow-y-auto max-h-80 rounded-xl border border-outline-variant/60 divide-y divide-outline-variant/30" id="lista-whitelist-catalogo-itens">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end px-6 py-3.5 border-t border-outline-variant/40 bg-surface-container-low/50">
+                <button type="button" onclick="fecharModalWhitelistDoCatalogo()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal de Item da Whitelist (Adicionar / Editar) -->
     <div id="modal-whitelist-item" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-whitelist-item-card">
@@ -1367,11 +2009,665 @@
     <script>
         let listaUsuariosCache = [];
         let whitelistMateriaisCache = [];
+        let catalogoMateriaisCache = [];
+        let subAbaMateriaisAtiva = 'catalogo';
+        let itensCSVImportacaoPendentes = [];
+
+        function atualizarVisibilidadeBotoesGerais(abaId) {
+            const btnSalvarGeral = document.getElementById('btn-salvar');
+            const btnRestaurarGeral = document.getElementById('btn-restaurar');
+            const isAbaIndependente = (
+                abaId === 'usuarios' ||
+                abaId === 'perimetros' ||
+                abaId === 'pracas' ||
+                (abaId === 'whitelist' && subAbaMateriaisAtiva === 'catalogo')
+            );
+            if (btnSalvarGeral) btnSalvarGeral.style.display = isAbaIndependente ? 'none' : 'flex';
+            if (btnRestaurarGeral) btnRestaurarGeral.style.display = isAbaIndependente ? 'none' : 'block';
+        }
+
+        function trocarSubAbaMateriais(subAba) {
+            const validas = ['catalogo', 'whitelist', 'marcas'];
+            subAbaMateriaisAtiva = validas.includes(subAba) ? subAba : 'catalogo';
+
+            const paineis = {
+                catalogo: document.getElementById('panel-materiais-catalogo'),
+                whitelist: document.getElementById('panel-materiais-whitelist'),
+                marcas: document.getElementById('panel-materiais-marcas')
+            };
+            const botoes = {
+                catalogo: document.getElementById('subtab-btn-catalogo'),
+                whitelist: document.getElementById('subtab-btn-whitelist'),
+                marcas: document.getElementById('subtab-btn-marcas')
+            };
+
+            validas.forEach(chave => {
+                const ativo = (chave === subAbaMateriaisAtiva);
+                const panel = paineis[chave];
+                const btn = botoes[chave];
+                if (panel) panel.classList.toggle('hidden', !ativo);
+                if (btn) {
+                    btn.className = ativo
+                        ? 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer bg-amber-600 text-white shadow-sm'
+                        : 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high';
+                    const b = btn.querySelector('span[id]');
+                    if (b) {
+                        b.className = ativo
+                            ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white'
+                            : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+                    }
+                }
+            });
+
+            if (subAbaMateriaisAtiva === 'catalogo') {
+                if (!catalogoMateriaisCache || catalogoMateriaisCache.length === 0) {
+                    carregarCatalogoMateriais(false);
+                } else {
+                    atualizarKpisEBadgetsMateriais();
+                    atualizarFiltrosCatalogoMateriais();
+                    filtrarCatalogoMateriais();
+                }
+            } else if (subAbaMateriaisAtiva === 'whitelist') {
+                renderizarTabelaWhitelist();
+            }
+
+            atualizarVisibilidadeBotoesGerais('whitelist');
+        }
+
+        // =========================================================================
+        // GESTÃO DO CATÁLOGO DE MATERIAIS DO CONTRATO (materiais_contrato)
+        // =========================================================================
+        async function carregarCatalogoMateriais(forceReload = false) {
+            const tbody = document.getElementById('tabela-catalogo-materiais-corpo');
+            const iconRefresh = document.getElementById('icon-refresh-materiais');
+            if (iconRefresh) iconRefresh.classList.add('animate-spin');
+
+            try {
+                if (!window.MateriaisService) {
+                    throw new Error('MateriaisService não carregado.');
+                }
+                const lista = await window.MateriaisService.listarMateriais(forceReload);
+                catalogoMateriaisCache = Array.isArray(lista) ? lista : [];
+                atualizarKpisEBadgetsMateriais();
+                atualizarFiltrosCatalogoMateriais();
+                filtrarCatalogoMateriais();
+            } catch (err) {
+                console.error('❌ Erro ao carregar catálogo de materiais:', err);
+                if (tbody) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="py-8 text-center text-rose-600 font-medium">
+                                <span class="material-symbols-outlined text-2xl block mb-1">warning</span>
+                                Erro ao carregar tabela <code>materiais_contrato</code>: ${escapeHtml(err.message || 'Verifique sua conexão')}
+                            </td>
+                        </tr>
+                    `;
+                }
+            } finally {
+                if (iconRefresh) iconRefresh.classList.remove('animate-spin');
+            }
+        }
+
+        function atualizarKpisEBadgetsMateriais() {
+            const total = catalogoMateriaisCache.length;
+            const marcasUnicas = new Set(catalogoMateriaisCache.map(m => (m.marca || '').trim().toUpperCase()).filter(Boolean));
+            const comBdi = catalogoMateriaisCache.filter(m => Number(m.valor_unitario_bdi) > 0).length;
+
+            const elTotal = document.getElementById('kpi-mat-total');
+            const elMarcas = document.getElementById('kpi-mat-marcas');
+            const elBdi = document.getElementById('kpi-mat-bdi');
+            const badgeSub = document.getElementById('badge-sub-catalogo');
+            const badgeMain = document.getElementById('badge-total-whitelist');
+
+            if (elTotal) elTotal.textContent = total;
+            if (elMarcas) elMarcas.textContent = marcasUnicas.size;
+            if (elBdi) elBdi.textContent = comBdi;
+            if (badgeSub) badgeSub.textContent = total;
+            if (badgeMain && total > 0) badgeMain.textContent = total;
+        }
+
+        function atualizarFiltrosCatalogoMateriais() {
+            const selMarca = document.getElementById('filtro-materiais-marca');
+            const selUnid = document.getElementById('filtro-materiais-unidade');
+            const dlMarcas = document.getElementById('datalist-marcas-materiais');
+
+            const marcas = Array.from(new Set(catalogoMateriaisCache.map(m => (m.marca || '').trim()).filter(Boolean)))
+                .sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+            const unidades = Array.from(new Set(catalogoMateriaisCache.map(m => (m.unidade || '').trim()).filter(Boolean)))
+                .sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+
+            if (selMarca) {
+                const atual = selMarca.value;
+                selMarca.innerHTML = '<option value="">Todas as Marcas (' + marcas.length + ')</option>' +
+                    marcas.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+                if (marcas.includes(atual)) selMarca.value = atual;
+            }
+
+            if (selUnid) {
+                const atual = selUnid.value;
+                selUnid.innerHTML = '<option value="">Todas as Unidades (' + unidades.length + ')</option>' +
+                    unidades.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+                if (unidades.includes(atual)) selUnid.value = atual;
+            }
+
+            if (dlMarcas) {
+                dlMarcas.innerHTML = marcas.map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+            }
+        }
+
+        function filtrarCatalogoMateriais() {
+            const buscaRaw = (document.getElementById('filtro-materiais-busca')?.value || '').trim();
+            const marcaSel = (document.getElementById('filtro-materiais-marca')?.value || '').trim();
+            const unidSel = (document.getElementById('filtro-materiais-unidade')?.value || '').trim();
+
+            const norm = window.MateriaisService ? window.MateriaisService.normalizarTexto.bind(window.MateriaisService) : (s => String(s || '').toLowerCase());
+            const buscaNorm = norm(buscaRaw);
+
+            const filtrados = catalogoMateriaisCache.filter(item => {
+                if (marcaSel && item.marca !== marcaSel) return false;
+                if (unidSel && item.unidade !== unidSel) return false;
+                if (buscaNorm) {
+                    const hay = norm(`${item.marca} ${item.descricao} ${item.unidade}`);
+                    if (!hay.includes(buscaNorm)) return false;
+                }
+                return true;
+            });
+
+            const contador = document.getElementById('contador-materiais-filtrados');
+            const btnLimpar = document.getElementById('btn-limpar-filtros-materiais');
+            const temFiltro = Boolean(buscaRaw || marcaSel || unidSel);
+
+            if (contador) {
+                contador.textContent = temFiltro
+                    ? `Exibindo ${filtrados.length} de ${catalogoMateriaisCache.length} materiais`
+                    : `${catalogoMateriaisCache.length} materiais cadastrados no contrato`;
+            }
+            if (btnLimpar) {
+                btnLimpar.classList.toggle('hidden', !temFiltro);
+            }
+
+            renderizarTabelaCatalogoMateriais(filtrados);
+        }
+
+        function limparFiltrosCatalogoMateriais() {
+            const b = document.getElementById('filtro-materiais-busca');
+            const m = document.getElementById('filtro-materiais-marca');
+            const u = document.getElementById('filtro-materiais-unidade');
+            if (b) b.value = '';
+            if (m) m.value = '';
+            if (u) u.value = '';
+            filtrarCatalogoMateriais();
+        }
+
+        function renderizarTabelaCatalogoMateriais(lista) {
+            const tbody = document.getElementById('tabela-catalogo-materiais-corpo');
+            if (!tbody) return;
+
+            if (!lista || lista.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-on-surface-variant">
+                            <span class="material-symbols-outlined text-3xl text-outline-variant block mb-1">inventory_2</span>
+                            Nenhum material encontrado com os filtros aplicados.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const fmtMoeda = (v) => window.MateriaisService ? window.MateriaisService.formatarMoeda(v) : `R$ ${Number(v || 0).toFixed(2)}`;
+
+            tbody.innerHTML = lista.map(item => {
+                const safeId = escapeHtml(String(item.id));
+                const marcaHtml = item.marca
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap">${escapeHtml(item.marca)}</span>`
+                    : `<span class="text-on-surface-variant/50 italic text-[11px]">—</span>`;
+                const unidHtml = item.unidade
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-50 text-secondary border border-blue-200">${escapeHtml(item.unidade)}</span>`
+                    : `<span class="text-on-surface-variant/50">—</span>`;
+                const unitHtml = Number(item.valor_unitario) > 0
+                    ? `<span class="font-mono font-medium text-on-surface">${fmtMoeda(item.valor_unitario)}</span>`
+                    : `<span class="text-on-surface-variant/50 font-mono">R$ 0,00</span>`;
+                const bdiHtml = Number(item.valor_unitario_bdi) > 0
+                    ? `<span class="font-mono font-bold text-emerald-700">${fmtMoeda(item.valor_unitario_bdi)}</span>`
+                    : `<span class="text-on-surface-variant/50 font-mono">R$ 0,00</span>`;
+
+                return `
+                    <tr class="hover:bg-surface-container-high/40 transition">
+                        <td class="py-2.5 px-4 align-middle">${marcaHtml}</td>
+                        <td class="py-2.5 px-4 align-middle font-medium text-on-surface max-w-[440px]">
+                            <span class="block leading-snug">${escapeHtml(item.descricao)}</span>
+                        </td>
+                        <td class="py-2.5 px-3 align-middle text-center whitespace-nowrap">${unidHtml}</td>
+                        <td class="py-2.5 px-3 align-middle text-right whitespace-nowrap">${unitHtml}</td>
+                        <td class="py-2.5 px-3 align-middle text-right whitespace-nowrap">${bdiHtml}</td>
+                        <td class="py-2.5 px-4 align-middle text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1">
+                                <button type="button" onclick="editarMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-amber-700 hover:bg-amber-100 transition cursor-pointer" title="Editar material">
+                                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                                </button>
+                                <button type="button" onclick="duplicarMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-secondary hover:bg-blue-50 transition cursor-pointer" title="Duplicar material (criar variação)">
+                                    <span class="material-symbols-outlined text-[18px]">content_copy</span>
+                                </button>
+                                <button type="button" onclick="excluirMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer" title="Excluir material">
+                                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function abrirModalMaterialContratoAnimado() {
+            const modal = document.getElementById('modal-material-contrato');
+            const card = document.getElementById('modal-material-contrato-card');
+            if (modal && card) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    card.classList.remove('scale-95', 'opacity-0');
+                    card.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            }
+        }
+
+        function fecharModalMaterialContrato() {
+            const modal = document.getElementById('modal-material-contrato');
+            const card = document.getElementById('modal-material-contrato-card');
+            if (modal && card) {
+                card.classList.remove('scale-100', 'opacity-100');
+                card.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            }
+        }
+
+        function formatarInputDecimalBR(num) {
+            const n = Number(num) || 0;
+            return n.toFixed(2).replace('.', ',');
+        }
+
+        function abrirModalNovoMaterial() {
+            document.getElementById('modal-material-titulo').textContent = 'Novo Material do Contrato';
+            document.getElementById('material-contrato-id').value = '';
+            document.getElementById('material-marca-input').value = '';
+            document.getElementById('material-unidade-input').value = 'UN';
+            document.getElementById('material-descricao-input').value = '';
+            document.getElementById('material-valor-unit-input').value = '0,00';
+            document.getElementById('material-valor-bdi-input').value = '0,00';
+            abrirModalMaterialContratoAnimado();
+        }
+
+        function editarMaterialContrato(id) {
+            const item = catalogoMateriaisCache.find(m => String(m.id) === String(id));
+            if (!item) return;
+            document.getElementById('modal-material-titulo').textContent = 'Editar Material do Contrato';
+            document.getElementById('material-contrato-id').value = String(item.id);
+            document.getElementById('material-marca-input').value = item.marca || '';
+            document.getElementById('material-unidade-input').value = item.unidade || '';
+            document.getElementById('material-descricao-input').value = item.descricao || '';
+            document.getElementById('material-valor-unit-input').value = formatarInputDecimalBR(item.valor_unitario);
+            document.getElementById('material-valor-bdi-input').value = formatarInputDecimalBR(item.valor_unitario_bdi);
+            abrirModalMaterialContratoAnimado();
+        }
+
+        function duplicarMaterialContrato(id) {
+            const item = catalogoMateriaisCache.find(m => String(m.id) === String(id));
+            if (!item) return;
+            document.getElementById('modal-material-titulo').textContent = 'Duplicar Material (Novo Item)';
+            document.getElementById('material-contrato-id').value = '';
+            document.getElementById('material-marca-input').value = item.marca || '';
+            document.getElementById('material-unidade-input').value = item.unidade || '';
+            document.getElementById('material-descricao-input').value = item.descricao || '';
+            document.getElementById('material-valor-unit-input').value = formatarInputDecimalBR(item.valor_unitario);
+            document.getElementById('material-valor-bdi-input').value = formatarInputDecimalBR(item.valor_unitario_bdi);
+            abrirModalMaterialContratoAnimado();
+        }
+
+        function calcularBDIMaterialModal() {
+            const unitVal = window.MateriaisService
+                ? window.MateriaisService.parsearNumeroBR(document.getElementById('material-valor-unit-input').value)
+                : 0;
+            if (unitVal <= 0) {
+                mostrarToast('Informe primeiro o Valor Unitário (sem BDI) para calcular.', false);
+                return;
+            }
+            const percStr = prompt('Informe o percentual de BDI a aplicar (%) — ex: 21,50:', '21,50');
+            if (percStr === null) return;
+            const perc = window.MateriaisService.parsearNumeroBR(percStr);
+            if (perc < 0) return;
+            const comBdi = Math.round(unitVal * (1 + perc / 100) * 100) / 100;
+            document.getElementById('material-valor-bdi-input').value = formatarInputDecimalBR(comBdi);
+        }
+
+        async function salvarMaterialContratoModal() {
+            const idVal = document.getElementById('material-contrato-id').value.trim();
+            const marca = document.getElementById('material-marca-input').value.trim();
+            const unidade = document.getElementById('material-unidade-input').value.trim();
+            const descricao = document.getElementById('material-descricao-input').value.trim();
+            const valorUnit = document.getElementById('material-valor-unit-input').value.trim();
+            const valorBdi = document.getElementById('material-valor-bdi-input').value.trim();
+
+            if (!descricao) {
+                mostrarToast('A descrição do Material/Serviço é obrigatória.', false);
+                return;
+            }
+
+            const btn = document.getElementById('btn-salvar-material-contrato');
+            const htmlOriginal = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">progress_activity</span><span>Salvando...</span>';
+            }
+
+            try {
+                // Preserva tipo numérico do ID se for numérico
+                let parsedId = undefined;
+                if (idVal !== '') {
+                    parsedId = /^\d+$/.test(idVal) ? Number(idVal) : idVal;
+                }
+
+                await window.MateriaisService.salvarMaterial({
+                    id: parsedId,
+                    marca,
+                    descricao,
+                    unidade: unidade || 'UN',
+                    valor_unitario: valorUnit,
+                    valor_unitario_bdi: valorBdi
+                });
+
+                catalogoMateriaisCache = window.MateriaisService.cache || [];
+                atualizarKpisEBadgetsMateriais();
+                atualizarFiltrosCatalogoMateriais();
+                filtrarCatalogoMateriais();
+                fecharModalMaterialContrato();
+                mostrarToast(idVal ? 'Material atualizado com sucesso!' : 'Novo material cadastrado com sucesso!', true);
+            } catch (err) {
+                console.error('❌ Erro ao salvar material:', err);
+                const msg = err.message || 'Falha ao salvar material no Supabase.';
+                mostrarToast(msg.includes('row-level security') ? 'Permissão negada (RLS). Execute o script 08_materiais_contrato_rls.sql no Supabase.' : `Erro: ${msg}`, false);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = htmlOriginal;
+                }
+            }
+        }
+
+        function excluirMaterialContrato(id) {
+            const item = catalogoMateriaisCache.find(m => String(m.id) === String(id));
+            if (!item) return;
+
+            abrirConfirmacaoModal({
+                titulo: 'Excluir Material do Contrato',
+                mensagem: `Deseja realmente excluir "${item.exibicao}" da tabela materiais_contrato? Esta ação não afeta OS já finalizadas, mas removerá o item das opções futuras.`,
+                icone: 'delete',
+                iconeCor: 'bg-rose-100 text-rose-700',
+                btnTexto: 'Excluir',
+                btnCor: 'bg-rose-600 hover:bg-rose-700',
+                onConfirm: async () => {
+                    try {
+                        const parsedId = /^\d+$/.test(String(item.id)) ? Number(item.id) : item.id;
+                        await window.MateriaisService.excluirMaterial(parsedId);
+                        catalogoMateriaisCache = window.MateriaisService.cache || [];
+                        atualizarKpisEBadgetsMateriais();
+                        atualizarFiltrosCatalogoMateriais();
+                        filtrarCatalogoMateriais();
+                        mostrarToast('Material excluído do catálogo!', true);
+                    } catch (err) {
+                        console.error('❌ Erro ao excluir material:', err);
+                        const msg = err.message || 'Falha ao excluir material.';
+                        mostrarToast(msg.includes('row-level security') ? 'Permissão negada (RLS). Execute 08_materiais_contrato_rls.sql no Supabase.' : `Erro: ${msg}`, false);
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // EXPORTAÇÃO E IMPORTAÇÃO CSV DO CATÁLOGO
+        // =========================================================================
+        function exportarCatalogoMateriaisCSV() {
+            if (!catalogoMateriaisCache || catalogoMateriaisCache.length === 0) {
+                mostrarToast('Nenhum material carregado para exportar.', false);
+                return;
+            }
+            const csv = window.MateriaisService.exportarCSV(catalogoMateriaisCache);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dataHoje = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `materiais_contrato_${dataHoje}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            mostrarToast(`Exportados ${catalogoMateriaisCache.length} materiais em CSV!`, true);
+        }
+
+        function abrirModalImportarMateriaisCSV() {
+            itensCSVImportacaoPendentes = [];
+            const input = document.getElementById('input-arquivo-materiais-csv');
+            const previewBox = document.getElementById('preview-importacao-csv-container');
+            const btnConf = document.getElementById('btn-confirmar-importacao-csv');
+            if (input) input.value = '';
+            if (previewBox) previewBox.classList.add('hidden');
+            if (btnConf) btnConf.disabled = true;
+
+            const modal = document.getElementById('modal-importar-materiais-csv');
+            const card = document.getElementById('modal-importar-materiais-csv-card');
+            if (modal && card) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    card.classList.remove('scale-95', 'opacity-0');
+                    card.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            }
+        }
+
+        function fecharModalImportarMateriaisCSV() {
+            const modal = document.getElementById('modal-importar-materiais-csv');
+            const card = document.getElementById('modal-importar-materiais-csv-card');
+            if (modal && card) {
+                card.classList.remove('scale-100', 'opacity-100');
+                card.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            }
+        }
+
+        function aoSelecionarArquivoMateriaisCSV(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const texto = e.target.result || '';
+                const parsed = window.MateriaisService.parsearCSV(texto);
+                itensCSVImportacaoPendentes = parsed;
+
+                const previewBox = document.getElementById('preview-importacao-csv-container');
+                const resumo = document.getElementById('preview-importacao-csv-resumo');
+                const tbody = document.getElementById('preview-importacao-csv-corpo');
+                const btnConf = document.getElementById('btn-confirmar-importacao-csv');
+
+                if (!parsed || parsed.length === 0) {
+                    if (previewBox) previewBox.classList.add('hidden');
+                    if (btnConf) btnConf.disabled = true;
+                    mostrarToast('Não foi possível ler itens válidos no arquivo CSV selecionado.', false);
+                    return;
+                }
+
+                if (resumo) resumo.textContent = `${parsed.length} itens prontos para importação`;
+                if (tbody) {
+                    tbody.innerHTML = parsed.slice(0, 10).map(it => `
+                        <tr>
+                            <td class="py-1.5 px-3 font-semibold">${escapeHtml(it.marca || '—')}</td>
+                            <td class="py-1.5 px-3">${escapeHtml(it.descricao)}</td>
+                            <td class="py-1.5 px-2 text-center">${escapeHtml(it.unidade)}</td>
+                            <td class="py-1.5 px-2 text-right font-mono">${window.MateriaisService.formatarMoeda(it.valor_unitario)}</td>
+                            <td class="py-1.5 px-3 text-right font-mono text-emerald-700 font-semibold">${window.MateriaisService.formatarMoeda(it.valor_unitario_bdi)}</td>
+                        </tr>
+                    `).join('');
+                }
+                if (previewBox) previewBox.classList.remove('hidden');
+                if (btnConf) btnConf.disabled = false;
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        async function executarImportacaoMateriaisCSV() {
+            if (!itensCSVImportacaoPendentes || itensCSVImportacaoPendentes.length === 0) return;
+            const modo = document.getElementById('select-modo-importacao-csv')?.value || 'mesclar';
+            const btn = document.getElementById('btn-confirmar-importacao-csv');
+            const htmlOriginal = btn ? btn.innerHTML : '';
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">progress_activity</span><span>Importando...</span>';
+            }
+
+            try {
+                const res = await window.MateriaisService.importarLote(itensCSVImportacaoPendentes, modo);
+                catalogoMateriaisCache = window.MateriaisService.cache || [];
+                atualizarKpisEBadgetsMateriais();
+                atualizarFiltrosCatalogoMateriais();
+                filtrarCatalogoMateriais();
+                fecharModalImportarMateriaisCSV();
+
+                const resumoMsg = `Importação concluída: ${res.inseridos} novo(s), ${res.atualizados} atualizado(s)` +
+                    (res.ignorados ? `, ${res.ignorados} ignorado(s)` : '') +
+                    (res.erros.length ? ` (${res.erros.length} erro(s))` : '!');
+                mostrarToast(resumoMsg, res.erros.length === 0);
+            } catch (err) {
+                console.error('❌ Erro na importação CSV:', err);
+                mostrarToast(`Erro ao importar CSV: ${err.message}`, false);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = htmlOriginal;
+                }
+            }
+        }
+
+        // =========================================================================
+        // SELETOR DO CATÁLOGO PARA WHITELIST OS VIÁRIA
+        // =========================================================================
+        async function abrirModalWhitelistDoCatalogo() {
+            if (!catalogoMateriaisCache || catalogoMateriaisCache.length === 0) {
+                await carregarCatalogoMateriais(false);
+            }
+            const busca = document.getElementById('busca-whitelist-catalogo');
+            if (busca) busca.value = '';
+            renderizarListaWhitelistCatalogo();
+
+            const modal = document.getElementById('modal-whitelist-catalogo');
+            const card = document.getElementById('modal-whitelist-catalogo-card');
+            if (modal && card) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    card.classList.remove('scale-95', 'opacity-0');
+                    card.classList.add('scale-100', 'opacity-100');
+                    if (busca) busca.focus();
+                }, 10);
+            }
+        }
+
+        function fecharModalWhitelistDoCatalogo() {
+            const modal = document.getElementById('modal-whitelist-catalogo');
+            const card = document.getElementById('modal-whitelist-catalogo-card');
+            if (modal && card) {
+                card.classList.remove('scale-100', 'opacity-100');
+                card.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            }
+        }
+
+        function renderizarListaWhitelistCatalogo() {
+            const container = document.getElementById('lista-whitelist-catalogo-itens');
+            if (!container) return;
+
+            const norm = window.MateriaisService ? window.MateriaisService.normalizarTexto.bind(window.MateriaisService) : (s => String(s || '').toLowerCase());
+            const termoBusca = norm(document.getElementById('busca-whitelist-catalogo')?.value || '');
+            const termosJaNaWhitelist = new Set((whitelistMateriaisCache || []).map(w => norm(w.termo)));
+
+            const filtrados = (catalogoMateriaisCache || []).filter(item => {
+                if (!termoBusca) return true;
+                return norm(`${item.marca} ${item.descricao} ${item.unidade}`).includes(termoBusca);
+            });
+
+            if (filtrados.length === 0) {
+                container.innerHTML = '<div class="py-8 text-center text-xs text-on-surface-variant">Nenhum material encontrado no catálogo.</div>';
+                return;
+            }
+
+            container.innerHTML = filtrados.slice(0, 80).map(item => {
+                const termoSugerido = norm(item.descricao);
+                const jaExiste = termosJaNaWhitelist.has(termoSugerido);
+                const safeId = escapeHtml(String(item.id));
+
+                return `
+                    <div class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-surface-container-high/40 transition">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-semibold text-on-surface truncate">${escapeHtml(item.descricao)}</div>
+                            <div class="text-[11px] text-on-surface-variant flex items-center gap-2 mt-0.5">
+                                ${item.marca ? `<span class="font-bold text-slate-700">${escapeHtml(item.marca)}</span>` : ''}
+                                ${item.unidade ? `<span class="text-secondary font-semibold">(${escapeHtml(item.unidade)})</span>` : ''}
+                            </div>
+                        </div>
+                        ${jaExiste
+                            ? `<span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">Já autorizado</span>`
+                            : `<button type="button" onclick="adicionarCatalogoAWhitelist('${safeId}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer whitespace-nowrap">
+                                   <span class="material-symbols-outlined text-sm">add</span>
+                                   Autorizar
+                               </button>`
+                        }
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function adicionarCatalogoAWhitelist(id) {
+            const item = catalogoMateriaisCache.find(m => String(m.id) === String(id));
+            if (!item) return;
+
+            const norm = window.MateriaisService ? window.MateriaisService.normalizarTexto.bind(window.MateriaisService) : (s => String(s || '').toLowerCase());
+            const maxPadrao = Math.max(0, parseInt(document.getElementById('whitelist-catalogo-max-padrao')?.value, 10) || 0);
+            const termo = norm(item.descricao);
+
+            if (!termo) return;
+            if (whitelistMateriaisCache.some(w => norm(w.termo) === termo)) {
+                mostrarToast('Este item já está na whitelist.', false);
+                return;
+            }
+
+            whitelistMateriaisCache.push({
+                termo: termo,
+                descricao: item.descricao,
+                max_por_ponto: maxPadrao
+            });
+
+            renderizarTabelaWhitelist();
+            renderizarListaWhitelistCatalogo();
+            mostrarToast(`"${item.descricao}" adicionado à Whitelist! Clique em "Salvar Alterações" para gravar.`, true);
+        }
+
+        function alterarMaxPorPontoWhitelist(index, delta) {
+            const item = whitelistMateriaisCache[index];
+            if (!item) return;
+            const atual = Number(item.max_por_ponto) || 0;
+            item.max_por_ponto = Math.max(0, atual + delta);
+            renderizarTabelaWhitelist();
+            mostrarToast('Limite atualizado! Lembre-se de clicar em "Salvar Alterações".', true);
+        }
 
         function renderizarTabelaWhitelist() {
             const tbody = document.getElementById('tabela-whitelist-corpo');
-            const badge = document.getElementById('badge-total-whitelist');
-            if (badge) badge.textContent = whitelistMateriaisCache ? whitelistMateriaisCache.length : 0;
+            const badgeSub = document.getElementById('badge-sub-whitelist');
+            const badgeMain = document.getElementById('badge-total-whitelist');
+            const totalWh = whitelistMateriaisCache ? whitelistMateriaisCache.length : 0;
+            if (badgeSub) badgeSub.textContent = totalWh;
+            if (badgeMain && (!catalogoMateriaisCache || catalogoMateriaisCache.length === 0)) {
+                badgeMain.textContent = totalWh;
+            }
             if (!tbody) return;
 
             if (!whitelistMateriaisCache || whitelistMateriaisCache.length === 0) {
@@ -1386,10 +2682,32 @@
                 return;
             }
 
-            tbody.innerHTML = whitelistMateriaisCache.map((item, index) => {
-                const maxTxt = (!item.max_por_ponto || Number(item.max_por_ponto) === 0)
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Livre / Ilimitado</span>`
-                    : `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${item.max_por_ponto} un / ponto</span>`;
+            const norm = window.MateriaisService ? window.MateriaisService.normalizarTexto.bind(window.MateriaisService) : (s => String(s || '').toLowerCase());
+            const busca = norm(document.getElementById('filtro-whitelist-busca')?.value || '');
+
+            const filtrados = whitelistMateriaisCache
+                .map((item, index) => ({ item, index }))
+                .filter(({ item }) => {
+                    if (!busca) return true;
+                    return norm(`${item.descricao || ''} ${item.termo || ''}`).includes(busca);
+                });
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-8 text-center text-on-surface-variant">
+                            Nenhuma regra encontrada para a busca informada.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(({ item, index }) => {
+                const maxVal = Number(item.max_por_ponto) || 0;
+                const maxBadge = maxVal === 0
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 min-w-[96px] inline-block text-center">Ilimitado</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 min-w-[96px] inline-block text-center">${maxVal} un / ponto</span>`;
 
                 return `
                     <tr class="hover:bg-surface-container-high/40 transition">
@@ -1400,7 +2718,11 @@
                             <code>${escapeHtml(item.termo)}</code>
                         </td>
                         <td class="py-3 px-4 text-center">
-                            ${maxTxt}
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="alterarMaxPorPontoWhitelist(${index}, -1)" class="w-6 h-6 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface font-bold text-xs flex items-center justify-center cursor-pointer" title="Diminuir (0 = Ilimitado)">−</button>
+                                ${maxBadge}
+                                <button type="button" onclick="alterarMaxPorPontoWhitelist(${index}, 1)" class="w-6 h-6 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface font-bold text-xs flex items-center justify-center cursor-pointer" title="Aumentar limite">+</button>
+                            </div>
                         </td>
                         <td class="py-3 px-4 text-right">
                             <div class="flex items-center justify-end gap-1">
@@ -1532,16 +2854,12 @@
                 inicializarAbaPerimetros();
             } else if (abaId === 'pracas') {
                 inicializarAbaPracas().catch(e => console.error(e));
+            } else if (abaId === 'whitelist') {
+                trocarSubAbaMateriais(subAbaMateriaisAtiva);
             }
 
             // Gerencia visibilidade dos botões gerais de configuração
-            const btnSalvarGeral = document.getElementById('btn-salvar');
-            const btnRestaurarGeral = document.getElementById('btn-restaurar');
-            if (btnSalvarGeral && btnRestaurarGeral) {
-                const isAbaIndependente = (abaId === 'usuarios' || abaId === 'perimetros' || abaId === 'pracas');
-                btnSalvarGeral.style.display = isAbaIndependente ? 'none' : 'flex';
-                btnRestaurarGeral.style.display = isAbaIndependente ? 'none' : 'block';
-            }
+            atualizarVisibilidadeBotoesGerais(abaId);
         }
 
         // =========================================================================
@@ -2194,21 +3512,191 @@
             }
         }
 
+        let feriadosSlaCache = [];
+
+        function togglePrazoEmergenciaHerdado() {
+            const chk = document.getElementById('emergencia_usar_prazo_corretivo');
+            const inpEmerg = document.getElementById('prazo_emergencia_dias');
+            const inpCorr = document.getElementById('prazo_corretivo_dias');
+            if (!chk || !inpEmerg) return;
+            inpEmerg.disabled = chk.checked;
+            if (chk.checked && inpCorr) {
+                inpEmerg.value = inpCorr.value || 2;
+            }
+        }
+
+        function formatarDataFeriadoBR(f) {
+            if (!f || !f.data) return '--/--';
+            const d = String(f.data).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+                const [yyyy, mm, dd] = d.split('-');
+                return f.recorrente ? `${dd}/${mm} (todo ano)` : `${dd}/${mm}/${yyyy}`;
+            }
+            if (/^\d{2}-\d{2}$/.test(d)) {
+                const [mm, dd] = d.split('-');
+                return `${dd}/${mm} (todo ano)`;
+            }
+            return d;
+        }
+
+        function renderizarListaFeriadosSla() {
+            const container = document.getElementById('lista-feriados-sla');
+            const badge = document.getElementById('badge-total-feriados');
+            if (badge) badge.textContent = String(feriadosSlaCache.length);
+            if (!container) return;
+
+            if (feriadosSlaCache.length === 0) {
+                container.innerHTML = '<div style="grid-column: 1 / -1; padding: 28px 16px; text-align: center; font-size: 13px; color: #64748b; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1;">Nenhum feriado cadastrado. Adicione uma data acima.</div>';
+                return;
+            }
+
+            const MESES_CURTOS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+            const parsePartesFeriado = (f) => {
+                const raw = String(f?.data || '').trim();
+                let yyyy = '', mm = '', dd = '';
+                if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+                    [yyyy, mm, dd] = raw.split('-');
+                } else if (/^\d{2}-\d{2}$/.test(raw)) {
+                    [mm, dd] = raw.split('-');
+                }
+                const mesIdx = Math.max(0, Math.min(11, (parseInt(mm, 10) || 1) - 1));
+                const isRecorrente = Boolean(f?.recorrente) || !yyyy;
+                return {
+                    mesLabel: MESES_CURTOS[mesIdx] || '---',
+                    diaLabel: dd || '--',
+                    anoLabel: yyyy,
+                    isRecorrente,
+                    sortKey: `${mm || '99'}-${dd || '99'}-${yyyy || '0000'}`
+                };
+            };
+
+            const sorted = feriadosSlaCache
+                .map((item, idx) => ({ item, idx, partes: parsePartesFeriado(item) }))
+                .sort((a, b) => a.partes.sortKey.localeCompare(b.partes.sortKey));
+
+            container.innerHTML = sorted.map(({ item, idx, partes }) => `
+                <div class="feriado-card">
+                    <div class="feriado-cal ${partes.isRecorrente ? '' : 'pontual'}">
+                        <div class="feriado-cal-mes">${partes.mesLabel}</div>
+                        <div class="feriado-cal-dia">${partes.diaLabel}</div>
+                    </div>
+                    <div class="feriado-info">
+                        <div class="feriado-titulo" title="${escapeHtml(item.descricao || 'Feriado')}">${escapeHtml(item.descricao || 'Feriado')}</div>
+                        <div class="feriado-meta">
+                            <span class="material-symbols-outlined" style="font-size: 13px;">${partes.isRecorrente ? 'event_repeat' : 'event'}</span>
+                            <span>${partes.isRecorrente ? 'Fixo anual' : `Data específica • ${partes.anoLabel}`}</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="removerFeriadoSla(${idx})" class="feriado-del-btn" title="Remover feriado">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">delete_outline</span>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function adicionarFeriadoSla() {
+            const inpData = document.getElementById('novo-feriado-data');
+            const inpDesc = document.getElementById('novo-feriado-descricao');
+            const chkRec = document.getElementById('novo-feriado-recorrente');
+            const dataVal = (inpData?.value || '').trim();
+            const descVal = (inpDesc?.value || '').trim();
+            const recorrente = Boolean(chkRec?.checked);
+
+            if (!dataVal) {
+                mostrarToast('Informe a data do feriado.', false);
+                return;
+            }
+
+            const chaveData = recorrente ? dataVal.slice(5) : dataVal;
+            const jaExiste = feriadosSlaCache.some(f => String(f.data) === chaveData && Boolean(f.recorrente) === recorrente);
+            if (jaExiste) {
+                mostrarToast('Esta data já está na lista de feriados.', false);
+                return;
+            }
+
+            feriadosSlaCache.push({
+                data: chaveData,
+                descricao: descVal || 'Feriado',
+                recorrente
+            });
+
+            if (inpData) inpData.value = '';
+            if (inpDesc) inpDesc.value = '';
+            if (chkRec) chkRec.checked = false;
+            renderizarListaFeriadosSla();
+            mostrarToast('Feriado adicionado! Clique em "Salvar Alterações" para persistir.', true);
+        }
+
+        function removerFeriadoSla(index) {
+            if (index < 0 || index >= feriadosSlaCache.length) return;
+            feriadosSlaCache.splice(index, 1);
+            renderizarListaFeriadosSla();
+        }
+
+        function carregarFeriadosPadraoSla() {
+            const padrao = (window.ConfiguracoesService && window.ConfiguracoesService.constructor && window.ConfiguracoesService.constructor.FERIADOS_PADRAO_ARARAQUARA)
+                ? window.ConfiguracoesService.constructor.FERIADOS_PADRAO_ARARAQUARA
+                : (window.ConfiguracoesService?.defaultValues?.feriados_sla || []);
+
+            let adicionados = 0;
+            padrao.forEach(fp => {
+                const existe = feriadosSlaCache.some(f => String(f.data) === String(fp.data));
+                if (!existe) {
+                    feriadosSlaCache.push({ ...fp });
+                    adicionados++;
+                }
+            });
+            renderizarListaFeriadosSla();
+            mostrarToast(adicionados > 0
+                ? `${adicionados} feriado(s) padrão adicionado(s). Clique em Salvar Alterações.`
+                : 'Todos os feriados padrão já estão cadastrados.', true);
+        }
+
         function popularFormulario(dados) {
             if (!dados) return;
 
-            const campos = [
-                'prazo_baixa_prioridade_dias', 'prazo_normal_dias', 'prazo_alta_prioridade_dias',
-                'prazo_urgente_horas', 'prazo_emergencia_horas', 'tipo_contagem_prazo',
-                'alerta_vencimento_dias', 'alerta_critico_horas'
-            ];
+            const prazoCorretivo = dados.prazo_corretivo_dias ?? dados.prazo_normal_dias ?? 2;
+            const prazoRotina = dados.prazo_rotina_dias ?? dados.prazo_baixa_prioridade_dias ?? 7;
+            const prazoEmergencia = dados.prazo_emergencia_dias ?? prazoCorretivo;
+            const alertaHoras = (dados.alerta_vencimento_horas !== undefined && dados.alerta_vencimento_horas !== null)
+                ? dados.alerta_vencimento_horas
+                : ((dados.alerta_vencimento_dias ?? 1) * 24);
+            const alertaCritico = (dados.alerta_critico_horas !== undefined && dados.alerta_critico_horas !== null)
+                ? dados.alerta_critico_horas
+                : 6;
 
-            campos.forEach(campo => {
+            const mapaCamposSla = {
+                prazo_corretivo_dias: prazoCorretivo,
+                prazo_rotina_dias: prazoRotina,
+                prazo_emergencia_dias: prazoEmergencia,
+                tipo_contagem_corretivo: dados.tipo_contagem_corretivo || dados.tipo_contagem_prazo || 'uteis',
+                tipo_contagem_emergencia: dados.tipo_contagem_emergencia || dados.tipo_contagem_prazo || 'uteis',
+                tipo_contagem_rotina: dados.tipo_contagem_rotina || dados.tipo_contagem_prazo || 'uteis',
+                alerta_vencimento_horas: alertaHoras,
+                alerta_critico_horas: alertaCritico
+            };
+
+            Object.entries(mapaCamposSla).forEach(([campo, valor]) => {
                 const input = document.getElementById(campo);
-                if (input && dados[campo] !== undefined && dados[campo] !== null) {
-                    input.value = dados[campo];
+                if (input && valor !== undefined && valor !== null) {
+                    input.value = valor;
                 }
             });
+
+            // Lista de feriados SLA
+            let feriadosRaw = dados.feriados_sla;
+            if (typeof feriadosRaw === 'string') {
+                try { feriadosRaw = JSON.parse(feriadosRaw); } catch (e) { feriadosRaw = []; }
+            }
+            if (Array.isArray(feriadosRaw) && feriadosRaw.length > 0) {
+                feriadosSlaCache = JSON.parse(JSON.stringify(feriadosRaw));
+            } else if (window.ConfiguracoesService?.defaultValues?.feriados_sla) {
+                feriadosSlaCache = JSON.parse(JSON.stringify(window.ConfiguracoesService.defaultValues.feriados_sla));
+            } else {
+                feriadosSlaCache = [];
+            }
+            renderizarListaFeriadosSla();
 
             const checkboxes = [
                 'exigir_foto_antes', 'exigir_foto_depois', 'exigir_geolocalizacao_conclusao',
@@ -2284,15 +3772,38 @@
         }
 
         function coletarDadosFormulario() {
+            const prazoCorretivo = parseInt(document.getElementById('prazo_corretivo_dias')?.value, 10) || 2;
+            const prazoRotina = parseInt(document.getElementById('prazo_rotina_dias')?.value, 10) || 7;
+            const prazoEmergencia = parseInt(document.getElementById('prazo_emergencia_dias')?.value, 10) || prazoCorretivo;
+            const alertaHoras = parseInt(document.getElementById('alerta_vencimento_horas')?.value, 10);
+            const alertaHorasVal = isNaN(alertaHoras) ? 24 : Math.max(0, alertaHoras);
+            const alertaCritico = parseInt(document.getElementById('alerta_critico_horas')?.value, 10);
+            const alertaCriticoVal = isNaN(alertaCritico) ? 6 : Math.max(0, alertaCritico);
+
+            const tipoContagemCorretivo = document.getElementById('tipo_contagem_corretivo')?.value || 'uteis';
+            const tipoContagemEmergencia = document.getElementById('tipo_contagem_emergencia')?.value || 'uteis';
+            const tipoContagemRotina = document.getElementById('tipo_contagem_rotina')?.value || 'uteis';
+
             return {
-                prazo_baixa_prioridade_dias: parseInt(document.getElementById('prazo_baixa_prioridade_dias').value) || 15,
-                prazo_normal_dias: parseInt(document.getElementById('prazo_normal_dias').value) || 7,
-                prazo_alta_prioridade_dias: parseInt(document.getElementById('prazo_alta_prioridade_dias').value) || 3,
-                prazo_urgente_horas: parseInt(document.getElementById('prazo_urgente_horas').value) || 24,
-                prazo_emergencia_horas: parseInt(document.getElementById('prazo_emergencia_horas').value) || 6,
-                tipo_contagem_prazo: document.getElementById('tipo_contagem_prazo').value || 'corridos',
-                alerta_vencimento_dias: parseInt(document.getElementById('alerta_vencimento_dias').value) || 2,
-                alerta_critico_horas: parseInt(document.getElementById('alerta_critico_horas').value) || 12,
+                // Novo modelo contratual unificado (Itens 7.1.1, 7.1.2, 7.1.3)
+                prazo_corretivo_dias: prazoCorretivo,
+                prazo_rotina_dias: prazoRotina,
+                prazo_emergencia_dias: prazoEmergencia,
+                tipo_contagem_corretivo: tipoContagemCorretivo,
+                tipo_contagem_emergencia: tipoContagemEmergencia,
+                tipo_contagem_rotina: tipoContagemRotina,
+                emergencia_usar_prazo_corretivo: false,
+                tipo_contagem_prazo: tipoContagemCorretivo,
+                alerta_vencimento_horas: alertaHorasVal,
+                alerta_critico_horas: alertaCriticoVal,
+                feriados_sla: feriadosSlaCache,
+                // Espelhamento nos campos legados para compatibilidade retroativa
+                prazo_baixa_prioridade_dias: prazoRotina,
+                prazo_normal_dias: prazoCorretivo,
+                prazo_alta_prioridade_dias: prazoCorretivo,
+                prazo_urgente_horas: prazoEmergencia * 24,
+                prazo_emergencia_horas: prazoEmergencia * 24,
+                alerta_vencimento_dias: Math.max(1, Math.round(alertaHorasVal / 24)),
                 exigir_foto_antes: document.getElementById('exigir_foto_antes').checked,
                 exigir_foto_depois: document.getElementById('exigir_foto_depois').checked,
                 exigir_geolocalizacao_conclusao: document.getElementById('exigir_geolocalizacao_conclusao').checked,
@@ -4024,6 +5535,18 @@
                         const badge = document.getElementById('badge-total-pracas');
                         if (badge) badge.textContent = lista ? lista.length : 0;
                     }).catch(() => {});
+                }
+
+                // Pré-carrega catálogo de materiais para o badge da aba e tabela
+                if (window.MateriaisService) {
+                    window.MateriaisService.listarMateriais().then(lista => {
+                        catalogoMateriaisCache = Array.isArray(lista) ? lista : [];
+                        atualizarKpisEBadgetsMateriais();
+                        atualizarFiltrosCatalogoMateriais();
+                        filtrarCatalogoMateriais();
+                    }).catch((err) => {
+                        console.warn('⚠️ Falha no pré-carregamento de materiais:', err);
+                    });
                 }
             } catch (e) {
                 console.warn('Iniciando com padrões:', e);

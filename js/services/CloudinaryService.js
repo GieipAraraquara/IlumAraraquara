@@ -195,6 +195,99 @@ class CloudinaryService {
     }
 
     /**
+     * Gera nome padronizado para fotos de prova na reabertura de OS.
+     * Ex: IP12345_REABERTURA_DEZEMBRO_2026_28-12-2026_16-20-00_IMG1
+     */
+    gerarNomePadraoReabertura(protocolo, indiceImg = 1) {
+        const dataAtual = new Date();
+        const meses = ["JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+        const mesEscrito = meses[dataAtual.getMonth()];
+        const ano4Digitos = dataAtual.getFullYear();
+
+        const dia = ("0" + dataAtual.getDate()).slice(-2);
+        const mes = ("0" + (dataAtual.getMonth() + 1)).slice(-2);
+        const ano = dataAtual.getFullYear();
+        const hora = ("0" + dataAtual.getHours()).slice(-2);
+        const min = ("0" + dataAtual.getMinutes()).slice(-2);
+        const sec = ("0" + dataAtual.getSeconds()).slice(-2);
+        const dataHoraFormatada = `${dia}-${mes}-${ano}_${hora}-${min}-${sec}`;
+
+        const prot = (protocolo ? String(protocolo) : "SEM_PROTOCOLO").replace(/^#/, '').toUpperCase().trim() || "SEM_PROTOCOLO";
+        const idx = Math.max(1, Number(indiceImg) || 1);
+
+        return `${prot}_REABERTURA_${mesEscrito}_${ano4Digitos}_${dataHoraFormatada}_IMG${idx}`;
+    }
+
+    /**
+     * Faz upload sequencial de imagens de prova para reabertura de OS (sem limite de quantidade).
+     * @param {string} protocolo - Protocolo da OS
+     * @param {Array<File|Blob|string|{ file: File|Blob|string, comentario?: string }>} [arquivosImagens=[]] - Lista de arquivos de imagem ou objetos com comentário
+     * @param {Function|null} [onProgress=null] - Callback (atual, total)
+     * @returns {Promise<Array<{ url: string, comentario: string }>>} Objetos com URL enviada ao Cloudinary e comentário opcional
+     */
+    async uploadProvasReabertura(protocolo, arquivosImagens = [], onProgress = null) {
+        const rawList = Array.isArray(arquivosImagens) ? arquivosImagens.filter(Boolean) : [];
+        const itens = rawList
+            .map((item) => {
+                if (typeof File !== 'undefined' && item instanceof File) {
+                    return { file: item, comentario: '' };
+                }
+                if (typeof Blob !== 'undefined' && item instanceof Blob) {
+                    return { file: item, comentario: '' };
+                }
+                if (typeof item === 'string') {
+                    const trimmed = item.trim();
+                    return trimmed ? { file: trimmed, comentario: '' } : null;
+                }
+                if (item && typeof item === 'object') {
+                    const file = item.file || item.url || null;
+                    if (!file) return null;
+                    const comentario = typeof item.comentario === 'string'
+                        ? item.comentario.trim()
+                        : String(item.comentario || '').trim();
+                    return { file, comentario };
+                }
+                return null;
+            })
+            .filter(Boolean);
+
+        if (itens.length === 0) {
+            return [];
+        }
+
+        for (const item of itens) {
+            const arq = item.file;
+            if (typeof File !== 'undefined' && arq instanceof File) {
+                if (!arq.type || !arq.type.startsWith('image/')) {
+                    throw new Error(`O arquivo "${arq.name || 'selecionado'}" não é uma imagem válida. Envie apenas arquivos de imagem.`);
+                }
+            }
+        }
+
+        const resultados = [];
+        for (let i = 0; i < itens.length; i++) {
+            if (typeof onProgress === 'function') {
+                onProgress(i + 1, itens.length);
+            }
+            const publicId = this.gerarNomePadraoReabertura(protocolo, i + 1);
+            const url = await this.uploadImage(
+                itens[i].file,
+                'sistema_os/reaberturas',
+                publicId,
+                { compress: true, maxDimension: 1280, quality: 0.78 }
+            );
+            if (url) {
+                resultados.push({
+                    url: String(url).trim(),
+                    comentario: String(itens[i].comentario || '').trim()
+                });
+            }
+        }
+
+        return resultados;
+    }
+
+    /**
      * Uploads a single image (Base64 data URL, Blob, or File) to Cloudinary via Unsigned Upload
      * @param {File|Blob|string} imageInput - Image file or Base64 string
      * @param {string} [customFolder] - Optional subfolder in Cloudinary

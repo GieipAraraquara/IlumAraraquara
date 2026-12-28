@@ -320,7 +320,7 @@
                 if (!ref.fechamento_id) {
                     throw new Error('ID do fechamento não informado na solicitação.');
                 }
-                const chamadosService = window.auditoriaController?.service || window.painelController?.service || (window.ChamadosService ? new window.ChamadosService() : null);
+                const chamadosService = window.osController?.service || (window.ChamadosService ? new window.ChamadosService() : null);
                 if (!chamadosService || typeof chamadosService.alternarDesconsiderarFechamento !== 'function') {
                     throw new Error('Serviço de chamados indisponível para reconsiderar o fechamento.');
                 }
@@ -333,7 +333,7 @@
                     'Auditoria'
                 );
             } else if (ref.alvo === 'sessao') {
-                const chamadosService = window.auditoriaController?.service || window.painelController?.service || (window.ChamadosService ? new window.ChamadosService() : null);
+                const chamadosService = window.osController?.service || (window.ChamadosService ? new window.ChamadosService() : null);
                 if (!chamadosService || typeof chamadosService.alternarDesconsiderarSessao !== 'function') {
                     throw new Error('Serviço de chamados indisponível para reconsiderar a sessão.');
                 }
@@ -375,7 +375,7 @@
                 if (!regraId) {
                     throw new Error('Regra da glosa automática não informada na solicitação.');
                 }
-                const medService = window.medicaoController?.medicaoService || window.painelController?.medicaoService || (window.MedicaoService ? new window.MedicaoService() : null);
+                const medService = window.medicaoController?.medicaoService || window.osController?.medicaoService || (window.MedicaoService ? new window.MedicaoService() : null);
                 if (medService && typeof medService.salvarOverrideOS === 'function') {
                     medService.salvarOverrideOS(prot, regraId, false, motivoReversao);
                 }

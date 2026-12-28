@@ -107,7 +107,7 @@
         }
 
         getChamadosAbertosElegiveis() {
-            const lista = window.painelController?.chamadosList || window.chamadosListCache || window.painelController?.allChamados || [];
+            const lista = window.osController?.chamadosList || window.chamadosListCache || window.osController?.allChamados || [];
             return (Array.isArray(lista) ? lista : []).filter(os => {
                 const st = String(os.normalizedStatus || os.status || '').toLowerCase();
                 return st !== 'concluida' && st !== 'cancelada' && st !== 'rejeitada' && !os.travadaPagamento;
@@ -120,7 +120,7 @@
             this.protocolosSelecionados = new Set([String(protocolo).trim()]);
             this.arquivosSelecionados = [];
 
-            const lista = window.painelController?.chamadosList || window.chamadosListCache || [];
+            const lista = window.osController?.chamadosList || window.chamadosListCache || [];
             const os = lista.find(c => String(c.protocolo) === String(protocolo));
             const sla = os && typeof os.calcularSLA === 'function' ? os.calcularSLA() : null;
             const isAtrasada = sla && sla.statusSla === 'atrasado';
@@ -250,7 +250,7 @@
                 return `
                     <div class="flex items-center gap-2.5 px-3 py-2 hover:bg-surface-container-low rounded-lg border-b border-outline-variant/30 last:border-b-0">
                         <input type="checkbox" ${checked} onchange="window.prorrogacoesController.toggleProtocoloLote('${prot}', this.checked)" class="w-4 h-4 rounded text-secondary focus:ring-secondary cursor-pointer" />
-                        <button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${prot}')" class="text-xs font-bold text-secondary hover:underline cursor-pointer text-left">
+                        <button type="button" onclick="window.osController?.abrirDetalhesOSModal('${prot}')" class="text-xs font-bold text-secondary hover:underline cursor-pointer text-left">
                             #${prot}
                         </button>
                     </div>
@@ -375,7 +375,7 @@
                     const protUnico = (item.protocolos || [])[0] || '-';
                     const escopoBadge = isLote
                         ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Em Lote (${qtd} OS)</span>`
-                        : `<button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${protUnico}')" class="font-bold text-secondary hover:underline cursor-pointer text-left">${protUnico}</button>`;
+                        : `<button type="button" onclick="window.osController?.abrirDetalhesOSModal('${protUnico}')" class="font-bold text-secondary hover:underline cursor-pointer text-left">${protUnico}</button>`;
 
                     const dataFmt = item.criado_em ? new Date(item.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '--';
                     const fotos = Array.isArray(item.fotos) ? item.fotos : [];
@@ -456,7 +456,7 @@
             const elProts = document.getElementById('analise-prorrog-protocolos');
             if (elProts) {
                 elProts.innerHTML = (item.protocolos || []).map(p =>
-                    `<button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${p}')" class="px-2 py-0.5 rounded bg-surface-container-high text-xs font-semibold text-secondary hover:underline cursor-pointer">${p}</button>`
+                    `<button type="button" onclick="window.osController?.abrirDetalhesOSModal('${p}')" class="px-2 py-0.5 rounded bg-surface-container-high text-xs font-semibold text-secondary hover:underline cursor-pointer">${p}</button>`
                 ).join('');
             }
 
@@ -493,8 +493,8 @@
                 this.fecharModalAnalise();
                 await this.carregarTabelaGestor();
 
-                if (window.painelController && typeof window.painelController.loadData === 'function') {
-                    await window.painelController.loadData(true);
+                if (window.osController && typeof window.osController.loadData === 'function') {
+                    await window.osController.loadData(true);
                 }
 
                 if (typeof window.showAlertModal === 'function') {
@@ -655,7 +655,7 @@
                 }
 
                 const protsHtml = prots.slice(0, 12).map(p =>
-                    `<button type="button" onclick="window.painelController?.abrirDetalhesOSModal('${p}')" class="px-2 py-0.5 rounded bg-surface-container-high text-[11px] font-semibold text-secondary hover:underline cursor-pointer">${p}</button>`
+                    `<button type="button" onclick="window.osController?.abrirDetalhesOSModal('${p}')" class="px-2 py-0.5 rounded bg-surface-container-high text-[11px] font-semibold text-secondary hover:underline cursor-pointer">${p}</button>`
                 ).join('') + (prots.length > 12 ? `<span class="text-[11px] text-on-surface-variant">+${prots.length - 12} mais</span>` : '');
 
                 const nomeAprov = (pr.aprovador_nome && pr.aprovador_nome !== 'Usuário') ? pr.aprovador_nome : (pr.aprovador_email || '');
@@ -824,7 +824,7 @@
                 ...referenciaAlvo,
                 motivo_original: motivoOriginal || referenciaAlvo.motivo_original || ''
             };
-            const tela = origemTela || (window.medicaoController && document.getElementById('medicao-os-table') ? 'Medicao' : (window.auditoriaController && document.getElementById('completed-services-table') ? 'Auditoria' : 'Painel'));
+            const tela = origemTela || (window.medicaoController && document.getElementById('medicao-os-table') ? 'Medicao' : (window.osController && document.getElementById('completed-services-table') ? 'Auditoria' : 'Painel'));
 
             this.reavaliacaoAtualConfig = { protocolo: prot, referenciaAlvo: refLimpa, origemTela: tela };
             this.arquivosReavaliacao = [];
@@ -929,10 +929,8 @@
                 await this.carregarStatusManutentor();
 
                 // Re-renderiza o modal de detalhes da OS aberto (Painel ou Auditoria)
-                if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function' && document.getElementById('os-details-modal') && !document.getElementById('os-details-modal').classList.contains('hidden')) {
-                    await window.auditoriaController.abrirDetalhesOSModal(protAtual);
-                } else if (window.painelController && typeof window.painelController.abrirDetalhesOSModal === 'function' && document.getElementById('os-details-modal') && !document.getElementById('os-details-modal').classList.contains('hidden')) {
-                    await window.painelController.abrirDetalhesOSModal(protAtual);
+                if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function' && document.getElementById('os-details-modal') && !document.getElementById('os-details-modal').classList.contains('hidden')) {
+                    await window.osController.abrirDetalhesOSModal(protAtual);
                 }
 
                 if (typeof window.showAlertModal === 'function') {
@@ -962,7 +960,7 @@
             if (!container || !tbody) return;
 
             // Manutentor não analisa fila do gestor
-            if (window.auditoriaController && typeof window.auditoriaController.isManutentorUser === 'function' && window.auditoriaController.isManutentorUser()) {
+            if (window.osController && typeof window.osController.isManutentorUser === 'function' && window.osController.isManutentorUser()) {
                 container.classList.add('hidden');
                 tbody.innerHTML = '';
                 return;
@@ -1006,7 +1004,7 @@
                     return `
                         <tr class="border-b border-outline-variant/50 hover:bg-surface-container-low/50 transition-colors">
                             <td class="py-3 px-5 align-middle">
-                                <button type="button" onclick="(window.auditoriaController || window.painelController)?.abrirDetalhesOSModal('${this._escapeHtml(protUnico)}')" class="font-bold text-secondary hover:underline cursor-pointer text-left">
+                                <button type="button" onclick="window.osController?.abrirDetalhesOSModal('${this._escapeHtml(protUnico)}')" class="font-bold text-secondary hover:underline cursor-pointer text-left">
                                     #${this._escapeHtml(protUnico)}
                                 </button>
                             </td>
@@ -1127,7 +1125,7 @@
                 elAlvo.innerHTML = `
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <span class="font-bold text-purple-950">${this._escapeHtml(rotulo)}</span>
-                        <button type="button" onclick="(window.auditoriaController || window.painelController)?.abrirDetalhesOSModal('${this._escapeHtml(prot)}')" class="px-2 py-0.5 rounded-md bg-white border border-purple-200 text-[11px] font-bold text-secondary hover:underline cursor-pointer">
+                        <button type="button" onclick="window.osController?.abrirDetalhesOSModal('${this._escapeHtml(prot)}')" class="px-2 py-0.5 rounded-md bg-white border border-purple-200 text-[11px] font-bold text-secondary hover:underline cursor-pointer">
                             Abrir OS #${this._escapeHtml(prot)}
                         </button>
                     </div>
@@ -1179,10 +1177,8 @@
                 this.fecharModalAnaliseReavaliacao();
                 await this.carregarTabelaReavaliacoesGestor();
 
-                if (window.auditoriaController && typeof window.auditoriaController.loadData === 'function') {
-                    await window.auditoriaController.loadData(true);
-                } else if (window.painelController && typeof window.painelController.loadData === 'function') {
-                    await window.painelController.loadData(true);
+                if (window.osController && typeof window.osController.loadData === 'function') {
+                    await window.osController.loadData(true);
                 }
 
                 if (typeof window.showAlertModal === 'function') {

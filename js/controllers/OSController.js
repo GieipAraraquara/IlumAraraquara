@@ -1,10 +1,27 @@
-﻿(function() {
-    if (window.PainelController) return;
+(function() {
+    if (window.OSController) return;
 
-class PainelController {
+/**
+ * OSController — Controlador Unificado de Ordens de Serviço
+ * Consolida os fluxos de Painel, Auditoria e Modal Unificado orientado ao estado da OS.
+ */
+class OSController {
     constructor() {
-        this.service = new window.ChamadosService();
+        this.service = (window.ChamadosService && typeof window.ChamadosService === 'function') ? new window.ChamadosService() : null;
+        this.medicaoService = window.MedicaoService ? new window.MedicaoService() : null;
+        this.pageContext = this.detectPageContext();
+        this.userRole = '';
+
+        // Listas compartilhadas e específicas
         this.chamadosList = [];
+        this.concludedList = [];
+        this.auditDivergentList = [];
+        this.pracaServicesList = [];
+        this.emergenciaServicesList = [];
+        this.viariaConcludedList = [];
+        this._itemsByIdMap = new Map();
+
+        // Filtros do Painel
         this.activeFilters = {
             search: '',
             smartSearch: {
@@ -22,10 +39,43 @@ class PainelController {
         };
         this.termometroPeriodoDias = 7;
         this._lastTermometroSnapshot = null;
-        this.medicaoService = window.MedicaoService ? new window.MedicaoService() : null;
+
+        // Estado da Paginação Remota e SmartSearch da Auditoria
+        this.completedPagination = {
+            page: 1,
+            pageSize: 20,
+            total: 0,
+            totalPages: 1,
+            isLoading: false,
+            items: []
+        };
+        this.smartSearchState = {
+            activeMode: 'auto',
+            liveText: '',
+            chips: [],
+            includeAllStatuses: true
+        };
+        this._lastRemoteSmartKey = '';
+        this._remoteSmartTimer = null;
+    }
+
+    detectPageContext() {
+        try {
+            const pathStr = String(window.location.pathname || window.location.href || '').toLowerCase();
+            if (pathStr.includes('auditoria') || Boolean(document.getElementById('completed-services-table'))) {
+                return 'auditoria';
+            }
+            if (pathStr.includes('painel') || Boolean(document.getElementById('pendentes-os-table'))) {
+                return 'painel';
+            }
+        } catch (e) {}
+        return 'auxiliar';
     }
 
     setSmartSearchState(smartState) {
+        if (this.detectPageContext() === 'auditoria') {
+            return this.setSmartSearchStateAuditoria(smartState);
+        }
         this.activeFilters.smartSearch = smartState || {
             activeMode: 'auto',
             liveText: '',
@@ -51,6 +101,7 @@ class PainelController {
     }
 
     isManutentorUser() {
+        if (this.userRole === 'manutentor') return true;
         try {
             if (window.AuthGuard && window.AuthGuard._cachedAuthData) {
                 const role = window.AuthGuard.getUserRole(window.AuthGuard._cachedAuthData.user, window.AuthGuard._cachedAuthData.profile);
@@ -69,13 +120,38 @@ class PainelController {
         return false;
     }
 
-    /**
-     * Initializes controller, loads data from Supabase, and binds UI listeners
-     */
     async init() {
-        console.log('🚀 [PainelController] Inicializando controlador do Painel...');
-        this.setupEventListeners();
-        await this.loadData();
+        this.pageContext = this.detectPageContext();
+        console.log(`🚀 [OSController] Inicializando controlador unificado (modo: ${this.pageContext})...`);
+
+        if (this.pageContext === 'auditoria') {
+            if (window.AuthGuard) {
+                const authData = await window.AuthGuard.requireAuth();
+                if (!authData) return;
+                const role = window.AuthGuard.getUserRole(authData.user, authData.profile);
+                this.userRole = role;
+                if (role !== 'admin' && role !== 'manutentor') {
+                    const redirectUrl = window.AuthGuard.getRedirectUrlForUser(authData);
+                    try { if (document.documentElement) document.documentElement.style.display = 'none'; } catch (e) {}
+                    window.location.href = redirectUrl;
+                    return;
+                }
+            }
+            this.syncHeaderTooltips();
+            this.bindAuditoriaEvents();
+            await this.loadDataAuditoria();
+            if (typeof window.initAuditColumnsManager === 'function') {
+                window.initAuditColumnsManager();
+            }
+            if (typeof window.updateAuditActionButtons === 'function') {
+                window.updateAuditActionButtons();
+            }
+        } else if (this.pageContext === 'painel') {
+            this.setupPainelEventListeners();
+            await this.loadDataPainel();
+        } else {
+            this.setupGlobalAuditTooltip();
+        }
 
         // Deep-link via notificação (?protocolo=XXXX): abre o modal da OS automaticamente
         try {
@@ -89,13 +165,32 @@ class PainelController {
                 window.history.replaceState({}, '', novaUrl);
             }
         } catch (e) {
-            console.warn('⚠️ [PainelController] Falha ao processar parâmetro ?protocolo:', e);
+            console.warn('⚠️ [OSController] Falha ao processar parâmetro ?protocolo:', e);
         }
     }
 
-    /**
-     * Shows skeleton loading state for KPI cards and table
-     */
+    async loadData(forceRefresh = false) {
+        this.pageContext = this.detectPageContext();
+        if (this.pageContext === 'auditoria') {
+            return await this.loadDataAuditoria();
+        }
+        if (this.pageContext === 'painel') {
+            return await this.loadDataPainel(forceRefresh);
+        }
+    }
+
+    updateKPIs(auditList = null) {
+        if (this.detectPageContext() === 'auditoria') {
+            return this.updateKPIsAuditoria(auditList || this.concludedList || []);
+        }
+        return this.updateKPIsPainel();
+    }
+
+
+    // =========================================================================
+    // MÓDULO PAINEL
+    // =========================================================================
+
     showSkeletons() {
         if (!document.getElementById('os-table')) return;
         const kpiGrid = document.querySelector('.grid.grid-cols-12.gap-card-gap.mb-card-gap');
@@ -162,7 +257,7 @@ class PainelController {
     /**
      * Loads Chamados from backend service and renders UI
      */
-    async loadData(forceRefresh = false) {
+    async loadDataPainel(forceRefresh = false) {
         try {
             this.showSkeletons();
             if (window.ConfiguracoesService) {
@@ -187,17 +282,17 @@ class PainelController {
                 return dateA - dateB;
             });
             this.chamadosList = list;
-            this.updateKPIs();
+            this.updateKPIsPainel();
             this.renderTable();
         } catch (err) {
-            console.error('❌ [PainelController] Erro ao carregar dados:', err);
+            console.error('❌ [OSController] Erro ao carregar dados:', err);
         }
     }
 
     /**
      * Updates KPI statistics cards in Painel.html
      */
-    updateKPIs() {
+    updateKPIsPainel() {
         if (!document.getElementById('os-table')) return;
         const metrics = this.service.calculateMetrics(this.chamadosList);
         
@@ -277,48 +372,15 @@ class PainelController {
 
     /**
      * Classifica o SLA de uma OS em aberto em: 'atrasado' | 'alerta' | 'ok'.
-     * Evita que OSs com prazo curto (ex.: 2 dias quando alerta_vencimento_dias também é 2)
-     * já nasçam marcadas como "Vencendo / Críticas" no momento da abertura.
+     * Usa diretamente a régua contratual unificada de ChamadoModel.calcularSLA().
      */
     _classificarSlaAberto(item) {
         if (!item || typeof item.calcularSLA !== 'function') return 'ok';
-        const cfg = window.AppSettings || (window.ConfiguracoesService ? window.ConfiguracoesService.defaultValues : {
-            prazo_baixa_prioridade_dias: 15,
-            prazo_normal_dias: 7,
-            prazo_alta_prioridade_dias: 3,
-            prazo_urgente_horas: 24,
-            prazo_emergencia_horas: 6,
-            alerta_vencimento_dias: 2,
-            alerta_critico_horas: 12
-        });
+        const cfg = window.AppSettings || (window.ConfiguracoesService ? window.ConfiguracoesService.defaultValues : undefined);
         const res = item.calcularSLA(cfg);
+        if (!res) return 'ok';
         if (res.statusSla === 'atrasado') return 'atrasado';
-        if (typeof res.horasRestantes !== 'number') return 'ok';
-
-        const prioNorm = String(item.prioridade || 'Normal').trim().toLowerCase();
-        let prazoHoras = (parseInt(cfg.prazo_normal_dias, 10) || 7) * 24;
-        if (prioNorm.includes('emerg') || prioNorm.includes('risco')) {
-            prazoHoras = parseInt(cfg.prazo_emergencia_horas, 10) || 6;
-        } else if (prioNorm.includes('urg') || prioNorm.includes('crit')) {
-            prazoHoras = parseInt(cfg.prazo_urgente_horas, 10) || 24;
-        } else if (prioNorm.includes('alta')) {
-            prazoHoras = (parseInt(cfg.prazo_alta_prioridade_dias, 10) || 3) * 24;
-        } else if (prioNorm.includes('baixa')) {
-            prazoHoras = (parseInt(cfg.prazo_baixa_prioridade_dias, 10) || 15) * 24;
-        }
-
-        const diasProrrogados = Math.max(0, Number(item.diasProrrogados || 0));
-        const prazoTotalHoras = prazoHoras + (diasProrrogados * 24);
-        const alertaDiasHoras = (parseInt(cfg.alerta_vencimento_dias, 10) || 2) * 24;
-        const alertaCriticoHoras = parseInt(cfg.alerta_critico_horas, 10) || 12;
-
-        // O alerta amarelo nunca deve ultrapassar metade do prazo total da OS
-        const limiteAlertaHoras = Math.max(
-            Math.min(alertaCriticoHoras, prazoTotalHoras * 0.5),
-            Math.min(alertaDiasHoras, prazoTotalHoras * 0.5)
-        );
-
-        if (res.horasRestantes <= limiteAlertaHoras) return 'alerta';
+        if (res.statusSla === 'critico' || res.statusSla === 'amarelo') return 'alerta';
         return 'ok';
     }
 
@@ -742,7 +804,7 @@ class PainelController {
                         ${isCompact ? '' : '<span class="absolute w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-white"></span>'}
                     </div>`
                     : '';
-                return `<div class="term-spark-bar relative flex-1 h-full flex items-end cursor-pointer group px-[1px]" data-spark-idx="${idx}" data-spark-key="${b.key}" data-spark-label="${b.label}" data-spark-day="${tituloDia}" data-spark-closed="${b.fechadas}" data-spark-opened="${b.abertas}" onclick="window.painelController?.toggleTermometroDiaFilter('${b.key}', '${b.label}', ${b.fechadas}, ${b.abertas})" onmouseenter="window.painelController?._showSparklineTooltip(this)" onmouseleave="window.painelController?._hideSparklineTooltip()">
+                return `<div class="term-spark-bar relative flex-1 h-full flex items-end cursor-pointer group px-[1px]" data-spark-idx="${idx}" data-spark-key="${b.key}" data-spark-label="${b.label}" data-spark-day="${tituloDia}" data-spark-closed="${b.fechadas}" data-spark-opened="${b.abertas}" onclick="window.osController?.toggleTermometroDiaFilter('${b.key}', '${b.label}', ${b.fechadas}, ${b.abertas})" onmouseenter="window.osController?._showSparklineTooltip(this)" onmouseleave="window.osController?._hideSparklineTooltip()">
                     <div class="w-full ${barColor} rounded-t-sm transition-all duration-200 group-hover:ring-1 group-hover:ring-slate-900/20" style="height: ${hPct}%"></div>
                     ${openMarkerHtml}
                 </div>`;
@@ -1348,7 +1410,7 @@ class PainelController {
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${termBadgeClass}">
                             <span class="material-symbols-outlined text-[13px]">device_thermostat</span>
                             <span class="font-bold">${termLabelSafe}</span>
-                            <button type="button" onclick="window.painelController?.clearTermometroFilter()" class="ml-0.5 hover:bg-black/10 rounded cursor-pointer flex items-center" title="Remover filtro do Termômetro">
+                            <button type="button" onclick="window.osController?.clearTermometroFilter()" class="ml-0.5 hover:bg-black/10 rounded cursor-pointer flex items-center" title="Remover filtro do Termômetro">
                                 <span class="material-symbols-outlined text-[13px]">close</span>
                             </button>
                         </span>
@@ -1376,7 +1438,7 @@ class PainelController {
                     : `${countMain} OS encontrada${countMain === 1 ? '' : 's'}`;
 
                 const routeSelectBtnHtml = (countMain > 0 && typeof window.toggleModoRotaPainel === 'function' && typeof window.toggleSelecionarTodasRotaPainel === 'function') ? `
-                    <button type="button" onclick="window.painelController?.selectFilteredForRoute()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer" title="Ativar Modo Rota e selecionar todas as OS filtradas">
+                    <button type="button" onclick="window.osController?.selectFilteredForRoute()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer" title="Ativar Modo Rota e selecionar todas as OS filtradas">
                         <span class="material-symbols-outlined text-[13px]">route</span>
                         <span>Selecionar p/ Rota</span>
                     </button>
@@ -1685,7 +1747,7 @@ class PainelController {
 
             tdProblema.innerHTML = `
                 <div class="relative inline-block w-[160px] max-w-full ${probHighlightRing}" onclick="event.stopPropagation()">
-                    <select ${isConcluida ? 'disabled' : ''} class="w-full appearance-none [background-image:none] bg-none border-0 px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold outline-none focus:ring-0 text-center pr-6 transition-colors problem-select ${selectBgColor} ${selectDisabled}" onchange="window.painelController.handleProblemChange('${item.protocolo || item.id}', this)">
+                    <select ${isConcluida ? 'disabled' : ''} class="w-full appearance-none [background-image:none] bg-none border-0 px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold outline-none focus:ring-0 text-center pr-6 transition-colors problem-select ${selectBgColor} ${selectDisabled}" onchange="window.osController.handleProblemChange('${item.protocolo || item.id}', this)">
                         <option value="lampada-queimada" ${probVal === 'lampada-queimada' ? 'selected' : ''}>Lâmpada Queimada</option>
                         <option value="acesa-dia" ${probVal === 'acesa-dia' ? 'selected' : ''}>Acesa Dia</option>
                         <option value="lampada-quebrada" ${probVal === 'lampada-quebrada' ? 'selected' : ''}>Lâmpada Quebrada</option>
@@ -1751,47 +1813,47 @@ class PainelController {
         tdAcoes.setAttribute('onclick', 'event.stopPropagation()');
 
         const editButtonHtml = isManutentorView ? '' : `
-            <button class="btn-edit text-on-surface-variant hover:text-secondary hover:bg-surface-container-high p-1 rounded transition-all duration-200 active:scale-90 ${isConcluida ? 'hidden' : ''}" onclick="window.painelController.abrirEdicaoOS('${item.protocolo || item.id}', event)" title="Editar Ordem de Serviço">
+            <button class="btn-edit text-on-surface-variant hover:text-secondary hover:bg-surface-container-high p-1 rounded transition-all duration-200 active:scale-90 ${isConcluida ? 'hidden' : ''}" onclick="window.osController.abrirEdicaoOS('${item.protocolo || item.id}', event)" title="Editar Ordem de Serviço">
                 <span class="material-symbols-outlined text-[20px]">edit</span>
             </button>
         `;
 
         const rejectButtonHtml = isManutentorView ? `
-            <button class="btn-reject text-error hover:bg-error-container p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'rejeitada', event)" title="Rejeitar Ordem de Serviço (Rejeitada)">
+            <button class="btn-reject text-error hover:bg-error-container p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'rejeitada', event)" title="Rejeitar Ordem de Serviço (Rejeitada)">
                 <span class="material-symbols-outlined text-[20px]">thumb_down</span>
             </button>
         ` : `
-            <button class="btn-reject text-error hover:bg-error-container p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento || isPendente || isBloqueada ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'cancelada', event)" title="Cancelar (Cancelada)">
+            <button class="btn-reject text-error hover:bg-error-container p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento || isPendente || isBloqueada ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'cancelada', event)" title="Cancelar (Cancelada)">
                 <span class="material-symbols-outlined text-[20px]">close</span>
             </button>
         `;
 
         const approveButtonHtml = isManutentorView ? '' : `
-            <button class="btn-approve text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isPendente ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Aprovar (Em aberto)">
+            <button class="btn-approve text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isPendente ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Aprovar (Em aberto)">
                 <span class="material-symbols-outlined text-[20px]">check</span>
             </button>
         `;
 
         const blockButtonHtml = isManutentorView ? '' : `
-            <button class="btn-block text-amber-700 hover:bg-amber-100 p-1 rounded transition-all duration-200 active:scale-90 ${isAberto ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'bloqueada', event)" title="Bloquear OS temporariamente">
+            <button class="btn-block text-amber-700 hover:bg-amber-100 p-1 rounded transition-all duration-200 active:scale-90 ${isAberto ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'bloqueada', event)" title="Bloquear OS temporariamente">
                 <span class="material-symbols-outlined text-[20px]">lock</span>
             </button>
         `;
 
         const unblockButtonHtml = isManutentorView ? '' : `
-            <button class="btn-unblock text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isBloqueada ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Liberar OS (Retornar para Em aberto)">
+            <button class="btn-unblock text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isBloqueada ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Liberar OS (Retornar para Em aberto)">
                 <span class="material-symbols-outlined text-[20px]">lock_open</span>
             </button>
         `;
 
         const revertButtonHtml = isManutentorView ? '' : `
-            <button class="btn-revert text-secondary hover:bg-secondary/10 p-1 rounded transition-all duration-200 active:scale-90 ${isConcluida || isCancelada || isRejeitada || isEmAndamento ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Reverter para Em aberto">
+            <button class="btn-revert text-secondary hover:bg-secondary/10 p-1 rounded transition-all duration-200 active:scale-90 ${isConcluida || isCancelada || isRejeitada || isEmAndamento ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Reverter para Em aberto">
                 <span class="material-symbols-outlined text-[20px]">undo</span>
             </button>
         `;
 
         const corrigirPlaquetaButtonHtml = (isConcluida && !item.travadaPagamento) ? `
-            <button class="text-amber-600 hover:bg-amber-50 p-1 rounded transition-all duration-200 active:scale-90 cursor-pointer" onclick="window.painelController.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada / Poste">
+            <button class="text-amber-600 hover:bg-amber-50 p-1 rounded transition-all duration-200 active:scale-90 cursor-pointer" onclick="window.osController.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada / Poste">
                 <span class="material-symbols-outlined text-[20px]">edit_location_alt</span>
             </button>
         ` : '';
@@ -1809,7 +1871,7 @@ class PainelController {
                 ${blockButtonHtml}
                 ${prorrogarButtonHtml}
                 ${rejectButtonHtml}
-                <button class="btn-complete text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento ? '' : 'hidden'}" onclick="window.painelController.handleStatusAction('${item.protocolo || item.id}', 'concluida', event)" title="Concluir / Finalizar OS">
+                <button class="btn-complete text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'concluida', event)" title="Concluir / Finalizar OS">
                     <span class="material-symbols-outlined text-[20px]">task_alt</span>
                 </button>
                 ${corrigirPlaquetaButtonHtml}
@@ -1874,7 +1936,7 @@ class PainelController {
             const iconSize = isTable ? '12px' : '14px';
             const btnLabel = 'Comparar';
 
-            const btnComparar = `<button type="button" onclick="${stopProp}window.painelController ? window.painelController.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event))" class="${btnClass}" title="Comparar a OS #${currentProt} com o Reparo Recente #${protMotivo} no mapa Mapbox"><span class="material-symbols-outlined text-[${iconSize}] pointer-events-none">map</span><span>${btnLabel}</span></button>`;
+            const btnComparar = `<button type="button" onclick="${stopProp}window.osController ? window.osController.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event))" class="${btnClass}" title="Comparar a OS #${currentProt} com o Reparo Recente #${protMotivo} no mapa Mapbox"><span class="material-symbols-outlined text-[${iconSize}] pointer-events-none">map</span><span>${btnLabel}</span></button>`;
 
             return `<span class="inline-flex items-center flex-wrap gap-1">${baseHtml}${btnComparar}</span>`;
         }
@@ -1996,7 +2058,7 @@ class PainelController {
                 let btnComp = '';
                 if (currentProt && info.protocolo) {
                     btnComp = `
-                        <button type="button" onclick="event.stopPropagation(); window.painelController ? window.painelController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" class="${btnCompClass}" title="Comparar a OS #${currentProt} com o Reparo Recente #${info.protocolo} no mapa Mapbox">
+                        <button type="button" onclick="event.stopPropagation(); window.osController ? window.osController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" class="${btnCompClass}" title="Comparar a OS #${currentProt} com o Reparo Recente #${info.protocolo} no mapa Mapbox">
                             <span class="material-symbols-outlined text-[12px] leading-none text-amber-700 pointer-events-none">map</span>
                             <span class="leading-none">Comparar</span>
                         </button>
@@ -2062,7 +2124,7 @@ class PainelController {
                 let btnComp = '';
                 if (currentProt && info.protocolo) {
                     btnComp = `
-                        <button type="button" onclick="event.stopPropagation(); window.painelController ? window.painelController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" class="${btnCompClass}" title="Comparar a OS #${currentProt} com o Reparo Recente #${info.protocolo} no mapa Mapbox">
+                        <button type="button" onclick="event.stopPropagation(); window.osController ? window.osController.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${info.protocolo}', event))" class="${btnCompClass}" title="Comparar a OS #${currentProt} com o Reparo Recente #${info.protocolo} no mapa Mapbox">
                             <span class="material-symbols-outlined text-[15px] leading-none text-amber-700 pointer-events-none">map</span>
                             <span class="leading-none">Comparar</span>
                         </button>
@@ -2145,7 +2207,7 @@ class PainelController {
         const iconSize = isTable ? '12px' : '15px';
         const label = 'Comparar';
 
-        return `<button type="button" onclick="${stopProp}window.painelController ? window.painelController.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event))" class="${btnClass}" title="Comparar localização da OS #${currentProt} com o ${isReparo ? 'Reparo Recente' : 'OS Motivo'} #${protMotivo} no mapa Mapbox">
+        return `<button type="button" onclick="${stopProp}window.osController ? window.osController.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event) : (window.compararReparoRecenteNoMapa && window.compararReparoRecenteNoMapa('${currentProt}', '${protMotivo}', event))" class="${btnClass}" title="Comparar localização da OS #${currentProt} com o ${isReparo ? 'Reparo Recente' : 'OS Motivo'} #${protMotivo} no mapa Mapbox">
             <span class="material-symbols-outlined text-[${iconSize}] pointer-events-none">map</span>
             <span>${label}</span>
         </button>`;
@@ -2162,7 +2224,7 @@ class PainelController {
         const cleanPendente = String(protocoloPendente || '').replace(/^#/, '').trim();
         let cleanMotivo = String(protocoloMotivo || '').replace(/^#/, '').trim();
 
-        console.log(`🗺️ [PainelController] Comparando no mapa: Pendente #${cleanPendente} vs Reparo Recente #${cleanMotivo}`);
+        console.log(`🗺️ [OSController] Comparando no mapa: Pendente #${cleanPendente} vs Reparo Recente #${cleanMotivo}`);
 
         // 1. Localizar item pendente na memória ou banco
         let itemPendente = (this.chamadosList || []).find(c => {
@@ -2178,7 +2240,7 @@ class PainelController {
                 const repo = new window.ChamadosRepository();
                 itemPendente = await repo.fetchById(cleanPendente);
             } catch(e) {
-                console.warn('⚠️ [PainelController] Falha ao buscar OS pendente:', e);
+                console.warn('⚠️ [OSController] Falha ao buscar OS pendente:', e);
             }
         }
 
@@ -2216,7 +2278,7 @@ class PainelController {
                         }
                     }
                 } catch(e) {
-                    console.warn('⚠️ [PainelController] Falha ao buscar OS motivo sob demanda:', e);
+                    console.warn('⚠️ [OSController] Falha ao buscar OS motivo sob demanda:', e);
                 }
             }
         }
@@ -2228,14 +2290,14 @@ class PainelController {
             // Fallback caso o modal de pendentes não esteja disponível
             window.abrirMapaPonto(itemPendente || cleanPendente, 0, event);
         } else {
-            console.error('❌ [PainelController] Nenhum modal de mapa disponível no DOM.');
+            console.error('❌ [OSController] Nenhum modal de mapa disponível no DOM.');
         }
     }
 
     /**
      * Binds search inputs, filter triggers, and modal actions
      */
-    setupEventListeners() {
+    setupPainelEventListeners() {
         // Intercepta fechamento do modal para limpar histórico de navegação entre OSs
         const origFechar = window.fecharDetalhesOSModal;
         window.fecharDetalhesOSModal = () => {
@@ -2453,6 +2515,7 @@ class PainelController {
                 try {
                     const targetId = (item && item.protocolo) ? item.protocolo : id;
                     
+                    const _motivoPendenciaAnterior = (item && (item.motivoAprovacao || item.rawRow?.motivo_aprovacao)) ? String(item.motivoAprovacao || item.rawRow?.motivo_aprovacao).trim() : '';
                     // Atualização otimista imediata no objeto para feedback em tempo real
                     if (item) {
                         const newDbStatus = (targetUIStatus === 'aberto' ? 'Aberta' : (targetUIStatus === 'bloqueada' ? 'Bloqueada' : (targetUIStatus === 'cancelada' ? 'Cancelada' : (targetUIStatus === 'rejeitada' ? 'Rejeitada' : (targetUIStatus === 'concluida' ? 'Concluída' : 'Aberta')))));
@@ -2472,7 +2535,12 @@ class PainelController {
                         window.applyCombinedFilters();
                     }
 
-                    await this.service.changeChamadoStatus(targetId, targetUIStatus, justification);
+                    let finalJustification = justification || '';
+                    if (targetUIStatus === 'aberto' && (isPendente || isBloqueada) && _motivoPendenciaAnterior) {
+                        const prefixoMotivo = `Motivo anterior da pendência/bloqueio: "${_motivoPendenciaAnterior}"`;
+                        finalJustification = finalJustification ? `${prefixoMotivo} | Justificativa: ${finalJustification}` : prefixoMotivo;
+                    }
+                    await this.service.changeChamadoStatus(targetId, targetUIStatus, finalJustification);
                     await this.loadData(true);
                     if (typeof window.applyCombinedFilters === 'function') {
                         window.applyCombinedFilters();
@@ -2511,6 +2579,1667 @@ class PainelController {
     /**
      * Abre a Ordem de Serviço selecionada no modal para edição
      */
+
+    // =========================================================================
+    // MÓDULO AUDITORIA
+    // =========================================================================
+
+    isSmartSearchActive() {
+        if (!window.SmartSearchEngine) return false;
+        const st = this.smartSearchState || {};
+        return Boolean((st.chips && st.chips.length > 0) || (st.liveText && st.liveText.trim().length > 0));
+    }
+
+    rebuildItemsIndex() {
+        const map = new Map();
+        const addList = (arr) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach(item => {
+                if (!item) return;
+                const p = String(item.protocolo || '').trim().toUpperCase();
+                const id = String(item.id || '').trim().toUpperCase();
+                if (p && !map.has(p)) map.set(p, item);
+                if (id && !map.has(id)) map.set(id, item);
+            });
+        };
+        addList(this.completedPagination && this.completedPagination.items);
+        addList(this.auditDivergentList);
+        addList(this.pracaServicesList);
+        addList(this.emergenciaServicesList);
+        addList(this.concludedList);
+        addList(this.chamadosList);
+        this._itemsByIdMap = map;
+    }
+
+    setSmartSearchStateAuditoria(smartState) {
+        this.smartSearchState = smartState || {
+            activeMode: 'auto',
+            liveText: '',
+            chips: [],
+            includeAllStatuses: true
+        };
+        this.rebuildItemsIndex();
+
+        if (typeof window.applyCombinedFilters === 'function') window.applyCombinedFilters();
+        if (typeof window.applyPracaServicesFilters === 'function') window.applyPracaServicesFilters();
+        if (typeof window.applyEmergenciaServicesFilters === 'function') window.applyEmergenciaServicesFilters();
+
+        if (window.SmartSearchEngine && typeof window.SmartSearchEngine.toRemoteFilters === 'function') {
+            const remote = window.SmartSearchEngine.toRemoteFilters(this.smartSearchState);
+            const remoteKey = JSON.stringify({
+                protocolo: remote.protocolo,
+                protocolPrefix: remote.protocolPrefix,
+                plaqueta: remote.plaqueta,
+                material: remote.material,
+                problema: remote.problema,
+                dataInicio: remote.dataInicio,
+                dataFim: remote.dataFim
+            });
+            if (remoteKey !== this._lastRemoteSmartKey) {
+                this._lastRemoteSmartKey = remoteKey;
+                clearTimeout(this._remoteSmartTimer);
+                this._remoteSmartTimer = setTimeout(() => {
+                    this.loadCompletedTablePaged(1);
+                }, 420);
+            } else {
+                this.applySmartFilterOnCompletedTable();
+            }
+        } else {
+            this.applySmartFilterOnCompletedTable();
+        }
+
+        this.updateAuditoriaSmartSummary();
+    }
+
+    clearRowHighlight(row) {
+        if (!row) return;
+        const marks = row.querySelectorAll('mark.smart-search-mark');
+        marks.forEach(m => {
+            const parent = m.parentNode;
+            if (!parent) return;
+            parent.replaceChild(document.createTextNode(m.textContent || ''), m);
+            parent.normalize();
+        });
+    }
+
+    highlightRowElement(row, hlTerms) {
+        this.clearRowHighlight(row);
+        const engine = window.SmartSearchEngine;
+        if (!row || !engine || !hlTerms) return;
+
+        const allTerms = Array.from(new Set(
+            Object.values(hlTerms)
+                .flat()
+                .map(t => engine.cleanStr(t))
+                .filter(t => t && t.length >= 2)
+        ));
+        if (allTerms.length === 0) return;
+
+        const tds = row.querySelectorAll('td:not(.col-audit):not(.td-checkbox-rota)');
+        tds.forEach(td => {
+            const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT, {
+                acceptNode(node) {
+                    if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+                    const p = node.parentElement;
+                    if (!p) return NodeFilter.FILTER_REJECT;
+                    if (p.closest('select, option, script, style, .audit-badge, mark')) return NodeFilter.FILTER_REJECT;
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+            });
+            const textNodes = [];
+            let n;
+            while ((n = walker.nextNode())) textNodes.push(n);
+
+            textNodes.forEach(tNode => {
+                const raw = tNode.nodeValue;
+                const html = engine.highlightText(raw, allTerms);
+                if (html !== engine.escapeHtml(raw)) {
+                    const span = document.createElement('span');
+                    span.innerHTML = html;
+                    const frag = document.createDocumentFragment();
+                    while (span.firstChild) frag.appendChild(span.firstChild);
+                    tNode.parentNode.replaceChild(frag, tNode);
+                }
+            });
+        });
+    }
+
+    matchesSmartSearchRow(row) {
+        if (!this.isSmartSearchActive()) {
+            this.clearRowHighlight(row);
+            return true;
+        }
+
+        const engine = window.SmartSearchEngine;
+        const rowId = (row.getAttribute('data-id') || row.getAttribute('data-protocolo') || '').trim().toUpperCase();
+        const item = rowId ? this._itemsByIdMap.get(rowId) : null;
+
+        if (item) {
+            const res = engine.matchItem(item, this.smartSearchState);
+            if (res.matched) {
+                this.highlightRowElement(row, res.highlightTermsByField);
+                return true;
+            }
+            this.clearRowHighlight(row);
+            return false;
+        }
+
+        // Fallback if item is not in index map
+        const txt = engine.cleanStr(row.textContent || '');
+        const live = engine.cleanStr(this.smartSearchState.liveText || '');
+        const chipOk = (this.smartSearchState.chips || []).every(c => txt.includes(engine.cleanStr(c.value)));
+        const liveOk = !live || live.split(/\s+/).every(t => txt.includes(t));
+        const matched = chipOk && liveOk;
+        if (!matched) this.clearRowHighlight(row);
+        return matched;
+    }
+
+    applySmartFilterOnCompletedTable() {
+        const rows = document.querySelectorAll('#completed-services-table tbody tr:not(#no-completed-results)');
+        let visibleCount = 0;
+        const smartActive = this.isSmartSearchActive();
+
+        rows.forEach(row => {
+            if (row.querySelector('.animate-spin')) return;
+            const show = smartActive ? this.matchesSmartSearchRow(row) : (this.clearRowHighlight(row), true);
+            row.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+
+        const noRow = document.getElementById('no-completed-results');
+        if (noRow && rows.length > 0) {
+            noRow.classList.toggle('hidden', visibleCount > 0);
+        }
+        return visibleCount;
+    }
+
+    updateAuditoriaSmartSummary() {
+        const summaryEl = document.getElementById('auditoria-smart-summary');
+        if (!summaryEl) return;
+
+        if (!this.isSmartSearchActive()) {
+            summaryEl.classList.add('hidden');
+            summaryEl.innerHTML = '';
+            return;
+        }
+
+        const engine = window.SmartSearchEngine;
+        const smart = this.smartSearchState || {};
+        const badgesHtml = [];
+
+        (smart.chips || []).forEach(c => {
+            const m = engine.MODES[c.mode] || engine.MODES.auto;
+            const prefixLabel = c.mode === 'auto' ? 'Filtro' : m.shortLabel;
+            badgesHtml.push(`
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${m.chipClass}">
+                    <span class="material-symbols-outlined text-[13px]">${m.icon}</span>
+                    <span class="opacity-75">${prefixLabel}:</span>
+                    <span class="font-bold">${engine.escapeHtml(c.label)}</span>
+                    <button type="button" onclick="window.smartSearchBar?.removeChip('${c.id}')" class="ml-0.5 hover:bg-black/10 rounded cursor-pointer flex items-center" title="Remover filtro">
+                        <span class="material-symbols-outlined text-[13px]">close</span>
+                    </button>
+                </span>
+            `);
+        });
+
+        if (smart.liveText && smart.liveText.trim()) {
+            const intent = engine.detectQueryIntent(smart.liveText, smart.activeMode);
+            const modeTitle = intent.detectedMode && engine.MODES[intent.detectedMode]
+                ? engine.MODES[intent.detectedMode].shortLabel
+                : 'Auto';
+            badgesHtml.push(`
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${intent.pillClass}">
+                    <span class="material-symbols-outlined text-[13px]">${intent.icon}</span>
+                    <span>${engine.escapeHtml(modeTitle)}:</span>
+                    <span class="font-bold">"${engine.escapeHtml(smart.liveText.trim())}"</span>
+                </span>
+            `);
+        }
+
+        const countVisible = (sel, excludeSel) => {
+            const rows = document.querySelectorAll(`${sel} tbody tr:not(${excludeSel})`);
+            let c = 0;
+            rows.forEach(r => {
+                if (r.style.display !== 'none' && !r.querySelector('.animate-spin')) c++;
+            });
+            return c;
+        };
+
+        const cDiv = countVisible('#os-table', '#no-audit-results');
+        const cPraca = countVisible('#praca-services-table', '#no-praca-results');
+        const cCompPage = countVisible('#completed-services-table', '#no-completed-results');
+        const cCompTotal = (this.completedPagination && typeof this.completedPagination.total === 'number')
+            ? this.completedPagination.total
+            : cCompPage;
+        const cEmg = countVisible('#emergencia-services-table', '#no-emergencia-results');
+
+        const remote = typeof engine.toRemoteFilters === 'function' ? engine.toRemoteFilters(smart) : { hasClientOnlyCriteria: false };
+        const compLabel = remote.hasClientOnlyCriteria
+            ? `Concluídos: ${cCompPage} (pág.)`
+            : `Concluídos: ${cCompTotal.toLocaleString('pt-BR')}`;
+
+        summaryEl.classList.remove('hidden');
+        summaryEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-secondary shrink-0">
+                        <span class="material-symbols-outlined text-[15px]">filter_alt</span>
+                        <span>Filtrando nas 4 tabelas:</span>
+                    </span>
+                    ${badgesHtml.join('')}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="document.getElementById('os-table')?.scrollIntoView({behavior:'smooth', block:'nearest'})" class="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${cDiv > 0 ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' : 'bg-surface-container-high text-on-surface-variant border-outline-variant/50'}">Divergências: ${cDiv}</button>
+                    <button type="button" onclick="document.getElementById('praca-services-table')?.scrollIntoView({behavior:'smooth', block:'nearest'})" class="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${cPraca > 0 ? 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100' : 'bg-surface-container-high text-on-surface-variant border-outline-variant/50'}">Praças: ${cPraca}</button>
+                    <button type="button" onclick="document.getElementById('completed-services-table')?.scrollIntoView({behavior:'smooth', block:'nearest'})" class="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${cCompPage > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-surface-container-high text-on-surface-variant border-outline-variant/50'}">${compLabel}</button>
+                    <button type="button" onclick="document.getElementById('emergencia-services-table')?.scrollIntoView({behavior:'smooth', block:'nearest'})" class="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${cEmg > 0 ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-surface-container-high text-on-surface-variant border-outline-variant/50'}">Emergenciais: ${cEmg}</button>
+                    <button type="button" onclick="window.smartSearchBar?.clear()" class="ml-1 text-[11px] font-semibold text-error hover:underline cursor-pointer">Limpar busca</button>
+                </div>
+            </div>
+        `;
+    }
+
+
+    isItemDivergent(item) {
+        if (!item || item.isDireto) return false;
+        // OSs Rejeitadas/Recusadas exigem obrigatoriamente avaliação na Auditoria
+        if (item.normalizedStatus === 'rejeitada') return true;
+
+        if (this.isManutentorUser()) {
+            // Para manutentor, exclui: Outra plaqueta próxima, Anexo Plaqueta Divergente, Anexo Faltante e Reincidência 30d
+            return Boolean(
+                item.isProblemaDivergente ||
+                item.isPlaquetaDivergente ||
+                item.isQuantidadeDivergente ||
+                item.isDistanciaAcima100m ||
+                item.isPlaquetaProblematica ||
+                item.isMaterialDivergente ||
+                item.isProblemaExterno
+            );
+        }
+        return Boolean(item.hasDivergence);
+    }
+
+
+
+    syncHeaderTooltips() {
+        const rules = window.ChamadoModel ? window.ChamadoModel.AUDIT_RULES : [];
+        if (!rules || !rules.length) return;
+
+        const ths = document.querySelectorAll('th.th-vertical[data-col]');
+        ths.forEach(th => {
+            const dataCol = th.getAttribute('data-col');
+            const colIdx = parseInt(dataCol, 10) - 3;
+            if (colIdx >= 0 && colIdx < rules.length) {
+                const rule = rules[colIdx];
+                th.setAttribute('title', `Aponta SIM quando: ${rule.explicacao}`);
+                th.setAttribute('data-audit-explicacao', rule.explicacao);
+                const tooltipBody = th.querySelector('.header-tooltip div:last-child');
+                if (tooltipBody) {
+                    tooltipBody.innerHTML = rule.explicacao;
+                }
+            }
+        });
+        this.setupGlobalAuditTooltip();
+    }
+
+    bindAuditoriaEvents() {
+        if (window.smartSearchBar && typeof window.smartSearchBar.getState === 'function') {
+            this.smartSearchState = window.smartSearchBar.getState();
+        } else {
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    if (typeof window.applyCombinedFilters === 'function') {
+                        window.applyCombinedFilters();
+                    }
+                });
+            }
+        }
+
+        // Event delegation for table row clicks
+        const osTable = document.getElementById('os-table');
+        if (osTable) {
+            osTable.addEventListener('click', (e) => {
+                if (e.target.closest('button, select, input, a')) return;
+                const row = e.target.closest('tr[data-id]');
+                if (row) {
+                    const id = row.getAttribute('data-id');
+                    if (id && typeof window.abrirDetalhesOSModal === 'function') {
+                        window.abrirDetalhesOSModal(id);
+                    }
+                }
+            });
+        }
+    }
+
+    async loadDataAuditoria() {
+        try {
+            // Garante pré-carregamento das configurações para aplicar a whitelist nos modelos
+            if (window.ConfiguracoesService && typeof window.ConfiguracoesService.obterConfiguracoes === 'function') {
+                try {
+                    await window.ConfiguracoesService.obterConfiguracoes();
+                } catch(eCfg) {
+                    console.warn('[OSController] Falha ao pré-carregar configurações de whitelist:', eCfg);
+                }
+            }
+
+            // Carrega tabela de pedidos de reavaliação (gestor) ou mapa de status (manutentor)
+            if (window.prorrogacoesController) {
+                if (this.isManutentorUser()) {
+                    window.prorrogacoesController.carregarStatusManutentor();
+                } else {
+                    window.prorrogacoesController.carregarTabelaReavaliacoesGestor();
+                }
+            }
+
+            let rawList = await this.service.getAuditoriaChamadosList();
+            const ModelClass = (typeof window !== 'undefined' && window.ChamadoModel) ? window.ChamadoModel : (typeof ChamadoModel !== 'undefined' ? ChamadoModel : null);
+            this.chamadosList = (rawList || []).map(item => {
+                if (ModelClass && !(item instanceof ModelClass)) {
+                    const inst = typeof ModelClass.fromRow === 'function' ? ModelClass.fromRow(item) : new ModelClass(item);
+                    if (item.audit) inst.audit = item.audit;
+                    return inst;
+                }
+                return item;
+            });
+            window.chamadosListCache = this.chamadosList;
+            
+            // Filter for CONCLUDED OSs ('concluida') and REJECTED OSs ('rejeitada' which require audit evaluation)
+            // Reopened OSs ('aberta') are excluded even if they retain a past data_conclusao timestamp.
+            this.concludedList = this.chamadosList.filter(item => 
+                !item.travadaPagamento && (item.normalizedStatus === 'concluida' || item.normalizedStatus === 'rejeitada')
+            );
+
+            // Ordenar da data mais antiga para a mais nova (ascendente)
+            this.concludedList.sort((a, b) => {
+                const getTime = (item) => {
+                    if (item.dataConclusao && !isNaN(new Date(item.dataConclusao).getTime())) return new Date(item.dataConclusao).getTime();
+                    if (item.dataAbertura && !isNaN(new Date(item.dataAbertura).getTime())) return new Date(item.dataAbertura).getTime();
+                    return 0;
+                };
+                return getTime(a) - getTime(b);
+            });
+
+            // Separação entre Praças, Demandas Emergenciais (Atendimento Direto) e Viário Concluídas
+            this.emergenciaServicesList = this.chamadosList.filter(item => item.isDireto);
+            this.pracaServicesList = this.chamadosList.filter(item => item.isPraca && !item.isDireto);
+            this.viariaConcludedList = this.concludedList.filter(item => item.normalizedStatus === 'concluida' && !item.isPraca && !item.isDireto);
+
+            // Calcula se cada plaqueta dos fechamentos foi reparada nos 30 dias anteriores
+            this.processarReincidencias30Dias(this.concludedList);
+
+            // Ordenar Praças por data (ascendente)
+            this.pracaServicesList.sort((a, b) => {
+                const getTime = (item) => {
+                    if (item.dataConclusao && !isNaN(new Date(item.dataConclusao).getTime())) return new Date(item.dataConclusao).getTime();
+                    if (item.dataInicio && !isNaN(new Date(item.dataInicio).getTime())) return new Date(item.dataInicio).getTime();
+                    if (item.dataAbertura && !isNaN(new Date(item.dataAbertura).getTime())) return new Date(item.dataAbertura).getTime();
+                    return 0;
+                };
+                return getTime(a) - getTime(b);
+            });
+
+            this.auditDivergentList = this.concludedList.filter(item => this.isItemDivergent(item));
+
+            console.log(`✅ [OSController] ${this.concludedList.length} OSs concluídas encontradas. (${this.pracaServicesList.length} Praças, ${this.emergenciaServicesList.length} Emergenciais, ${this.viariaConcludedList.length} Viárias Concluídas, ${this.auditDivergentList.length} com divergências 'S')`);
+
+            this.updateKPIsAuditoria(this.concludedList);
+            this.rebuildItemsIndex();
+            this.renderOSTable(this.auditDivergentList);
+            this.renderPracaTable(this.pracaServicesList);
+            this.renderCompletedTable(this.viariaConcludedList);
+            this.renderEmergenciaTable(this.emergenciaServicesList);
+
+            // Re-apply filter logic if available
+            if (typeof window.applyCombinedFilters === 'function') {
+                window.applyCombinedFilters();
+            }
+            if (typeof window.applyPracaServicesFilters === 'function') {
+                window.applyPracaServicesFilters();
+            }
+            if (typeof window.applyEmergenciaServicesFilters === 'function') {
+                window.applyEmergenciaServicesFilters();
+            }
+            if (typeof window.applyCompletedServicesFilters === 'function') {
+                window.applyCompletedServicesFilters();
+            }
+            this.updateAuditoriaSmartSummary();
+        } catch (err) {
+            console.error('❌ [OSController] Erro ao carregar dados de auditoria:', err);
+        }
+    }
+
+    processarReincidencias30Dias(concludedList = []) {
+        if (!Array.isArray(concludedList) || concludedList.length === 0) return;
+
+        // Garante lista de OSs únicas por id/protocolo para evitar duplicidades caso a lista tenha itens repetidos
+        const uniqueMap = new Map();
+        concludedList.forEach(c => {
+            if (!c) return;
+            const key = String(c.protocolo || c.id || '').replace(/^#/, '').trim().toUpperCase();
+            if (key) {
+                // Prefere manter a versão mais completa/enriquecida
+                if (!uniqueMap.has(key) || c._isEnriched) {
+                    uniqueMap.set(key, c);
+                }
+            }
+        });
+        const osList = Array.from(uniqueMap.values());
+
+        const isPlaquetaValida = (val) => {
+            if (!val || typeof val !== 'string') return false;
+            const clean = val.trim().toUpperCase();
+            if (!clean || clean === '---' || clean === 'NULL' || clean === 'UNDEFINED' || clean === 'NÃO INFORMADA' || clean === 'NAO INFORMADA') return false;
+            if (clean.includes('FOTOS') || clean.includes('COMPLEMENTAR')) return false;
+            return true;
+        };
+
+        const extrairPlaquetasReparadasOS = (item) => {
+            const plaquetas = new Set();
+
+            // 1. Plaquetas dos fechamentos (fechamentosList / fechamentos_os)
+            if (item.fechamentosList && Array.isArray(item.fechamentosList)) {
+                item.fechamentosList.forEach(f => {
+                    if (f.desconsiderado) return;
+                    const pts = f.pontos || f.fotos;
+                    if (Array.isArray(pts)) {
+                        pts.forEach(p => {
+                            if (p && typeof p === 'object') {
+                                const plq = p.plaqueta || p.plaqueta_final;
+                                if (isPlaquetaValida(plq)) plaquetas.add(String(plq).trim().toUpperCase());
+                            }
+                        });
+                    }
+                });
+            }
+
+            // 2. Plaquetas dos pontos finais detalhados (pontosDetalhados / rawPontosFinal)
+            if (item.pontosDetalhados && Array.isArray(item.pontosDetalhados)) {
+                item.pontosDetalhados.forEach(p => {
+                    const plq = p.plaquetaFinal;
+                    if (isPlaquetaValida(plq)) plaquetas.add(String(plq).trim().toUpperCase());
+                });
+            }
+
+            // 3. Fallback: plaquetaFinal da OS
+            if (isPlaquetaValida(item.plaquetaFinal)) {
+                plaquetas.add(String(item.plaquetaFinal).trim().toUpperCase());
+            }
+
+            return Array.from(plaquetas);
+        };
+
+        const getTimestampOS = (item) => {
+            if (item.dataConclusao && !isNaN(new Date(item.dataConclusao).getTime())) {
+                return new Date(item.dataConclusao).getTime();
+            }
+            if (item.dataFechamento && !isNaN(new Date(item.dataFechamento).getTime())) {
+                return new Date(item.dataFechamento).getTime();
+            }
+            if (item.dataAbertura && !isNaN(new Date(item.dataAbertura).getTime())) {
+                return new Date(item.dataAbertura).getTime();
+            }
+            return 0;
+        };
+
+        // Extrai todas as ocorrências de plaquetas reparadas com suas respectivas datas e referências de OS
+        const registrosPorPlaqueta = new Map();
+
+        osList.forEach(item => {
+            const ts = getTimestampOS(item);
+            if (!ts) return;
+
+            const plaquetas = extrairPlaquetasReparadasOS(item);
+            plaquetas.forEach(plq => {
+                if (!registrosPorPlaqueta.has(plq)) {
+                    registrosPorPlaqueta.set(plq, []);
+                }
+                const lista = registrosPorPlaqueta.get(plq);
+                const protLimpo = String(item.protocolo || item.id || '').replace(/^#/, '').trim().toUpperCase();
+                // Evita inserir a mesma OS mais de uma vez no histórico da mesma plaqueta
+                if (!lista.some(r => String(r.protocolo || '').replace(/^#/, '').trim().toUpperCase() === protLimpo)) {
+                    lista.push({
+                        timestamp: ts,
+                        protocolo: String(item.protocolo || item.id || '').trim(),
+                        dataStr: item.formattedDateConclusaoShort || (item.dataConclusao ? new Date(item.dataConclusao).toLocaleDateString('pt-BR') : ''),
+                        os: item
+                    });
+                }
+            });
+        });
+
+        // Ordena cada histórico por timestamp ascendente
+        registrosPorPlaqueta.forEach(lista => {
+            lista.sort((a, b) => a.timestamp - b.timestamp);
+        });
+
+        const MS_30_DIAS = 30 * 24 * 60 * 60 * 1000;
+
+        // Para cada OS, verifica se alguma de suas plaquetas foi reparada em outra OS no intervalo de 30 dias anteriores
+        osList.forEach(item => {
+            const tsAtual = getTimestampOS(item);
+            const plaquetasItem = extrairPlaquetasReparadasOS(item);
+            const meuProt = String(item.protocolo || item.id || '').replace(/^#/, '').trim().toUpperCase();
+
+            let reincidente = false;
+            const reincidenciasEncontradas = [];
+            const vistos = new Set();
+
+            if (tsAtual > 0 && plaquetasItem.length > 0) {
+                for (const plq of plaquetasItem) {
+                    const historico = registrosPorPlaqueta.get(plq) || [];
+                    for (const anterior of historico) {
+                        const protAnterior = String(anterior.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+                        // Deve ser outra OS (protocolo diferente)
+                        if (protAnterior === meuProt) continue;
+
+                        const chaveUnica = `${plq}_${protAnterior}`;
+                        if (vistos.has(chaveUnica)) continue;
+
+                        const diffMs = tsAtual - anterior.timestamp;
+                        // O reparo anterior ocorreu antes da OS atual (diffMs > 0) e em até 30 dias (<= 30 dias)
+                        if (diffMs > 0 && diffMs <= MS_30_DIAS) {
+                            vistos.add(chaveUnica);
+                            reincidente = true;
+                            const diasAtras = Math.max(1, Math.round(diffMs / (24 * 60 * 60 * 1000)));
+                            reincidenciasEncontradas.push({
+                                plaqueta: plq,
+                                protocoloAnterior: anterior.protocolo,
+                                dataAnterior: anterior.dataStr,
+                                diasAtras: diasAtras
+                            });
+                        }
+                    }
+                }
+            }
+
+            item._isReincidencia30d = reincidente;
+            item._reincidencia30dInfo = reincidenciasEncontradas.length > 0 ? reincidenciasEncontradas : null;
+        });
+    }
+
+    updateKPIsAuditoria(auditList = []) {
+        const metrics = this.service.calculateAuditoriaMetrics(auditList);
+
+        const totalCard = document.getElementById('kpi-total-auditadas');
+        const divCard = document.getElementById('kpi-com-divergencias');
+        const confCard = document.getElementById('kpi-em-conformidade');
+        const rateCard = document.getElementById('kpi-taxa-conformidade');
+
+        if (totalCard) totalCard.textContent = metrics.totalAuditadas;
+        if (divCard) divCard.textContent = metrics.comDivergencias;
+        if (confCard) confCard.textContent = metrics.emConformidade;
+        if (rateCard) rateCard.textContent = metrics.conformityRate;
+    }
+
+
+    /**
+     * Renders main Audit Table rows (Filtered strictly for Concluded OSs with at least one 'S' divergence)
+     */
+    renderOSTable(auditList = null) {
+        const tbody = document.querySelector('#os-table tbody');
+        if (!tbody) return;
+
+        const listToUse = (Array.isArray(auditList) && auditList.length > 0) 
+            ? auditList 
+            : (this.auditDivergentList || (this.concludedList ? this.concludedList.filter(item => this.isItemDivergent(item)) : []));
+
+        // Filter strictly for items that have at least one 'S' divergence flag
+        const divergentOnly = listToUse.filter(item => this.isItemDivergent(item));
+
+        const activeCount = (window.activeAuditCols && Array.isArray(window.activeAuditCols)) ? window.activeAuditCols.length : 11;
+        const isAuditColsHidden = document.getElementById('os-table')?.classList.contains('hide-audit-cols') || activeCount === 0;
+        const colspanVal = (5 + activeCount).toString();
+
+        // Keep empty state row
+        const emptyRowHtml = `
+            <tr id="no-audit-results" class="${divergentOnly.length === 0 ? '' : 'hidden'}">
+                <td colspan="${colspanVal}" class="py-8 text-center text-on-surface-variant/70 font-medium bg-surface-container-lowest">
+                    <div class="flex flex-col items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[24px] text-on-surface-variant/40">filter_alt_off</span>
+                        <span class="text-xs">Nenhuma ordem de serviço com divergência (S) encontrada para auditoria.</span>
+                        <button class="text-secondary font-label-md text-xs hover:underline mt-0.5 cursor-pointer" onclick="clearAllFilters()">Limpar todos os filtros</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+
+        const rowsHtml = divergentOnly.map(item => this.createAuditRowHtml(item)).join('');
+        tbody.innerHTML = emptyRowHtml + rowsHtml;
+
+        // Se a função de visibilidade de colunas estiver carregada, reaplica para ocultar as desmarcadas
+        if (typeof window.applyAuditColsVisibility === 'function') {
+            window.applyAuditColsVisibility();
+        }
+    }
+
+    /**
+     * Generates HTML string for single audit row
+     */
+    createAuditRowHtml(item) {
+        const addressLines = item.addressPointsFinais || item.addressPoints || item.addressPointsIniciais;
+        let locationDisplayHtml = '';
+
+        if (addressLines.length > 1) {
+            const firstLine = addressLines[0];
+            const extraCount = addressLines.length - 1;
+            const extraLinesHtml = addressLines.slice(1).map((line, idx) => `
+                <button onclick="window.abrirMapaPonto('${item.id}', ${idx + 1}, event)" class="inline-flex items-center gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox">
+                    <span class="material-symbols-outlined text-[16px] text-secondary/80 group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
+                    <span class="font-medium truncate group-hover/loc:underline" title="${line}">${line}</span>
+                </button>
+            `).join('');
+
+            locationDisplayHtml = `
+                <div class="flex flex-col gap-1 w-full text-left">
+                    <div class="flex items-center gap-1 min-w-0 w-full">
+                        <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors flex-1 min-w-0" title="Clique para abrir no mapa Mapbox">
+                            <span class="material-symbols-outlined text-[16px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
+                            <span class="font-medium truncate group-hover/loc:underline" title="${firstLine}">${firstLine}</span>
+                        </button>
+                        <button class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all flex-shrink-0 cursor-pointer border border-secondary/20" onclick="toggleInlinePoints(this, ${extraCount}, event)" title="Expandir/Recolher pontos">
+                            <span class="btn-text">+${extraCount}</span>
+                            <span class="material-symbols-outlined text-[14px] btn-icon">expand_more</span>
+                        </button>
+                    </div>
+                    <div class="extra-points hidden flex-col gap-1 pt-1 border-t border-outline-variant/30 text-on-surface-variant font-normal text-xs transition-all w-full">
+                        ${extraLinesHtml}
+                    </div>
+                </div>
+            `;
+        } else {
+            const pointText = addressLines[0] || 'Ponto não informado';
+            locationDisplayHtml = `
+                <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir no mapa Mapbox">
+                    <span class="material-symbols-outlined text-[16px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
+                    <span class="font-medium truncate group-hover/loc:underline" title="${pointText}">${pointText}</span>
+                </button>
+            `;
+        }
+
+        const rules = window.ChamadoModel ? window.ChamadoModel.AUDIT_RULES : [];
+
+        const distM = (item.distanciaCalculadaMetros !== undefined && item.distanciaCalculadaMetros !== null) 
+            ? item.distanciaCalculadaMetros 
+            : (window.ChamadoModel ? window.ChamadoModel.calcularDistanciaMetros(item.coordenadaInicial, item.coordenadaReparo) : null);
+        const distTitle = (distM !== null && !isNaN(distM)) ? `Distância Abertura -> Reparo: ${Math.round(distM)} metros` : 'Distância não calculada';
+
+        const getDivergenceSummaryHtml = (ruleIdx) => {
+            const esc = (t) => {
+                if (t === null || t === undefined) return '';
+                return String(t)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            };
+
+            const makeCompareHtml = (iniLabel, iniVal, finLabel, finVal, extraNote = '') => `
+                <div class="flex flex-col gap-1.5 text-[11px] leading-tight">
+                    <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">${iniLabel}:</span>
+                        <span class="font-medium text-amber-200 break-words">${esc(iniVal || 'Não informado')}</span>
+                    </div>
+                    <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">${finLabel}:</span>
+                        <span class="font-medium text-emerald-300 break-words">${esc(finVal || 'Não informado')}</span>
+                    </div>
+                    ${extraNote ? `<div class="text-[10.5px] text-slate-300 italic pt-0.5">${extraNote}</div>` : ''}
+                </div>
+            `;
+
+            switch(ruleIdx) {
+                case 0: // Problema Divergente
+                    return makeCompareHtml('Abertura (Cadastrado)', item.problemaInicial, 'Conclusão (Constatado)', item.problemaEncontrado);
+
+                case 1: // Plaqueta Divergente
+                    return makeCompareHtml('Plaqueta Abertura', item.plaquetaInicial, 'Plaqueta Conclusão', item.plaquetaFinal);
+
+                case 2: // Quantidade Divergente
+                    return makeCompareHtml('Qtd. Abertura', `${item.qtdInicial || 1} ponto(s)`, 'Qtd. Conclusão', `${item.qtdFinal || 1} ponto(s)`);
+
+                case 3: // Distância > 100m
+                    const distTxt = distM !== null && !isNaN(distM) ? `${Math.round(distM)} metros` : (item.formattedDistancia || 'Distância superior a 100m');
+                    return `
+                        <div class="flex flex-col gap-1.5 text-[11px] leading-tight">
+                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-rose-400 block mb-0.5">Distância Medida:</span>
+                                <span class="font-bold text-amber-300 text-xs">${esc(distTxt)}</span>
+                            </div>
+                            <div class="p-1 rounded bg-slate-800/60 text-[10px] text-slate-300">
+                                Limite permitido: <strong>100 metros</strong> entre a abertura e a realização do serviço.
+                            </div>
+                        </div>
+                    `;
+
+                case 4: // Plaqueta Próxima
+                    return `
+                        <div class="flex flex-col gap-1 text-[11px] leading-tight">
+                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-amber-400 block mb-0.5">Proximidade Detectada:</span>
+                                <span class="text-slate-200">Existe outra plaqueta cadastrada a <strong>menos de 20 metros</strong> desta localização.</span>
+                            </div>
+                        </div>
+                    `;
+
+                case 5: // Plaqueta Problemática
+                    return `
+                        <div class="flex flex-col gap-1 text-[11px] leading-tight">
+                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-rose-400 block mb-0.5">Plaqueta: ${esc(item.plaquetaFinal || item.plaquetaInicial || 'Não informada')}</span>
+                                <span class="text-slate-200">Consta duplicada ou possui histórico recorrente recente na base.</span>
+                            </div>
+                        </div>
+                    `;
+
+                case 6: // Anexo Plaqueta Divergente
+                    const ocrTxt = item.textoAuditoriaOCR ? `Texto IA detectado: "${esc(item.textoAuditoriaOCR)}"` : '';
+                    return makeCompareHtml('Plaqueta Informada', item.plaquetaFinal || item.plaquetaInicial, 'Foto / Evidência', ocrTxt || 'Incompatível com a plaqueta informada', 'A imagem anexada da plaqueta divergiu da informação digitada.');
+
+                case 7: // Anexo Faltante
+                    return `
+                        <div class="flex flex-col gap-1 text-[11px] leading-tight">
+                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-amber-400 block mb-0.5">Evidências Pendentes:</span>
+                                <span class="text-slate-200">Algum dos anexos obrigatórios (panorâmica, antes ou depois) não foi enviado.</span>
+                            </div>
+                        </div>
+                    `;
+
+                case 8: // Material Divergente
+                    const matList = (item.materialsList && item.materialsList.length > 0) 
+                        ? item.materialsList 
+                        : (item.formattedMaterialUtilizado ? [item.formattedMaterialUtilizado] : ['Mais de um material informado']);
+                    const matItemsHtml = matList.map(m => `<li class="font-medium text-amber-200 leading-snug py-0.5">${esc(m)}</li>`).join('');
+                    
+                    const ptsCount = (item.pontosDetalhados && Array.isArray(item.pontosDetalhados)) ? item.pontosDetalhados.length : 0;
+                    const numPtsReparados = Math.max(1, ptsCount, Number(item.qtdFinal) || 0, Number(item.qtdInicial) || 0);
+                    
+                    const isPraca = Boolean(item.isPraca);
+                    const analise = (typeof item.analiseMaterialDivergente === 'object') ? item.analiseMaterialDivergente : null;
+
+                    let rodapeHtml = '';
+                    if (analise && analise.hasDivergence && analise.reasons && analise.reasons.length > 0) {
+                        const motivosHtml = analise.reasons.map(r => `<li>${esc(r)}</li>`).join('');
+                        rodapeHtml = `
+                            <div class="p-2 rounded bg-rose-950/90 border border-rose-800/80 text-[10.5px] text-rose-200">
+                                <div class="font-bold text-rose-300 mb-1 flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[15px]">warning</span>
+                                    Divergência detectada pela Whitelist/Regras:
+                                </div>
+                                <ul class="list-disc list-inside space-y-0.5">
+                                    ${motivosHtml}
+                                </ul>
+                            </div>
+                        `;
+                    } else if (isPraca) {
+                        rodapeHtml = `
+                            <div class="p-1 rounded bg-slate-800/60 text-[10px] text-slate-300">
+                                Praça Pública: materiais e componentes autorizados conforme catálogo, sem limitação unitária por ponto.
+                            </div>
+                        `;
+                    } else {
+                        rodapeHtml = `
+                            <div class="p-1 rounded bg-slate-800/60 text-[10px] text-slate-300">
+                                Regra OS Viária: apenas materiais autorizados na Whitelist contratual e respeitando os tetos configurados para <strong>${numPtsReparados} ${numPtsReparados > 1 ? 'pontos' : 'ponto'}</strong>.
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="flex flex-col gap-1.5 text-[11px] leading-tight">
+                            <div class="p-2 rounded bg-slate-800/90 border border-slate-700/80 flex items-center justify-between">
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Pontos Reparados:</span>
+                                <span class="px-2 py-0.5 rounded font-bold text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    ${numPtsReparados} ${numPtsReparados > 1 ? 'pontos' : 'ponto'}
+                                </span>
+                            </div>
+
+                            <div class="p-2 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Materiais Utilizados:</span>
+                                <ul class="list-disc list-inside space-y-1 break-words">
+                                    ${matItemsHtml}
+                                </ul>
+                            </div>
+
+                            ${rodapeHtml}
+                        </div>
+                    `;
+
+                case 9: // Problema Externo
+                    return `
+                        <div class="flex flex-col gap-1 text-[11px] leading-tight">
+                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Problema Encontrado:</span>
+                                <span class="font-medium text-rose-300 break-words">${esc(item.problemaEncontrado || 'Não informado')}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-300">Necessita de intervenção da concessionária externa (CPFL).</div>
+                        </div>
+                    `;
+
+                case 10: // Reincidência 30d
+                    const infoList = item.reincidencia30dInfo || [];
+                    const itemsHtml = infoList.map(r => `
+                        <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80 mb-1 last:mb-0">
+                            <div class="flex items-center justify-between gap-1 mb-0.5">
+                                <span class="text-[10px] uppercase font-bold text-rose-400">Plaqueta: ${esc(r.plaqueta)}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">${r.diasAtras}d atrás</span>
+                            </div>
+                            <div class="text-slate-300 text-[10.5px]">OS Anterior: <strong>${esc(r.protocoloAnterior)}</strong> (${esc(r.dataAnterior || 'Data não informada')})</div>
+                        </div>
+                    `).join('');
+
+                    return `
+                        <div class="flex flex-col gap-1 text-[11px] leading-tight">
+                            <div class="text-[10px] uppercase font-bold text-amber-400 mb-0.5">Reincidência em Menos de 30 Dias:</div>
+                            ${itemsHtml || '<div class="p-1.5 rounded bg-slate-800/90 text-slate-300">Plaqueta reparada recentemente em outra OS.</div>'}
+                        </div>
+                    `;
+
+                case 11: // Poste/Plaqueta Divergente
+                    let postePlaqVinculada = '';
+                    let plaqInformada = item.plaquetaFinal || item.plaquetaInicial || '';
+                    if (item.pontosDetalhados && item.pontosDetalhados.length > 0) {
+                        for (const pt of item.pontosDetalhados) {
+                            if (pt.postePlaquetaVinculada || pt.poste_plaqueta_vinculada) {
+                                postePlaqVinculada = pt.postePlaquetaVinculada || pt.poste_plaqueta_vinculada;
+                                if (pt.plaquetaFinal || pt.plaqueta) plaqInformada = pt.plaquetaFinal || pt.plaqueta;
+                                break;
+                            }
+                        }
+                    }
+                    if (!postePlaqVinculada && item.rawPontosFinal && Array.isArray(item.rawPontosFinal)) {
+                        for (const pt of item.rawPontosFinal) {
+                            if (pt && pt.poste_plaqueta_vinculada) {
+                                postePlaqVinculada = pt.poste_plaqueta_vinculada;
+                                if (pt.plaqueta) plaqInformada = pt.plaqueta;
+                                break;
+                            }
+                        }
+                    }
+                    return makeCompareHtml(
+                        'Plaqueta do Poste Selecionado', 
+                        postePlaqVinculada || 'Plaqueta A (Vinculada)', 
+                        'Plaqueta Digitada pelo Técnico', 
+                        plaqInformada || 'Plaqueta B', 
+                        'O poste aéreo clicado pelo operador já possuía uma plaqueta vinculada diferente da digitada.'
+                    );
+
+                case 12: // OS Rejeitada
+                    const motivoRej = (
+                        item.justificativaStatus
+                        || item.raw?.justificativa_status
+                        || item.rawRow?.justificativa_status
+                        || item.motivo_rejeicao
+                        || item.motivoAprovacao
+                        || item.motivo
+                        || ''
+                    ).trim() || 'Motivo não informado';
+                    return `
+                        <div class="flex flex-col gap-1 text-[11px] leading-tight">
+                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-rose-400 block mb-0.5">Status: Rejeitada / Recusada</span>
+                                <span class="text-slate-200">Motivo: <strong>${esc(motivoRej)}</strong></span>
+                            </div>
+                            <div class="text-[10px] text-slate-300">Esta OS foi rejeitada e requer avaliação detalhada em auditoria.</div>
+                        </div>
+                    `;
+
+                case 13: // Sessão > 6h (Exclusivo Praças)
+                    const sessoesExcedentes = item.sessoesAcima6hInfo || [];
+                    const sessoesDetalhesHtml = sessoesExcedentes.map(s => {
+                        const durH = (s.duracao_minutos / 60).toFixed(1);
+                        return `
+                            <div class="p-1 rounded bg-slate-800/80 border border-slate-700/60 flex items-center justify-between text-[10.5px]">
+                                <span>Sessão #${s.numero || 1} (${s.inicioStr || 'Início'} às ${s.fimStr || 'Fim'})</span>
+                                <strong class="text-rose-400 font-bold">${durH}h (${s.duracao_minutos} min)</strong>
+                            </div>
+                        `;
+                    }).join('');
+                    return `
+                        <div class="flex flex-col gap-1 text-[11px] leading-tight">
+                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                                <span class="text-[10px] uppercase font-bold text-amber-400 block mb-0.5">Alerta de Duração de Sessão</span>
+                                <div class="text-slate-200">Esta praça possui <strong>${sessoesExcedentes.length} sessão(ões)</strong> com duração superior a 6 horas contínuas.</div>
+                            </div>
+                            <div class="flex flex-col gap-1 mt-0.5">
+                                ${sessoesDetalhesHtml}
+                            </div>
+                        </div>
+                    `;
+
+                default:
+                    return '';
+            }
+        };
+
+        const isPracaItem = Boolean(item.isPraca);
+        const renderBadge = (isTrue, ruleIdx, titleAttr = '') => {
+            // Regra: Colunas exclusivas de OS viária (0: Problema Div, 1: Plaqueta Div, 2: Qtd Div, 4: Plaqueta Próxima, 5: Plaqueta Problemática, 6: Anexo Plaqueta Div)
+            // Caso seja praça, a linha não deve nem aparecer S ou N, deve ficar em branco.
+            const viariaOnlyCols = [0, 1, 2, 4, 5, 6];
+            if (isPracaItem && viariaOnlyCols.includes(ruleIdx)) {
+                return '';
+            }
+
+            // Regra: Colunas exclusivas de Praça (13: Sessão > 6h?)
+            // Se NÃO for praça, deve ficar em branco (não se aplica a OS viária)
+            if (!isPracaItem && ruleIdx === 13) {
+                return '';
+            }
+
+            if (!isTrue) {
+                return `<span class="audit-badge audit-n" ${titleAttr ? `title="${titleAttr}"` : ''}>N</span>`;
+            }
+            const rule = (rules && ruleIdx >= 0 && ruleIdx < rules.length) ? rules[ruleIdx] : null;
+            const label = rule ? rule.label : 'Critério Disparado';
+            const safeLabel = label ? label.replace(/"/g, '&quot;') : '';
+            const summaryHtml = getDivergenceSummaryHtml(ruleIdx);
+            
+            let b64Attr = '';
+            let safeSummary = '';
+            if (summaryHtml) {
+                try {
+                    b64Attr = `data-audit-html-b64="${btoa(unescape(encodeURIComponent(summaryHtml)))}"`;
+                } catch(e) {
+                    safeSummary = summaryHtml.replace(/"/g, '&quot;');
+                }
+            } else if (rule && rule.explicacao) {
+                safeSummary = rule.explicacao.replace(/"/g, '&quot;');
+            }
+            const combinedTitle = titleAttr ? `${titleAttr} | Critério: ${label}` : `Critério: ${label}`;
+
+            return `<span class="audit-badge audit-s cursor-help" ${b64Attr ? b64Attr : (safeSummary ? `data-audit-explicacao="${safeSummary}"` : '')} data-audit-title="Critério: ${safeLabel}" title="${combinedTitle}" onclick="event.stopPropagation()">S</span>`;
+        };
+
+        const isCompleted = item.isAuditoriaConcluida;
+        const isModoRotaAtivo = !!(window.modoSelecaoRotaAuditoria);
+        const rawCoord = item.coordenadaReparo || item.coordenadaInicial;
+        const coordPair = window.ChamadoModel ? window.ChamadoModel.formatCoordPair(rawCoord) : { lat: 0, lng: 0 };
+        const lat = coordPair.lat || 0;
+        const lng = coordPair.lng || 0;
+        const isChecked = !!(window.selectedOSsParaRota && window.selectedOSsParaRota.has(item.protocolo || item.id));
+        const firstAddr = (addressLines && addressLines[0]) ? addressLines[0].replace(/"/g, '&quot;') : '';
+        const safeTecnico = (item.tecnico || item.operadorFinalizacao || '').replace(/"/g, '&quot;');
+        const safeProb = (item.problemaEncontrado || item.problemaInicial || '').replace(/"/g, '&quot;');
+        const safePlaq = (item.plaquetaFinal || item.plaquetaInicial || '').replace(/"/g, '&quot;');
+
+        const checkboxTdHtml = `
+            <td class="td-checkbox-rota ${isModoRotaAtivo ? '' : 'hidden'} py-3 px-2 text-center align-middle" onclick="event.stopPropagation()">
+                <input type="checkbox" class="chk-item-rota-auditoria w-4 h-4 text-emerald-600 rounded border-outline-variant focus:ring-emerald-500 cursor-pointer" 
+                    ${isChecked ? 'checked' : ''}
+                    data-id="${item.id}"
+                    data-protocolo="${item.protocolo}"
+                    data-lat="${lat}"
+                    data-lng="${lng}"
+                    data-endereco="${firstAddr}"
+                    data-tecnico="${safeTecnico}"
+                    data-problema="${safeProb}"
+                    data-plaqueta="${safePlaq}"
+                    data-data="${item.formattedDateConclusaoShort || ''}"
+                    onchange="window.toggleItemRotaAuditoria(this, event)" />
+            </td>
+        `;
+
+        const isRejeitadaItem = Boolean(item.isRejeitada || item.normalizedStatus === 'rejeitada');
+
+        return `
+            <tr class="border-b border-outline-variant hover:bg-surface-container-low transition-all duration-200 cursor-pointer group hover:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.1)] hover:-translate-y-[1px] relative z-0 hover:z-10 bg-surface-container-lowest align-middle ${isCompleted ? 'opacity-70' : ''}" data-id="${item.protocolo || item.id}" data-completed="${isCompleted}" data-rejeitada="${isRejeitadaItem}" onclick="window.abrirDetalhesOSModal('${item.protocolo || item.id}')">
+                ${checkboxTdHtml}
+                <td class="py-3 px-4 font-medium whitespace-nowrap truncate align-middle text-on-surface">${item.protocolo}</td>
+                <td class="py-3 px-3 text-on-surface-variant whitespace-nowrap truncate align-middle">${item.formattedDateConclusaoShort || item.formattedDateAberturaShort || ''}</td>
+                <td class="py-3 px-4 whitespace-nowrap truncate align-middle">${locationDisplayHtml}</td>
+                
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="0">${renderBadge(item.isProblemaDivergente, 0)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="1">${renderBadge(item.isPlaquetaDivergente, 1)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="2">${renderBadge(item.isQuantidadeDivergente, 2)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="3">${renderBadge(item.isDistanciaAcima100m, 3, distTitle)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="4">${renderBadge(item.isOutraPlaquetaProxima, 4)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="5">${renderBadge(item.isPlaquetaProblematica, 5)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="6">${renderBadge(item.isPrecisaAnexarFoto, 6)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="7">${renderBadge(item.isAnexoFaltante, 7)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="8">${renderBadge(item.isMaterialDivergente, 8)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="9">${renderBadge(item.isProblemaExterno, 9)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="10">${renderBadge(item.isReincidencia30d, 10)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="11">${renderBadge(item.isPostePlaquetaDivergente, 11)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="12">${renderBadge(isRejeitadaItem, 12)}</td>
+                <td class="col-audit py-3 px-1 text-center align-middle border-l border-outline-variant/20" data-audit-col="13">${renderBadge(item.isSessaoAcima6h, 13)}</td>
+                
+                <td class="py-3 px-3 whitespace-nowrap truncate text-center align-middle border-l border-outline-variant/20">
+                    <div class="flex items-center justify-center gap-1 action-buttons">
+                        ${this.isManutentorUser() ? `
+                            <span class="text-[11px] text-on-surface-variant/40 font-medium" title="Apenas administradores podem concluir auditoria">—</span>
+                        ` : `
+                            <button class="p-1.5 rounded-lg hover:bg-amber-50 text-amber-600 hover:text-amber-700 transition-colors cursor-pointer" onclick="window.osController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" title="Corrigir Plaqueta / Coordenada / Poste">
+                                <span class="material-symbols-outlined text-[18px]">edit_location_alt</span>
+                            </button>
+                            ${isCompleted ? `
+                            <button class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors btn-uncomplete cursor-pointer" onclick="desfazerAuditoria(this, event)" title="Desfazer Auditoria">
+                                <span class="material-symbols-outlined text-[18px]">undo</span>
+                            </button>
+                            ` : `
+                            <button class="p-1.5 rounded-lg hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 transition-colors btn-complete cursor-pointer" onclick="concluirAuditoria(this, event)" title="Concluir Auditoria">
+                                <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                            </button>
+                            `}
+                        `}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    /**
+     * Renders Completed Services Table for Praças ('P')
+     */
+    /**
+     * Renders Completed Services Table for Praças ('P')
+     */
+    renderPracaTable(auditList = null) {
+        const tbody = document.querySelector('#praca-services-table tbody');
+        if (!tbody) return;
+
+        const listToUse = (Array.isArray(auditList) && auditList.length > 0)
+            ? auditList
+            : (this.pracaServicesList || []);
+
+        const emptyRowHtml = `
+            <tr id="no-praca-results" class="${listToUse.length === 0 ? '' : 'hidden'}">
+                <td colspan="7" class="py-8 text-center text-on-surface-variant/70 font-medium bg-surface-container-lowest">
+                    <div class="flex flex-col items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[24px] text-on-surface-variant/40">filter_alt_off</span>
+                        <span class="text-xs">Nenhum serviço em praça encontrado.</span>
+                        <button class="text-secondary font-label-md text-xs hover:underline mt-0.5 cursor-pointer" onclick="clearAllPracaFilters()">Limpar filtros de praça</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+
+        const rowsHtml = listToUse.map(item => this.createCompletedRowHtml(item, true)).join('');
+        tbody.innerHTML = emptyRowHtml + rowsHtml;
+
+        // Update count badge
+        const badge = document.getElementById('praca-badge-count');
+        if (badge) {
+            badge.textContent = `${listToUse.length} Registros`;
+        }
+    }
+
+    /**
+     * Renders Completed Services Table rows using Finalization/Conclusao data
+     */
+    /**
+     * Carrega serviços concluídos (viário) de forma paginada do Supabase sem limitação de 45 dias
+     */
+    async loadCompletedTablePaged(page = 1) {
+        if (!this.service || typeof this.service.getCompletedViariaChamadosPaged !== 'function') {
+            console.warn('⚠️ [OSController] getCompletedViariaChamadosPaged não disponível');
+            return;
+        }
+
+        this.completedPagination.isLoading = true;
+        this.completedPagination.page = page;
+        this.renderCompletedTableLoading();
+
+        try {
+            const remoteSmart = (this.isSmartSearchActive() && window.SmartSearchEngine && typeof window.SmartSearchEngine.toRemoteFilters === 'function')
+                ? window.SmartSearchEngine.toRemoteFilters(this.smartSearchState)
+                : { protocolo: '', protocolPrefix: '', plaqueta: '', material: '', problema: '', dataInicio: null, dataFim: null };
+
+            // Obter valores atuais dos filtros da interface (mesclando filtros de coluna com a Smart Search Bar)
+            const protocolo = (window.compProtocolSearchQuery || '').trim() || remoteSmart.protocolo || '';
+            const protocolPrefix = window.compProtocolPrefix || remoteSmart.protocolPrefix || '';
+            const plaqueta = (window.compPlaquetaSearchQuery || '').trim() || remoteSmart.plaqueta || '';
+            const material = (window.compMaterialSearchQuery || '').trim() || remoteSmart.material || '';
+            const colProblema = (window.compActiveProblemFilter && window.compActiveProblemFilter.length === 1 && window.compActiveProblemFilter[0] !== 'all')
+                ? window.compActiveProblemFilter[0]
+                : '';
+            const problema = colProblema || remoteSmart.problema || '';
+
+            // Filtros de Data
+            let dataInicio = null;
+            let dataFim = null;
+            if (typeof window.getCompActiveDateRange === 'function') {
+                const range = window.getCompActiveDateRange();
+                if (range) {
+                    dataInicio = range.startIso;
+                    dataFim = range.endIso;
+                }
+            }
+            if (!dataInicio && !dataFim && (remoteSmart.dataInicio || remoteSmart.dataFim)) {
+                dataInicio = remoteSmart.dataInicio;
+                dataFim = remoteSmart.dataFim;
+            }
+
+            const res = await this.service.getCompletedViariaChamadosPaged({
+                page: this.completedPagination.page,
+                pageSize: this.completedPagination.pageSize,
+                protocolo,
+                protocolPrefix,
+                plaqueta,
+                material,
+                problema,
+                dataInicio,
+                dataFim
+            });
+
+            this.completedPagination.items = res.data || [];
+            this.completedPagination.total = res.total || 0;
+            this.completedPagination.totalPages = res.totalPages || 1;
+            this.completedPagination.page = res.page || page;
+
+            this.rebuildItemsIndex();
+            // Renderiza tabela com os dados recebidos
+            this.renderCompletedTable(this.completedPagination.items, false);
+            this.renderCompletedPaginationControls();
+            this.applySmartFilterOnCompletedTable();
+            this.updateAuditoriaSmartSummary();
+        } catch (err) {
+            console.error('❌ [OSController] Erro ao carregar página de serviços concluídos:', err);
+            this.renderCompletedTable([], false);
+            this.renderCompletedPaginationControls();
+        } finally {
+            this.completedPagination.isLoading = false;
+        }
+    }
+
+    renderCompletedTableLoading() {
+        const tbody = document.querySelector('#completed-services-table tbody');
+        if (!tbody) return;
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="py-12 text-center text-on-surface-variant font-medium bg-surface-container-lowest">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                        <div class="w-7 h-7 border-3 border-secondary/30 border-t-secondary rounded-full animate-spin"></div>
+                        <span class="text-xs text-on-surface-variant/80">Carregando serviços finalizados do banco de dados...</span>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    renderCompletedPaginationControls() {
+        const container = document.getElementById('completed-pagination-controls');
+        if (!container) return;
+
+        const { page, totalPages, total, pageSize } = this.completedPagination;
+
+        if (total === 0) {
+            container.innerHTML = `
+                <div class="flex items-center justify-between w-full px-4 py-3 text-xs text-on-surface-variant bg-surface-container-low/50 border-t border-outline-variant rounded-b-lg">
+                    <span>Nenhum registro encontrado</span>
+                    <span>Página 0 de 0</span>
+                </div>
+            `;
+            return;
+        }
+
+        const startIdx = (page - 1) * pageSize + 1;
+        const endIdx = Math.min(page * pageSize, total);
+
+        let paginationButtonsHtml = '';
+        const maxVisibleButtons = 5;
+        let startPage = Math.max(1, page - Math.floor(maxVisibleButtons / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisibleButtons - 1);
+        if (endPage - startPage + 1 < maxVisibleButtons) {
+            startPage = Math.max(1, endPage - maxVisibleButtons + 1);
+        }
+
+        if (startPage > 1) {
+            paginationButtonsHtml += `<button type="button" onclick="window.irParaPaginaServicosConcluidos(1)" class="px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary font-medium transition-colors cursor-pointer">1</button>`;
+            if (startPage > 2) {
+                paginationButtonsHtml += `<span class="px-1 text-on-surface-variant text-xs">...</span>`;
+            }
+        }
+
+        for (let p = startPage; p <= endPage; p++) {
+            const isActive = p === page;
+            const activeCls = isActive 
+                ? 'bg-secondary text-on-secondary font-bold border-secondary shadow-2xs' 
+                : 'bg-surface-container-high hover:bg-secondary/15 hover:text-secondary text-on-surface border-outline-variant/60 font-medium cursor-pointer';
+            paginationButtonsHtml += `<button type="button" onclick="window.irParaPaginaServicosConcluidos(${p})" class="px-2.5 py-1 text-xs rounded border ${activeCls} transition-colors">${p}</button>`;
+        }
+
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                paginationButtonsHtml += `<span class="px-1 text-on-surface-variant text-xs">...</span>`;
+            }
+            paginationButtonsHtml += `<button type="button" onclick="window.irParaPaginaServicosConcluidos(${totalPages})" class="px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary font-medium transition-colors cursor-pointer">${totalPages}</button>`;
+        }
+
+        container.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-3 w-full px-4 py-3 bg-surface-container-low/50 border-t border-outline-variant rounded-b-lg">
+                <div class="flex items-center gap-3 text-xs text-on-surface-variant">
+                    <span>Exibindo <strong>${startIdx}–${endIdx}</strong> de <strong>${total.toLocaleString('pt-BR')}</strong> OSs concluídas</span>
+                    <span class="text-outline-variant">•</span>
+                    <div class="flex items-center gap-1.5">
+                        <label for="comp-page-size-select" class="text-[11px] text-on-surface-variant">Linhas por página:</label>
+                        <select id="comp-page-size-select" onchange="window.alterarTamanhoPaginaServicosConcluidos(this.value)" class="text-xs bg-surface-container-lowest border border-outline-variant rounded px-2 py-0.5 text-on-surface cursor-pointer focus:ring-1 focus:ring-secondary outline-none">
+                            <option value="10" ${pageSize === 10 ? 'selected' : ''}>10</option>
+                            <option value="20" ${pageSize === 20 ? 'selected' : ''}>20</option>
+                            <option value="50" ${pageSize === 50 ? 'selected' : ''}>50</option>
+                            <option value="100" ${pageSize === 100 ? 'selected' : ''}>100</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="window.irParaPaginaServicosConcluidos(${page - 1})" ${page <= 1 ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer" title="Página Anterior">
+                        <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+                        <span>Anterior</span>
+                    </button>
+                    <div class="flex items-center gap-1">
+                        ${paginationButtonsHtml}
+                    </div>
+                    <button type="button" onclick="window.irParaPaginaServicosConcluidos(${page + 1})" ${page >= totalPages ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer" title="Próxima Página">
+                        <span>Próxima</span>
+                        <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    renderCompletedTable(auditList = null) {
+        const tbody = document.querySelector('#completed-services-table tbody');
+        if (!tbody) return;
+
+        const listToUse = (Array.isArray(auditList) && auditList.length > 0)
+            ? auditList
+            : (this.viariaConcludedList || []);
+
+        const emptyRowHtml = `
+            <tr id="no-completed-results" class="${listToUse.length === 0 ? '' : 'hidden'}">
+                <td colspan="8" class="py-8 text-center text-on-surface-variant/70 font-medium bg-surface-container-lowest">
+                    <div class="flex flex-col items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[24px] text-on-surface-variant/40">filter_alt_off</span>
+                        <span class="text-xs">Nenhum serviço finalizado encontrado.</span>
+                        <button class="text-secondary font-label-md text-xs hover:underline mt-0.5 cursor-pointer" onclick="clearAllCompFilters()">Limpar filtros de serviços</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+
+        const rowsHtml = listToUse.map(item => this.createCompletedRowHtml(item, false)).join('');
+        tbody.innerHTML = emptyRowHtml + rowsHtml;
+
+        // Update count badge
+        const badge = document.getElementById('completed-services-count-badge') || document.querySelector('#completed-services-table')?.closest('.col-span-12')?.querySelector('.px-2\\.5');
+        if (badge) {
+            const count = (this.completedPagination && this.completedPagination.total > 0) 
+                ? this.completedPagination.total 
+                : listToUse.length;
+            badge.textContent = `${count.toLocaleString('pt-BR')} Registros`;
+        }
+    }
+
+    /**
+     * Renders Demandas Emergenciais Table (Atendimento Direto)
+     */
+    renderEmergenciaTable(auditList = null) {
+        const tbody = document.querySelector('#emergencia-services-table tbody');
+        if (!tbody) return;
+
+        const listToUse = (Array.isArray(auditList) && auditList.length > 0)
+            ? auditList
+            : (this.emergenciaServicesList || []);
+
+        const emptyRowHtml = `
+            <tr id="no-emergencia-results" class="${listToUse.length === 0 ? '' : 'hidden'}">
+                <td colspan="7" class="py-8 text-center text-on-surface-variant/70 font-medium bg-surface-container-lowest">
+                    <div class="flex flex-col items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[24px] text-amber-500/60">electric_bolt</span>
+                        <span class="text-xs">Nenhuma demanda emergencial / atendimento direto encontrado.</span>
+                    </div>
+                </td>
+            </tr>
+        `;
+
+        const rowsHtml = listToUse.map(item => this.createEmergenciaRowHtml(item)).join('');
+        tbody.innerHTML = emptyRowHtml + rowsHtml;
+
+        // Update count badge
+        const badge = document.getElementById('emergencia-badge-count');
+        if (badge) {
+            badge.textContent = `${listToUse.length} Registros`;
+        }
+    }
+
+    /**
+     * Generates HTML string for single Demandas Emergenciais row
+     */
+    createEmergenciaRowHtml(item) {
+        return this.createCompletedRowHtml(item, false);
+    }
+
+    /**
+     * Generates HTML string for single completed service row using finalization fields
+     */
+    createCompletedRowHtml(item, isPraca = false) {
+        // Finalization Plaqueta / Praça
+        const plaquetaFinal = item.plaquetaFinal || item.plaquetaInicial || 'Não informada';
+        const pracaNome = item.pracaNome || item.bairro || item.endereco || plaquetaFinal || 'Praça Pública';
+        const col2Text = isPraca ? pracaNome : plaquetaFinal;
+        const col2Class = isPraca ? 'text-secondary' : 'text-primary';
+        
+        // Finalization Coordinate (coordenada_reparo or coordenada_inicial)
+        const rawCoord = item.coordenadaReparo || item.coordenadaInicial;
+        const coordPair = window.ChamadoModel.formatCoordPair(rawCoord);
+        const lat = coordPair.lat;
+        const lng = coordPair.lng;
+
+        // Finalization Material (material_utilizado)
+        const rawMat = item.materialUtilizado || item.material_utilizado || item.formattedMaterialUtilizado;
+        const materialsList = (item.materialsList && Array.isArray(item.materialsList) && item.materialsList.length > 0)
+            ? item.materialsList
+            : (window.ChamadoModel ? window.ChamadoModel.parseMaterialsList(rawMat) : (rawMat ? [String(rawMat)] : []));
+        let materialsDisplayHtml = '';
+
+        if (materialsList.length > 1) {
+            const firstMat = materialsList[0];
+            const extraCount = materialsList.length - 1;
+            const extraMatsHtml = materialsList.slice(1).map(mat => `
+                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/60 w-full min-w-0" title="${mat}">
+                    <span class="material-symbols-outlined text-[13px] text-slate-400 flex-shrink-0">build</span>
+                    <span class="truncate">${mat}</span>
+                </div>
+            `).join('');
+
+            materialsDisplayHtml = `
+                <div class="flex flex-col gap-1 w-full text-left">
+                    <div class="flex items-center gap-1.5 min-w-0 w-full">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="${firstMat}">
+                            <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                            <span class="truncate">${firstMat}</span>
+                        </span>
+                        <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all flex-shrink-0 cursor-pointer active:scale-95 border border-secondary/20" onclick="toggleInlinePoints(this, ${extraCount}, event)" title="Expandir/Recolher materiais">
+                            <span class="btn-text">+${extraCount}</span>
+                            <span class="material-symbols-outlined text-[14px] btn-icon">expand_more</span>
+                        </button>
+                    </div>
+                    <div class="extra-points hidden flex-col gap-1 pt-1 border-t border-outline-variant/30 transition-all w-full">
+                        ${extraMatsHtml}
+                    </div>
+                </div>
+            `;
+        } else if (materialsList.length === 1) {
+            const singleMat = materialsList[0];
+            materialsDisplayHtml = `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="${singleMat}">
+                    <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                    <span class="truncate">${singleMat}</span>
+                </span>
+            `;
+        } else {
+            materialsDisplayHtml = `
+                <span class="text-on-surface-variant/70 italic text-xs font-medium">Nenhum material</span>
+            `;
+        }
+        
+        // Finalization Quantity (qtd_final)
+        const qtdFinal = item.qtdFinal || item.qtdInicial || 1;
+        const qtdTdHtml = isPraca ? '' : `<td class="py-3 px-4 text-center font-semibold text-on-surface align-middle">${qtdFinal}</td>`;
+
+        // Finalization Problem (problema_encontrado)
+        const selectedProblemVal = item.problemEncontradoSelectValue || item.problemaEncontrado || item.problemaInicial || 'Outros problemas';
+        const rawProblemText = item.problemaEncontrado || item.problemaInicial || 'Outros problemas';
+        const problemText = (window.ChamadoModel && window.ChamadoModel.formatLocationText) 
+            ? window.ChamadoModel.formatLocationText(rawProblemText) 
+            : String(rawProblemText).trim();
+        const probLower = problemText.toLowerCase();
+
+        let problemBgColor = 'bg-[#f3f4f6] text-[#374151]';
+        if (probLower.includes('queimada') || probLower.includes('apagada') || probLower.includes('intermitente') || probLower.includes('sem luz')) {
+            problemBgColor = 'bg-[#fef3c7] text-[#92400e]';
+        } else if (probLower.includes('acesa')) {
+            problemBgColor = 'bg-[#dbeafe] text-[#1e40af]';
+        } else if (probLower.includes('quebrada') || probLower.includes('braço') || probLower.includes('braco') || probLower.includes('danificada')) {
+            problemBgColor = 'bg-[#ffedd5] text-[#9a3412]';
+        } else if (probLower.includes('nenhum')) {
+            problemBgColor = 'bg-[#d1fae5] text-[#065f46]';
+        }
+
+        // Finalization Date (data_conclusao)
+        const dateConclusaoText = item.formattedDateConclusaoShort || item.formattedDateShort;
+
+        const distM = (item.distanciaCalculadaMetros !== undefined && item.distanciaCalculadaMetros !== null) 
+            ? item.distanciaCalculadaMetros 
+            : (window.ChamadoModel ? window.ChamadoModel.calcularDistanciaMetros(item.coordenadaInicial, item.coordenadaReparo) : null);
+        let distBadgeTable = '';
+        if (distM !== null && !isNaN(distM) && !item.isDireto) {
+            const distTxt = distM < 1000 ? `${Math.round(distM)}m` : `${(distM/1000).toFixed(1)}km`;
+            const colorCls = distM > 100 ? 'bg-rose-100 text-rose-800 border-rose-200 font-bold' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            distBadgeTable = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-mono border ${colorCls} mt-1" title="Distância entre a abertura e o reparo"><span class="material-symbols-outlined text-[11px]">straighten</span>${distTxt}</span>`;
+        }
+
+        // Multi-point Repair Coordinates Display
+        const coordsList = item.coordenadasReparoList || [];
+        let coordsDisplayHtml = '';
+
+        if (coordsList.length > 1) {
+            const firstCoord = coordsList[0];
+            const extraCoordCount = coordsList.length - 1;
+
+            const extraCoordsHtml = coordsList.slice(1).map((c, idx) => `
+                <button onclick="window.abrirMapaPonto('${item.id}', ${c.index !== undefined ? c.index : idx + 1}, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100/90 text-slate-800 hover:text-secondary border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 w-full text-left" title="Abrir Ponto #${(c.index !== undefined ? c.index : idx + 1) + 1} no mapa Mapbox">
+                    <span class="material-symbols-outlined text-[15px] text-secondary flex-shrink-0">location_on</span>
+                    <span class="truncate font-semibold">${c.lat}, ${c.lng}</span>
+                </button>
+            `).join('');
+
+            coordsDisplayHtml = `
+                <div class="flex flex-col gap-1 w-full text-left">
+                    <div class="flex items-center gap-1.5 min-w-0 w-full">
+                        <button onclick="window.abrirMapaPonto('${item.id}', ${firstCoord.index || 0}, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100/90 text-slate-800 hover:text-secondary border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 flex-1 text-left" title="Clique para abrir no mapa Mapbox">
+                            <span class="material-symbols-outlined text-[15px] text-secondary flex-shrink-0">location_on</span>
+                            <span class="truncate font-semibold">${firstCoord.lat}, ${firstCoord.lng}</span>
+                            ${distBadgeTable}
+                        </button>
+                        <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all flex-shrink-0 cursor-pointer active:scale-95 border border-secondary/20" onclick="toggleInlinePoints(this, ${extraCoordCount}, event)" title="Expandir/Recolher coordenadas">
+                            <span class="btn-text">+${extraCoordCount}</span>
+                            <span class="material-symbols-outlined text-[14px] btn-icon">expand_more</span>
+                        </button>
+                    </div>
+                    <div class="extra-points hidden flex-col gap-1 pt-1 border-t border-outline-variant/30 transition-all w-full">
+                        ${extraCoordsHtml}
+                    </div>
+                </div>
+            `;
+        } else {
+            coordsDisplayHtml = `
+                <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100/90 text-slate-800 hover:text-secondary border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 max-w-full text-left" title="Clique para abrir no mapa Mapbox">
+                    <span class="material-symbols-outlined text-[15px] text-secondary flex-shrink-0">location_on</span>
+                    <span class="truncate font-semibold">${lat}, ${lng}</span>
+                    ${distBadgeTable}
+                </button>
+            `;
+        }
+
+        // Multi-point Plaqueta Display
+        const plaquetasList = (item.plaquetasFinalList && item.plaquetasFinalList.length > 0) 
+            ? item.plaquetasFinalList 
+            : [col2Text];
+
+        let col2TdHtml = '';
+        if (!isPraca && plaquetasList.length > 1) {
+            const firstPlq = plaquetasList[0];
+            const extraPlqCount = plaquetasList.length - 1;
+
+            const extraPlqsHtml = plaquetasList.slice(1).map(plq => `
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-slate-100/90 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] w-full min-w-0" title="${plq}">
+                    <span class="material-symbols-outlined text-[15px] text-primary/70 flex-shrink-0">tag</span>
+                    <span class="truncate">${plq}</span>
+                </div>
+            `).join('');
+
+            col2TdHtml = `
+                <td class="py-3 px-4 align-middle">
+                    <div class="flex flex-col gap-1 w-full text-left">
+                        <div class="flex items-center gap-1.5 min-w-0 w-full">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-slate-100/90 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="${firstPlq}">
+                                <span class="material-symbols-outlined text-[15px] text-primary/70 flex-shrink-0">tag</span>
+                                <span class="truncate">${firstPlq}</span>
+                            </span>
+                            <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-all flex-shrink-0 cursor-pointer active:scale-95 border border-primary/20" onclick="toggleInlinePoints(this, ${extraPlqCount}, event)" title="Expandir/Recolher plaquetas">
+                                <span class="btn-text">+${extraPlqCount}</span>
+                                <span class="material-symbols-outlined text-[14px] btn-icon">expand_more</span>
+                            </button>
+                        </div>
+                        <div class="extra-points hidden flex-col gap-1 pt-1 border-t border-outline-variant/30 transition-all w-full">
+                            ${extraPlqsHtml}
+                        </div>
+                    </div>
+                </td>
+            `;
+        } else if (isPraca) {
+            col2TdHtml = `
+                <td class="py-3 px-4 align-middle">
+                    <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1.5 text-on-surface hover:text-secondary group/loc text-left cursor-pointer transition-colors w-full min-w-0" title="Clique para abrir a localização no mapa Mapbox">
+                        <span class="material-symbols-outlined text-[16px] text-secondary group-hover/loc:scale-110 transition-transform flex-shrink-0">location_on</span>
+                        <span class="font-semibold text-secondary truncate group-hover/loc:underline" title="${col2Text}">${col2Text}</span>
+                    </button>
+                </td>
+            `;
+        } else {
+            col2TdHtml = `
+                <td class="py-3 px-4 align-middle">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-slate-100/90 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="${col2Text}">
+                        <span class="material-symbols-outlined text-[15px] text-primary/70 flex-shrink-0">tag</span>
+                        <span class="truncate">${col2Text}</span>
+                    </span>
+                </td>
+            `;
+        }
+
+        // Protocol Cell
+        const protocolTdHtml = `<td class="py-3 px-4 font-medium text-on-surface whitespace-nowrap truncate align-middle">${item.protocolo}</td>`;
+
+        // Status Badge for Praça Services
+        let statusBadgeClass = 'bg-slate-100 text-slate-700 border border-slate-300';
+        if (item.normalizedStatus === 'aberto') statusBadgeClass = 'bg-sky-100 text-sky-800 border border-sky-300';
+        if (item.normalizedStatus === 'bloqueada') statusBadgeClass = 'bg-amber-100 text-amber-900 border border-amber-300 font-bold';
+        if (item.normalizedStatus === 'em_andamento') statusBadgeClass = 'bg-amber-100 text-amber-800 border border-amber-300';
+        if (item.statusBadgeLabel === 'Iniciado') statusBadgeClass = 'bg-blue-100 text-blue-800 border border-blue-300';
+        if (item.normalizedStatus === 'concluida') statusBadgeClass = 'bg-[#dcfce7] text-[#166534]';
+        if (item.normalizedStatus === 'cancelada') statusBadgeClass = 'bg-slate-200 text-slate-700';
+        if (item.normalizedStatus === 'rejeitada') statusBadgeClass = 'bg-rose-100 text-rose-800 border border-rose-300';
+        if (item.normalizedStatus === 'pendente') statusBadgeClass = 'bg-purple-100 text-purple-800 border border-purple-300';
+
+        const statusBadgeHtml = `
+            <span class="status-badge px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[140px] transition-colors ${statusBadgeClass}" data-status="${item.normalizedStatus}">
+                ${item.statusBadgeLabel || item.status || 'Concluída'}
+            </span>
+        `;
+
+        const lastColHtml = isPraca ? `
+            <td class="py-3 px-4 whitespace-nowrap truncate align-middle" data-status-value="${item.normalizedStatus}">
+                ${statusBadgeHtml}
+            </td>
+        ` : `
+            <td class="py-3 px-4 align-middle">
+                ${materialsDisplayHtml}
+            </td>
+        `;
+
+        const isModoRotaAtivo = !!(window.modoSelecaoRotaAuditoria);
+        const isChecked = !!(window.selectedOSsParaRota && window.selectedOSsParaRota.has(item.protocolo || item.id));
+        const safeAddr = (item.endereco || item.bairro || '').replace(/"/g, '&quot;');
+        const safeTecnico = (item.tecnico || item.operadorFinalizacao || '').replace(/"/g, '&quot;');
+        const safeProb = (item.problemaEncontrado || item.problemaInicial || '').replace(/"/g, '&quot;');
+        const safePlaq = (item.plaquetaFinal || item.plaquetaInicial || '').replace(/"/g, '&quot;');
+
+        const checkboxTdHtml = `
+            <td class="td-checkbox-rota ${isModoRotaAtivo ? '' : 'hidden'} py-3 px-2 text-center align-middle" onclick="event.stopPropagation()">
+                <input type="checkbox" class="chk-item-rota-auditoria w-4 h-4 text-emerald-600 rounded border-outline-variant focus:ring-emerald-500 cursor-pointer" 
+                    ${isChecked ? 'checked' : ''}
+                    data-id="${item.id}"
+                    data-protocolo="${item.protocolo}"
+                    data-lat="${lat || 0}"
+                    data-lng="${lng || 0}"
+                    data-endereco="${safeAddr}"
+                    data-tecnico="${safeTecnico}"
+                    data-problema="${safeProb}"
+                    data-plaqueta="${safePlaq}"
+                    data-data="${dateConclusaoText || ''}"
+                    onchange="window.toggleItemRotaAuditoria(this, event)" />
+            </td>
+        `;
+
+        return `
+            <tr class="border-b border-outline-variant hover:bg-surface-container-low transition-all duration-200 cursor-pointer group hover:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.1)] relative z-0 hover:z-10 bg-surface-container-lowest align-middle" data-id="${item.protocolo || item.id}" onclick="window.abrirDetalhesOSModal('${item.protocolo || item.id}')">
+                ${checkboxTdHtml}
+                ${protocolTdHtml}
+                <td class="py-3 px-4 text-on-surface-variant whitespace-nowrap truncate align-middle font-medium">${dateConclusaoText}</td>
+                ${col2TdHtml}
+                <td class="py-3 px-4 align-middle">
+                    ${coordsDisplayHtml}
+                </td>
+                <td class="py-3 px-4 whitespace-nowrap truncate align-middle" data-problem-value="${selectedProblemVal}">
+                    <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] ${problemBgColor}">
+                        ${problemText}
+                    </span>
+                </td>
+                ${qtdTdHtml}
+                ${lastColHtml}
+            </tr>
+        `;
+    }
+
+    /**
+     * Persists 'Concluída' audit status for specific OS ID or Protocol
+     */
+    async concluirAuditoria(idOrProtocol) {
+        if (this.isManutentorUser()) {
+            console.warn('⛔ [OSController] Ação não permitida para o perfil Manutentor.');
+            return null;
+        }
+        if (!idOrProtocol) return null;
+        const cleanVal = String(idOrProtocol).replace(/^#/, '').trim().toUpperCase();
+        const item = this.chamadosList.find(c => {
+            const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+            const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
+            return p === cleanVal || cid === cleanVal;
+        });
+
+        if (item) {
+            item.statusAuditoria = 'Concluída';
+            item.dataConclusaoAuditoria = new Date();
+        }
+
+        const targetId = (item && item.id) ? item.id : idOrProtocol;
+        return await this.service.changeAuditoriaStatus(targetId, 'Concluída');
+    }
+
+    /**
+     * Reverts audit status to 'Pendente' for specific OS ID or Protocol
+     */
+    async desfazerAuditoria(idOrProtocol) {
+        if (!idOrProtocol) return null;
+        const cleanVal = String(idOrProtocol).replace(/^#/, '').trim().toUpperCase();
+        const item = this.chamadosList.find(c => {
+            const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+            const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
+            return p === cleanVal || cid === cleanVal;
+        });
+
+        if (item) {
+            item.statusAuditoria = 'Pendente';
+            item.dataConclusaoAuditoria = null;
+        }
+
+        const targetId = (item && item.id) ? item.id : idOrProtocol;
+        return await this.service.changeAuditoriaStatus(targetId, 'Pendente');
+    }
+
+    /**
+     * Abre a Ordem de Serviço selecionada no modal para edição
+     */
+
+    // =========================================================================
+    // MODAL UNIFICADO DA OS (ORIENTADO AO ESTADO + PERFIL)
+    // =========================================================================
+
     async abrirEdicaoOS(idOrItem, event) {
         if (event && typeof event.stopPropagation === 'function') {
             event.stopPropagation();
@@ -2548,7 +4277,7 @@ class PainelController {
                         item = (fetched instanceof ModelClass) ? fetched : (ModelClass && typeof ModelClass.fromRow === 'function' ? ModelClass.fromRow(fetched) : (ModelClass ? new ModelClass(fetched) : fetched));
                     }
                 } catch (err) {
-                    console.warn('⚠️ [PainelController] Erro ao buscar OS para edição via repo:', err);
+                    console.warn('⚠️ [OSController] Erro ao buscar OS para edição via repo:', err);
                 }
             }
         }
@@ -2712,7 +4441,7 @@ class PainelController {
                     }
                 }
             } catch (errRemoto) {
-                console.warn('⚠️ [PainelController] Erro ao buscar detalhes da OS sob demanda via fetchById:', errRemoto);
+                console.warn('⚠️ [OSController] Erro ao buscar detalhes da OS sob demanda via fetchById:', errRemoto);
             }
         }
         
@@ -2852,6 +4581,7 @@ class PainelController {
                     ? window.supabaseClient
                         .from('solicitacoes_prorrogacao')
                         .select('*')
+                        .neq('tipo', 'reavaliacao')
                         .contains('protocolos', [protStr])
                         .order('criado_em', { ascending: false })
                     : Promise.resolve({ data: [] })
@@ -2920,292 +4650,11 @@ class PainelController {
                 return;
             }
 
-            const mapAcaoBadge = {
-                'CRIACAO': 'bg-blue-100 text-blue-800 border-blue-300',
-                'ALTERACAO_STATUS': 'bg-purple-100 text-purple-800 border-purple-300',
-                'ALTERACAO_PRIORIDADE': 'bg-amber-100 text-amber-800 border-amber-300',
-                'ALTERACAO_MATERIAL': 'bg-indigo-100 text-indigo-800 border-indigo-300',
-                'FINALIZACAO': 'bg-emerald-100 text-emerald-800 border-emerald-300',
-                'CANCELAMENTO': 'bg-rose-100 text-rose-800 border-rose-300',
-                'REABERTURA': 'bg-cyan-100 text-cyan-800 border-cyan-300',
-                'AUDITORIA': 'bg-indigo-100 text-indigo-800 border-indigo-300',
-                'OBSERVACAO': 'bg-amber-100 text-amber-900 border-amber-300'
-            };
-
-            const parseAndFormatMaterialsLog = (dataVal) => {
-                if (!dataVal) return [];
-                let mat = dataVal;
-                if (typeof dataVal === 'object' && dataVal !== null) {
-                    if (dataVal.materiais !== undefined && dataVal.materiais !== null) {
-                        mat = dataVal.materiais;
-                    } else if (dataVal.material_utilizado !== undefined && dataVal.material_utilizado !== null) {
-                        mat = dataVal.material_utilizado;
-                    }
-                }
-                if (window.ChamadoModel && typeof window.ChamadoModel.parseMaterialsList === 'function') {
-                    return window.ChamadoModel.parseMaterialsList(mat);
-                }
-                if (typeof mat === 'string') {
-                    const trimmed = mat.trim();
-                    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-                        try { mat = JSON.parse(trimmed); } catch(e) { mat = [trimmed]; }
-                    } else if (trimmed) {
-                        mat = [trimmed];
-                    } else {
-                        mat = [];
-                    }
-                }
-                if (!Array.isArray(mat)) {
-                    mat = mat ? [mat] : [];
-                }
-                return mat.map(item => {
-                    if (!item) return '';
-                    if (typeof item === 'string') return item;
-                    if (typeof item === 'object') {
-                        const name = item.nome || item.material || item.descricao || item.item || JSON.stringify(item);
-                        const qtd = item.qtd || item.quantidade || item.qtd_utilizada || item.qtdUtilizada;
-                        return (qtd && parseInt(qtd, 10) > 1) ? `${name} (x${qtd})` : name;
-                    }
-                    return String(item);
-                }).filter(Boolean);
-            };
-
             listEl.innerHTML = prorrogacoesHtml + logs.map(log => {
-                const dataStr = log.created_at ? new Date(log.created_at).toLocaleString('pt-BR') : 'Data n/d';
-                const badgeCls = mapAcaoBadge[log.tipo_acao] || 'bg-slate-100 text-slate-800 border-slate-300';
-                const userStr = log.usuario_nome || log.usuario_email || 'Sistema / Anônimo';
-                const origStr = log.origem_tela ? ` • Tela: ${log.origem_tela}` : '';
-
-                let diffHtml = '';
-                const hasAnteriores = log.dados_anteriores !== null && log.dados_anteriores !== undefined;
-                const hasNovos = log.dados_novos !== null && log.dados_novos !== undefined;
-
-                if (log.tipo_acao === 'ALTERACAO_MATERIAL' || (hasAnteriores && (log.dados_anteriores?.materiais !== undefined || log.dados_anteriores?.material_utilizado !== undefined)) || (hasNovos && (log.dados_novos?.materiais !== undefined || log.dados_novos?.material_utilizado !== undefined))) {
-                    const listAnt = parseAndFormatMaterialsLog(log.dados_anteriores);
-                    const listNova = parseAndFormatMaterialsLog(log.dados_novos);
-
-                    diffHtml = `
-                        <div class="mt-2.5 space-y-2 text-xs">
-                            <div class="p-2.5 rounded-xl bg-rose-50/60 border border-rose-200/80 space-y-1.5">
-                                <div class="font-bold text-rose-950 text-[11px] flex items-center justify-between">
-                                    <span class="flex items-center gap-1.5">
-                                        <span class="material-symbols-outlined text-[15px] text-rose-600">history</span>
-                                        <span>Lista Anterior (${listAnt.length}):</span>
-                                    </span>
-                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-100/80 text-rose-800 border border-rose-200/60">Antes da edição</span>
-                                </div>
-                                ${listAnt.length > 0 ? `
-                                    <div class="flex flex-wrap gap-1.5 pt-0.5">
-                                        ${listAnt.map(mat => `
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-rose-950 border border-rose-200 shadow-2xs">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 flex-shrink-0"></span>
-                                                <span>${mat}</span>
-                                            </span>
-                                        `).join('')}
-                                    </div>
-                                ` : `
-                                    <div class="text-[11px] text-slate-500 italic pt-0.5">Nenhum material cadastrado anteriormente.</div>
-                                `}
-                            </div>
-
-                            <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-1.5">
-                                <div class="font-bold text-emerald-950 text-[11px] flex items-center justify-between">
-                                    <span class="flex items-center gap-1.5">
-                                        <span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
-                                        <span>Nova Lista Atualizada (${listNova.length}):</span>
-                                    </span>
-                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100/80 text-emerald-800 border border-emerald-200/60">Após a edição</span>
-                                </div>
-                                ${listNova.length > 0 ? `
-                                    <div class="flex flex-wrap gap-1.5 pt-0.5">
-                                        ${listNova.map(mat => `
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-emerald-950 border border-emerald-200 shadow-2xs">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 flex-shrink-0"></span>
-                                                <span>${mat}</span>
-                                            </span>
-                                        `).join('')}
-                                    </div>
-                                ` : `
-                                    <div class="text-[11px] text-slate-500 italic pt-0.5">Nenhum material cadastrado.</div>
-                                `}
-                            </div>
-                        </div>
-                    `;
-                } else if (
-                    (hasNovos && log.dados_novos && (log.dados_novos.percentual !== undefined || log.dados_novos.regraId !== undefined || log.dados_novos.artigoTR !== undefined)) ||
-                    (hasAnteriores && log.dados_anteriores && (log.dados_anteriores.percentual !== undefined || log.dados_anteriores.regraId !== undefined || log.dados_anteriores.artigoTR !== undefined))
-                ) {
-                    const g = log.dados_novos || log.dados_anteriores || {};
-                    const isRemocao = !log.dados_novos && Boolean(log.dados_anteriores);
-                    const isAnistia = Boolean(g.anistiado);
-                    const perc = Number(g.percentual) || 0;
-                    const nomeGlosa = g.nome || g.regra || 'Glosa Administrativa';
-                    const artTR = g.artigoTR ? `(${g.artigoTR})` : '';
-
-                    diffHtml = `
-                        <div class="mt-2 p-2.5 rounded-xl ${isRemocao ? 'bg-slate-50 border border-slate-200' : (isAnistia ? 'bg-emerald-50/60 border border-emerald-200/80' : 'bg-rose-50/60 border border-rose-200/80')} space-y-1.5 text-xs">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1.5 font-bold text-slate-800 text-[11px]">
-                                    <span class="material-symbols-outlined text-[15px] ${isRemocao ? 'text-slate-500' : (isAnistia ? 'text-emerald-600' : 'text-rose-600')}">
-                                        ${isRemocao ? 'delete' : (isAnistia ? 'verified' : 'gavel')}
-                                    </span>
-                                    <span>${nomeGlosa}</span>
-                                    ${artTR ? `<span class="text-[10px] text-slate-500 font-normal">${artTR}</span>` : ''}
-                                </div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isRemocao ? 'bg-slate-200 text-slate-700 line-through' : (isAnistia ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800 border border-rose-200')}">
-                                    ${isAnistia ? `Anistiada (-${perc}%)` : (isRemocao ? `Removida (-${perc}%)` : `-${perc}%`)}
-                                </span>
-                            </div>
-                            ${g.motivo ? `
-                                <div class="text-[11px] text-slate-600 bg-white/80 p-1.5 rounded-lg border border-slate-200/60">
-                                    <b>Motivo:</b> ${g.motivo}
-                                </div>
-                            ` : ''}
-                            ${g.justificativa_anistia ? `
-                                <div class="text-[10.5px] text-emerald-800 bg-emerald-100/50 p-1.5 rounded-lg border border-emerald-200">
-                                    <b>Justificativa da Anistia:</b> ${g.justificativa_anistia}
-                                </div>
-                            ` : ''}
-                        </div>
-                    `;
-                } else if (hasAnteriores || hasNovos) {
-                    const formatValueDisplay = (key, val) => {
-                        if (val === null || val === undefined || val === '') return '<span class="text-slate-400 italic">Vazio</span>';
-                        if (typeof val === 'boolean') return val ? '<span class="text-emerald-700 font-semibold">Sim</span>' : '<span class="text-slate-500 font-semibold">Não</span>';
-                        if (typeof val === 'object') {
-                            if (Array.isArray(val)) {
-                                if (val.length === 0) return '<span class="text-slate-400 italic">Nenhum</span>';
-                                return val.map(v => typeof v === 'object' ? (v.nome || v.material || JSON.stringify(v)) : String(v)).join(', ');
-                            }
-                            return `<code class="bg-slate-100 px-1 py-0.5 rounded text-[10px] break-all">${JSON.stringify(val)}</code>`;
-                        }
-                        return `<span class="break-words font-medium">${String(val)}</span>`;
-                    };
-
-                    const labelMap = {
-                        'status': 'Status',
-                        'justificativa_status': 'Justificativa de Status',
-                        'observacao_final': 'Justificativa / Motivo',
-                        'prioridade': 'Prioridade',
-                        'status_auditoria': 'Status da Auditoria',
-                        'motivo': 'Motivo',
-                        'motivo_aprovacao': 'Motivo da Aprovação',
-                        'motivo_desconsideracao': 'Motivo da Desconsideração',
-                        'desconsiderado': 'Desconsiderado do Relatório',
-                        'fechamento_id': 'ID do Fechamento',
-                        'numeroFechamento': 'Nº do Fechamento',
-                        'material_utilizado': 'Materiais Utilizados',
-                        'material_anterior': 'Material Anterior',
-                        'material_novo': 'Material Novo',
-                        'quantidade_de': 'Qtd. Anterior',
-                        'quantidade_para': 'Qtd. Nova',
-                        'regraId': 'Regra',
-                        'regra': 'Regra',
-                        'justificativa': 'Justificativa',
-                        'justificativa_anistia': 'Justificativa da Anistia',
-                        'anistiado': 'Anistiado',
-                        'tempo_total_minutos': 'Tempo Total (min)'
-                    };
-
-                    const isObjAnt = typeof log.dados_anteriores === 'object' && log.dados_anteriores !== null;
-                    const isObjNov = typeof log.dados_novos === 'object' && log.dados_novos !== null;
-
-                    if (isObjAnt || isObjNov) {
-                        const antObj = isObjAnt ? log.dados_anteriores : {};
-                        const novObj = isObjNov ? log.dados_novos : {};
-                        const keys = Array.from(new Set([...Object.keys(antObj), ...Object.keys(novObj)]))
-                            .filter(k => k !== 'historico_sessoes' && k !== 'evidencias');
-
-                        if (keys.length > 0) {
-                            const camposHtml = keys.map(k => {
-                                const rotulo = labelMap[k] || k.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                                const vAnt = antObj[k];
-                                const vNov = novObj[k];
-                                const temAnt = k in antObj;
-                                const temNov = k in novObj;
-
-                                if (temAnt && temNov && JSON.stringify(vAnt) !== JSON.stringify(vNov)) {
-                                    return `
-                                        <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                                            <div class="text-[10px] font-bold text-slate-600 uppercase tracking-wide">${rotulo}</div>
-                                            <div class="flex items-center gap-1.5 flex-wrap">
-                                                <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200/80 line-through text-[10.5px]">
-                                                    ${formatValueDisplay(k, vAnt)}
-                                                </span>
-                                                <span class="material-symbols-outlined text-[13px] text-slate-400">arrow_forward</span>
-                                                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold text-[10.5px]">
-                                                    ${formatValueDisplay(k, vNov)}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    `;
-                                } else if (temNov && !temAnt) {
-                                    return `
-                                        <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                                            <div class="text-[10px] font-bold text-slate-600 uppercase tracking-wide">${rotulo}</div>
-                                            <div class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold text-[10.5px] inline-block">
-                                                ${formatValueDisplay(k, vNov)}
-                                            </div>
-                                        </div>
-                                    `;
-                                } else if (temAnt && !temNov) {
-                                    return `
-                                        <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                                            <div class="text-[10px] font-bold text-slate-600 uppercase tracking-wide">${rotulo}</div>
-                                            <div class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200/80 text-[10.5px] inline-block">
-                                                ${formatValueDisplay(k, vAnt)}
-                                            </div>
-                                        </div>
-                                    `;
-                                } else if (temNov) {
-                                    return `
-                                        <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-                                            <div class="text-[10px] font-bold text-slate-600 uppercase tracking-wide">${rotulo}</div>
-                                            <div class="text-[10.5px] text-slate-800">${formatValueDisplay(k, vNov)}</div>
-                                        </div>
-                                    `;
-                                }
-                                return '';
-                            }).filter(Boolean).join('');
-
-                            if (camposHtml) {
-                                diffHtml = `<div class="mt-2 space-y-1.5 text-xs">${camposHtml}</div>`;
-                            }
-                        }
-                    }
-
-                    if (!diffHtml) {
-                        const antStr = typeof log.dados_anteriores === 'object' ? JSON.stringify(log.dados_anteriores) : String(log.dados_anteriores || '');
-                        const novStr = typeof log.dados_novos === 'object' ? JSON.stringify(log.dados_novos) : String(log.dados_novos || '');
-                        if (antStr || novStr) {
-                            diffHtml = `
-                                <div class="mt-2 pt-2 border-t border-outline-variant/30 text-[10.5px] text-slate-600 space-y-1">
-                                    ${antStr ? `<div><b class="text-rose-700">Anterior:</b> <span class="font-mono">${antStr}</span></div>` : ''}
-                                    ${novStr ? `<div><b class="text-emerald-700">Novo:</b> <span class="font-mono">${novStr}</span></div>` : ''}
-                                </div>
-                            `;
-                        }
-                    }
+                if (window.LogsRepository && typeof window.LogsRepository.renderLogCard === 'function') {
+                    return window.LogsRepository.renderLogCard(log);
                 }
-
-                return `
-                    <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 space-y-1 shadow-2xs text-[11px]">
-                        <div class="flex items-center justify-between gap-2 border-b border-outline-variant/20 pb-1">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeCls}">
-                                ${log.tipo_acao || 'LOG'}
-                            </span>
-                            <span class="font-mono text-on-surface-variant text-[10px] flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[12px]">schedule</span>
-                                ${dataStr}
-                            </span>
-                        </div>
-                        <div class="text-on-surface font-medium leading-relaxed">${log.descricao || 'Alteração realizada'}</div>
-                        ${diffHtml}
-                        <div class="flex items-center justify-between text-[10px] text-on-surface-variant/80 pt-1 border-t border-slate-100 mt-1">
-                            <span>👤 <b>Usuário:</b> ${userStr}${origStr}</span>
-                        </div>
-                    </div>
-                `;
+                return '';
             }).join('');
         } catch (err) {
             console.warn('⚠️ Erro ao carregar logs no modal:', err);
@@ -3314,6 +4763,35 @@ class PainelController {
         const isConcluida = (item.normalizedStatus === 'concluida');
         const isPendente = (item.normalizedStatus === 'pendente');
         const isBloqueada = (item.normalizedStatus === 'bloqueada');
+        const isAuditoriaConcluida = Boolean(item.isAuditoriaConcluida || String(item.statusAuditoria || '').toLowerCase().includes('conclu'));
+        const hasFechamentoOuSessao = Boolean(
+            (item.fechamentosList && item.fechamentosList.length > 0) ||
+            (item.sessoesList && item.sessoesList.length > 0) ||
+            (item.rawRow && Array.isArray(item.rawRow.fechamentos_os) && item.rawRow.fechamentos_os.length > 0)
+        );
+        const showAuditoriaBlock = Boolean((isConcluida || isJaRejeitada || isAuditoriaConcluida) && !isPracaOS);
+        const showGlosasBlock = Boolean(isConcluida || isJaRejeitada || (Array.isArray(item.glosas) && item.glosas.length > 0));
+
+        const rulesList = (window.ChamadoModel && window.ChamadoModel.AUDIT_RULES) ? window.ChamadoModel.AUDIT_RULES : [];
+        const auditBadgesHtml = rulesList.filter(r => {
+            if (isManutentorUser) {
+                if (r.key === 'postePlaquetaDivergente' || r.key === 'reincidencia30d' || r.key === 'sessaoAcima6h' || r.key === 'outraPlaquetaProxima' || r.key === 'precisaAnexarFoto' || r.key === 'anexoFaltante') {
+                    return false;
+                }
+            }
+            if (!item.isPraca && r.key === 'sessaoAcima6h') return false;
+            const viariaOnlyKeys = ['problemaDivergente', 'plaquetaDivergente', 'quantidadeDivergente', 'outraPlaquetaProxima', 'plaquetaProblematica', 'precisaAnexarFoto'];
+            if (item.isPraca && viariaOnlyKeys.includes(r.key)) return false;
+            return true;
+        }).map(r => {
+            const isActive = !!item[r.modelProperty];
+            return `
+            <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-help ${isActive ? 'bg-rose-50 border-rose-200 text-rose-900 shadow-sm' : 'bg-surface-container-low border-outline-variant/40 text-on-surface-variant hover:bg-surface-container'}" data-audit-explicacao="${r.explicacao}">
+                <span class="text-[11px] font-bold leading-tight break-words pointer-events-none ${isActive ? 'text-rose-900' : 'text-on-surface'}">${r.label}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold flex-shrink-0 pointer-events-none ${isActive ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700'}">${isActive ? 'SIM' : 'NÃO'}</span>
+            </div>
+            `;
+        }).join('');
 
         const getCleanOp = (v) => {
             if (!v) return '';
@@ -3339,7 +4817,7 @@ class PainelController {
                     <span class="material-symbols-outlined text-[18px] text-blue-600 shrink-0">link</span>
                     <span>Visualizando OS referenciada como duplicata <strong class="font-mono font-bold text-blue-800">#${item.protocolo}</strong></span>
                 </div>
-                <button type="button" onclick="window.painelController.voltarModalOS()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 hover:bg-blue-100 hover:text-blue-900 border border-blue-300 hover:border-blue-400 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                <button type="button" onclick="window.osController.voltarModalOS()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 hover:bg-blue-100 hover:text-blue-900 border border-blue-300 hover:border-blue-400 active:scale-95 transition-all shadow-2xs cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                     <span>Voltar para #${this.modalHistory[this.modalHistory.length - 1]}</span>
                 </button>
@@ -3382,7 +4860,7 @@ class PainelController {
                         </div>
                     `;
                 })()}
-                ${item.motivoAprovacao ? `
+                ${((isPendente || isBloqueada) && item.motivoAprovacao) ? `
                 <div class="mt-2 pt-2 border-t border-outline-variant/30 text-xs">
                     ${this.renderMotivoAprovacaoDetalhesHtml(item)}
                 </div>` : ''}
@@ -3417,14 +4895,14 @@ class PainelController {
                             </button>` : '')}
                         ` : ''}
 
-                        ${(!isConcluida && !isJaCancelada && !isJaRejeitada && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.abrirEdicaoOS ? window.abrirEdicaoOS('${item.protocolo || item.id}', event) : (window.painelController && window.painelController.abrirEdicaoOS('${item.protocolo || item.id}', event))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar dados desta Ordem de Serviço">
+                        ${(isAdminUser && !isConcluida && !isJaCancelada && !isJaRejeitada && !item.travadaPagamento) ? `
+                            <button type="button" onclick="window.abrirEdicaoOS ? window.abrirEdicaoOS('${item.protocolo || item.id}', event) : (window.osController && window.osController.abrirEdicaoOS('${item.protocolo || item.id}', event))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar dados desta Ordem de Serviço">
                                 <span class="material-symbols-outlined text-[16px]">edit</span>
                                 <span>Editar OS</span>
                             </button>
                         ` : ''}
 
-                        ${((isAdminUser || isManutentorUser) && !item.travadaPagamento) ? `
+                        ${((isAdminUser || isManutentorUser) && (hasFechamentoOuSessao || isConcluida || isJaRejeitada) && !item.travadaPagamento) ? `
                             <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_note</span>
                                 <span>Editar Materiais</span>
@@ -3438,19 +4916,31 @@ class PainelController {
                             </button>
                         ` : ''}
 
-                        <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : (window.painelController || window.auditoriaController).abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Adicionar uma nova observação/apontamento nesta OS">
+                        <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : window.osController.abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Adicionar uma nova observação/apontamento nesta OS">
                             <span class="material-symbols-outlined text-[16px]">add_comment</span>
                             <span>+ Nova Observação</span>
                         </button>
 
                         ${((isAdminUser || isManutentorUser) && isConcluida && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.painelController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada / Poste da OS">
+                            <button type="button" onclick="window.osController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada / Poste da OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
                                 <span>Corrigir Plaqueta</span>
                             </button>
                         ` : ''}
 
                         ${isAdminUser ? `
+                            ${((isConcluida || isJaRejeitada) && !item.travadaPagamento) ? (
+                                isAuditoriaConcluida ? `
+                                <button type="button" onclick="window.desfazerAuditoriaModal('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desfazer conclusão e reabrir auditoria">
+                                    <span class="material-symbols-outlined text-[16px]">undo</span>
+                                    <span>Desfazer Auditoria</span>
+                                </button>` : `
+                                <button type="button" onclick="window.confirmarAuditoriaModal('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Confirmar conclusão da auditoria desta OS">
+                                    <span class="material-symbols-outlined text-[16px]">verified</span>
+                                    <span>Confirmar Auditoria</span>
+                                </button>`
+                            ) : ''}
+
                             ${isPendente ? `
                             <button type="button" onclick="window.aprovarOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">check</span>
@@ -3508,23 +4998,114 @@ class PainelController {
             </div>
         </div>
 
+        <!-- Seção Especial Auditoria: Divergências da Auditoria (OS concluída, rejeitada ou já auditada) -->
+        ${showAuditoriaBlock ? `
+        <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-1.5">
+            <strong class="text-xs font-bold text-secondary flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]">fact_check</span>
+                <span>Divergências da Auditoria</span>
+            </strong>
+            ${item.isDireto ? `
+                <div class="p-3 bg-amber-50 border border-amber-200/80 rounded-xl text-xs text-amber-900 flex items-center gap-2 font-medium">
+                    <span class="material-symbols-outlined text-[18px] text-amber-600">info</span>
+                    <span>Atendimento Direto — Isento de conferência de critérios de auditoria.</span>
+                </div>
+            ` : `
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                    ${auditBadgesHtml}
+                </div>
+            `}
+        </div>
+        ` : ''}
+
         <!-- Seção 2: Observações de Abertura (Munícipe / Solicitante) -->
         ${(() => {
             const obsIni = (item.observacaoInicial || (item.raw && (item.raw.observacao_inicial || item.raw.observacao || item.raw.observacoes)) || (!item.isDireto ? item.descricao : '') || '').trim();
             const obsFin = (item.observacaoFinal || (item.raw && (item.raw.observacao_final || item.raw.justificativa)) || '').trim();
             const justStatus = (item.justificativaStatus || (item.raw && item.raw.justificativa_status) || '').trim();
 
-            if (!obsIni && !justStatus) return '';
+            const escapeHtmlReab = (str) => String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+            const rawFotosReab = item.fotosReabertura ?? item.rawRow?.fotos_reabertura ?? item.raw?.fotos_reabertura ?? [];
+            let fotosReaberturaRawList = [];
+            if (Array.isArray(rawFotosReab)) {
+                fotosReaberturaRawList = rawFotosReab;
+            } else if (typeof rawFotosReab === 'string' && rawFotosReab.trim()) {
+                const trimmedReab = rawFotosReab.trim();
+                if (trimmedReab.startsWith('[')) {
+                    try {
+                        const parsed = JSON.parse(trimmedReab);
+                        if (Array.isArray(parsed)) fotosReaberturaRawList = parsed;
+                    } catch (e) {}
+                } else {
+                    fotosReaberturaRawList = [trimmedReab];
+                }
+            }
+            const fotosReaberturaList = fotosReaberturaRawList
+                .map(f => {
+                    if (!f) return null;
+                    const url = typeof f === 'string' ? f.trim() : (typeof f.url === 'string' ? f.url.trim() : '');
+                    if (!url || url === 'null' || url === 'undefined') return null;
+                    const comentario = (typeof f === 'object' && typeof f.comentario === 'string') ? f.comentario.trim() : '';
+                    return { url, comentario };
+                })
+                .filter(Boolean);
+
+            const stLower = String(item.rawStatus || item.status || '').toLowerCase();
+            const isReaberturaStatus = stLower.includes('abert') || item.normalizedStatus === 'aberto';
+            const showFotosReabertura = isReaberturaStatus && fotosReaberturaList.length > 0;
+
+            if (!obsIni && !justStatus && !showFotosReabertura) return '';
 
             let bodyObs = obsIni ? `<div>${obsIni.replace(/\n/g, '<br/>')}</div>` : '';
-            if (justStatus && justStatus !== obsIni) {
-                const stLower = String(item.rawStatus || item.status || '').toLowerCase();
+            const hasJustStatusBlock = Boolean(justStatus && justStatus !== obsIni);
+            if (hasJustStatusBlock) {
                 let labelJust = '⚖️ Justificativa de Status:';
                 if (stLower.includes('abert')) labelJust = '🔄 Motivo da Reabertura:';
                 else if (stLower.includes('cancel')) labelJust = '🚫 Motivo do Cancelamento:';
                 else if (stLower.includes('rejeit')) labelJust = '❌ Motivo da Rejeição:';
                 else if (stLower.includes('bloq')) labelJust = '🔒 Motivo do Bloqueio:';
                 bodyObs += `<div class="${bodyObs ? 'mt-2 pt-2 border-t border-slate-200/60' : ''}"><b class="text-amber-800 font-semibold">${labelJust}</b> ${justStatus.replace(/\n/g, '<br/>')}</div>`;
+            }
+
+            if (showFotosReabertura) {
+                const prot = String(item.protocolo || item.id || 'OS').trim();
+                window._fotosReaberturaModalCache = window._fotosReaberturaModalCache || {};
+                window._fotosReaberturaModalCache[prot] = fotosReaberturaList.map((f, idx) => ({
+                    url: f.url,
+                    titulo: f.comentario ? `Prova da Reabertura ${idx + 1} — ${f.comentario}` : `Prova da Reabertura ${idx + 1}`
+                }));
+                const safeProtEncoded = encodeURIComponent(prot).replace(/'/g, '%27');
+                const hasAnyComment = fotosReaberturaList.some(f => Boolean(f.comentario));
+                const thumbsHtml = fotosReaberturaList.map((f, idx) => {
+                    const thumbUrl = window.cloudinaryService?.otimizarUrl(f.url, { width: 240 }) || f.url;
+                    const safeThumbUrl = escapeHtmlReab(thumbUrl);
+                    const tituloFoto = f.comentario ? `Prova da Reabertura ${idx + 1} — ${f.comentario}` : `Prova da Reabertura ${idx + 1}`;
+                    const safeAlt = escapeHtmlReab(tituloFoto);
+                    if (hasAnyComment) {
+                        const safeComment = f.comentario ? escapeHtmlReab(f.comentario) : '';
+                        return `
+                        <div onclick="window.abrirFotosReaberturaOS(decodeURIComponent('${safeProtEncoded}'), ${idx})" class="w-36 flex flex-col rounded-lg overflow-hidden border border-slate-200 bg-white shadow-2xs cursor-pointer hover:opacity-95 transition-opacity">
+                            <img src="${safeThumbUrl}" alt="${safeAlt}" loading="lazy" class="w-full h-20 object-cover" />
+                            ${safeComment ? `<div class="p-1.5 text-[10.5px] text-slate-700 leading-snug break-words border-t border-slate-100">${safeComment}</div>` : ''}
+                        </div>`;
+                    }
+                    return `<img src="${safeThumbUrl}" alt="${safeAlt}" loading="lazy" onclick="window.abrirFotosReaberturaOS(decodeURIComponent('${safeProtEncoded}'), ${idx})" class="w-16 h-16 object-cover rounded-lg border cursor-pointer hover:opacity-90" />`;
+                }).join('');
+
+                bodyObs += `
+                <div class="${hasJustStatusBlock ? 'mt-2' : (bodyObs ? 'mt-2 pt-2 border-t border-slate-200/60' : '')} not-italic">
+                    <div class="text-[11px] font-semibold text-amber-900 mb-1.5 flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px] text-amber-700">photo_library</span>
+                        <span>Provas da Reabertura (${fotosReaberturaList.length})</span>
+                    </div>
+                    <div class="flex flex-wrap items-start gap-2">${thumbsHtml}</div>
+                </div>`;
             }
 
             return `
@@ -4325,7 +5906,7 @@ class PainelController {
 
 
         <!-- Seção 4: Glosas & Penalidades Contratuais (Automáticas do TR e Administrativas) -->
-        ${(() => {
+        ${showGlosasBlock ? (() => {
             // Avalia infrações automáticas via MedicaoService se disponível
             let infracoesTR = [];
             const medService = (window.medicaoController && window.medicaoController.medicaoService) || this.medicaoService || (window.MedicaoService ? new window.MedicaoService() : null);
@@ -4335,7 +5916,7 @@ class PainelController {
                     // Filtra apenas as automáticas (atraso_execucao, sem_plaqueta, etc.)
                     infracoesTR = avaliadas.filter(inf => !inf.isManualAdmin && inf.regraId !== 'personalizada');
                 } catch (errInf) {
-                    console.warn('⚠️ [PainelController] Falha ao avaliar regras do TR:', errInf);
+                    console.warn('⚠️ [OSController] Falha ao avaliar regras do TR:', errInf);
                 }
             }
 
@@ -4350,7 +5931,7 @@ class PainelController {
                         <span>Glosas & Penalidades Contratuais (${totalGlosasGeral})</span>
                     </span>
                     ${(!isManutentorUser && !item.travadaPagamento) ? `
-                    <button type="button" onclick="window.painelController.abrirModalAplicarGlosa('${item.protocolo || item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer">
+                    <button type="button" onclick="window.osController.abrirModalAplicarGlosa('${item.protocolo || item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer">
                         <span class="material-symbols-outlined text-[13px]">add</span>
                         <span>Aplicar Glosa</span>
                     </button>
@@ -4393,14 +5974,14 @@ class PainelController {
 
                             <div class="flex items-center justify-between pt-1 text-[10px] text-slate-500 border-t border-slate-100">
                                 <span>⚙️ <b>Avaliado automaticamente pelo sistema com base no TR</b></span>
-                                ${!isManutentorUser ? `
+                                ${(isAdminUser && !item.travadaPagamento) ? `
                                 <div class="flex items-center gap-1.5">
                                     ${!isAnistiada ? `
-                                        <button type="button" onclick="window.painelController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', true, ${perc})" class="px-2 py-0.5 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors" title="Relevar/Anistiar glosa automática no cálculo de medição">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', true, ${perc})" class="px-2 py-0.5 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors" title="Relevar/Anistiar glosa automática no cálculo de medição">
                                             Anistiar
                                         </button>
                                     ` : `
-                                        <button type="button" onclick="window.painelController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', false, ${perc})" class="px-2 py-0.5 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors" title="Reativar desconto da glosa automática">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', false, ${perc})" class="px-2 py-0.5 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors" title="Reativar desconto da glosa automática">
                                             Reativar Glosa
                                         </button>
                                     `}
@@ -4443,18 +6024,18 @@ class PainelController {
 
                             <div class="flex items-center justify-between pt-1 text-[10px] text-slate-500 border-t border-slate-100">
                                 <span>👤 <b>Aplicado por:</b> ${g.aplicado_por || 'Administrador'} ${dtStr ? `• ${dtStr}` : ''}</span>
-                                ${!isManutentorUser ? `
+                                ${(isAdminUser && !item.travadaPagamento) ? `
                                 <div class="flex items-center gap-1.5">
                                     ${!isAnistiada ? `
-                                        <button type="button" onclick="window.painelController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, true)" class="px-2 py-0.5 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors" title="Relevar/Anistiar glosa no cálculo de medição">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, true)" class="px-2 py-0.5 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors" title="Relevar/Anistiar glosa no cálculo de medição">
                                             Anistiar
                                         </button>
                                     ` : `
-                                        <button type="button" onclick="window.painelController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, false)" class="px-2 py-0.5 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors" title="Reativar desconto da glosa">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, false)" class="px-2 py-0.5 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors" title="Reativar desconto da glosa">
                                             Reativar Glosa
                                         </button>
                                     `}
-                                    <button type="button" onclick="window.painelController.removerGlosaOS('${item.protocolo || item.id}', ${gIdx})" class="px-1.5 py-0.5 rounded font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors" title="Excluir esta glosa">
+                                    <button type="button" onclick="window.osController.removerGlosaOS('${item.protocolo || item.id}', ${gIdx})" class="px-1.5 py-0.5 rounded font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors" title="Excluir esta glosa">
                                         <span class="material-symbols-outlined text-[13px] align-middle">delete</span>
                                     </button>
                                 </div>
@@ -4470,7 +6051,7 @@ class PainelController {
                 </div>
             </div>
             `;
-        })()}
+        })() : ''}
 
         <!-- Seção 5: Linha do Tempo de Auditoria & Logs -->
         <div id="containerHistoricoLogsModal" class="hidden p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2">
@@ -4479,7 +6060,7 @@ class PainelController {
                     <span class="material-symbols-outlined text-[18px]">history</span>
                     <span>Histórico do protocolo</span>
                 </span>
-                <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : (window.painelController || window.auditoriaController).abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-600 active:scale-95 text-white transition-all shadow-2xs cursor-pointer">
+                <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : window.osController.abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-600 active:scale-95 text-white transition-all shadow-2xs cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">add_comment</span>
                     <span>+ Nova Observação</span>
                 </button>
@@ -4500,8 +6081,8 @@ class PainelController {
      * com autocompletar e atualização em tempo real dos cards e tabelas.
      */
     async abrirModalEdicaoMateriais(protocoloOrId) {
-        if (window.auditoriaController && typeof window.auditoriaController.abrirModalEdicaoMateriais === 'function' && (!this.chamadosList || this.chamadosList.length === 0)) {
-            return await window.auditoriaController.abrirModalEdicaoMateriais(protocoloOrId);
+        if (window.osController && typeof window.osController.abrirModalEdicaoMateriais === 'function' && (!this.chamadosList || this.chamadosList.length === 0)) {
+            return await window.osController.abrirModalEdicaoMateriais(protocoloOrId);
         }
         const item = (this.chamadosList || window.chamadosListCache || []).find(o => 
             String(o.protocolo || '').toUpperCase() === String(protocoloOrId || '').toUpperCase() || 
@@ -4574,7 +6155,7 @@ class PainelController {
                     }
                 }
             } catch(e) {
-                console.warn('⚠️ [PainelController] Erro ao carregar materiais_contrato:', e);
+                console.warn('⚠️ [OSController] Erro ao carregar materiais_contrato:', e);
             }
             return null;
         })();
@@ -5038,11 +6619,17 @@ class PainelController {
                 const mEdit = document.getElementById('modalEditarMateriaisAdmin');
                 if (mEdit) mEdit.remove();
 
-                // Se a alteração de material for realizada por usuário do tipo manutentor,
-                // reverte o status de auditoria para 'Pendente' para que seja auditada novamente caso já estivesse concluída
-                const isManutentor = typeof this.isManutentorUser === 'function' ? this.isManutentorUser() : false;
+                // Sempre reativa a necessidade de auditoria ao editar materiais (tanto Admin quanto Manutentor)
+                const shouldReativarAuditoria = Boolean(
+                    item && (
+                        item.normalizedStatus === 'concluida' ||
+                        item.normalizedStatus === 'rejeitada' ||
+                        item.isAuditoriaConcluida ||
+                        String(item.statusAuditoria || '').toLowerCase().includes('conclu')
+                    )
+                );
                 let auditoriaRevertida = false;
-                if (isManutentor) {
+                if (shouldReativarAuditoria) {
                     try {
                         const targetId = (item && item.id) ? item.id : prot;
                         if (this.service && typeof this.service.changeAuditoriaStatus === 'function') {
@@ -5068,7 +6655,7 @@ class PainelController {
                         });
                         auditoriaRevertida = true;
                     } catch (eAudit) {
-                        console.warn('⚠️ [PainelController] Erro ao reverter status de auditoria após alteração de material por manutentor:', eAudit);
+                        console.warn('⚠️ [OSController] Erro ao reverter status de auditoria após alteração de material por manutentor:', eAudit);
                     }
                 }
 
@@ -5147,11 +6734,11 @@ class PainelController {
                             <span class="material-symbols-outlined text-xl">close</span>
                         </button>
                     </div>
-                    <form id="formAplicarGlosaAdmin" class="p-5 space-y-4 text-xs" onsubmit="event.preventDefault(); window.painelController.confirmarAplicacaoGlosa();">
+                    <form id="formAplicarGlosaAdmin" class="p-5 space-y-4 text-xs" onsubmit="event.preventDefault(); window.osController.confirmarAplicacaoGlosa();">
                         <input type="hidden" id="glosa_form_protocolo" value="" />
                         <div>
                             <label class="font-bold text-slate-700 block mb-1">Regra / Infração Contratual:</label>
-                            <select id="glosa_form_regra" class="w-full text-xs border border-outline-variant rounded-lg p-2.5 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none" onchange="window.painelController.onSelectRegraGlosa(this.value)">
+                            <select id="glosa_form_regra" class="w-full text-xs border border-outline-variant rounded-lg p-2.5 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none" onchange="window.osController.onSelectRegraGlosa(this.value)">
                                 <option value="sem_plaqueta" data-art="Item 7.6.3" data-perc="20">Ausência / Ilegibilidade de Plaqueta (-20%) - Item 7.6.3</option>
                                 <option value="foto_inadequada" data-art="Item 8.3.1.1" data-perc="20">Foto sem Derredores / Detalhes Incompletos (-20%) - Item 8.3.1.1</option>
                                 <option value="foto_ausente_incompleta" data-art="Item 8.3.1.3" data-perc="100">Falta de Registro Fotográfico Antes/Depois (-100%) - Item 8.3.1.3</option>
@@ -5898,10 +7485,10 @@ class PainelController {
                     // Recarrega a listagem de logs no modal de detalhes se estiver aberto
                     if (typeof this.carregarLogsNoModal === 'function') {
                         await this.carregarLogsNoModal(protocol);
-                    } else if (window.painelController && typeof window.painelController.carregarLogsNoModal === 'function') {
-                        await window.painelController.carregarLogsNoModal(protocol);
-                    } else if (window.PainelController && typeof window.PainelController.prototype.carregarLogsNoModal === 'function') {
-                        const tempCtrl = new window.PainelController();
+                    } else if (window.osController && typeof window.osController.carregarLogsNoModal === 'function') {
+                        await window.osController.carregarLogsNoModal(protocol);
+                    } else if (window.OSController && typeof window.OSController.prototype.carregarLogsNoModal === 'function') {
+                        const tempCtrl = new window.OSController();
                         await tempCtrl.carregarLogsNoModal(protocol);
                     }
 
@@ -5923,7 +7510,11 @@ class PainelController {
     }
 }
 
-// Global helpers for row click details modal & material editing & observations
+
+// =========================================================================
+// FUNÇÕES GLOBAIS DE AÇÕES DA OS
+// =========================================================================
+
 window.abrirModalAdicionarObservacao = function(protocoloOrId) {
     const path = (window.location.pathname || '').toLowerCase();
     const sidebar = document.querySelector('app-sidebar');
@@ -5931,28 +7522,28 @@ window.abrirModalAdicionarObservacao = function(protocoloOrId) {
     const isAuditoria = path.includes('auditoria') || activePage === 'auditoria' || !!document.getElementById('tabelaChamadosAuditoria');
 
     if (isAuditoria) {
-        if (window.auditoriaController && typeof window.auditoriaController.abrirModalAdicionarObservacao === 'function') {
-            return window.auditoriaController.abrirModalAdicionarObservacao(protocoloOrId);
+        if (window.osController && typeof window.osController.abrirModalAdicionarObservacao === 'function') {
+            return window.osController.abrirModalAdicionarObservacao(protocoloOrId);
         }
-        if (window.painelController && typeof window.painelController.abrirModalAdicionarObservacao === 'function') {
-            return window.painelController.abrirModalAdicionarObservacao(protocoloOrId);
+        if (window.osController && typeof window.osController.abrirModalAdicionarObservacao === 'function') {
+            return window.osController.abrirModalAdicionarObservacao(protocoloOrId);
         }
     } else {
-        if (window.painelController && typeof window.painelController.abrirModalAdicionarObservacao === 'function') {
-            return window.painelController.abrirModalAdicionarObservacao(protocoloOrId);
+        if (window.osController && typeof window.osController.abrirModalAdicionarObservacao === 'function') {
+            return window.osController.abrirModalAdicionarObservacao(protocoloOrId);
         }
-        if (window.auditoriaController && typeof window.auditoriaController.abrirModalAdicionarObservacao === 'function') {
-            return window.auditoriaController.abrirModalAdicionarObservacao(protocoloOrId);
+        if (window.osController && typeof window.osController.abrirModalAdicionarObservacao === 'function') {
+            return window.osController.abrirModalAdicionarObservacao(protocoloOrId);
         }
     }
 
     // Fallback: instancia temporária ou busca genérica
-    if (window.AuditoriaController) {
-        const ctrl = window.auditoriaController || new window.AuditoriaController();
+    if (window.OSController) {
+        const ctrl = window.osController || new window.OSController();
         return ctrl.abrirModalAdicionarObservacao(protocoloOrId);
     }
-    if (window.PainelController) {
-        const ctrl = window.painelController || new window.PainelController();
+    if (window.OSController) {
+        const ctrl = window.osController || new window.OSController();
         return ctrl.abrirModalAdicionarObservacao(protocoloOrId);
     }
 };
@@ -5964,18 +7555,18 @@ window.editarMateriaisAdmin = function(id) {
     const isAuditoria = path.includes('auditoria') || activePage === 'auditoria' || !!document.getElementById('tabelaChamadosAuditoria');
 
     if (isAuditoria) {
-        if (window.auditoriaController && typeof window.auditoriaController.abrirModalEdicaoMateriais === 'function') {
-            return window.auditoriaController.abrirModalEdicaoMateriais(id);
+        if (window.osController && typeof window.osController.abrirModalEdicaoMateriais === 'function') {
+            return window.osController.abrirModalEdicaoMateriais(id);
         }
-        if (window.painelController && typeof window.painelController.abrirModalEdicaoMateriais === 'function') {
-            return window.painelController.abrirModalEdicaoMateriais(id);
+        if (window.osController && typeof window.osController.abrirModalEdicaoMateriais === 'function') {
+            return window.osController.abrirModalEdicaoMateriais(id);
         }
     } else {
-        if (window.painelController && typeof window.painelController.abrirModalEdicaoMateriais === 'function') {
-            return window.painelController.abrirModalEdicaoMateriais(id);
+        if (window.osController && typeof window.osController.abrirModalEdicaoMateriais === 'function') {
+            return window.osController.abrirModalEdicaoMateriais(id);
         }
-        if (window.auditoriaController && typeof window.auditoriaController.abrirModalEdicaoMateriais === 'function') {
-            return window.auditoriaController.abrirModalEdicaoMateriais(id);
+        if (window.osController && typeof window.osController.abrirModalEdicaoMateriais === 'function') {
+            return window.osController.abrirModalEdicaoMateriais(id);
         }
     }
     window.showAlertModal('Funcionalidade de edição de materiais indisponível no momento.');
@@ -5988,18 +7579,18 @@ window.abrirDetalhesOSModal = function(id) {
     const isAuditoria = path.includes('auditoria') || activePage === 'auditoria' || !!document.getElementById('tabelaChamadosAuditoria');
 
     if (isAuditoria) {
-        if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function') {
-            return window.auditoriaController.abrirDetalhesOSModal(id);
+        if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function') {
+            return window.osController.abrirDetalhesOSModal(id);
         }
-        if (window.painelController && typeof window.painelController.abrirDetalhesOSModal === 'function') {
-            return window.painelController.abrirDetalhesOSModal(id);
+        if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function') {
+            return window.osController.abrirDetalhesOSModal(id);
         }
     } else {
-        if (window.painelController && typeof window.painelController.abrirDetalhesOSModal === 'function') {
-            return window.painelController.abrirDetalhesOSModal(id);
+        if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function') {
+            return window.osController.abrirDetalhesOSModal(id);
         }
-        if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function') {
-            return window.auditoriaController.abrirDetalhesOSModal(id);
+        if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function') {
+            return window.osController.abrirDetalhesOSModal(id);
         }
     }
 
@@ -6011,11 +7602,11 @@ window.abrirDetalhesOSModal = function(id) {
 };
 
 window.abrirEdicaoOS = function(idOrItem, event) {
-    if (window.painelController && typeof window.painelController.abrirEdicaoOS === 'function') {
-        return window.painelController.abrirEdicaoOS(idOrItem, event);
+    if (window.osController && typeof window.osController.abrirEdicaoOS === 'function') {
+        return window.osController.abrirEdicaoOS(idOrItem, event);
     }
-    if (window.auditoriaController && typeof window.auditoriaController.abrirEdicaoOS === 'function') {
-        return window.auditoriaController.abrirEdicaoOS(idOrItem, event);
+    if (window.osController && typeof window.osController.abrirEdicaoOS === 'function') {
+        return window.osController.abrirEdicaoOS(idOrItem, event);
     }
     if (typeof window.fecharDetalhesOSModal === 'function') {
         window.fecharDetalhesOSModal();
@@ -6033,15 +7624,20 @@ window.reloadActiveViewAfterStatusChange = async function(forceRefresh = true) {
     const path = (window.location.pathname || '').toLowerCase();
     const sidebar = document.querySelector('app-sidebar');
     const activePage = sidebar ? (sidebar.getAttribute('active') || '') : '';
+    const isMedicao = path.includes('medicao') || activePage === 'medicao' || !!document.getElementById('medicao-materiais-table');
     const isAuditoria = path.includes('auditoria') || activePage === 'auditoria' || !!document.getElementById('tabelaChamadosAuditoria');
 
-    if (isAuditoria) {
-        if (window.auditoriaController && typeof window.auditoriaController.loadData === 'function') {
-            await window.auditoriaController.loadData();
+    if (isMedicao) {
+        if (window.medicaoController && typeof window.medicaoController.carregarDados === 'function') {
+            await window.medicaoController.carregarDados(forceRefresh);
+        }
+    } else if (isAuditoria) {
+        if (window.osController && typeof window.osController.loadData === 'function') {
+            await window.osController.loadData();
         }
     } else {
-        if (window.painelController && typeof window.painelController.loadData === 'function') {
-            await window.painelController.loadData(forceRefresh);
+        if (window.osController && typeof window.osController.loadData === 'function') {
+            await window.osController.loadData(forceRefresh);
             if (typeof window.applyCombinedFilters === 'function') {
                 window.applyCombinedFilters();
             }
@@ -6057,14 +7653,16 @@ window.reloadActiveViewAfterStatusChange = async function(forceRefresh = true) {
 };
 
 window.aprovarOSAdmin = async function(osId) {
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
 
     const doApprove = async () => {
         try {
+            const motivoAnt = (item && (item.motivoAprovacao || item.rawRow?.motivo_aprovacao)) ? String(item.motivoAprovacao || item.rawRow?.motivo_aprovacao).trim() : '';
+            const justLog = motivoAnt ? `Motivo anterior da pendência: "${motivoAnt}"` : '';
             const repo = new window.ChamadosRepository();
-            await repo.updateStatus(protocol || osId, 'Aberta');
+            await repo.updateStatus(protocol || osId, 'Aberta', justLog);
             if (typeof window.fecharDetalhesOSModal === 'function') window.fecharDetalhesOSModal();
             
             await window.reloadActiveViewAfterStatusChange(true);
@@ -6091,7 +7689,7 @@ window.aprovarOSAdmin = async function(osId) {
 };
 
 window.bloquearOSAdmin = async function(osId) {
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
 
@@ -6136,7 +7734,7 @@ window.bloquearOSAdmin = async function(osId) {
 };
 
 window.liberarOSBloqueadaAdmin = async function(osId) {
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
 
@@ -6155,8 +7753,10 @@ window.liberarOSBloqueadaAdmin = async function(osId) {
                     item._originalModel.dataLiberacao = nowDate;
                 }
             }
+            const motivoAnt = (item && (item.motivoAprovacao || item.rawRow?.motivo_aprovacao)) ? String(item.motivoAprovacao || item.rawRow?.motivo_aprovacao).trim() : '';
+            const justLog = motivoAnt ? `Motivo anterior do bloqueio: "${motivoAnt}"` : '';
             const repo = new window.ChamadosRepository();
-            await repo.updateStatus(protocol || osId, 'Aberta');
+            await repo.updateStatus(protocol || osId, 'Aberta', justLog);
             if (typeof window.fecharDetalhesOSModal === 'function') window.fecharDetalhesOSModal();
             
             await window.reloadActiveViewAfterStatusChange(true);
@@ -6182,8 +7782,22 @@ window.liberarOSBloqueadaAdmin = async function(osId) {
     }
 };
 
+if (typeof window.abrirFotosReaberturaOS !== 'function') {
+    window.abrirFotosReaberturaOS = function(protocolo, idx = 0) {
+        const key = String(protocolo || '').trim();
+        const cache = window._fotosReaberturaModalCache || {};
+        const fotos = cache[key] || [];
+        if (!fotos.length) return;
+        if (typeof window.abrirGaleriaFotosModal === 'function') {
+            window.abrirGaleriaFotosModal(fotos, idx, 'Provas da Reabertura — OS #' + key);
+        } else if (fotos[idx] && fotos[idx].url) {
+            window.open(fotos[idx].url, '_blank');
+        }
+    };
+}
+
 window.reabrirOSAdmin = async function(osId) {
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.medicaoController ? window.medicaoController.chamadosList : null) || (window.osController ? window.osController.chamadosList : null) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
     const isCancelada = item && item.normalizedStatus === 'cancelada';
@@ -6195,37 +7809,75 @@ window.reabrirOSAdmin = async function(osId) {
     else if (isConcluida) actionTitle = 'Reabrir OS Concluída';
     else if (isRejeitada) actionTitle = 'Reabrir OS Rejeitada';
 
-    const doReopen = async (justification, dateOption = 'atualizar') => {
+    const doReopen = async (justification, dateOption = 'atualizar', selectedFiles = [], setProgressText = null) => {
         try {
+            let urlsFotos = [];
+            if (selectedFiles && selectedFiles.length > 0) {
+                if (!window.cloudinaryService || typeof window.cloudinaryService.uploadProvasReabertura !== 'function') {
+                    throw new Error('Serviço de upload de imagens indisponível.');
+                }
+                urlsFotos = await window.cloudinaryService.uploadProvasReabertura(
+                    protocol || osId,
+                    selectedFiles,
+                    (atual, total) => {
+                        if (typeof setProgressText === 'function') {
+                            setProgressText(`Enviando foto ${atual}/${total}...`);
+                        }
+                    }
+                );
+                urlsFotos = Array.isArray(urlsFotos) ? urlsFotos.filter(Boolean) : [];
+            }
+            if (typeof setProgressText === 'function') setProgressText('Reabrindo OS...');
+
             const updateDate = (dateOption !== 'manter');
+            const repo = new window.ChamadosRepository();
+            await repo.updateStatus(protocol || osId, 'Aberta', justification, updateDate, { fotosReabertura: urlsFotos });
+
             if (item) {
                 item.status = 'Aberta';
                 item.rawStatus = 'Aberta';
                 item.normalizedStatus = 'aberto';
+                item.dataConclusao = null;
                 item.motivoAprovacao = '';
+                item.justificativaStatus = justification;
+                item.fotosReabertura = urlsFotos;
                 if (updateDate) {
                     const nowDate = new Date();
                     const nowIso = nowDate.toISOString();
                     item.dataLiberacao = nowDate;
                     if (item.rawRow) item.rawRow.data_liberacao = nowIso;
                 }
-                if (item.rawRow) item.rawRow.motivo_aprovacao = '';
+                if (item.rawRow) {
+                    item.rawRow.motivo_aprovacao = '';
+                    item.rawRow.data_conclusao = null;
+                    item.rawRow.data_fechamento = null;
+                    item.rawRow.justificativa_status = justification;
+                    item.rawRow.fotos_reabertura = urlsFotos;
+                }
+                if (item.raw) {
+                    item.raw.justificativa_status = justification;
+                    item.raw.fotos_reabertura = urlsFotos;
+                }
                 if (item._originalModel) {
                     item._originalModel.rawStatus = 'Aberta';
                     item._originalModel.normalizedStatus = 'aberto';
+                    item._originalModel.dataConclusao = null;
                     item._originalModel.motivoAprovacao = '';
+                    item._originalModel.justificativaStatus = justification;
+                    item._originalModel.fotosReabertura = urlsFotos;
                     if (updateDate) {
                         item._originalModel.dataLiberacao = new Date();
                     }
                 }
             }
-            const repo = new window.ChamadosRepository();
-            await repo.updateStatus(protocol || osId, 'Aberta', justification, updateDate);
             if (typeof window.fecharDetalhesOSModal === 'function') window.fecharDetalhesOSModal();
             
             await window.reloadActiveViewAfterStatusChange(true);
         } catch(err) {
-            window.showAlertModal('Erro ao reabrir a Ordem de Serviço: ' + (err.message || err));
+            if (typeof window.showAlertModal === 'function') {
+                window.showAlertModal('Erro ao reabrir a Ordem de Serviço: ' + (err.message || err));
+            }
+            throw err;
         }
     };
 
@@ -6240,6 +7892,7 @@ window.reabrirOSAdmin = async function(osId) {
             showJustification: true,
             requireJustification: true,
             showDateOption: true,
+            showImageUpload: true,
             onConfirm: doReopen
         });
     } else {
@@ -6249,12 +7902,12 @@ window.reabrirOSAdmin = async function(osId) {
             if (just === null) return;
         }
         const updateDateChoice = await window.showConfirmModal('Deseja atualizar a data de abertura para a data de hoje?\n\n[OK] Sim, atualizar data\n[Cancelar] Não, manter data original');
-        doReopen(just.trim(), updateDateChoice ? 'atualizar' : 'manter');
+        await doReopen(just.trim(), updateDateChoice ? 'atualizar' : 'manter').catch(() => {});
     }
 };
 
 window.alterarPrioridadeOS = async function(osId, targetPriority = 'Urgente') {
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
     const isTargetUrgente = (targetPriority === 'Urgente');
@@ -6330,7 +7983,7 @@ window.priorizarOSUrgente = function(osId) {
 };
 
 window.rejeitarOSManutentor = async function(osId) {
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
 
@@ -6368,7 +8021,7 @@ window.rejeitarOSManutentor = async function(osId) {
 };
 
 window.cancelarOSAdmin = async function(osId) {
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     const item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? item.protocolo : osId;
 
@@ -6450,7 +8103,7 @@ document.addEventListener('click', (e) => {
 
 // Global helper para desconsiderar ou reconsiderar uma sessão de trabalho de praça
 window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsiderar) {
-    const _listChk = (window.chamadosListCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const _listChk = (window.chamadosListCache || (window.osController ? window.osController.chamadosList : []) || []);
     const _itemChk = _listChk.find(c => String(c.protocolo || '').toUpperCase() === String(osId || '').toUpperCase() || String(c.id || '') === String(osId));
     if (_itemChk && _itemChk.travadaPagamento) {
         if (typeof window.showAlertModal === 'function') window.showAlertModal('Esta OS está travada permanentemente após pagamento da medição e não permite alterar sessões.');
@@ -6487,7 +8140,7 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
         }
     }
 
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     let item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? (item.protocolo || osId) : osId;
 
@@ -6548,10 +8201,10 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
             [
                 window.chamadosListCache,
                 window.dadosOSsAbertasCache,
-                window.painelController?.chamadosList,
-                window.auditoriaController?.chamadosList,
-                window.auditoriaController?.concludedList,
-                window.auditoriaController?.pracaServicesList
+                window.osController?.chamadosList,
+                window.osController?.chamadosList,
+                window.osController?.concludedList,
+                window.osController?.pracaServicesList
             ].forEach(l => updateInMemory(l));
 
             const finalItem = updatedItem || item;
@@ -6560,7 +8213,7 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
             const container = document.getElementById('detalheModalConteudo');
             if (container && finalItem) {
                 const isAuditoria = path.includes('auditoria') || !!document.getElementById('tabelaChamadosAuditoria');
-                const ctrl = (isAuditoria && window.auditoriaController) ? window.auditoriaController : (window.painelController || window.auditoriaController);
+                const ctrl = window.osController;
                 if (ctrl && typeof ctrl.buildDetalhesOSModalHtml === 'function') {
                     container.innerHTML = ctrl.buildDetalhesOSModalHtml(finalItem);
                 }
@@ -6568,10 +8221,10 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
 
             // Notificação visual de sucesso
             const msgSucesso = `Sessão #${numeroSessao} ${desconsiderar ? 'desconsiderada' : 'reconsiderada'} com sucesso!`;
-            if (window.painelController && typeof window.painelController.showSuccessToast === 'function') {
-                window.painelController.showSuccessToast(msgSucesso);
-            } else if (window.auditoriaController && typeof window.auditoriaController.showSuccessToast === 'function') {
-                window.auditoriaController.showSuccessToast(msgSucesso);
+            if (window.osController && typeof window.osController.showSuccessToast === 'function') {
+                window.osController.showSuccessToast(msgSucesso);
+            } else if (window.osController && typeof window.osController.showSuccessToast === 'function') {
+                window.osController.showSuccessToast(msgSucesso);
             } else {
                 const toast = document.createElement('div');
                 toast.className = 'fixed bottom-5 right-5 z-[99999] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 border border-slate-700 animate-bounce';
@@ -6614,7 +8267,7 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
 
 // Global helper para desconsiderar ou reconsiderar um fechamento de OS (tabela fechamentos_os)
 window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, numeroFechamento, desconsiderar) {
-    const _listChk = (window.chamadosListCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const _listChk = (window.chamadosListCache || (window.osController ? window.osController.chamadosList : []) || []);
     const _itemChk = _listChk.find(c => String(c.protocolo || '').toUpperCase() === String(osId || '').toUpperCase() || String(c.id || '') === String(osId));
     if (_itemChk && _itemChk.travadaPagamento) {
         if (typeof window.showAlertModal === 'function') window.showAlertModal('Esta OS está travada permanentemente após pagamento da medição e não permite alterar fechamentos.');
@@ -6651,7 +8304,7 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
         }
     }
 
-    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.painelController ? window.painelController.chamadosList : []) || (window.auditoriaController ? window.auditoriaController.chamadosList : []) || []);
+    const list = (window.chamadosListCache || window.dadosOSsAbertasCache || (window.osController ? window.osController.chamadosList : []) || []);
     let item = list.find(c => String(c.protocolo || "").toUpperCase() === String(osId || "").toUpperCase() || String(c.id || "") === String(osId));
     const protocol = item ? (item.protocolo || osId) : osId;
 
@@ -6707,10 +8360,10 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
             [
                 window.chamadosListCache,
                 window.dadosOSsAbertasCache,
-                window.painelController?.chamadosList,
-                window.auditoriaController?.chamadosList,
-                window.auditoriaController?.concludedList,
-                window.auditoriaController?.pracaServicesList
+                window.osController?.chamadosList,
+                window.osController?.chamadosList,
+                window.osController?.concludedList,
+                window.osController?.pracaServicesList
             ].forEach(l => updateInMemory(l));
 
             const finalItem = updatedItem || item;
@@ -6731,7 +8384,7 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
             const container = document.getElementById('detalheModalConteudo');
             if (container && finalItem) {
                 const isAuditoria = path.includes('auditoria') || !!document.getElementById('tabelaChamadosAuditoria');
-                const ctrl = (isAuditoria && window.auditoriaController) ? window.auditoriaController : (window.painelController || window.auditoriaController);
+                const ctrl = window.osController;
                 if (ctrl && typeof ctrl.buildDetalhesOSModalHtml === 'function') {
                     container.innerHTML = ctrl.buildDetalhesOSModalHtml(finalItem);
                 }
@@ -6739,10 +8392,10 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
 
             // Notificação visual de sucesso
             const msgSucesso = `Fechamento #${numeroFechamento} ${desconsiderar ? 'desconsiderado' : 'reconsiderado'} com sucesso!`;
-            if (window.painelController && typeof window.painelController.showSuccessToast === 'function') {
-                window.painelController.showSuccessToast(msgSucesso);
-            } else if (window.auditoriaController && typeof window.auditoriaController.showSuccessToast === 'function') {
-                window.auditoriaController.showSuccessToast(msgSucesso);
+            if (window.osController && typeof window.osController.showSuccessToast === 'function') {
+                window.osController.showSuccessToast(msgSucesso);
+            } else if (window.osController && typeof window.osController.showSuccessToast === 'function') {
+                window.osController.showSuccessToast(msgSucesso);
             } else {
                 const toast = document.createElement('div');
                 toast.className = 'fixed bottom-5 right-5 z-[99999] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 border border-slate-700 animate-bounce';
@@ -6783,29 +8436,198 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
     }
 };
 
-// Instantiate global controller when window loads with Auth Guard protection
-document.addEventListener('DOMContentLoaded', async () => {
+window.confirmarAuditoriaModal = async function(idOrProtocol) {
+    if (window.isCurrentUserManutentor && window.isCurrentUserManutentor()) {
+        window.showAlertModal('Ação não permitida para o perfil Manutentor.');
+        return;
+    }
+    if (!idOrProtocol || !window.osController) return;
+
+    try {
+        await window.osController.concluirAuditoria(idOrProtocol);
+
+        // Atualiza badge de auditoria no topo do modal se estiver aberto
+        const elAuditBadge = document.getElementById('detalheModalAuditBadge');
+        if (elAuditBadge) {
+            elAuditBadge.innerText = 'Auditoria Concluída';
+            elAuditBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300';
+        }
+
+        // Re-renderiza o corpo do modal com o novo estado in-memory (sem fetch adicional)
+        const cleanVal = String(idOrProtocol).replace(/^#/, '').trim().toUpperCase();
+        const list = window.osController.chamadosList || window.chamadosListCache || [];
+        const item = list.find(c => {
+            const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+            const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
+            return p === cleanVal || cid === cleanVal;
+        });
+
+        if (item) {
+            const container = document.getElementById('detalheModalConteudo');
+            if (container) {
+                container.innerHTML = window.osController.buildDetalhesOSModalHtml(item);
+                window.osController.carregarLogsNoModal(item.protocolo);
+                window.osController.setupGlobalAuditTooltip();
+            }
+        }
+
+        // Sincroniza a linha correspondente na tabela da página se presente
+        const rowSelector = `tr[data-id="${item?.id || cleanVal}"], tr[data-id="${item?.protocolo || cleanVal}"], tr[data-protocolo="${item?.protocolo || cleanVal}"]`;
+        const row = document.querySelector(rowSelector) || Array.from(document.querySelectorAll('#os-table tbody tr')).find(r => {
+            const rId = String(r.getAttribute('data-id') || '').replace(/^#/, '').trim().toUpperCase();
+            return rId === cleanVal;
+        });
+
+        if (row) {
+            row.classList.add('opacity-70', 'transition-opacity', 'duration-300');
+            row.setAttribute('data-completed', 'true');
+            const actionCell = row.cells[row.cells.length - 1];
+            const actionContainer = actionCell ? (actionCell.querySelector('.action-buttons') || actionCell) : null;
+            if (typeof window.renderDesfazerBtn === 'function') {
+                window.renderDesfazerBtn(actionContainer);
+            }
+        }
+
+        // Re-aplica filtros combinados da tabela (ex: se o filtro ativo for apenas "Pendentes", a linha será ocultada imediatamente)
+        if (typeof window.applyCombinedFilters === 'function') {
+            window.applyCombinedFilters();
+        }
+        if (typeof window.updateAuditActionButtons === 'function') {
+            window.updateAuditActionButtons();
+        }
+
+        if (typeof window.showToast === 'function') {
+            window.showToast('Auditoria confirmada com sucesso!', 'success');
+        }
+    } catch (err) {
+        console.error('❌ [Auditoria] Erro ao confirmar auditoria:', err);
+        window.showAlertModal('Erro ao confirmar auditoria: ' + (err.message || err));
+    }
+};
+
+window.desfazerAuditoriaModal = async function(idOrProtocol) {
+    if (window.isCurrentUserManutentor && window.isCurrentUserManutentor()) {
+        window.showAlertModal('Ação não permitida para o perfil Manutentor.');
+        return;
+    }
+    if (!idOrProtocol || !window.osController) return;
+
+    const cleanVal = String(idOrProtocol).replace(/^#/, '').trim().toUpperCase();
+
+    const executar = async () => {
+        try {
+            await window.osController.desfazerAuditoria(idOrProtocol);
+
+            // Atualiza badge de auditoria no topo do modal
+            const elAuditBadge = document.getElementById('detalheModalAuditBadge');
+            if (elAuditBadge) {
+                elAuditBadge.innerText = 'Auditoria Pendente';
+                elAuditBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300';
+            }
+
+            // Re-renderiza o corpo do modal com o novo estado in-memory (sem fetch adicional)
+            const list = window.osController.chamadosList || window.chamadosListCache || [];
+            const item = list.find(c => {
+                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
+                return p === cleanVal || cid === cleanVal;
+            });
+
+            if (item) {
+                const container = document.getElementById('detalheModalConteudo');
+                if (container) {
+                    container.innerHTML = window.osController.buildDetalhesOSModalHtml(item);
+                    window.osController.carregarLogsNoModal(item.protocolo);
+                    window.osController.setupGlobalAuditTooltip();
+                }
+            }
+
+            // Sincroniza a linha correspondente na tabela da página se presente
+            const rowSelector = `tr[data-id="${item?.id || cleanVal}"], tr[data-id="${item?.protocolo || cleanVal}"], tr[data-protocolo="${item?.protocolo || cleanVal}"]`;
+            const row = document.querySelector(rowSelector) || Array.from(document.querySelectorAll('#os-table tbody tr')).find(r => {
+                const rId = String(r.getAttribute('data-id') || '').replace(/^#/, '').trim().toUpperCase();
+                return rId === cleanVal;
+            });
+
+            if (row) {
+                row.classList.remove('opacity-70');
+                row.setAttribute('data-completed', 'false');
+                const actionCell = row.cells[row.cells.length - 1];
+                const actionContainer = actionCell ? (actionCell.querySelector('.action-buttons') || actionCell) : null;
+                if (typeof window.renderConcluirBtn === 'function') {
+                    window.renderConcluirBtn(actionContainer);
+                }
+            }
+
+            // Re-aplica filtros combinados da tabela
+            if (typeof window.applyCombinedFilters === 'function') {
+                window.applyCombinedFilters();
+            }
+            if (typeof window.updateAuditActionButtons === 'function') {
+                window.updateAuditActionButtons();
+            }
+
+            if (typeof window.showToast === 'function') {
+                window.showToast('Conclusão da auditoria desfeita.', 'info');
+            }
+        } catch (err) {
+            console.error('❌ [Auditoria] Erro ao desfazer auditoria:', err);
+            window.showAlertModal('Erro ao desfazer auditoria: ' + (err.message || err));
+        }
+    };
+
+    if (typeof window.showConfirmModal === 'function') {
+        window.showConfirmModal({
+            title: 'Desfazer Conclusão',
+            message: 'Tem certeza que deseja desfazer a conclusão desta auditoria e reabrir os apontamentos?',
+            icon: 'undo',
+            iconBgClass: 'bg-amber-500/10 text-amber-600',
+            confirmBtnClass: 'bg-amber-600 text-white hover:bg-amber-700',
+            confirmText: 'Sim, Desfazer',
+            onConfirm: () => {
+                if (typeof window.closeConfirmModal === 'function') window.closeConfirmModal();
+                executar();
+            }
+        });
+    } else {
+        if (await window.showConfirmModal('Tem certeza que deseja desfazer a conclusão desta auditoria e reabrir os apontamentos?')) {
+            executar();
+        }
+    }
+};
+
+// Exposição global única
+window.OSController = OSController;
+
+async function bootOSController() {
+    if (!window.osController) {
+        window.osController = new window.OSController();
+    }
+
+    const ctx = window.osController.detectPageContext();
+
     if (window.AuthGuard) {
         const authData = await window.AuthGuard.requireAuth();
-        if (!authData) return; // Redireciona e aborta a execução se não autenticado ou sem permissão
+        if (!authData) return;
 
         const currentPage = window.AuthGuard.getCurrentPageName();
         const role = window.AuthGuard.getUserRole(authData.user, authData.profile);
+        window.osController.userRole = role;
 
-        let isAllowed = false;
+        let isAllowed = true;
         if (currentPage === 'painel') {
             isAllowed = (role === 'admin');
         } else if (currentPage === 'painel - manutentor' || currentPage === 'painel-manutentor') {
             isAllowed = (role === 'manutentor' || role === 'admin');
-        } else {
-            isAllowed = true;
+        } else if (currentPage === 'auditoria') {
+            isAllowed = (role === 'admin' || role === 'manutentor');
         }
 
         if (!isAllowed) {
             const redirectUrl = window.AuthGuard.getRedirectUrlForUser(authData);
             const redirectPageName = window.AuthGuard.getCurrentPageName(redirectUrl);
             if (redirectPageName !== currentPage) {
-                try { if (document.documentElement) document.documentElement.style.display = 'none'; } catch(e) {}
+                try { if (document.documentElement) document.documentElement.style.display = 'none'; } catch (e) {}
                 window.location.href = redirectUrl;
                 return;
             }
@@ -6815,22 +8637,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (authData.profile || authData.user) {
             const profile = authData.profile || {};
             const user = authData.user || {};
-            
             const nameEl = document.getElementById('dropdown-user-name');
             const emailEl = document.getElementById('dropdown-user-email');
             const roleEl = document.getElementById('dropdown-user-role');
-
             if (nameEl) nameEl.textContent = profile.nome || user.email?.split('@')[0] || 'Administrador';
             if (emailEl) emailEl.textContent = profile.email || user.email || '';
             if (roleEl) roleEl.textContent = (role || 'admin').toUpperCase();
         }
-
-        if (currentPage === 'painel' || currentPage === 'painel - manutentor' || currentPage === 'painel-manutentor') {
-            window.painelController = new PainelController();
-            window.painelController.init();
-        }
     }
-});
 
-window.PainelController = PainelController;
+    if (ctx === 'painel' || ctx === 'auditoria') {
+        await window.osController.init();
+    } else {
+        window.osController.setupGlobalAuditTooltip();
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootOSController);
+} else {
+    bootOSController();
+}
 })();

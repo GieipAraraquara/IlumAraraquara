@@ -195,7 +195,7 @@ class ChamadosService {
     /**
      * Maps UI action status to Database string and updates Supabase
      */
-    async changeChamadoStatus(id, newUIStatus, justification = '', updateDate = true) {
+    async changeChamadoStatus(id, newUIStatus, justification = '', updateDate = true, extraOptions = {}) {
         const dbStatusMap = {
             'aberto': 'Aberta',
             'bloqueada': 'Bloqueada',
@@ -207,7 +207,7 @@ class ChamadosService {
         };
 
         const dbStatus = dbStatusMap[newUIStatus] || 'Aberta';
-        return await this.repository.updateStatus(id, dbStatus, justification, updateDate);
+        return await this.repository.updateStatus(id, dbStatus, justification, updateDate, extraOptions);
     }
 
     /**

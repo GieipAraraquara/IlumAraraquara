@@ -15,29 +15,31 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=32"></script>
-    <script src="js/domain/ChamadoModel.js?v=45"></script>
+    <script src="js/services/ConfiguracoesService.js?v=4"></script>
+    <script src="js/domain/ChamadoModel.js?v=62"></script>
     <script src="js/repositories/ChamadosRepository.js?v=39"></script>
-    <script src="js/repositories/LogsRepository.js?v=31"></script>
+    <script src="js/repositories/LogsRepository.js?v=33"></script>
     <script src="js/services/ChamadosService.js?v=32"></script>
-    <script src="js/services/MedicaoService.js?v=8"></script>
+    <script src="js/services/MedicaoService.js?v=11"></script>
     <script src="js/services/MapService.js?v=32"></script>
     <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
     <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <script src="js/utils/confirmModal.js?v=2"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
     <script src="js/repositories/ProrrogacoesRepository.js?v=4"></script>
     <script src="js/services/ProrrogacoesService.js?v=5"></script>
     <script src="js/controllers/ProrrogacoesController.js?v=7"></script>
-    <script src="js/controllers/PainelController.js?v=72"></script>
+    <script src="js/controllers/OSController.js?v=1"></script>
     <!-- ExcelJS para geração avançada de relatórios XLSX com comentários/notas em células -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-    <script src="js/controllers/MedicaoController.js?v=35"></script>
+    <script src="js/controllers/MedicaoController.js?v=38"></script>
     <script src="js/utils/SmartSearchEngine.js?v=6"></script>
     <script src="js/components/SmartSearchBar.js?v=6"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
-    <script src="header.js?v=4"></script>
+    <script src="header.js?v=5"></script>
     
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
@@ -464,11 +466,17 @@
                                             <span class="w-2 h-2 rounded-full bg-purple-600 hidden" id="medicao-mat-filter-indicator"></span>
                                         </button>
                                     </th>
+                                    <th class="py-3 px-3 w-36 text-right whitespace-nowrap align-middle text-slate-800 font-bold" data-col="5" title="Passe o mouse sobre o valor para ver a composição detalhada da OS">
+                                        <span>Valor da OS</span>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody id="medicao-protocolos-tbody" class="divide-y divide-outline-variant/40 bg-surface-container-lowest font-data-tabular">
                                 <!-- Linhas de protocolos injetadas dinamicamente -->
                             </tbody>
+                            <tfoot id="medicao-protocolos-tfoot" class="bg-slate-100/90 border-t-2 border-slate-300 font-bold text-xs">
+                                <!-- Linha totalizadora injetada dinamicamente -->
+                            </tfoot>
                         </table>
                         <div id="medicao-protocolos-empty-state" class="hidden py-8 text-center text-on-surface-variant/70">
                             <div class="flex flex-col items-center justify-center gap-1.5">

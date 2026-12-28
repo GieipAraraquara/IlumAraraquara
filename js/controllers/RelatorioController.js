@@ -4003,7 +4003,7 @@ class RelatorioController {
                     else if (stNorm === 'cancelada' || stNorm === 'rejeitada') badgeSt = 'bg-rose-100 text-rose-800 border-rose-200';
                     else if (stNorm === 'pendente') badgeSt = 'bg-amber-100 text-amber-800 border-amber-200';
 
-                    // Problema Encontrado com formatação e badge idêntico ao AuditoriaController
+                    // Problema Encontrado com formatação e badge idêntico ao OSController
                     const rawProblemText = chamado.problemaEncontrado || chamado.problemaInicial || 'Outros problemas';
                     const problemText = (window.ChamadoModel && window.ChamadoModel.formatLocationText)
                         ? window.ChamadoModel.formatLocationText(rawProblemText)
@@ -4296,16 +4296,13 @@ window.RelatorioController = RelatorioController;
 
 // Global helper for OS detail modal router across controllers
 window.abrirDetalhesOSModal = function(id) {
-    if (window.auditoriaController && typeof window.auditoriaController.abrirDetalhesOSModal === 'function') {
-        if (!window.auditoriaController.chamadosList || window.auditoriaController.chamadosList.length === 0) {
+    if (window.osController && typeof window.osController.abrirDetalhesOSModal === 'function') {
+        if (!window.osController.chamadosList || window.osController.chamadosList.length === 0) {
             if (window.relatorioController && window.relatorioController.chamadosList) {
-                window.auditoriaController.chamadosList = window.relatorioController.chamadosList;
+                window.osController.chamadosList = window.relatorioController.chamadosList;
             }
         }
-        return window.auditoriaController.abrirDetalhesOSModal(id);
-    }
-    if (window.painelController && typeof window.painelController.abrirDetalhesOSModal === 'function') {
-        return window.painelController.abrirDetalhesOSModal(id);
+        return window.osController.abrirDetalhesOSModal(id);
     }
     if (typeof window.abrirModalDetalhesPrincipal === 'function') {
         window.abrirModalDetalhesPrincipal(id);

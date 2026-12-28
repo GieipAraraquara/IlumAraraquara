@@ -377,11 +377,8 @@ window.closeFinalizarOSModal = function() {
 
     // Se estiver no Painel ou Auditoria, assegura atualização com forceRefresh
     try {
-        if (window.painelController && typeof window.painelController.loadData === 'function') {
-            window.painelController.loadData(true);
-        }
-        if (window.auditoriaController && typeof window.auditoriaController.loadData === 'function') {
-            window.auditoriaController.loadData(true);
+        if (window.osController && typeof window.osController.loadData === 'function') {
+            window.osController.loadData(true);
         }
     } catch(e) {}
 };
@@ -399,18 +396,14 @@ function sincronizarDadosOSLocais(action, protocolo) {
         localStorage.removeItem('os_cached_chamados');
     } catch(e) {}
 
-    if (window.painelController && typeof window.painelController.loadData === 'function') {
-        window.painelController.loadData(true);
+    if (window.osController && typeof window.osController.loadData === 'function') {
+        window.osController.loadData(true);
     } else if (typeof window.carregarChamados === 'function') {
         window.carregarChamados();
-    } else if (typeof window.applyCombinedFilters === 'function') {
-        window.applyCombinedFilters();
-    }
-
-    if (window.auditoriaController && typeof window.auditoriaController.loadData === 'function') {
-        window.auditoriaController.loadData(true);
     } else if (typeof window.carregarDadosAuditoria === 'function') {
         window.carregarDadosAuditoria();
+    } else if (typeof window.applyCombinedFilters === 'function') {
+        window.applyCombinedFilters();
     }
 
     if (typeof window.carregarMapaOSsAbertas === 'function') {
@@ -479,8 +472,7 @@ function loadScriptIfNeeded(src) {
     else if (cleanSrc.includes('ChamadosRepository')) expectedGlobal = 'ChamadosRepository';
     else if (cleanSrc.includes('ChamadosService')) expectedGlobal = 'ChamadosService';
     else if (cleanSrc.includes('LogsRepository')) expectedGlobal = 'LogsRepository';
-    else if (cleanSrc.includes('AuditoriaController')) expectedGlobal = 'AuditoriaController';
-    else if (cleanSrc.includes('PainelController')) expectedGlobal = 'PainelController';
+    else if (cleanSrc.includes('OSController')) expectedGlobal = 'OSController';
     else if (cleanSrc.includes('RelatorioController')) expectedGlobal = 'RelatorioController';
     else if (cleanSrc.includes('FotosController')) expectedGlobal = 'FotosController';
 
@@ -603,34 +595,34 @@ function reinitPageControllers(targetUrl) {
             console.warn('⚠️ [SPA] MedicaoController não disponível para inicialização.');
         }
     } else if (page.includes('painel') && !page.includes('manutentor')) {
-        const Controller = window.PainelController || (typeof PainelController !== 'undefined' ? PainelController : null);
+        const Controller = window.OSController || (typeof OSController !== 'undefined' ? OSController : null);
         if (Controller) {
-            window.painelController = new Controller();
-            window.painelController.init();
+            window.osController = new Controller();
+            window.osController.init();
         } else {
-            console.warn('⚠️ [SPA] PainelController não disponível para inicialização.');
+            console.warn('⚠️ [SPA] OSController não disponível para inicialização.');
         }
         if (typeof window.initPainelTableResizer === 'function') {
             window.initPainelTableResizer();
         }
     } else if (page.includes('manutentor')) {
-        const Controller = window.PainelController || (typeof PainelController !== 'undefined' ? PainelController : null);
+        const Controller = window.OSController || (typeof OSController !== 'undefined' ? OSController : null);
         if (Controller) {
-            window.painelController = new Controller();
-            window.painelController.init();
+            window.osController = new Controller();
+            window.osController.init();
         } else {
-            console.warn('⚠️ [SPA] PainelController não disponível para inicialização.');
+            console.warn('⚠️ [SPA] OSController não disponível para inicialização.');
         }
         if (typeof window.initPainelManutentorTableResizer === 'function') {
             window.initPainelManutentorTableResizer();
         }
     } else if (page.includes('auditoria')) {
-        const Controller = window.AuditoriaController || (typeof AuditoriaController !== 'undefined' ? AuditoriaController : null);
+        const Controller = window.OSController || (typeof OSController !== 'undefined' ? OSController : null);
         if (Controller) {
-            window.auditoriaController = new Controller();
-            window.auditoriaController.init();
+            window.osController = new Controller();
+            window.osController.init();
         } else {
-            console.warn('⚠️ [SPA] AuditoriaController não disponível para inicialização.');
+            console.warn('⚠️ [SPA] OSController não disponível para inicialização.');
         }
         if (typeof window.initAuditoriaTablesResizers === 'function') {
             window.initAuditoriaTablesResizers();
