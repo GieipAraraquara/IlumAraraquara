@@ -28,14 +28,14 @@
     <script src="js/services/PerimetrosBloqueadosService.js?v=1"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
-    <script src="js/utils/SmartSearchEngine.js?v=3"></script>
+    <script src="js/utils/SmartSearchEngine.js?v=4"></script>
     <script src="js/utils/confirmModal.js"></script>
-    <script src="js/components/SmartSearchBar.js?v=3"></script>
+    <script src="js/components/SmartSearchBar.js?v=4"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/controllers/OSController.js?v=1"></script>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <script src="sidebar.js"></script>
-    <script src="header.js?v=3"></script>
+    <script src="header.js?v=4"></script>
     
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
@@ -294,7 +294,7 @@
         <!-- MAPBOX CANVAS -->
         <div id="canvasMapaOSsAbertas" class="absolute inset-0 w-full h-full z-0"></div>
 
-        <!-- PAINEL SUPERIOR: FILTROS DE STATUS E PERÍODO (GLASSMORPHISM) -->
+        <!-- PAINEL SUPERIOR: FILTROS DE STATUS E ATALHO NOVA OS (GLASSMORPHISM) -->
         <div id="topControlsMapaOverlay" class="glass-overlay absolute top-3 left-3 z-10 p-2 rounded-xl transition-all duration-300 shadow-md border border-outline-variant/60 w-fit max-w-[calc(100%-70px)]">
             <div class="flex flex-wrap sm:flex-nowrap gap-2 items-center w-full">
                 <span class="text-xs font-bold text-on-surface mr-1 flex-shrink-0">Status:</span>
@@ -303,60 +303,12 @@
                 <button type="button" id="chipStatusCanceladas" onclick="alterarFiltroStatus('canceladas')" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-error flex-shrink-0">❌ Canceladas</button>
                 <button type="button" id="chipStatusTodas" onclick="alterarFiltroStatus('todas')" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-secondary flex-shrink-0">🌐 Todas</button>
 
-                <!-- FILTRO DE PERÍODO / DATA PERSONALIZADA DA OS -->
-                <div class="relative inline-block text-left group/date-filter border-l border-outline-variant/60 pl-2 ml-1 flex-shrink-0">
-                    <button type="button" id="btnFiltroDataMapa" onclick="toggleDropdownFiltroDataMapa(event)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-secondary transition-all cursor-pointer shadow-sm">
-                        <span class="material-symbols-outlined text-[15px] text-secondary">calendar_today</span>
-                        <span id="labelFiltroDataMapa" class="font-medium">Somente Ativas</span>
-                        <span class="material-symbols-outlined text-[15px] transition-transform duration-200" id="iconArrowFiltroDataMapa">expand_more</span>
-                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="indicadorFiltroDataMapa"></span>
+                <!-- ATALHO NOVA OS (EXCLUSIVO ADMIN -> ATIVA MODO NOVA OS NA SMART SEARCH BAR) -->
+                <div id="containerBuscaPingMapa" class="border-l border-outline-variant/60 pl-2 ml-1 flex-shrink-0 hidden">
+                    <button type="button" id="btnAtalhoNovaOSMapa" onclick="ativarModoNovaOSNaSmartSearch()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 hover:border-blue-500 transition-all cursor-pointer active:scale-95" title="Abrir Nova OS buscando endereço na barra superior (atalho +:)">
+                        <span class="material-symbols-outlined text-[15px]">add_location_alt</span>
+                        <span>Nova OS</span>
                     </button>
-                    
-                    <div class="absolute left-0 mt-2 w-80 bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant/80 rounded-xl shadow-2xl z-50 p-3.5 animate-fade-in-up hidden" id="dropdownFiltroDataMapa">
-                        <div class="flex flex-col gap-1 text-xs text-on-surface">
-                            <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">Filtrar por Período</span>
-                            
-                            <div class="grid grid-cols-2 gap-1 mb-1">
-                                <button type="button" class="text-left px-2.5 py-1.5 hover:bg-surface-container-low rounded-lg font-medium transition-colors cursor-pointer text-xs" onclick="aplicarFiltroDataRapidoMapa('ativas')">Somente Ativas</button>
-                                <button type="button" class="text-left px-2.5 py-1.5 hover:bg-surface-container-low rounded-lg font-medium transition-colors cursor-pointer text-xs" onclick="aplicarFiltroDataRapidoMapa('hoje')">Hoje</button>
-                                <button type="button" class="text-left px-2.5 py-1.5 hover:bg-surface-container-low rounded-lg font-medium transition-colors cursor-pointer text-xs" onclick="aplicarFiltroDataRapidoMapa('ontem')">Ontem</button>
-                                <button type="button" class="text-left px-2.5 py-1.5 hover:bg-surface-container-low rounded-lg font-medium transition-colors cursor-pointer text-xs" onclick="aplicarFiltroDataRapidoMapa('7dias')">Últimos 7 dias</button>
-                                <button type="button" class="text-left px-2.5 py-1.5 hover:bg-surface-container-low rounded-lg font-medium transition-colors cursor-pointer text-xs" onclick="aplicarFiltroDataRapidoMapa('30dias')">Últimos 30 dias</button>
-                                <button type="button" class="text-left px-2.5 py-1.5 hover:bg-surface-container-low rounded-lg font-medium transition-colors cursor-pointer text-xs" onclick="aplicarFiltroDataRapidoMapa('90dias')">Últimos 90 dias</button>
-                            </div>
-                            
-                            <button type="button" class="text-left px-2.5 py-1.5 hover:bg-surface-container-low rounded-lg font-medium transition-colors cursor-pointer text-xs w-full mb-1" onclick="aplicarFiltroDataRapidoMapa('365dias')">Este Ano (365 dias)</button>
-                            
-                            <div class="border-t border-outline-variant/60 my-1 pt-2">
-                                <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1.5">Intervalo Personalizado</span>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <div class="flex flex-col gap-1">
-                                        <label class="text-[10px] font-semibold text-on-surface-variant/80 uppercase">Início</label>
-                                        <input class="w-full text-xs font-medium border border-outline-variant rounded-md px-2 py-1 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface cursor-pointer" id="mapa-range-start" type="date"/>
-                                    </div>
-                                    <div class="flex flex-col gap-1">
-                                        <label class="text-[10px] font-semibold text-on-surface-variant/80 uppercase">Fim</label>
-                                        <input class="w-full text-xs font-medium border border-outline-variant rounded-md px-2 py-1 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface cursor-pointer" id="mapa-range-end" type="date"/>
-                                    </div>
-                                </div>
-                                <button type="button" class="w-full mt-2.5 bg-secondary text-on-secondary py-1.5 rounded-lg font-semibold hover:bg-secondary-container transition-colors cursor-pointer active:scale-95 shadow-sm text-xs" onclick="aplicarIntervaloPersonalizadoMapa()">Aplicar Data</button>
-                            </div>
-                            
-                            <div class="border-t border-outline-variant/60 mt-1 pt-1 flex justify-between items-center">
-                                <button type="button" class="text-error font-semibold hover:underline cursor-pointer text-left text-xs" onclick="limparFiltroDataMapa()">Limpar Filtro</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- BUSCA DE ENDEREÇO PARA NOVA OS (EXCLUSIVO ADMIN: COMPACTO POR PADRÃO, ESTICA AO CLICAR PARA ESCREVER) -->
-                <div id="containerBuscaPingMapa" class="relative transition-all duration-300 border-l border-outline-variant/60 pl-2 ml-1 w-[145px] flex-shrink-0 hidden">
-                    <div class="relative flex items-center w-full">
-                        <span class="material-symbols-outlined absolute left-1.5 text-[16px] text-blue-600 dark:text-blue-400 pointer-events-none">add_location_alt</span>
-                        <input type="text" id="buscaEnderecoPingMapa" placeholder="➕ Nova OS..." oninput="buscarEnderecoParaPingNoMapa(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); selecionarPrimeiraSugestaoPingMapa(); }" onfocus="expandirBuscaPingMapa(this)" onblur="contrairBuscaPingMapa(this)" autocomplete="off" class="w-full pl-6 pr-6 py-1 text-xs font-medium border border-outline-variant bg-surface-container-lowest rounded-lg outline-none focus:ring-2 focus:ring-secondary text-on-surface shadow-xs transition-all duration-300" />
-                        <button type="button" onclick="limparBuscaEnderecoPingMapa()" id="btnLimparPingMapa" class="hidden absolute right-2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer" title="Limpar">&times;</button>
-                    </div>
-                    <div id="dropdownSuggestionsPingMapa" class="absolute left-0 right-0 mt-1.5 min-w-[280px] sm:min-w-[340px] bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant/80 rounded-xl shadow-2xl z-50 p-1 hidden max-h-60 overflow-y-auto"></div>
                 </div>
 
                 <!-- CONTADOR E STATUS DO MAPA -->
@@ -991,19 +943,6 @@
     var chamadosService = getChamadosService();
     var currentUserRole = window.currentUserRole || 'operador';
 
-    function getFiltroDataMapaState() {
-        if (!window.filtroDataMapaState) {
-            window.filtroDataMapaState = {
-                tipo: 'ativas',
-                start: null,
-                end: null,
-                label: 'Somente Ativas'
-            };
-        }
-        return window.filtroDataMapaState;
-    }
-    var filtroDataMapaState = getFiltroDataMapaState();
-
     document.addEventListener('DOMContentLoaded', () => {
         carregarMapaOSsAbertas();
         verificarParametrosRotaAuditoriaInicial();
@@ -1043,114 +982,7 @@
         }, 250);
     }
 
-    function toggleDropdownFiltroDataMapa(event) {
-        if (event) event.stopPropagation();
-        const dropdown = document.getElementById('dropdownFiltroDataMapa');
-        const icon = document.getElementById('iconArrowFiltroDataMapa');
-        if (!dropdown) return;
-        const isHidden = dropdown.classList.contains('hidden');
-        if (isHidden) {
-            dropdown.classList.remove('hidden');
-            if (icon) icon.style.transform = 'rotate(180deg)';
-        } else {
-            dropdown.classList.add('hidden');
-            if (icon) icon.style.transform = 'rotate(0deg)';
-        }
-    }
-
-    function fecharDropdownFiltroDataMapa() {
-        const dropdown = document.getElementById('dropdownFiltroDataMapa');
-        const icon = document.getElementById('iconArrowFiltroDataMapa');
-        if (dropdown) dropdown.classList.add('hidden');
-        if (icon) icon.style.transform = 'rotate(0deg)';
-    }
-
-    function aplicarFiltroDataRapidoMapa(tipo) {
-        const labels = {
-            'ativas': 'Somente Ativas',
-            'hoje': 'Hoje',
-            'ontem': 'Ontem',
-            '7dias': 'Últimos 7 dias',
-            '30dias': 'Últimos 30 dias',
-            '90dias': 'Últimos 90 dias',
-            '365dias': 'Este Ano (365d)'
-        };
-
-        const state = getFiltroDataMapaState();
-        state.tipo = tipo;
-        state.start = null;
-        state.end = null;
-        state.label = labels[tipo] || 'Somente Ativas';
-
-        atualizarUIFiltroDataMapa();
-        fecharDropdownFiltroDataMapa();
-        aplicarFiltrosMapa();
-    }
-
-    function aplicarIntervaloPersonalizadoMapa() {
-        const startVal = document.getElementById('mapa-range-start')?.value;
-        const endVal = document.getElementById('mapa-range-end')?.value;
-
-        if (!startVal || !endVal) {
-            window.showAlertModal('Por favor, selecione as datas de início e fim.');
-            return;
-        }
-
-        if (new Date(startVal) > new Date(endVal)) {
-            window.showAlertModal('A data de início não pode ser maior que a data de fim.');
-            return;
-        }
-
-        const fmtStart = new Date(startVal + 'T00:00:00').toLocaleDateString('pt-BR');
-        const fmtEnd = new Date(endVal + 'T00:00:00').toLocaleDateString('pt-BR');
-
-        const state = getFiltroDataMapaState();
-        state.tipo = 'custom';
-        state.start = startVal;
-        state.end = endVal;
-        state.label = `${fmtStart} - ${fmtEnd}`;
-
-        atualizarUIFiltroDataMapa();
-        fecharDropdownFiltroDataMapa();
-        aplicarFiltrosMapa();
-    }
-
-    function limparFiltroDataMapa() {
-        window.filtroDataMapaState = { tipo: 'ativas', start: null, end: null, label: 'Somente Ativas' };
-        if (typeof filtroDataMapaState !== 'undefined') filtroDataMapaState = window.filtroDataMapaState;
-        const inputStart = document.getElementById('mapa-range-start');
-        const inputEnd = document.getElementById('mapa-range-end');
-        if (inputStart) inputStart.value = '';
-        if (inputEnd) inputEnd.value = '';
-
-        atualizarUIFiltroDataMapa();
-        fecharDropdownFiltroDataMapa();
-        aplicarFiltrosMapa();
-    }
-
-    function atualizarUIFiltroDataMapa() {
-        const state = getFiltroDataMapaState();
-        const labelEl = document.getElementById('labelFiltroDataMapa');
-        const indicador = document.getElementById('indicadorFiltroDataMapa');
-
-        if (labelEl) labelEl.textContent = state.label;
-
-        if (indicador) {
-            if (state.tipo !== 'ativas') {
-                indicador.classList.remove('hidden');
-            } else {
-                indicador.classList.add('hidden');
-            }
-        }
-    }
-
     document.addEventListener('click', (e) => {
-        const dropdown = document.getElementById('dropdownFiltroDataMapa');
-        const btn = document.getElementById('btnFiltroDataMapa');
-        if (dropdown && !dropdown.contains(e.target) && !btn?.contains(e.target)) {
-            fecharDropdownFiltroDataMapa();
-        }
-
         const popLeg = document.getElementById('popoverLegendaMapa');
         const btnLeg = document.getElementById('btnToggleLegendaMapa');
         if (popLeg && !popLeg.classList.contains('hidden') && !popLeg.contains(e.target) && !btnLeg?.contains(e.target)) {
@@ -1202,18 +1034,61 @@
         if (typeof filtroStatusAtual !== 'undefined') filtroStatusAtual = status;
         atualizarBotoesFiltroStatusUI(status);
 
-        const state = getFiltroDataMapaState();
-        if (status !== 'abertas' && state.tipo === 'ativas') {
-            aplicarFiltroDataRapidoMapa('30dias');
-        } else {
-            aplicarFiltrosMapa();
+        const bar = window.smartSearchBar;
+        if (bar && typeof bar.syncExternalChips === 'function') {
+            if (status === 'abertas') {
+                bar.syncExternalChips({ removeModes: ['status', 'data'], addChips: [], emit: true });
+            } else if (status === 'resolvidas') {
+                bar.syncExternalChips({
+                    removeModes: ['status', 'data'],
+                    addChips: [
+                        { mode: 'status', value: 'concluida', label: 'Concluída', source: 'mapa-preset' },
+                        { mode: 'data', value: '30d', label: 'Últimos 30 dias', source: 'mapa-preset' }
+                    ],
+                    emit: true
+                });
+            } else if (status === 'canceladas') {
+                bar.syncExternalChips({
+                    removeModes: ['status', 'data'],
+                    addChips: [
+                        { mode: 'status', value: 'cancelada,rejeitada', label: 'Canceladas', source: 'mapa-preset' },
+                        { mode: 'data', value: '30d', label: 'Últimos 30 dias', source: 'mapa-preset' }
+                    ],
+                    emit: true
+                });
+            } else if (status === 'todas') {
+                bar.syncExternalChips({
+                    removeModes: ['status', 'data'],
+                    addChips: [
+                        { mode: 'data', value: '30d', label: 'Últimos 30 dias', source: 'mapa-preset' }
+                    ],
+                    emit: true
+                });
+            } else {
+                aplicarFiltrosMapa();
+            }
+            return;
         }
+
+        aplicarFiltrosMapa();
+    }
+
+    function isOSAbertaParaMapa(os) {
+        if (!os) return false;
+        const st = (os.status || 'Aberta').toLowerCase();
+        const normSt = (os.normalizedStatus || '').toLowerCase();
+        const origSt = (os.originalStatus || '').toLowerCase();
+        const isBloqueada = normSt === 'bloqueada' || origSt === 'bloqueada' || st.includes('bloquead');
+        const isEmAndamento = normSt === 'em_andamento' || origSt === 'em_andamento' || st.includes('andamento') || st.includes('iniciad');
+        const isResolv = !isEmAndamento && (st.includes('conclu') || st.includes('resolv') || st.includes('fechad') || normSt === 'concluida' || origSt === 'concluida');
+        const isRejeit = normSt === 'rejeitada' || origSt === 'rejeitada' || st.includes('rejeit') || st.includes('recus');
+        const isCanc = st.includes('cancel') || normSt === 'cancelada' || origSt === 'cancelada' || isRejeit;
+        return (isEmAndamento || (!isResolv && !isCanc)) && !isBloqueada;
     }
 
     function aplicarFiltrosMapa() {
         const stAtual = (typeof getFiltroStatusAtual === 'function' ? getFiltroStatusAtual() : window.filtroStatusAtual) || 'abertas';
         atualizarBotoesFiltroStatusUI(stAtual);
-        atualizarUIFiltroDataMapa();
 
         const btnRotasOp = document.getElementById('btnModoRotasOperador');
         if (btnRotasOp) {
@@ -1228,7 +1103,7 @@
             const smartState = window.mapaSmartSearchState || { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
             const engine = window.SmartSearchEngine;
             const hasSmartChips = Boolean(smartState.chips && smartState.chips.length > 0);
-            const hasSmartLive = Boolean(smartState.liveText && smartState.liveText.trim().length > 0);
+            const hasSmartLive = Boolean(smartState.activeMode !== 'nova_os' && smartState.liveText && smartState.liveText.trim().length > 0);
             const isSmartActive = Boolean(engine && (hasSmartChips || hasSmartLive));
 
             // Se a busca inteligente tiver filtro de status explícito (ex: "concluidas hoje" ou "s:concluida"), busca em todo osCache
@@ -1245,8 +1120,18 @@
                 }
             }
 
-            const baseList = hasExplicitStatusInSmart ? osCache : obterListaFiltradaPorStatus(osCache, stAtual);
+            const baseList = hasExplicitStatusInSmart
+                ? obterListaFiltradaPorStatus(osCache, 'todas')
+                : obterListaFiltradaPorStatus(osCache, stAtual);
             let listaFinal = baseList;
+
+            // Em modo "Todas" com chip automático de 30d do atalho do mapa, OSs abertas sempre permanecem visíveis
+            const hasPresetDateOnlyOnAll = stAtual === 'todas'
+                && !hasExplicitStatusInSmart
+                && (smartState.chips || []).some(c => c.mode === 'data' && c.source === 'mapa-preset');
+            const smartStateSemPresetData = hasPresetDateOnlyOnAll
+                ? { ...smartState, chips: (smartState.chips || []).filter(c => !(c.mode === 'data' && c.source === 'mapa-preset')) }
+                : smartState;
 
             if (isSmartActive) {
                 const modelMap = new Map();
@@ -1259,13 +1144,16 @@
                 });
 
                 listaFinal = baseList.filter(os => {
+                    const stateParaOS = (hasPresetDateOnlyOnAll && isOSAbertaParaMapa(os))
+                        ? smartStateSemPresetData
+                        : smartState;
                     const pKey = String(os.protocolo || '').trim().toUpperCase();
                     const idKey = String(os.id || '').trim().toUpperCase();
                     const modelObj = modelMap.get(pKey) || modelMap.get(idKey);
                     if (modelObj) {
-                        return engine.matchItem(modelObj, smartState).matched;
+                        return engine.matchItem(modelObj, stateParaOS).matched;
                     }
-                    const termo = (smartState.liveText || '').toLowerCase().trim();
+                    const termo = (stateParaOS.liveText || '').toLowerCase().trim();
                     if (!termo) return true;
                     const emProt = String(os.protocolo || '').toLowerCase().includes(termo);
                     const emMun = String(os.municipe || '').toLowerCase().includes(termo);
@@ -1277,7 +1165,7 @@
             } else {
                 const globalInput = document.getElementById('global-search-input');
                 const termo = globalInput ? globalInput.value.toLowerCase().trim() : '';
-                if (termo) {
+                if (termo && smartState.activeMode !== 'nova_os') {
                     listaFinal = baseList.filter(os => {
                         const emProt = String(os.protocolo || "").toLowerCase().includes(termo);
                         const emMun = String(os.municipe || "").toLowerCase().includes(termo);
@@ -1291,9 +1179,16 @@
 
             const stat = document.getElementById('statMapaOSsAbertas');
             if (stat) {
-                stat.innerHTML = isSmartActive
-                    ? `Exibindo ${listaFinal.length} OSs (Busca Inteligente)`
-                    : `Exibindo ${listaFinal.length} OSs (${stAtual.toUpperCase()})`;
+                const labelsStatus = { abertas: 'Abertas', resolvidas: 'Concluídas', canceladas: 'Canceladas', todas: 'Todas' };
+                const dataChip = (smartState.chips || []).find(c => c.mode === 'data');
+                const hasOtherSmart = (smartState.chips || []).some(c => c.source !== 'mapa-preset') || hasSmartLive;
+                if (hasOtherSmart) {
+                    stat.innerHTML = `Exibindo ${listaFinal.length} OSs (Busca Inteligente)`;
+                } else if (dataChip) {
+                    stat.innerHTML = `Exibindo ${listaFinal.length} OSs (${labelsStatus[stAtual] || stAtual} · ${dataChip.label})`;
+                } else {
+                    stat.innerHTML = `Exibindo ${listaFinal.length} OSs (${labelsStatus[stAtual] || stAtual.toUpperCase()})`;
+                }
             }
             renderizarMapaOSs(listaFinal);
         } else {
@@ -1396,6 +1291,7 @@
             const authData = await window.AuthGuard.requireAuth();
             if (!authData) return;
             currentUserRole = window.AuthGuard.getUserRole(authData.user, authData.profile);
+            window.currentUserRole = currentUserRole;
         }
 
         if (currentUserRole === 'admin') {
@@ -1404,6 +1300,9 @@
         } else {
             const containerNovaOS = document.getElementById('containerBuscaPingMapa');
             if (containerNovaOS) containerNovaOS.classList.add('hidden');
+        }
+        if (window.smartSearchBar && window.smartSearchBar.isPopoverOpen) {
+            window.smartSearchBar.renderPopover();
         }
 
         if (currentUserRole === 'manutentor') {
@@ -1733,48 +1632,6 @@
             if (statusFiltro === 'abertas' && !isAberta) return false;
             if (statusFiltro === 'resolvidas' && !isResolv) return false;
             if (statusFiltro === 'canceladas' && !isCanc) return false;
-
-            // 2. Filtro de Data / Período
-            // Regra de negócio: OSs abertas sempre sobressaem ao filtro de data para evitar que OSs atrasadas fiquem ocultas
-            if (!isAberta) {
-                const dataOS = obterDataObjetoOS(os);
-                const filterState = (typeof getFiltroDataMapaState === 'function' ? getFiltroDataMapaState() : null) || window.filtroDataMapaState || { tipo: 'ativas' };
-
-                if (filterState.tipo !== 'ativas') {
-                    if (!dataOS) return false;
-
-                    const dataZero = new Date(dataOS);
-                    dataZero.setHours(0, 0, 0, 0);
-
-                    if (filterState.tipo === 'hoje') {
-                        if (dataZero.getTime() !== hoje.getTime()) return false;
-                    } else if (filterState.tipo === 'ontem') {
-                        const ontem = new Date(hoje);
-                        ontem.setDate(hoje.getDate() - 1);
-                        if (dataZero.getTime() !== ontem.getTime()) return false;
-                    } else if (filterState.tipo === '7dias') {
-                        const limite = new Date(hoje);
-                        limite.setDate(hoje.getDate() - 7);
-                        if (dataOS < limite || dataOS > hojeFim) return false;
-                    } else if (filterState.tipo === '30dias') {
-                        const limite = new Date(hoje);
-                        limite.setDate(hoje.getDate() - 30);
-                        if (dataOS < limite || dataOS > hojeFim) return false;
-                    } else if (filterState.tipo === '90dias') {
-                        const limite = new Date(hoje);
-                        limite.setDate(hoje.getDate() - 90);
-                        if (dataOS < limite || dataOS > hojeFim) return false;
-                    } else if (filterState.tipo === '365dias') {
-                        const limite = new Date(hoje);
-                        limite.setDate(hoje.getDate() - 365);
-                        if (dataOS < limite || dataOS > hojeFim) return false;
-                    } else if (filterState.tipo === 'custom' && filterState.start && filterState.end) {
-                        const startDt = new Date(filterState.start + 'T00:00:00');
-                        const endDt = new Date(filterState.end + 'T23:59:59');
-                        if (dataOS < startDt || dataOS > endDt) return false;
-                    }
-                }
-            }
 
             return true;
         });
@@ -2439,7 +2296,68 @@
 
     window.mapaSmartSearchState = { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
     window.mapaSmartSearchChanged = function(state) {
-        window.mapaSmartSearchState = state || { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
+        const nextState = state || { activeMode: 'auto', liveText: '', chips: [], includeAllStatuses: true };
+        window.mapaSmartSearchState = nextState;
+
+        // Sincronização reversa: atualiza o botão de status do overlay conforme os chips/busca da SmartSearchBar
+        const engine = window.SmartSearchEngine;
+        if (engine) {
+            const chips = Array.isArray(nextState.chips) ? nextState.chips : [];
+            const liveText = nextState.activeMode !== 'nova_os' ? String(nextState.liveText || '').trim() : '';
+            const statusCodes = [];
+
+            chips.forEach(c => {
+                if (c.mode === 'status') {
+                    statusCodes.push(...engine.parseStatusCodes(c.value));
+                } else if (c.mode === 'auto') {
+                    const comp = engine.extractCompositeClauses(c.value);
+                    if (comp && comp.statusCodes && comp.statusCodes.length > 0) {
+                        statusCodes.push(...comp.statusCodes);
+                    }
+                }
+            });
+
+            if (liveText) {
+                if (nextState.activeMode === 'status') {
+                    statusCodes.push(...engine.parseStatusCodes(liveText));
+                } else if (nextState.activeMode === 'auto') {
+                    const comp = engine.extractCompositeClauses(liveText);
+                    if (comp && comp.statusCodes && comp.statusCodes.length > 0) {
+                        statusCodes.push(...comp.statusCodes);
+                    } else {
+                        const intent = engine.detectQueryIntent(liveText, 'auto');
+                        if (intent.detectedMode === 'status' && intent.matchedStatusCodes?.length) {
+                            statusCodes.push(...intent.matchedStatusCodes);
+                        }
+                    }
+                }
+            }
+
+            const uniqueCodes = Array.from(new Set(statusCodes));
+            if (uniqueCodes.length > 0) {
+                let mappedStatus = 'todas';
+                if (uniqueCodes.every(c => c === 'concluida')) {
+                    mappedStatus = 'resolvidas';
+                } else if (uniqueCodes.every(c => c === 'cancelada' || c === 'rejeitada')) {
+                    mappedStatus = 'canceladas';
+                } else if (uniqueCodes.every(c => c === 'aberto' || c === 'em_andamento')) {
+                    mappedStatus = 'abertas';
+                }
+                window.filtroStatusAtual = mappedStatus;
+                if (typeof filtroStatusAtual !== 'undefined') filtroStatusAtual = mappedStatus;
+            } else {
+                const stAtual = window.filtroStatusAtual || 'abertas';
+                const hasAnyFilter = chips.length > 0 || liveText.length > 0;
+                if (!hasAnyFilter) {
+                    window.filtroStatusAtual = 'abertas';
+                    if (typeof filtroStatusAtual !== 'undefined') filtroStatusAtual = 'abertas';
+                } else if (stAtual === 'resolvidas' || stAtual === 'canceladas') {
+                    window.filtroStatusAtual = 'todas';
+                    if (typeof filtroStatusAtual !== 'undefined') filtroStatusAtual = 'todas';
+                }
+            }
+        }
+
         aplicarFiltrosMapa();
     };
 
@@ -2506,90 +2424,44 @@
     // =========================================================================
     // BUSCA E SELEÇÃO DE ENDEREÇO PARA PINGAR E ABRIR OS NO MAPA (EXPANSÃO DINÂMICA)
     // =========================================================================
-    function expandirBuscaPingMapa(input) {
-        if (input) input.placeholder = '📍 Digite o endereço completo com número...';
-        const container = document.getElementById('containerBuscaPingMapa');
-        if (container) {
-            container.classList.remove('w-[145px]', 'flex-shrink-0');
-            container.classList.add('w-[280px]', 'sm:w-[420px]', 'flex-1');
-        }
-    }
-
-    function contrairBuscaPingMapa(input) {
-        const val = input ? input.value : (document.getElementById('buscaEnderecoPingMapa') ? document.getElementById('buscaEnderecoPingMapa').value : '');
-        if (!val) {
-            if (input) input.placeholder = '➕ Nova OS...';
-            const container = document.getElementById('containerBuscaPingMapa');
-            if (container) {
-                container.classList.remove('w-[280px]', 'sm:w-[420px]', 'flex-1');
-                container.classList.add('w-[145px]', 'flex-shrink-0');
+    function ativarModoNovaOSNaSmartSearch(prefillText = '') {
+        if (window.smartSearchBar && typeof window.smartSearchBar.activateNovaOsMode === 'function') {
+            window.smartSearchBar.activateNovaOsMode(prefillText);
+        } else {
+            const globalInput = document.getElementById('global-search-input');
+            if (globalInput) {
+                globalInput.focus();
+                if (prefillText) globalInput.value = '+:' + prefillText;
             }
         }
     }
 
-    var timerBuscaPingMapa = null;
+    window.buscarEnderecosNovaOSMapa = async function(query) {
+        const q = String(query || '').trim();
+        if (q.length < 3) return [];
 
-    function buscarEnderecoParaPingNoMapa(query) {
-        const q = query.trim();
-        const sugBox = document.getElementById('dropdownSuggestionsPingMapa');
-        const btnLimpar = document.getElementById('btnLimparPingMapa');
-
-        if (q.length > 0) {
-            expandirBuscaPingMapa(document.getElementById('buscaEnderecoPingMapa'));
+        let queryBbox = q;
+        if (q.toLowerCase().indexOf('araraquara') === -1) {
+            queryBbox = q + ', Araraquara';
         }
 
-        if (btnLimpar) btnLimpar.classList.toggle('hidden', q.length === 0);
+        const MAPBOX_TOKEN = 'pk.eyJ1IjoiaW9jb3N0YSIsImEiOiJjbXJ5dnE0cGgwZXM4MnpwbWEzOHY0NGMxIn0.2zn9iSNiZe4Vd8yuwYYp-A';
+        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(queryBbox)}.json?access_token=${MAPBOX_TOKEN}&country=br&language=pt&autocomplete=true&proximity=-48.1766,-21.7946`;
 
-        if (timerBuscaPingMapa) clearTimeout(timerBuscaPingMapa);
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (!data || !Array.isArray(data.features)) return [];
 
-        if (q.length < 3) {
-            if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
-            return;
-        }
+        return data.features.map(feat => ({
+            mode: 'nova_os',
+            value: feat.place_name,
+            label: feat.place_name,
+            hasNumber: validarPresencaNumeroEndereco(feat, feat.place_name),
+            feature: feat
+        }));
+    };
 
-        timerBuscaPingMapa = setTimeout(() => {
-            let queryBbox = q;
-            if (q.toLowerCase().indexOf("araraquara") === -1) {
-                queryBbox = q + ", Araraquara";
-            }
-
-            const MAPBOX_TOKEN = 'pk.eyJ1IjoiaW9jb3N0YSIsImEiOiJjbXJ5dnE0cGgwZXM4MnpwbWEzOHY0NGMxIn0.2zn9iSNiZe4Vd8yuwYYp-A';
-            const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(queryBbox)}.json?access_token=${MAPBOX_TOKEN}&country=br&language=pt&autocomplete=true&proximity=-48.1766,-21.7946`;
-
-            fetch(url)
-                .then(r => r.json())
-                .then(data => {
-                    if (!data || !data.features || data.features.length === 0) {
-                        if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
-                        return;
-                    }
-
-                    sugBox.innerHTML = '';
-                    data.features.forEach(feat => {
-                        const temNum = validarPresencaNumeroEndereco(feat, feat.place_name);
-                        const div = document.createElement('div');
-                        div.className = 'px-3 py-2 text-xs text-on-surface hover:bg-secondary/10 hover:text-secondary rounded-lg cursor-pointer transition-colors flex items-center justify-between gap-2 border-b border-outline-variant/30 last:border-0';
-                        div.innerHTML = `
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="material-symbols-outlined text-[16px] text-secondary flex-shrink-0">location_on</span>
-                                <span class="font-medium truncate">${feat.place_name}</span>
-                            </div>
-                            ${!temNum ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error/10 text-error flex-shrink-0">⚠️ Sem nº</span>' : ''}
-                        `;
-                        div.onclick = () => {
-                            selecionarEnderecoPingMapa(feat);
-                        };
-                        sugBox.appendChild(div);
-                    });
-                    sugBox.style.display = 'block';
-                })
-                .catch(() => {
-                    if (sugBox) { sugBox.style.display = 'none'; }
-                });
-        }, 250);
-    }
-
-    function selecionarEnderecoPingMapa(feature) {
+    window.selecionarEnderecoNovaOSMapa = function(feature) {
         const temNum = validarPresencaNumeroEndereco(feature, feature ? feature.place_name : '');
         if (!temNum) {
             if (typeof window.showConfirmModal === 'function') {
@@ -2603,26 +2475,19 @@
                     showJustification: false,
                     showCancelBtn: false,
                     onConfirm: () => {
-                        const input = document.getElementById('buscaEnderecoPingMapa');
-                        if (input && feature && feature.place_name) {
+                        if (feature && feature.place_name) {
                             const nomeRua = feature.place_name.split(',')[0].trim();
-                            input.value = nomeRua + ', ';
-                            input.focus();
-                            expandirBuscaPingMapa(input);
+                            ativarModoNovaOSNaSmartSearch(nomeRua + ', ');
+                        } else {
+                            ativarModoNovaOSNaSmartSearch();
                         }
                     }
                 });
             } else {
                 window.showAlertModal("⚠️ Atenção: É obrigatório informar o número do imóvel para abrir uma Ordem de Serviço (ex: Rua Voluntários da Pátria, 1400).\n\nPor favor, digite o número no endereço para continuar.");
             }
-            return;
+            return false;
         }
-
-        const input = document.getElementById('buscaEnderecoPingMapa');
-        const sugBox = document.getElementById('dropdownSuggestionsPingMapa');
-
-        if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
-        if (input) input.value = feature.place_name;
 
         const lng = feature.center[0];
         const lat = feature.center[1];
@@ -2636,38 +2501,12 @@
         }
 
         processarCliqueOuContextMenuMapa(lng, lat, false);
-    }
-
-    function selecionarPrimeiraSugestaoPingMapa() {
-        const sugBox = document.getElementById('dropdownSuggestionsPingMapa');
-        if (!sugBox) return;
-        const primeiroItem = sugBox.querySelector('div[onclick]');
-        if (primeiroItem) {
-            primeiroItem.click();
-        }
-    }
+        return true;
+    };
 
     function limparBuscaEnderecoPingMapa() {
-        const input = document.getElementById('buscaEnderecoPingMapa');
-        const sugBox = document.getElementById('dropdownSuggestionsPingMapa');
-        const btnLimpar = document.getElementById('btnLimparPingMapa');
-
-        if (input) {
-            input.value = '';
-            contrairBuscaPingMapa(input);
-        }
-        if (sugBox) { sugBox.style.display = 'none'; sugBox.innerHTML = ''; }
-        if (btnLimpar) btnLimpar.classList.add('hidden');
         removerPinMapa();
     }
-
-    document.addEventListener('click', (e) => {
-        const container = document.getElementById('buscaEnderecoPingMapa');
-        const sugBox = document.getElementById('dropdownSuggestionsPingMapa');
-        if (container && sugBox && e.target && !container.contains(e.target) && !sugBox.contains(e.target)) {
-            sugBox.style.display = 'none';
-        }
-    });
 
     // =========================================================================
     // SELEÇÃO INTERATIVA DE PONTOS NO MAPA E CRIAÇÃO DE OS (PING & BOTÃO DIREITO)
@@ -2810,11 +2649,7 @@
                     showJustification: false,
                     showCancelBtn: false,
                     onConfirm: () => {
-                        const input = document.getElementById('buscaEnderecoPingMapa');
-                        if (input) {
-                            input.focus();
-                            expandirBuscaPingMapa(input);
-                        }
+                        ativarModoNovaOSNaSmartSearch();
                     }
                 });
             } else {

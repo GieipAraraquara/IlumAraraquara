@@ -131,6 +131,16 @@
             placeholder: 'Ex: DUPLICADO, poste, remanejada...',
             pillClass: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
             chipClass: 'bg-amber-50 text-amber-900 border-amber-200'
+        },
+        nova_os: {
+            id: 'nova_os',
+            label: 'Nova OS',
+            shortLabel: 'Nova OS',
+            icon: 'add_location_alt',
+            prefix: '+:',
+            placeholder: 'Digite o endereço completo com número (ex: Rua Voluntários, 1400)...',
+            pillClass: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100',
+            chipClass: 'bg-blue-50 text-blue-800 border-blue-200'
         }
     };
 
@@ -245,10 +255,11 @@
         const text = String(rawValue || '');
         const trimmedStart = text.replace(/^\s+/, '');
 
-        const colonMatch = trimmedStart.match(/^(p|prot|protocolo|os|e|end|endereco|endereço|local|prob|problema|d|data|dt|s|st|status|tec|tecnico|técnico|op|operador|por|mat|material|materiais|item|lum|luminaria|luminária|rele|relé|marca|fab|fabricante|glosa|gl|tr|infracao|infração|pl|plaq|plaqueta|emp|empresa|obs|observacao|observação):(.*)$/i);
+        const colonMatch = trimmedStart.match(/^(\+|nova|novaos|p|prot|protocolo|os|e|end|endereco|endereço|local|prob|problema|d|data|dt|s|st|status|tec|tecnico|técnico|op|operador|por|mat|material|materiais|item|lum|luminaria|luminária|rele|relé|marca|fab|fabricante|glosa|gl|tr|infracao|infração|pl|plaq|plaqueta|emp|empresa|obs|observacao|observação):(.*)$/i);
         if (colonMatch) {
             const key = cleanStr(colonMatch[1]);
             const rest = colonMatch[2].replace(/^\s+/, '');
+            if (colonMatch[1] === '+' || ['nova', 'novaos'].includes(key)) return { triggered: true, mode: 'nova_os', rest };
             if (['p', 'prot', 'protocolo', 'os'].includes(key)) return { triggered: true, mode: 'protocolo', rest };
             if (['e', 'end', 'endereco', 'local'].includes(key)) return { triggered: true, mode: 'endereco', rest };
             if (['prob', 'problema'].includes(key)) return { triggered: true, mode: 'problema', rest };
@@ -277,15 +288,19 @@
     }
 
     function parseStatusCodes(query) {
-        const q = cleanStr(query);
-        if (!q) return [];
+        const raw = String(query || '').trim();
+        if (!raw) return [];
+        const parts = raw.split(/[,|]+/).map(p => cleanStr(p)).filter(Boolean);
+        if (parts.length === 0) return [];
         const matched = [];
-        STATUS_CATALOG.forEach(entry => {
-            const labelNorm = cleanStr(entry.label);
-            const codeNorm = cleanStr(entry.code.replace('_', ' '));
-            const hit = entry.aliases.some(a => a === q || (q.length >= 3 && a.includes(q))) ||
-                        (q.length >= 3 && (labelNorm.includes(q) || codeNorm.includes(q)));
-            if (hit) matched.push(entry.code);
+        parts.forEach(q => {
+            STATUS_CATALOG.forEach(entry => {
+                const labelNorm = cleanStr(entry.label);
+                const codeNorm = cleanStr(entry.code.replace('_', ' '));
+                const hit = entry.aliases.some(a => a === q || (q.length >= 3 && a.includes(q))) ||
+                            (q.length >= 3 && (labelNorm.includes(q) || codeNorm.includes(q)));
+                if (hit) matched.push(entry.code);
+            });
         });
         return Array.from(new Set(matched));
     }

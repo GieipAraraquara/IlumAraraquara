@@ -22,16 +22,17 @@ class AppHeader extends HTMLElement {
         const isSmartSearch = !hideSearch && this.getAttribute('smart-search') === 'true' && typeof window.SmartSearchBar === 'function' && typeof window.SmartSearchEngine === 'object';
 
         const searchBarHtml = hideSearch ? `<div class="flex-1"></div>` : (isSmartSearch ? `
-    <div class="flex-1 flex items-center min-w-0 max-w-2xl mr-4">
+    <div class="flex-1 flex items-center min-w-0 mr-4" style="max-width: 56rem;">
         <div class="relative w-full flex items-center gap-1.5" id="smart-search-wrapper">
-            <div class="flex-1 min-w-0 flex items-center flex-wrap gap-1.5 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus-within:ring-2 focus-within:ring-secondary focus-within:border-secondary transition-all duration-200 shadow-xs" id="smart-search-box">
+            <style>#smart-chips-container::-webkit-scrollbar{display:none;}</style>
+            <div class="flex-1 min-w-0 flex items-center flex-nowrap gap-1.5 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus-within:ring-2 focus-within:ring-secondary focus-within:border-secondary transition-all duration-200 shadow-xs overflow-hidden" style="flex-wrap: nowrap;" id="smart-search-box">
                 <button type="button" id="smart-mode-btn" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer shrink-0 select-none bg-slate-100 text-slate-700 border-slate-200" title="Modo de busca inteligente (clique para trocar)">
                     <span class="material-symbols-outlined text-[14px]" id="smart-mode-icon">auto_awesome</span>
                     <span id="smart-mode-label">Auto</span>
                     <span class="material-symbols-outlined text-[13px] opacity-60">expand_more</span>
                 </button>
-                <div id="smart-chips-container" class="hidden flex items-center flex-wrap gap-1"></div>
-                <input class="flex-1 min-w-[140px] py-0.5 bg-transparent border-0 outline-none focus:outline-none focus:ring-0 focus:border-0 font-body-md text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/70" id="${searchId}" placeholder="${placeholder}" type="text" autocomplete="off" ${oninputAttr}/>
+                <div id="smart-chips-container" class="hidden flex items-center flex-nowrap gap-1 shrink-0 overflow-x-auto" style="flex-wrap: nowrap; max-width: 65%; scrollbar-width: none; -ms-overflow-style: none;"></div>
+                <input class="flex-1 min-w-[90px] py-0.5 bg-transparent border-0 outline-none focus:outline-none focus:ring-0 focus:border-0 font-body-md text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/70" style="min-width: 90px;" id="${searchId}" placeholder="${placeholder}" type="text" autocomplete="off" ${oninputAttr}/>
                 <span id="smart-kbd-hint" class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-semibold text-on-surface-variant/70 bg-surface-container-low border border-outline-variant/60 rounded shrink-0 select-none">Ctrl+K</span>
                 <button type="button" id="smart-clear-btn" class="hidden p-0.5 rounded-full text-on-surface-variant hover:text-error hover:bg-error-container/50 transition-colors cursor-pointer shrink-0 flex items-center justify-center" title="Limpar busca">
                     <span class="material-symbols-outlined text-[16px]">close</span>

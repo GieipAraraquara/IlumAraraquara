@@ -4319,10 +4319,10 @@ class OSController {
             if (!popover) {
                 popover = document.createElement('div');
                 popover.id = 'audit-global-popover';
-                popover.style.cssText = 'position: fixed; display: none; padding: 10px 14px; background-color: #0f172a; color: #ffffff; font-size: 11px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5); border: 1px solid #334155; max-width: 260px; z-index: 99999999; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; text-align: left;';
+                popover.style.cssText = 'position: fixed; display: none; padding: 12px 16px; background-color: #0f172a; color: #ffffff; font-size: 11px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5); border: 1px solid #334155; max-width: 480px; width: max-content; z-index: 99999999; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; text-align: left;';
                 popover.innerHTML = `
-                    <div style="font-weight: 700; color: #fbbf24; margin-bottom: 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;">Aponta SIM quando:</div>
-                    <div id="audit-global-popover-text" style="line-height: 1.4; font-size: 11px; font-weight: 400; color: #e2e8f0;"></div>
+                    <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">Aponta SIM quando:</div>
+                    <div id="audit-global-popover-text" style="line-height: 1.45; font-size: 11.5px; font-weight: 400; color: #e2e8f0;"></div>
                 `;
                 document.body.appendChild(popover);
             }
@@ -4337,55 +4337,91 @@ class OSController {
         let activeTarget = null;
 
         const showTooltip = (target) => {
-            const explicacao = target.getAttribute('data-audit-explicacao');
+            let explicacao = target.getAttribute('data-audit-explicacao');
+            const b64 = target.getAttribute('data-audit-html-b64');
+            if (b64) {
+                try {
+                    explicacao = decodeURIComponent(escape(atob(b64)));
+                } catch(e) {
+                    try { explicacao = atob(b64); } catch(e2) {}
+                }
+            }
             if (!explicacao) return;
 
+            const customTitle = target.getAttribute('data-audit-title') || 'Aponta SIM quando:';
+
             const popover = getOrCreatePopover();
+            const popoverTitle = popover.querySelector('div:first-child');
             const popoverText = popover.querySelector('#audit-global-popover-text');
             if (!popoverText) return;
 
-            popoverText.innerText = explicacao;
+            if (popoverTitle) {
+                popoverTitle.textContent = customTitle;
+            }
+
+            activeTarget = target;
+            popoverText.innerHTML = explicacao;
+
+            // Se for material ou conteúdo rico com blocos, permite maior largura lateral (até 540px)
+            const isMaterialOrRich = explicacao.includes('Materiais Utilizados') || customTitle.includes('Material');
+            if (isMaterialOrRich) {
+                popover.style.maxWidth = 'min(540px, 92vw)';
+                popover.style.minWidth = '380px';
+            } else if (explicacao.includes('<div')) {
+                popover.style.maxWidth = 'min(420px, 90vw)';
+                popover.style.minWidth = '300px';
+            } else {
+                popover.style.maxWidth = 'min(320px, 85vw)';
+                popover.style.minWidth = 'auto';
+            }
             popover.style.display = 'block';
 
             const rect = target.getBoundingClientRect();
-            const popoverWidth = 260;
-            let left = rect.left + (rect.width / 2) - (popoverWidth / 2);
-            if (left < 10) left = 10;
-            if (left + popoverWidth > window.innerWidth - 10) left = window.innerWidth - popoverWidth - 10;
+            const popoverRect = popover.getBoundingClientRect();
 
-            let top = rect.top - 12;
-            popover.style.left = `${left}px`;
+            let top = rect.top - popoverRect.height - 8;
+            if (top < 10) {
+                top = rect.bottom + 8;
+            }
+
+            let left = rect.left + (rect.width / 2) - (popoverRect.width / 2);
+            left = Math.max(12, Math.min(window.innerWidth - popoverRect.width - 12, left));
+
             popover.style.top = `${top}px`;
-            popover.style.transform = 'translateY(-100%)';
-
-            requestAnimationFrame(() => {
-                popover.style.opacity = '1';
-            });
-            activeTarget = target;
+            popover.style.left = `${left}px`;
+            popover.style.opacity = '1';
         };
 
         const hideTooltip = () => {
+            activeTarget = null;
             const popover = document.getElementById('audit-global-popover');
             if (popover) {
                 popover.style.opacity = '0';
-                popover.style.display = 'none';
+                setTimeout(() => {
+                    if (!activeTarget && popover) {
+                        popover.style.display = 'none';
+                    }
+                }, 150);
             }
-            activeTarget = null;
         };
 
         document.addEventListener('mouseover', (e) => {
-            const target = e.target.closest('[data-audit-explicacao]');
-            if (target) {
-                showTooltip(target);
+            const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
+            if (card) {
+                showTooltip(card);
+            } else if (activeTarget) {
+                hideTooltip();
             }
         });
 
         document.addEventListener('mouseout', (e) => {
-            const target = e.target.closest('[data-audit-explicacao]');
-            if (target && target === activeTarget) {
+            const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
+            if (card && e.relatedTarget && !card.contains(e.relatedTarget)) {
                 hideTooltip();
             }
         });
+
+        window.addEventListener('scroll', hideTooltip, true);
     }
 
     /**

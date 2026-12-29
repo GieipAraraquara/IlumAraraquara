@@ -49,8 +49,18 @@
             this.historySaveTimer = null;
             this.isPopoverOpen = false;
             this.isHelpOpen = false;
+            this.novaOsSuggestions = [];
+            this.novaOsLoading = false;
+            this.novaOsTimer = null;
+            this.novaOsLastQuery = '';
 
             this.bindDOM();
+        }
+
+        isNovaOsEnabled() {
+            return this.context === 'mapa'
+                && typeof window.buscarEnderecosNovaOSMapa === 'function'
+                && window.currentUserRole === 'admin';
         }
 
         get engine() {
@@ -127,7 +137,7 @@
                 const raw = e.target.value || '';
                 const triggerRes = this.engine.consumePrefixTrigger(raw);
 
-                if (triggerRes.triggered && triggerRes.mode) {
+                if (triggerRes.triggered && triggerRes.mode && (triggerRes.mode !== 'nova_os' || this.isNovaOsEnabled())) {
                     this.state.activeMode = triggerRes.mode;
                     this.state.liveText = triggerRes.rest;
                     this.input.value = triggerRes.rest;
@@ -138,6 +148,12 @@
                 this.activeSuggestionIndex = -1;
                 this.renderUI();
                 this.openPopover();
+
+                if (this.state.activeMode === 'nova_os') {
+                    this.fetchNovaOsSuggestions(this.state.liveText);
+                    return;
+                }
+
                 this.emitChangeDebounced(160);
 
                 clearTimeout(this.historySaveTimer);
@@ -184,6 +200,14 @@
 
                 if (e.key === 'Enter') {
                     e.preventDefault();
+                    if (this.state.activeMode === 'nova_os') {
+                        if (this.activeSuggestionIndex >= 0 && this.currentSuggestions[this.activeSuggestionIndex]) {
+                            this.applySuggestion(this.currentSuggestions[this.activeSuggestionIndex]);
+                        } else if (this.currentSuggestions.length > 0) {
+                            this.applySuggestion(this.currentSuggestions[0]);
+                        }
+                        return;
+                    }
                     if (this.activeSuggestionIndex >= 0 && this.currentSuggestions[this.activeSuggestionIndex]) {
                         this.applySuggestion(this.currentSuggestions[this.activeSuggestionIndex]);
                         return;
@@ -274,12 +298,119 @@
 
         setMode(modeId) {
             if (!this.engine.MODES[modeId]) return;
+            if (modeId === 'nova_os' && !this.isNovaOsEnabled()) return;
+            const prevMode = this.state.activeMode;
             this.state.activeMode = modeId;
             this.activeSuggestionIndex = -1;
+            if (modeId === 'nova_os') {
+                this.novaOsSuggestions = [];
+                this.novaOsLoading = false;
+                this.renderUI();
+                this.openPopover();
+                if (this.state.liveText.trim().length >= 3) {
+                    this.fetchNovaOsSuggestions(this.state.liveText);
+                }
+                this.input?.focus();
+                return;
+            }
+            if (prevMode === 'nova_os') {
+                clearTimeout(this.novaOsTimer);
+                this.novaOsSuggestions = [];
+                this.novaOsLoading = false;
+            }
             this.renderUI();
             this.renderPopover();
             this.emitChangeImmediate();
             this.input?.focus();
+        }
+
+        activateNovaOsMode(prefillText = '') {
+            if (!this.isNovaOsEnabled()) return;
+            this.closeHelp();
+            this.state.activeMode = 'nova_os';
+            this.state.liveText = String(prefillText || '');
+            this.activeSuggestionIndex = -1;
+            this.novaOsSuggestions = [];
+            this.novaOsLoading = false;
+            if (this.input) {
+                this.input.value = this.state.liveText;
+            }
+            this.renderUI();
+            this.openPopover();
+            if (this.state.liveText.trim().length >= 3) {
+                this.fetchNovaOsSuggestions(this.state.liveText);
+            }
+            if (this.input) {
+                this.input.focus();
+                const len = this.input.value.length;
+                try { this.input.setSelectionRange(len, len); } catch (e) {}
+            }
+        }
+
+        fetchNovaOsSuggestions(query) {
+            clearTimeout(this.novaOsTimer);
+            const q = String(query || '').trim();
+            this.novaOsLastQuery = q;
+
+            if (q.length < 3) {
+                this.novaOsSuggestions = [];
+                this.novaOsLoading = false;
+                this.renderPopover();
+                return;
+            }
+
+            this.novaOsLoading = true;
+            this.renderPopover();
+
+            this.novaOsTimer = setTimeout(async () => {
+                try {
+                    const results = await window.buscarEnderecosNovaOSMapa(q);
+                    if (this.state.activeMode !== 'nova_os' || this.novaOsLastQuery !== q) return;
+                    this.novaOsSuggestions = Array.isArray(results) ? results : [];
+                } catch (err) {
+                    this.novaOsSuggestions = [];
+                } finally {
+                    if (this.state.activeMode === 'nova_os' && this.novaOsLastQuery === q) {
+                        this.novaOsLoading = false;
+                        this.activeSuggestionIndex = -1;
+                        this.renderPopover();
+                    }
+                }
+            }, 250);
+        }
+
+        syncExternalChips({ removeModes = [], addChips = [], emit = true } = {}) {
+            const removeSet = new Set(Array.isArray(removeModes) ? removeModes : []);
+            this.state.chips = this.state.chips.filter(c => !removeSet.has(c.mode));
+
+            (Array.isArray(addChips) ? addChips : []).forEach(c => {
+                if (!c || !c.mode || !c.value) return;
+                const valStr = String(c.value).trim();
+                if (!valStr) return;
+                const normVal = this.engine.cleanStr(valStr);
+                const exists = this.state.chips.some(x => x.mode === c.mode && this.engine.cleanStr(x.value) === normVal);
+                if (!exists) {
+                    this.state.chips.push({
+                        id: `${c.mode}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        mode: c.mode,
+                        value: valStr,
+                        label: c.label || valStr,
+                        source: c.source || 'external'
+                    });
+                }
+            });
+
+            if (this.state.activeMode === 'nova_os') {
+                this.state.activeMode = 'auto';
+                this.state.liveText = '';
+                if (this.input) this.input.value = '';
+                this.novaOsSuggestions = [];
+                this.novaOsLoading = false;
+            }
+
+            this.renderUI();
+            if (this.isPopoverOpen) this.renderPopover();
+            if (emit) this.emitChangeImmediate();
         }
 
         addChip(mode, value, label) {
@@ -345,6 +476,24 @@
 
         applySuggestion(sug) {
             if (!sug) return;
+            if (sug.mode === 'nova_os' && sug.feature) {
+                clearTimeout(this.novaOsTimer);
+                this.novaOsSuggestions = [];
+                this.novaOsLoading = false;
+                this.activeSuggestionIndex = -1;
+                if (typeof window.selecionarEnderecoNovaOSMapa === 'function') {
+                    const accepted = window.selecionarEnderecoNovaOSMapa(sug.feature);
+                    if (accepted !== false) {
+                        this.state.liveText = '';
+                        if (this.input) this.input.value = '';
+                        this.state.activeMode = 'auto';
+                        this.renderUI();
+                        this.closePopover();
+                        this.input?.blur();
+                    }
+                }
+                return;
+            }
             this.saveHistoryEntry(sug.value, sug.mode);
             this.state.liveText = '';
             this.input.value = '';
@@ -392,6 +541,10 @@
         }
 
         clear(keepFocus = false) {
+            clearTimeout(this.novaOsTimer);
+            this.novaOsSuggestions = [];
+            this.novaOsLoading = false;
+            this.novaOsLastQuery = '';
             this.state.activeMode = 'auto';
             this.state.liveText = '';
             this.state.chips = [];
@@ -487,7 +640,9 @@
                 this.modeBtn.title = `${intent.reason} (clique para trocar o modo de busca)`;
             }
 
-            if (this.state.chips.length > 0) {
+            if (this.state.activeMode === 'nova_os') {
+                this.input.placeholder = activeModeMeta.placeholder;
+            } else if (this.state.chips.length > 0) {
                 this.input.placeholder = 'Adicionar mais filtros ou texto...';
             } else {
                 this.input.placeholder = activeModeMeta.placeholder;
@@ -542,11 +697,14 @@
             const items = this.getItems() || [];
             const isManutentor = this.isManutentor();
             const intent = this.engine.detectQueryIntent(this.state.liveText, this.state.activeMode);
-            let suggestions = isPlaquetas
-                ? this.buildPlaquetasSuggestions(items, this.state.liveText, this.state.activeMode)
-                : this.engine.buildSuggestions(items, this.state.liveText, this.state.activeMode, this.state.chips, isManutentor);
+            const isNovaOsMode = this.state.activeMode === 'nova_os' && this.isNovaOsEnabled();
+            let suggestions = isNovaOsMode
+                ? this.novaOsSuggestions
+                : (isPlaquetas
+                    ? this.buildPlaquetasSuggestions(items, this.state.liveText, this.state.activeMode)
+                    : this.engine.buildSuggestions(items, this.state.liveText, this.state.activeMode, this.state.chips, isManutentor));
 
-            if (isMedicao && window.medicaoController) {
+            if (!isNovaOsMode && isMedicao && window.medicaoController) {
                 suggestions = this.enrichMedicaoSuggestions(suggestions, this.state.liveText, this.state.activeMode);
             }
             this.currentSuggestions = suggestions;
@@ -559,7 +717,9 @@
                         ? ['auto', 'material', 'marca', 'protocolo', 'glosa', 'tecnico', 'endereco', 'data']
                         : (this.context === 'auditoria'
                             ? ['auto', 'protocolo', 'endereco', 'problema', 'data', 'material', 'tecnico', 'plaqueta', 'status']
-                            : ['auto', 'protocolo', 'endereco', 'problema', 'data', 'status', 'tecnico', 'plaqueta'])));
+                            : (this.isNovaOsEnabled()
+                                ? ['auto', 'protocolo', 'endereco', 'problema', 'data', 'status', 'tecnico', 'plaqueta', 'nova_os']
+                                : ['auto', 'protocolo', 'endereco', 'problema', 'data', 'status', 'tecnico', 'plaqueta']))));
             const modePillsHtml = modesOrder.map(mId => {
                 const m = this.engine.MODES[mId];
                 const isActive = this.state.activeMode === mId;
@@ -584,7 +744,7 @@
 
             // Presets + Recent History when query is empty
             let presetsAndHistoryHtml = '';
-            if (!this.state.liveText.trim()) {
+            if (!isNovaOsMode && !this.state.liveText.trim()) {
                 const presets = isPlaquetas ? [
                     { text: 'sem coordenadas', label: 'Sem Coordenadas', icon: 'location_off', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
                     { text: 'duplicado', label: 'Duplicadas (Obs)', icon: 'content_copy', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
@@ -663,7 +823,58 @@
             }
 
             let suggestionsHtml = '';
-            if (suggestions.length > 0) {
+            if (isNovaOsMode) {
+                const qTrim = this.state.liveText.trim();
+                if (qTrim.length < 3) {
+                    suggestionsHtml = `
+                        <div class="pt-2 px-2 py-2.5 text-xs text-on-surface-variant flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-blue-600 shrink-0">add_location_alt</span>
+                            <span>Digite pelo menos <strong>3 caracteres</strong> do endereço com número (ex.: <strong>Rua Voluntários da Pátria, 1400</strong>) para abrir uma nova OS no mapa.</span>
+                        </div>
+                    `;
+                } else if (this.novaOsLoading) {
+                    suggestionsHtml = `
+                        <div class="pt-2 px-2 py-3 text-xs text-on-surface-variant flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[16px] text-blue-600 animate-spin">progress_activity</span>
+                            <span>Buscando endereços em Araraquara...</span>
+                        </div>
+                    `;
+                } else if (suggestions.length > 0) {
+                    suggestionsHtml = `
+                        <div class="pt-2">
+                            <div class="px-2 pb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">
+                                <span>Endereços encontrados (clique ou pressione Enter)</span>
+                                <span>${suggestions.length} resultado(s)</span>
+                            </div>
+                            <div class="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+                                ${suggestions.map((sug, idx) => {
+                                    const isHighlighted = idx === this.activeSuggestionIndex;
+                                    const semNumBadge = sug.hasNumber === false
+                                        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error/10 text-error shrink-0">⚠️ Sem nº</span>'
+                                        : '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 shrink-0">Abrir OS</span>';
+                                    return `
+                                        <button type="button" data-apply-sug="${idx}" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${isHighlighted ? 'bg-blue-500/10 text-blue-700' : 'hover:bg-surface-container-low text-on-surface'}">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="inline-flex items-center justify-center w-6 h-6 rounded-md border shrink-0 bg-blue-50 text-blue-700 border-blue-200">
+                                                    <span class="material-symbols-outlined text-[15px]">location_on</span>
+                                                </span>
+                                                <span class="text-xs font-semibold truncate">${this.engine.escapeHtml(sug.label)}</span>
+                                            </div>
+                                            ${semNumBadge}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    suggestionsHtml = `
+                        <div class="pt-2 px-2 py-3 text-xs text-on-surface-variant">
+                            Nenhum endereço encontrado para <strong>"${this.engine.escapeHtml(qTrim)}"</strong>.
+                        </div>
+                    `;
+                }
+            } else if (suggestions.length > 0) {
                 suggestionsHtml = `
                     <div class="pt-2">
                         <div class="px-2 pb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">
