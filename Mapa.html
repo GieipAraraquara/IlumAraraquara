@@ -1332,13 +1332,14 @@
         }
 
         try {
-            // Carrega perfis de fiscais da tabela profiles para mapear quem são os fiscais (id, email, nome)
+            // Carrega perfis de fiscais via RPC segura para mapear quem são os fiscais (id, email, nome)
             if (window.supabaseClient && (!window.fiscaisIdentificadoresSet || forceReload)) {
                 try {
-                    const { data: profsFiscais } = await window.supabaseClient
-                        .from('profiles')
-                        .select('id, email, nome, role')
-                        .ilike('role', '%fiscal%');
+                    const { data: profsFiscais, error: errFiscais } = await window.supabaseClient
+                        .rpc('fn_listar_identificadores_fiscais');
+                    if (errFiscais) {
+                        console.warn("⚠️ [Mapa] Erro ao carregar identificadores de fiscais via RPC:", errFiscais);
+                    }
                     
                     const setFiscais = new Set();
                     if (profsFiscais && profsFiscais.length > 0) {
@@ -1350,7 +1351,7 @@
                     }
                     window.fiscaisIdentificadoresSet = setFiscais;
                 } catch(eProf) {
-                    console.warn("⚠️ [Mapa] Erro ao carregar profiles com role fiscal:", eProf);
+                    console.warn("⚠️ [Mapa] Erro ao carregar identificadores de fiscais:", eProf);
                 }
             }
 

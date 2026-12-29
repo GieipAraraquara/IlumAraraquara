@@ -26,12 +26,8 @@ function getSupabaseAdmin() {
     // 3. O .env guarda EXCLUSIVAMENTE o segredo (a Service Role Key de admin)
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    if (!serviceRoleKey && ambiente === 'LOCAL') {
-        serviceRoleKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTY0MTc2OTIwMCwiZXhwIjoxNzk5NTM1NjAwfQ.6SY3guSTC4EAwhMKk7sQkkzYXdZSww9Y3rX0yY0jKLs';
-    }
-
     if (!serviceRoleKey) {
-        throw new Error(`A chave SUPABASE_SERVICE_ROLE_KEY não está configurada no .env.`);
+        throw new Error('Variável de ambiente SUPABASE_SERVICE_ROLE_KEY não configurada no servidor.');
     }
 
     console.log(`🔌 [AdminResetPassword] Conectando ao Supabase (${ambiente}): ${supabaseUrl}`);
@@ -123,30 +119,22 @@ async function handleAdminResetPassword(req, res) {
             return res.end(JSON.stringify(payload));
         }
 
-        // 5. Verificar se o solicitante possui permissão de ADMIN ou GESTOR
-        // Primeiro checa app_metadata (blindado), depois profiles no banco
-        let isAdmin = false;
-        const appRole = (callerUser.app_metadata?.role || '').toLowerCase();
-        if (['admin', 'gestor'].includes(appRole)) {
-            isAdmin = true;
-        } else {
-            const { data: callerProfile, error: profErr } = await supabaseAdmin
-                .from('profiles')
-                .select('role')
-                .eq('id', callerUser.id)
-                .maybeSingle();
+        // 5. Verificar estritamente na tabela profiles se o solicitante é administrador ativo
+        const { data: callerProfile, error: profErr } = await supabaseAdmin
+            .from('profiles')
+            .select('role, status, ativo')
+            .eq('id', callerUser.id)
+            .maybeSingle();
 
-            if (!profErr && callerProfile) {
-                const profileRole = (callerProfile.role || '').toLowerCase();
-                if (['admin', 'gestor'].includes(profileRole)) {
-                    isAdmin = true;
-                }
-            }
-        }
+        const callerRole = String(callerProfile?.role || '').toLowerCase().trim();
+        const callerStatus = String(callerProfile?.status || '').toLowerCase().trim();
+        const isAllowedAdminRole = ['admin', 'administrador', 'gestor', 'gerente', 'supervisor'].includes(callerRole);
+        const isNotBlockedOrPending = !['pendente', 'bloqueado'].includes(callerStatus);
+        const isAdmin = !profErr && Boolean(callerProfile) && callerProfile.ativo === true && isNotBlockedOrPending && isAllowedAdminRole;
 
         if (!isAdmin) {
             console.warn(`🚨 [ResetPassword] Tentativa não autorizada pelo usuário: ${callerUser.email} (ID: ${callerUser.id})`);
-            const payload = { error: 'Acesso negado: Apenas Administradores podem redefinir a senha de usuários.' };
+            const payload = { error: 'Acesso negado: Apenas Administradores ativos podem redefinir a senha de usuários.' };
             if (res.status) return res.status(403).json(payload);
             res.writeHead(403, { 'Content-Type': 'application/json' });
             return res.end(JSON.stringify(payload));

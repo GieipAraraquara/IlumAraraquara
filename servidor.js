@@ -85,15 +85,46 @@ const server = http.createServer((req, res) => {
     }
 
     // Decodifica a URL para lidar com espaços e caracteres especiais (ex: "Abrir.html")
-    let reqUrl = decodeURIComponent(req.url.split('?')[0]);
+    let reqUrl;
+    try {
+        reqUrl = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('400 - URL Inválida');
+        return;
+    }
+
     if (reqUrl === '/' || reqUrl === '') {
         reqUrl = '/Login.html';
     }
 
-    let filePath = path.join(PUBLIC_DIR, reqUrl);
+    const resolvedPublicDir = path.resolve(PUBLIC_DIR);
+    const filePath = path.resolve(resolvedPublicDir, '.' + reqUrl);
+    const relPath = path.relative(resolvedPublicDir, filePath);
 
-    // Proteção de segurança contra Directory Traversal
-    if (!filePath.startsWith(PUBLIC_DIR)) {
+    // Proteção de segurança contra Directory Traversal e acesso a arquivos/pastas sensíveis
+    if (relPath.startsWith('..') || path.isAbsolute(relPath)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('403 - Acesso Negado');
+        return;
+    }
+
+    const normalizedRel = relPath.split(path.sep).join('/');
+    const pathSegments = normalizedRel.split('/').filter(Boolean);
+    const blockedTopDirs = ['api', 'scripts', 'node_modules'];
+    const blockedRootFiles = [
+        'servidor.js',
+        'package.json',
+        'package-lock.json',
+        'push_subscriptions.json',
+        'vercel.json'
+    ];
+
+    const hasDotSegment = pathSegments.some(seg => seg.startsWith('.'));
+    const isBlockedDir = pathSegments.length > 0 && blockedTopDirs.includes(pathSegments[0].toLowerCase());
+    const isBlockedRootFile = pathSegments.length === 1 && blockedRootFiles.includes(pathSegments[0].toLowerCase());
+
+    if (hasDotSegment || isBlockedDir || isBlockedRootFile) {
         res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('403 - Acesso Negado');
         return;

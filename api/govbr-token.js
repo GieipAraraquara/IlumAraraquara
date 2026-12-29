@@ -32,9 +32,17 @@ module.exports = async (req, res) => {
             return res.status(400).json({ error: 'Parâmetros "code" e "redirectUri" são obrigatórios.' });
         }
 
-        const clientId = process.env.GOVBR_CLIENT_ID || 'h-iluminacaoararaquara.netlify.app';
-        const clientSecret = process.env.GOVBR_CLIENT_SECRET || '51XS5NyjnroVlBEjEVgtsXoVEbVOqDAohd6VHQGGs0J_bi3ciqkNEeFxsF1p8PUtPlZIBUT6lhfSWfGC21klLg';
+        const clientId = process.env.GOVBR_CLIENT_ID;
+        const clientSecret = process.env.GOVBR_CLIENT_SECRET;
         const tokenUrl = process.env.GOVBR_TOKEN_URL || 'https://sso.staging.acesso.gov.br/token';
+
+        if (!clientId) {
+            return res.status(500).json({ error: 'Variável de ambiente GOVBR_CLIENT_ID não configurada no servidor.' });
+        }
+
+        if (!clientSecret) {
+            return res.status(500).json({ error: 'Variável de ambiente GOVBR_CLIENT_SECRET não configurada no servidor.' });
+        }
 
         const bodyParams = new URLSearchParams({
             grant_type: 'authorization_code',

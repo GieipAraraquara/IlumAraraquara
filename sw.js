@@ -1,4 +1,4 @@
-const CACHE_NAME = 'luz-araraquara-v152';
+const CACHE_NAME = 'luz-araraquara-v153';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -44,6 +44,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const requestUrl = new URL(event.request.url);
+
+  // Não interceptar chamadas de API do Supabase (REST, Auth, Storage) ou CDNs / domínios externos
+  if (requestUrl.pathname.startsWith('/rest/') || 
+      requestUrl.pathname.startsWith('/auth/') || 
+      requestUrl.pathname.startsWith('/storage/') ||
+      requestUrl.hostname.includes('supabase') || 
+      requestUrl.hostname.includes('jsdelivr.net') ||
+      requestUrl.hostname.includes('unpkg.com') ||
+      requestUrl.hostname.includes('cdnjs.cloudflare.com') ||
+      requestUrl.hostname.includes('tailwindcss.com') ||
+      requestUrl.hostname.includes('ngrok') ||
+      requestUrl.origin !== self.location.origin) {
+    return;
+  }
+
   // Stale-While-Revalidate para fontes, CSS compilado e bibliotecas de vendor (carregamento instantâneo)
   if (requestUrl.pathname.includes('/fonts/') || requestUrl.pathname.includes('/css/') || requestUrl.pathname.includes('/js/vendor/')) {
     event.respondWith(
@@ -58,21 +74,6 @@ self.addEventListener('fetch', (event) => {
         return cachedResponse || fetchPromise;
       })
     );
-    return;
-  }
-
-  // Não interceptar chamadas de API do Supabase (REST, Auth, Storage) ou CDNs / domínios externos
-  const requestUrl = new URL(event.request.url);
-  if (requestUrl.pathname.startsWith('/rest/') || 
-      requestUrl.pathname.startsWith('/auth/') || 
-      requestUrl.pathname.startsWith('/storage/') ||
-      requestUrl.hostname.includes('supabase') || 
-      requestUrl.hostname.includes('jsdelivr.net') ||
-      requestUrl.hostname.includes('unpkg.com') ||
-      requestUrl.hostname.includes('cdnjs.cloudflare.com') ||
-      requestUrl.hostname.includes('tailwindcss.com') ||
-      requestUrl.hostname.includes('ngrok') ||
-      requestUrl.origin !== self.location.origin) {
     return;
   }
 

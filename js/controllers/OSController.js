@@ -4296,7 +4296,7 @@ class OSController {
         if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function' || !window.__CORRIGIR_PLAQUETA_OS_V2__) {
             await new Promise((resolve, reject) => {
                 const s = document.createElement('script');
-                s.src = 'js/utils/corrigirPlaquetaOS.js?v=6';
+                s.src = 'js/utils/corrigirPlaquetaOS.js?v=7';
                 s.onload = resolve;
                 s.onerror = reject;
                 document.head.appendChild(s);
@@ -4432,12 +4432,26 @@ class OSController {
         const cleanId = String(id || '').replace(/^#/, '').trim();
         const upperClean = cleanId.toUpperCase();
 
-        const list = this.chamadosList || window.chamadosListCache || [];
-        let item = list.find(c => {
-            const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-            const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
-            return p === upperClean || cid === upperClean;
-        });
+        const searchSources = [
+            this.chamadosList,
+            this.concludedList,
+            this.viariaConcludedList,
+            this.pracaServicesList,
+            this.emergenciaServicesList,
+            this.completedPagination && this.completedPagination.items,
+            window.chamadosListCache
+        ];
+        let item = null;
+        for (const src of searchSources) {
+            if (!Array.isArray(src)) continue;
+            const found = src.find(c => {
+                if (!c) return false;
+                const p = String(c.protocolo || '').replace(/^#/, '').trim().toUpperCase();
+                const cid = String(c.id || '').replace(/^#/, '').trim().toUpperCase();
+                return p === upperClean || cid === upperClean;
+            });
+            if (found) { item = found; break; }
+        }
 
         // Como a listagem do grid não traz colunas pesadas (pontos_final, evidencias base64, materiais, etc.)
         // para economizar Egress, sempre enriquecemos a OS com fetchById sob demanda se ela não tiver sido enriquecida ainda:
@@ -4450,9 +4464,27 @@ class OSController {
                 if (needsEnrich) {
                     const fullRow = await repo.fetchById(cleanId);
                     if (fullRow) {
+                        const prevReincidente = item?._isReincidencia30d;
+                        const prevReincidenteInfo = item?._reincidencia30dInfo;
+                        const prevAudit = item?.audit;
+
                         const ModelClass = window.ChamadoModel;
                         const fullItem = (fullRow instanceof ModelClass) ? fullRow : (ModelClass && typeof ModelClass.fromRow === 'function' ? ModelClass.fromRow(fullRow) : (ModelClass ? new ModelClass(fullRow) : fullRow));
                         fullItem._isEnriched = true;
+                        if (prevAudit && !fullItem.audit) fullItem.audit = prevAudit;
+
+                        // Preserva ou recalcula a auditoria de reincidência de 30 dias
+                        if (prevReincidente !== undefined) {
+                            fullItem._isReincidencia30d = prevReincidente;
+                            fullItem._reincidencia30dInfo = prevReincidenteInfo;
+                        }
+                        if (typeof this.processarReincidencias30Dias === 'function') {
+                            const sourceList = (this.concludedList && this.concludedList.length > 0)
+                                ? this.concludedList
+                                : ((this.chamadosList && this.chamadosList.length > 0) ? this.chamadosList : (window.chamadosListCache || []));
+                            this.processarReincidencias30Dias([fullItem, ...sourceList]);
+                        }
+
                         item = fullItem;
 
                         // Atualiza as referências nas listas em memória mantendo os getters do protótipo
@@ -4478,6 +4510,15 @@ class OSController {
                 }
             } catch (errRemoto) {
                 console.warn('⚠️ [OSController] Erro ao buscar detalhes da OS sob demanda via fetchById:', errRemoto);
+            }
+        }
+
+        if (item && item._isReincidencia30d === undefined && typeof this.processarReincidencias30Dias === 'function') {
+            const sourceList = (this.concludedList && this.concludedList.length > 0)
+                ? this.concludedList
+                : ((this.chamadosList && this.chamadosList.length > 0) ? this.chamadosList : (window.chamadosListCache || []));
+            if (sourceList.length > 0) {
+                this.processarReincidencias30Dias([item, ...sourceList]);
             }
         }
         
@@ -4510,6 +4551,8 @@ class OSController {
             }
             return;
         }
+
+        this.currentModalItem = item;
 
         const modal = document.getElementById('modalDetalhesOSAuditoria');
         const isModalAlreadyOpen = modal && !modal.classList.contains('hidden');
@@ -4561,7 +4604,17 @@ class OSController {
 
         const elAuditBadge = document.getElementById('detalheModalAuditBadge');
         if (elAuditBadge) {
-            elAuditBadge.classList.add('hidden');
+            const stNormBadge = item.normalizedStatus;
+            const showAuditPill = Boolean(stNormBadge === 'concluida' || stNormBadge === 'rejeitada' || item.isAuditoriaConcluida);
+            if (showAuditPill) {
+                const isAudConc = Boolean(item.isAuditoriaConcluida || String(item.statusAuditoria || '').toLowerCase().includes('conclu'));
+                elAuditBadge.innerText = isAudConc ? 'Auditoria Concluída' : 'Auditoria Pendente';
+                elAuditBadge.className = isAudConc
+                    ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300';
+            } else {
+                elAuditBadge.classList.add('hidden');
+            }
         }
 
         const container = document.getElementById('detalheModalConteudo');
@@ -4569,6 +4622,7 @@ class OSController {
             container.innerHTML = this.buildDetalhesOSModalHtml(item);
             this.carregarLogsNoModal(item.protocolo);
         }
+        this.setupGlobalAuditTooltip();
 
         const box = document.getElementById('modalDetalhesOSBox');
         if (modal && box) {
@@ -4821,8 +4875,25 @@ class OSController {
             return true;
         }).map(r => {
             const isActive = !!item[r.modelProperty];
+            let tooltipAttr = `data-audit-explicacao="${r.explicacao}"`;
+            if (r.key === 'reincidencia30d' && isActive && Array.isArray(item.reincidencia30dInfo) && item.reincidencia30dInfo.length > 0) {
+                const escReinc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const itemsHtml = item.reincidencia30dInfo.map(rc => `
+                    <div style="padding:6px 8px;border-radius:6px;background:rgba(30,41,59,0.9);border:1px solid rgba(51,65,85,0.8);margin-bottom:4px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px;">
+                            <span style="font-size:10px;text-transform:uppercase;font-weight:700;color:#fb7185;">Plaqueta: ${escReinc(rc.plaqueta)}</span>
+                            <span style="padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:700;background:rgba(244,63,94,0.2);color:#fda4af;border:1px solid rgba(244,63,94,0.3);">${rc.diasAtras}d atrás</span>
+                        </div>
+                        <div style="color:#cbd5e1;font-size:10.5px;">OS Anterior: <strong>${escReinc(rc.protocoloAnterior)}</strong> (${escReinc(rc.dataAnterior || 'Data não informada')})</div>
+                    </div>
+                `).join('');
+                try {
+                    const b64 = btoa(unescape(encodeURIComponent(itemsHtml)));
+                    tooltipAttr = `data-audit-html-b64="${b64}" data-audit-title="Reincidência em Menos de 30 Dias:"`;
+                } catch (eB64) {}
+            }
             return `
-            <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-help ${isActive ? 'bg-rose-50 border-rose-200 text-rose-900 shadow-sm' : 'bg-surface-container-low border-outline-variant/40 text-on-surface-variant hover:bg-surface-container'}" data-audit-explicacao="${r.explicacao}">
+            <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-help ${isActive ? 'bg-rose-50 border-rose-200 text-rose-900 shadow-sm' : 'bg-surface-container-low border-outline-variant/40 text-on-surface-variant hover:bg-surface-container'}" ${tooltipAttr}>
                 <span class="text-[11px] font-bold leading-tight break-words pointer-events-none ${isActive ? 'text-rose-900' : 'text-on-surface'}">${r.label}</span>
                 <span class="px-2 py-0.5 rounded text-[10px] font-extrabold flex-shrink-0 pointer-events-none ${isActive ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700'}">${isActive ? 'SIM' : 'NÃO'}</span>
             </div>
@@ -5476,6 +5547,42 @@ class OSController {
                                                 </div>
                                             ` : ''}
                                         </div>
+                                        ${(() => {
+                                            const postePlaq = String(p.postePlaquetaVinculada || p.poste_plaqueta_vinculada || '').trim().toUpperCase();
+                                            const plqDigitada = String((p.plaquetaFinal && p.plaquetaFinal !== 'Não informada') ? p.plaquetaFinal : (pIdx === 0 ? (item.plaquetaFinal || '') : '')).trim().toUpperCase();
+                                            const tags = [];
+
+                                            if (postePlaq && postePlaq !== 'NÃO INFORMADA' && postePlaq !== 'SEM PLAQUETA') {
+                                                const safePostePlaq = postePlaq.replace(/'/g, "\\'");
+                                                tags.push(`
+                                                    <button type="button"
+                                                        onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta?.('${safePostePlaq}')"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                        title="Ver histórico da plaqueta vinculada ao poste (${postePlaq})">
+                                                        <span class="material-symbols-outlined text-[13px] text-purple-700">history</span>
+                                                        <span>Histórico Poste: ${postePlaq}</span>
+                                                        <span class="material-symbols-outlined text-[11px] text-purple-700">open_in_new</span>
+                                                    </button>
+                                                `);
+                                            }
+
+                                            if (plqDigitada && plqDigitada !== 'NÃO INFORMADA' && plqDigitada !== 'SEM PLAQUETA' && plqDigitada !== postePlaq) {
+                                                const safePlqDigitada = plqDigitada.replace(/'/g, "\\'");
+                                                tags.push(`
+                                                    <button type="button"
+                                                        onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta?.('${safePlqDigitada}')"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                        title="Ver histórico da plaqueta digitada pelo técnico (${plqDigitada})">
+                                                        <span class="material-symbols-outlined text-[13px] text-slate-600">history</span>
+                                                        <span>Histórico Digitada: ${plqDigitada}</span>
+                                                        <span class="material-symbols-outlined text-[11px] text-slate-600">open_in_new</span>
+                                                    </button>
+                                                `);
+                                            }
+
+                                            if (tags.length === 0) return '';
+                                            return `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${tags.join('')}</div>`;
+                                        })()}
                                         ` : (p.posteNaoEncontrado ? `
                                         <div class="mt-1 px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-[10.5px] text-amber-800 flex items-center gap-1">
                                             <span class="material-symbols-outlined text-amber-600 select-none" style="font-size: 13px; line-height: 1;">info</span>
@@ -5500,6 +5607,37 @@ class OSController {
                                         </a>
                                     </div>
                                     ` : ''}
+                                    ${(() => {
+                                        const plqVal = String((p.plaquetaFinal && p.plaquetaFinal !== 'Não informada') ? p.plaquetaFinal : (pIdx === 0 ? (item.plaquetaFinal || '') : '')).trim().toUpperCase();
+                                        if (!plqVal || !Array.isArray(item.reincidencia30dInfo) || item.reincidencia30dInfo.length === 0) return '';
+                                        const reincsPonto = item.reincidencia30dInfo.filter(r => String(r.plaqueta || '').trim().toUpperCase() === plqVal);
+                                        if (reincsPonto.length === 0) return '';
+                                        const reincsUnicas = [];
+                                        const protVistos = new Set();
+                                        reincsPonto.forEach(r => {
+                                            const protKey = String(r.protocoloAnterior || '').replace(/^#/, '').trim().toUpperCase();
+                                            if (protKey && !protVistos.has(protKey)) {
+                                                protVistos.add(protKey);
+                                                reincsUnicas.push(r);
+                                            }
+                                        });
+                                        if (reincsUnicas.length === 0) return '';
+                                        return `
+                                            <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-rose-200/60 mt-1.5">
+                                                ${reincsUnicas.map(r => `
+                                                    <button type="button"
+                                                        onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${r.protocoloAnterior}')"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                        title="Abrir OS #${r.protocoloAnterior} reparada há ${r.diasAtras} dias (Plaqueta: ${r.plaqueta})">
+                                                        <span class="material-symbols-outlined text-[13px] text-rose-700">warning</span>
+                                                        <span>Reincidente: OS #${r.protocoloAnterior}</span>
+                                                        <span class="text-[9.5px] font-bold text-rose-800 bg-white/90 px-1.5 py-0.2 rounded border border-rose-200">(${r.diasAtras}d atrás)</span>
+                                                        <span class="material-symbols-outlined text-[11px] text-rose-700">open_in_new</span>
+                                                    </button>
+                                                `).join('')}
+                                            </div>
+                                        `;
+                                    })()}
                                 </div>
                             ` : `
                                 <div class="p-2.5 rounded-lg bg-amber-50/50 border border-dashed border-amber-300 text-xs flex flex-col items-center justify-center text-center space-y-1 text-amber-700 italic h-full py-4">
@@ -6642,13 +6780,27 @@ class OSController {
 
                 updateItemRef(item);
 
-                // Atualiza o item em todas as listas de cache ativas
-                [this.chamadosList, window.chamadosListCache, window.dadosOSsAbertasCache].forEach(arr => {
+                // Atualiza o item em todas as listas de cache ativas (Painel + Auditoria)
+                [this.chamadosList, this.concludedList, this.pracaServicesList, this.viariaConcludedList, this.emergenciaServicesList, this.auditDivergentList, window.chamadosListCache, window.dadosOSsAbertasCache].forEach(arr => {
                     if (Array.isArray(arr)) {
                         arr.filter(o => o && (String(o.protocolo || "").toUpperCase() === String(prot).toUpperCase() || String(o.id || "") === String(prot)))
                            .forEach(o => updateItemRef(o));
                     }
                 });
+
+                // Invalida cache de sessão do repositório para evitar que F5 traga estado desatualizado
+                try {
+                    if (window.ChamadosRepository && typeof window.ChamadosRepository.clearCache === 'function') {
+                        window.ChamadosRepository.clearCache();
+                    }
+                    sessionStorage.removeItem('chamados_repo_cache_v2');
+                    sessionStorage.removeItem('chamados_repo_meta_v2');
+                    sessionStorage.removeItem('chamados_repo_cache_v1');
+                } catch(eCache) {}
+
+                if (Array.isArray(this.concludedList)) {
+                    this.auditDivergentList = this.concludedList.filter(o => o && this.isItemDivergent(o));
+                }
 
                 document.removeEventListener('click', fecharDropdownsOnClickOutside);
 

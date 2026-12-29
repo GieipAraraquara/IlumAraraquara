@@ -997,21 +997,9 @@
                             }
                         }
                     } else if (model.type === 'os' && model.osData?.id) {
-                        const osPayload = {
-                            plaqueta_final: firstPlaq
-                        };
-                        if (shouldSavePontos) {
-                            osPayload.pontos_final = model.pontos;
-                        }
-                        const { data: osUpdated, error: osErr } = await client
-                            .from('ordens_servico')
-                            .update(osPayload)
-                            .eq('id', model.osData.id)
-                            .select('id');
-                        if (osErr) throw osErr;
-                        if (!osUpdated || osUpdated.length === 0) {
-                            throw new Error(`Nenhum registro atualizado em ordens_servico (id=${model.osData.id}). Verifique permissões/RLS.`);
-                        }
+                        // A tabela física ordens_servico não possui plaqueta_final nem pontos_final
+                        // (model.osData vem de vw_todas_ordens_servico, onde esses campos vêm de fechamentos_os).
+                        console.info(`ℹ️ [corrigirPlaquetaOS] Registro ${model.osData.protocolo || model.osData.id} sem fechamento físico em fechamentos_os; nenhuma escrita direta em ordens_servico executada.`);
                     }
 
                     // Registra log da alteração na tabela logs_protocolos
@@ -1046,11 +1034,10 @@
                 }
 
                 // Sempre remove eventual descarte anterior para reenviar à fila do Controle de Plaquetas
-                await client
-                    .from('historico_localizacao_plaquetas')
-                    .delete()
-                    .eq('numero_os', protClean)
-                    .eq('origem', 'DESCARTE_OS');
+                const { error: errLimpDesc } = await client.rpc('fn_limpar_descarte_plaqueta_os', { p_protocolo: protClean });
+                if (errLimpDesc) {
+                    console.warn('⚠️ [corrigirPlaquetaOS] Erro ao limpar descarte anterior via RPC fn_limpar_descarte_plaqueta_os:', errLimpDesc);
+                }
 
                 try {
                     sessionStorage.removeItem('chamados_repo_cache_v1');

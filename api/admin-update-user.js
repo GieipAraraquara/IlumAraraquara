@@ -14,14 +14,10 @@ function getSupabaseAdmin() {
     const ambiente = (process.env.SUPABASE_AMBIENTE || AMBIENTE_ATIVO || 'LOCAL').toUpperCase();
     const configAmbiente = SUPABASE_ENVIRONMENTS[ambiente] || SUPABASE_ENVIRONMENTS.LOCAL;
     const supabaseUrl = configAmbiente.URL;
-    let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!serviceRoleKey && ambiente === 'LOCAL') {
-        serviceRoleKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTY0MTc2OTIwMCwiZXhwIjoxNzk5NTM1NjAwfQ.6SY3guSTC4EAwhMKk7sQkkzYXdZSww9Y3rX0yY0jKLs';
-    }
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!serviceRoleKey) {
-        throw new Error(`A chave SUPABASE_SERVICE_ROLE_KEY não está configurada no .env.`);
+        throw new Error('Variável de ambiente SUPABASE_SERVICE_ROLE_KEY não configurada no servidor.');
     }
 
     const clientOptions = {
@@ -70,12 +66,12 @@ async function handleAdminUpdateUser(req, res) {
         const callerToken = authHeader.replace('Bearer ', '').trim();
         let body = req.body;
         if (typeof body === 'string') {
-            try { body = JSON.parse(body); } catch (e) {}
+            try { body = JSON.parse(body); } catch (e) { body = null; }
         }
 
         const { targetUserId, updates } = body || {};
 
-        if (!targetUserId || !updates) {
+        if (!targetUserId || !updates || typeof updates !== 'object' || Array.isArray(updates)) {
             const payload = { error: 'Parâmetros "targetUserId" e "updates" são obrigatórios.' };
             if (res.status) return res.status(400).json(payload);
             res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -93,38 +89,74 @@ async function handleAdminUpdateUser(req, res) {
             return res.end(JSON.stringify(payload));
         }
 
-        // 2. Verificar se solicitante é admin ou gestor
-        let isAdmin = false;
-        const appRole = (callerUser.app_metadata?.role || '').toLowerCase();
-        if (['admin', 'gestor'].includes(appRole)) {
-            isAdmin = true;
-        } else {
-            const { data: callerProfile, error: profErr } = await supabaseAdmin
-                .from('profiles')
-                .select('role')
-                .eq('id', callerUser.id)
-                .maybeSingle();
+        // 2. Verificar estritamente na tabela profiles se solicitante é administrador ativo
+        const { data: callerProfile, error: profErr } = await supabaseAdmin
+            .from('profiles')
+            .select('role, status, ativo')
+            .eq('id', callerUser.id)
+            .maybeSingle();
 
-            if (!profErr && callerProfile) {
-                const profileRole = (callerProfile.role || '').toLowerCase();
-                if (['admin', 'gestor'].includes(profileRole)) {
-                    isAdmin = true;
-                }
-            }
-        }
+        const callerRole = String(callerProfile?.role || '').toLowerCase().trim();
+        const callerStatus = String(callerProfile?.status || '').toLowerCase().trim();
+        const isAllowedAdminRole = ['admin', 'administrador', 'gestor', 'gerente', 'supervisor'].includes(callerRole);
+        const isNotBlockedOrPending = !['pendente', 'bloqueado'].includes(callerStatus);
+        const isAdmin = !profErr && Boolean(callerProfile) && callerProfile.ativo === true && isNotBlockedOrPending && isAllowedAdminRole;
 
         if (!isAdmin) {
-            const payload = { error: 'Acesso negado: Requer privilégios de Administrador.' };
+            const payload = { error: 'Acesso negado: Requer privilégios de Administrador ativo.' };
             if (res.status) return res.status(403).json(payload);
             res.writeHead(403, { 'Content-Type': 'application/json' });
             return res.end(JSON.stringify(payload));
         }
 
-        // 3. Montar payload de atualização permitido
+        // 3. Validar whitelists e montar payload de atualização permitido
+        const ALLOWED_ROLES = ['admin', 'manutentor', 'operador', 'campo', 'ouvidoria', 'fiscal', 'cidadao'];
+        const ALLOWED_STATUSES = ['ativo', 'pendente', 'bloqueado'];
+
         const allowedUpdates = {};
-        if (updates.ativo !== undefined) allowedUpdates.ativo = Boolean(updates.ativo);
-        if (updates.status !== undefined) allowedUpdates.status = String(updates.status);
-        if (updates.role !== undefined) allowedUpdates.role = String(updates.role);
+        if (updates.ativo !== undefined) {
+            allowedUpdates.ativo = typeof updates.ativo === 'string'
+                ? updates.ativo.trim().toLowerCase() === 'true'
+                : Boolean(updates.ativo);
+        }
+
+        if (updates.status !== undefined) {
+            const normalizedStatus = String(updates.status ?? '').toLowerCase().trim();
+            if (!ALLOWED_STATUSES.includes(normalizedStatus)) {
+                const payload = { error: `Status inválido. Valores permitidos: ${ALLOWED_STATUSES.join(', ')}.` };
+                if (res.status) return res.status(400).json(payload);
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify(payload));
+            }
+            allowedUpdates.status = normalizedStatus;
+        }
+
+        if (updates.role !== undefined) {
+            const normalizedRole = String(updates.role ?? '').toLowerCase().trim();
+            if (!ALLOWED_ROLES.includes(normalizedRole)) {
+                const payload = { error: `Papel (role) inválido. Valores permitidos: ${ALLOWED_ROLES.join(', ')}.` };
+                if (res.status) return res.status(400).json(payload);
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify(payload));
+            }
+            allowedUpdates.role = normalizedRole;
+        }
+
+        // Impedir autodesativação, autobloqueio ou autorebaixamento
+        if (String(targetUserId) === String(callerUser.id)) {
+            if (
+                updates.ativo === false ||
+                allowedUpdates.ativo === false ||
+                (allowedUpdates.status !== undefined && allowedUpdates.status !== 'ativo') ||
+                (allowedUpdates.role !== undefined && allowedUpdates.role !== 'admin')
+            ) {
+                const payload = { error: 'Não é permitido desativar, bloquear ou rebaixar a própria conta de administrador.' };
+                if (res.status) return res.status(400).json(payload);
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify(payload));
+            }
+        }
+
         allowedUpdates.updated_at = new Date().toISOString();
 
         // 4. Atualizar na tabela profiles com privilégio de Admin (ignora RLS)
@@ -142,10 +174,10 @@ async function handleAdminUpdateUser(req, res) {
         }
 
         // 5. Se o papel (role) foi alterado, sincroniza também no app_metadata do Supabase Auth
-        if (updates.role) {
+        if (allowedUpdates.role) {
             try {
                 await supabaseAdmin.auth.admin.updateUserById(targetUserId, {
-                    app_metadata: { role: updates.role }
+                    app_metadata: { role: allowedUpdates.role }
                 });
             } catch (authMetaErr) {
                 console.warn('⚠️ [AdminUpdateUser] Aviso ao sincronizar app_metadata:', authMetaErr);

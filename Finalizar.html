@@ -4084,161 +4084,22 @@
                 var pLng = parseFloat(String(pt.lng).replace(',', '.'));
                 if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0 && pLng !== 0) {
                   var plaqUpper = String(pt.plaqueta).trim().toUpperCase();
-                  
-                  // 1. Verificar se a plaqueta já existe no cadastro oficial (busca todas as ocorrências para detectar duplicatas)
-                  var resPlaq = await client.from('localizacao_plaquetas')
-                    .select('id, identificacao, Latitude, Longitude, "Observação"')
-                    .ilike('identificacao', plaqUpper);
 
-                  var plaquetasCadastradas = (resPlaq && resPlaq.data) ? resPlaq.data : [];
-
-                  // CONFLITO 2: Se a plaqueta tem 2 ou mais registros no banco (duplicada)
-                  if (plaquetasCadastradas.length > 1) {
-                    console.log(`⚠️ [Plaqueta #${plaqUpper}] Plaqueta com ${plaquetasCadastradas.length} registros duplicados no banco. Não atualiza automaticamente para permitir unificação/aprovação.`);
-                    continue;
-                  }
-
-                  // CONFLITO 1: Se o operador selecionou um poste que já tem uma plaqueta DIFERENTE vinculada
-                  if (pt.conflito_plaqueta_poste) {
-                    console.log(`⚠️ [Plaqueta #${plaqUpper}] Poste #${pt.poste_id_selecionado} já vinculado à plaqueta #${pt.poste_plaqueta_vinculada}. Não atualiza automaticamente e requer aprovação.`);
-                    continue;
-                  }
-
-                  // CONFLITO 3: Se essa plaqueta já foi vinculada ou registrada anteriormente em OUTRO poste na base aérea
-                  var resPosteAnterior = await client.from('postes_base_aerea')
-                    .select('id, id_plaqueta_vinculada')
-                    .ilike('id_plaqueta_vinculada', '%' + plaqUpper + '%')
-                    .limit(10);
-                  var postesVinculadosAntes = (resPosteAnterior && resPosteAnterior.data) ? resPosteAnterior.data : [];
-                  var outroPosteVinculado = postesVinculadosAntes.find(p => {
-                    var pArr = String(p.id_plaqueta_vinculada || '').toUpperCase().split(',').map(s => s.trim());
-                    return pArr.includes(plaqUpper) && (!pt.poste_id_selecionado || String(p.id) !== String(pt.poste_id_selecionado));
+                  var resCalib = await client.rpc('fn_calibrar_plaqueta_finalizacao', {
+                    p_protocolo: protFinal,
+                    p_plaqueta: plaqUpper,
+                    p_lat: pLat,
+                    p_lng: pLng,
+                    p_poste_id: (pt.poste_id_selecionado && !pt.poste_nao_encontrado) ? Number(pt.poste_id_selecionado) : null,
+                    p_poste_nao_encontrado: Boolean(pt.poste_nao_encontrado),
+                    p_conflito_plaqueta_poste: Boolean(pt.conflito_plaqueta_poste),
+                    p_operador: nomeOperadorFinalizacao
                   });
-                  if (outroPosteVinculado) {
-                    console.log(`⚠️ [Plaqueta #${plaqUpper}] Plaqueta já esteve vinculada ao Poste #${outroPosteVinculado.id} anteriormente. Requer aprovação.`);
-                    continue;
-                  }
 
-                  // 0. Determinar as coordenadas alvo para calibração da plaqueta:
-                  // Se o técnico selecionou um poste na base aérea, a plaqueta DEVE ser cravada nas coordenadas EXATAS do poste!
-                  var temPosteSelecionadoValido = Boolean(pt.poste_id_selecionado && !pt.poste_nao_encontrado);
-                  var pLatCalib = pLat;
-                  var pLngCalib = pLng;
-                  var ehSnapPoste = false;
-
-                  if (temPosteSelecionadoValido) {
-                    if (pt.poste_lat && pt.poste_lng && !isNaN(pt.poste_lat) && !isNaN(pt.poste_lng) && pt.poste_lat !== 0 && pt.poste_lng !== 0) {
-                      pLatCalib = pt.poste_lat;
-                      pLngCalib = pt.poste_lng;
-                      ehSnapPoste = true;
-                    } else {
-                      // Se não veio no payload, busca as coordenadas exatas do poste selecionado
-                      try {
-                        var resPosteCoord = await client.from('postes_base_aerea')
-                          .select('id, latitude, longitude')
-                          .eq('id', pt.poste_id_selecionado)
-                          .maybeSingle();
-                        if (resPosteCoord && resPosteCoord.data) {
-                          var pstLat = parseFloat(resPosteCoord.data.latitude);
-                          var pstLng = parseFloat(resPosteCoord.data.longitude);
-                          if (!isNaN(pstLat) && !isNaN(pstLng) && pstLat !== 0 && pstLng !== 0) {
-                            pLatCalib = pstLat;
-                            pLngCalib = pstLng;
-                            ehSnapPoste = true;
-                          }
-                        }
-                      } catch (ePosteCoord) {
-                        console.warn('Aviso ao consultar coordenadas do poste selecionado:', ePosteCoord);
-                      }
-                    }
-                  }
-
-                  if (plaquetasCadastradas.length === 1) {
-                    var registroPlaq = plaquetasCadastradas[0];
-                    var latCad = parseFloat(String(registroPlaq.Latitude || '').replace(',', '.'));
-                    var lngCad = parseFloat(String(registroPlaq.Longitude || '').replace(',', '.'));
-
-                    var temCoordValida = !isNaN(latCad) && !isNaN(lngCad) && latCad !== 0 && lngCad !== 0;
-                    
-                    // O desvio de 15 metros é calculado em cima da distância do poste (ou GPS se sem poste) para a posição original cadastrada da plaqueta
-                    var distM = temCoordValida ? calcularDistanciaMetros(latCad, lngCad, pLatCalib, pLngCalib) : null;
-
-                    // EXCEÇÃO: Se o técnico selecionou exatamente o poste ao qual esta plaqueta já está vinculada
-                    var ehMesmoPosteVinculado = false;
-                    if (ehSnapPoste && pt.poste_id_selecionado) {
-                      var plqsDoPoste = parsePlaquetasPoste ? parsePlaquetasPoste(pt.poste_plaqueta_vinculada) : String(pt.poste_plaqueta_vinculada || '').split(',').map(s => s.trim().toUpperCase());
-                      if (plqsDoPoste.includes(plaqUpper)) {
-                        ehMesmoPosteVinculado = true;
-                      }
-                    }
-
-                    // REGRA DE DISTÂNCIA (> 15 metros entre o poste/alvo e o ponto original cadastrado)
-                    // Exceção: Se o operador selecionou o mesmo poste onde a plaqueta já está vinculada oficialmente, dispensa a trava de 15m.
-                    if (temCoordValida && distM !== null && distM > 15 && !ehMesmoPosteVinculado) {
-                      console.log(`⚠️ [Plaqueta #${plaqUpper}] Desvio de ${distM}m (> 15m) entre a posição cadastrada original e o poste/alvo. Mantendo cadastro atual e enviando para fila de aprovação.`);
-                      continue;
-                    }
-
-                    // Texto de observação para registrar a última verificação
-                    var novaObsValidacao = ehSnapPoste && pt.poste_id_selecionado
-                      ? 'Validada no Poste #' + pt.poste_id_selecionado + ' via Finalização OS #' + protFinal
-                      : 'Validada via Finalização OS #' + protFinal;
-
-                    // Se a plaqueta já possui uma observação (ex.: DUPLICADO), preserva a tag relevante
-                    var obsAtual = String(registroPlaq['Observação'] || '').trim();
-                    var obsParaSalvar = novaObsValidacao;
-                    if (obsAtual && obsAtual.toUpperCase().includes('DUPLICAD')) {
-                      obsParaSalvar = obsAtual + ' | ' + novaObsValidacao;
-                    }
-
-                    // Se a distância for <= 15 metros (ou não tinha coordenada anterior válida) e sem conflitos, calibra na posição exata do poste
-                    await client.from('localizacao_plaquetas').update({
-                      Latitude: pLatCalib,
-                      Longitude: pLngCalib,
-                      "Observação": obsParaSalvar
-                    }).eq('id', registroPlaq.id);
-
-                    // Atualiza o vínculo do poste na base aérea caso tenha sido selecionado
-                    if (ehSnapPoste && pt.poste_id_selecionado) {
-                      try {
-                        var resPstVinc = await client.from('postes_base_aerea')
-                          .select('id, id_plaqueta_vinculada')
-                          .eq('id', pt.poste_id_selecionado)
-                          .maybeSingle();
-                        if (resPstVinc && resPstVinc.data) {
-                          var vincExistente = String(resPstVinc.data.id_plaqueta_vinculada || '').trim().toUpperCase();
-                          var vincArr = vincExistente ? vincExistente.split(',').map(s => s.trim()).filter(Boolean) : [];
-                          if (!vincArr.includes(plaqUpper)) {
-                            vincArr.push(plaqUpper);
-                            await client.from('postes_base_aerea')
-                              .update({ id_plaqueta_vinculada: vincArr.join(', ') })
-                              .eq('id', pt.poste_id_selecionado);
-                          }
-                        }
-                      } catch (eUpPoste) {
-                        console.warn('Aviso ao vincular plaqueta ao poste na base aérea:', eUpPoste);
-                      }
-                    }
-
-                    var obsHist = ehSnapPoste
-                      ? (ehMesmoPosteVinculado
-                          ? 'Validada no Poste vinculado #' + pt.poste_id_selecionado + ' (desvio ajustado: ' + (distM !== null ? distM + 'm' : '0m') + ') via OS #' + protFinal
-                          : 'Validada no Poste #' + pt.poste_id_selecionado + ' (desvio original <= 15m: ' + (distM !== null ? distM + 'm' : 'nova') + ') via OS #' + protFinal)
-                      : 'Validada via OS #' + protFinal + ' (desvio <= 15m: ' + (distM !== null ? distM + 'm' : 'nova') + ')';
-
-                    await client.from('historico_localizacao_plaquetas').insert([{
-                      identificacao: plaqUpper,
-                      latitude: pLatCalib,
-                      longitude: pLngCalib,
-                      numero_os: protFinal,
-                      origem: ehSnapPoste ? 'SNAP_POSTE_AEREO' : 'FINALIZAR_OS',
-                      usuario: nomeOperadorFinalizacao,
-                      observacao: obsHist
-                    }]);
+                  if (resCalib && resCalib.error) {
+                    console.warn(`⚠️ [Plaqueta #${plaqUpper}] Erro na RPC fn_calibrar_plaqueta_finalizacao:`, resCalib.error);
                   } else {
-                    // Plaqueta não existia no cadastro: NÃO insere diretamente no banco.
-                    // A nova plaqueta fica registrada na OS e será enviada para a Fila de Aprovação de Coordenadas do Controle de Plaquetas.
-                    console.log(`ℹ️ [Plaqueta #${plaqUpper}] Plaqueta nova identificada na OS #${protFinal}. Não cadastrada previamente; aguardará aprovação no Controle de Plaquetas.`);
+                    console.log(`ℹ️ [Plaqueta #${plaqUpper}] Calibração RPC:`, resCalib ? resCalib.data : null);
                   }
                 }
               }

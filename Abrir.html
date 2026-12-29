@@ -5729,13 +5729,31 @@
         try {
           var client = obterSupabaseClient();
           if (client) {
-            // 1. Consultar Ordens de Serviço Viárias abertas no Supabase
-            var resViarias = await client.from('ordens_servico')
-              .select('id, protocolo, status, pontos_inicial, data_abertura')
-              .in('status', ['Aberta', 'Pendente']);
+            try {
+              await garantirSessaoSupabaseAutenticada();
+            } catch (eAuth) {
+              console.warn("⚠️ [Análise Duplicata] Aviso ao garantir sessão:", eAuth);
+            }
 
-            if (resViarias.data && resViarias.data.length > 0) {
-              resViarias.data.forEach(function(os) {
+            var resRpc = await client.rpc('fn_verificar_os_proximas', {
+              p_lat: isNaN(latNum) ? null : latNum,
+              p_lng: isNaN(lngNum) ? null : lngNum,
+              p_plaqueta: plaq || null,
+              p_endereco: end || null,
+              p_tipo: 'todos',
+              p_praca_nome: null
+            });
+
+            if (resRpc && resRpc.error) {
+              console.warn("⚠️ [Análise Duplicata] Erro na RPC fn_verificar_os_proximas:", resRpc.error);
+            }
+
+            var dadosRpc = (resRpc && resRpc.data) ? resRpc.data : {};
+
+            // 1. Analisar Ordens de Serviço Viárias abertas retornadas pela RPC
+            var viariasAbertasData = Array.isArray(dadosRpc.viarias_abertas) ? dadosRpc.viarias_abertas : [];
+            if (viariasAbertasData.length > 0) {
+              viariasAbertasData.forEach(function(os) {
                 var pontosArray = [];
                 if (Array.isArray(os.pontos_inicial)) {
                   pontosArray = os.pontos_inicial;
@@ -5793,13 +5811,10 @@
               });
             }
 
-            // 2. Consultar Ordens de Serviço de Praças abertas no Supabase
-            var resPracas = await client.from('ordens_servico_pracas')
-              .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura')
-              .in('status', ['Aberta', 'Pendente']);
-
-            if (resPracas.data && resPracas.data.length > 0) {
-              resPracas.data.forEach(function(os) {
+            // 2. Analisar Ordens de Serviço de Praças abertas retornadas pela RPC
+            var pracasAbertasData = Array.isArray(dadosRpc.pracas_abertas) ? dadosRpc.pracas_abertas : [];
+            if (pracasAbertasData.length > 0) {
+              pracasAbertasData.forEach(function(os) {
                 var pLat = null, pLng = null;
                 if (os.coordenada) {
                   var parts = os.coordenada.split(',');
@@ -5840,38 +5855,28 @@
               });
             }
 
-            // 3. Consultar Ordens de Serviço Viárias CONCLUÍDAS (Reparos Recentes) nos últimos 30 dias
-            var dataLimite30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-            var resViariasConcluidas = await client.from('ordens_servico')
-              .select('id, protocolo, status, pontos_inicial, data_abertura, data_fechamento')
-              .or('data_fechamento.gte.' + dataLimite30d + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30d + ')')
-              .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
+            // 3. Analisar Ordens de Serviço Viárias CONCLUÍDAS (Reparos Recentes) nos últimos 30 dias retornadas pela RPC
+            var viariasConcluidasData = Array.isArray(dadosRpc.viarias_concluidas_30d) ? dadosRpc.viarias_concluidas_30d : [];
+            var fechamentos30dData = Array.isArray(dadosRpc.fechamentos_30d) ? dadosRpc.fechamentos_30d : [];
 
             var mapaFechamentosPorProt = {};
-            if (resViariasConcluidas.data && resViariasConcluidas.data.length > 0) {
-              var protsConcluidos = resViariasConcluidas.data.map(function(o) { return o.protocolo; }).filter(Boolean);
-              if (protsConcluidos.length > 0) {
-                var resFech = await client.from('fechamentos_os')
-                  .select('protocolo, fotos, data_fechamento, desconsiderado')
-                  .in('protocolo', protsConcluidos)
-                  .neq('desconsiderado', true);
-                if (resFech.data && resFech.data.length > 0) {
-                  resFech.data.forEach(function(f) {
-                    if (!f.protocolo) return;
-                    if (!mapaFechamentosPorProt[f.protocolo]) mapaFechamentosPorProt[f.protocolo] = [];
-                    var fotosArr = Array.isArray(f.fotos) ? f.fotos : [];
-                    fotosArr.forEach(function(ptF) {
-                      if (ptF && typeof ptF === 'object') {
-                        mapaFechamentosPorProt[f.protocolo].push(Object.assign({}, ptF, {
-                          data_reparo: ptF.data_reparo || f.data_fechamento
-                        }));
-                      }
-                    });
+            if (viariasConcluidasData.length > 0) {
+              if (fechamentos30dData.length > 0) {
+                fechamentos30dData.forEach(function(f) {
+                  if (!f.protocolo || f.desconsiderado === true) return;
+                  if (!mapaFechamentosPorProt[f.protocolo]) mapaFechamentosPorProt[f.protocolo] = [];
+                  var fotosArr = Array.isArray(f.fotos) ? f.fotos : [];
+                  fotosArr.forEach(function(ptF) {
+                    if (ptF && typeof ptF === 'object') {
+                      mapaFechamentosPorProt[f.protocolo].push(Object.assign({}, ptF, {
+                        data_reparo: ptF.data_reparo || f.data_fechamento
+                      }));
+                    }
                   });
-                }
+                });
               }
 
-              resViariasConcluidas.data.forEach(function(os) {
+              viariasConcluidasData.forEach(function(os) {
                 var pontosArray = [];
                 if (os.protocolo && mapaFechamentosPorProt[os.protocolo]) {
                   pontosArray = pontosArray.concat(mapaFechamentosPorProt[os.protocolo]);
@@ -5947,14 +5952,10 @@
               });
             }
 
-            // 4. Consultar Ordens de Praças CONCLUÍDAS nos últimos 30 dias
-            var resPracasConcluidas = await client.from('ordens_servico_pracas')
-              .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura, data_fechamento')
-              .or('data_fechamento.gte.' + dataLimite30d + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30d + ')')
-              .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
-
-            if (resPracasConcluidas.data && resPracasConcluidas.data.length > 0) {
-              resPracasConcluidas.data.forEach(function(os) {
+            // 4. Analisar Ordens de Praças CONCLUÍDAS nos últimos 30 dias retornadas pela RPC
+            var pracasConcluidasData = Array.isArray(dadosRpc.pracas_concluidas_30d) ? dadosRpc.pracas_concluidas_30d : [];
+            if (pracasConcluidasData.length > 0) {
+              pracasConcluidasData.forEach(function(os) {
                 var pLat = null, pLng = null;
                 var coordRef = os.coordenada;
                 if (coordRef) {
@@ -6041,12 +6042,29 @@
         try {
           var client = obterSupabaseClient();
           if (client) {
-            var resPracas = await client.from('ordens_servico_pracas')
-              .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura')
-              .not('status', 'in', '("Concluída","Concluido","Concluida","Cancelada","Finalizada")');
+            try {
+              await garantirSessaoSupabaseAutenticada();
+            } catch (eAuth) {
+              console.warn("⚠️ [Duplicata Praça] Aviso ao garantir sessão:", eAuth);
+            }
 
-            if (resPracas.data && resPracas.data.length > 0) {
-              resPracas.data.forEach(function(os) {
+            var resRpcPraca = await client.rpc('fn_verificar_os_proximas', {
+              p_lat: (latNum !== null && !isNaN(latNum)) ? latNum : null,
+              p_lng: (lngNum !== null && !isNaN(lngNum)) ? lngNum : null,
+              p_plaqueta: null,
+              p_endereco: dadosFinaisPraca.pracaEndereco || null,
+              p_tipo: 'praca',
+              p_praca_nome: dadosFinaisPraca.pracaNome || null
+            });
+
+            if (resRpcPraca && resRpcPraca.error) {
+              console.warn("⚠️ [Duplicata Praça] Erro na RPC fn_verificar_os_proximas:", resRpcPraca.error);
+            }
+
+            var dadosRpcPraca = (resRpcPraca && resRpcPraca.data) ? resRpcPraca.data : {};
+            var pracasAbertasData = Array.isArray(dadosRpcPraca.pracas_abertas) ? dadosRpcPraca.pracas_abertas : [];
+            if (pracasAbertasData.length > 0) {
+              pracasAbertasData.forEach(function(os) {
                 var matchNome = nomePraca && os.praca_nome && os.praca_nome.toLowerCase().trim() === nomePraca;
                 var osCoords = extrairCoordenadasPlaquetaRow(os);
                 var distMeters = null;
@@ -6073,15 +6091,10 @@
               });
             }
 
-            // Consultar Praças CONCLUÍDAS nos últimos 30 dias (Reparo Recente)
-            var dataLimite30dPraca = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-            var resPracasConcluidas = await client.from('ordens_servico_pracas')
-              .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura, data_fechamento')
-              .or('data_fechamento.gte.' + dataLimite30dPraca + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30dPraca + ')')
-              .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
-
-            if (resPracasConcluidas.data && resPracasConcluidas.data.length > 0) {
-              resPracasConcluidas.data.forEach(function(os) {
+            // Analisar Praças CONCLUÍDAS nos últimos 30 dias (Reparo Recente) retornadas pela RPC
+            var pracasConcluidasData = Array.isArray(dadosRpcPraca.pracas_concluidas_30d) ? dadosRpcPraca.pracas_concluidas_30d : [];
+            if (pracasConcluidasData.length > 0) {
+              pracasConcluidasData.forEach(function(os) {
                 var matchNome = nomePraca && os.praca_nome && os.praca_nome.toLowerCase().trim() === nomePraca;
                 var osCoords = extrairCoordenadasPlaquetaRow(os);
                 var distMeters = null;
@@ -6449,24 +6462,44 @@
           var client = obterSupabaseClient();
           if (client) {
             try {
-              var resPracasCheck = await client.from('ordens_servico_pracas')
-                .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura')
-                .in('status', ['Aberta', 'Pendente']);
+              try {
+                await garantirSessaoSupabaseAutenticada();
+              } catch (eAuthP) {
+                console.warn("⚠️ [Duplicidade Praça] Aviso ao garantir sessão:", eAuthP);
+              }
 
-              if (resPracasCheck.data && resPracasCheck.data.length > 0) {
-                var latNumP = null, lngNumP = null;
-                if (dados.pracaCoordenada) {
-                  var pParts = dados.pracaCoordenada.split(',');
-                  if (pParts.length >= 2) {
-                    latNumP = parseFloat(pParts[0]);
-                    lngNumP = parseFloat(pParts[1]);
-                  }
+              var latNumP = null, lngNumP = null;
+              if (dados.pracaCoordenada) {
+                var pParts = dados.pracaCoordenada.split(',');
+                if (pParts.length >= 2) {
+                  latNumP = parseFloat(pParts[0]);
+                  lngNumP = parseFloat(pParts[1]);
                 }
+              }
+
+              var resPracasRpc = await client.rpc('fn_verificar_os_proximas', {
+                p_lat: (latNumP !== null && !isNaN(latNumP)) ? latNumP : null,
+                p_lng: (lngNumP !== null && !isNaN(lngNumP)) ? lngNumP : null,
+                p_plaqueta: null,
+                p_endereco: dados.pracaEndereco || null,
+                p_tipo: 'praca',
+                p_praca_nome: dados.pracaNome || null
+              });
+
+              if (resPracasRpc && resPracasRpc.error) {
+                console.warn("⚠️ [Duplicidade Praça] Erro na RPC fn_verificar_os_proximas:", resPracasRpc.error);
+              }
+
+              var dadosPracaRpc = (resPracasRpc && resPracasRpc.data) ? resPracasRpc.data : {};
+              var pracasAbertasCheck = Array.isArray(dadosPracaRpc.pracas_abertas) ? dadosPracaRpc.pracas_abertas : [];
+              var pracasConclCheck = Array.isArray(dadosPracaRpc.pracas_concluidas_30d) ? dadosPracaRpc.pracas_concluidas_30d : [];
+
+              if (pracasAbertasCheck.length > 0 || pracasConclCheck.length > 0) {
                 var nomeP = dados.pracaNome ? dados.pracaNome.toLowerCase().trim() : "";
                 var endP = dados.pracaEndereco ? dados.pracaEndereco.toLowerCase().trim() : "";
                 var dupPracas = [];
 
-                resPracasCheck.data.forEach(function(osP) {
+                pracasAbertasCheck.forEach(function(osP) {
                   var matchNome = (nomeP && osP.praca_nome && osP.praca_nome.toLowerCase().trim() === nomeP);
                   var matchEnd = (endP && osP.endereco && osP.endereco.toLowerCase().trim() === endP);
 
@@ -6496,61 +6529,53 @@
                   }
                 });
 
-                var dataLimite30dP = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-                var resPracasConclCheck = await client.from('ordens_servico_pracas')
-                  .select('id, protocolo, status, praca_nome, endereco, coordenada, data_abertura, data_fechamento')
-                  .or('data_fechamento.gte.' + dataLimite30dP + ',and(data_fechamento.is.null,data_abertura.gte.' + dataLimite30dP + ')')
-                  .in('status', ['Concluída', 'Concluido', 'Finalizada', 'Resolvido', 'concluida', 'concluido', 'finalizada']);
+                pracasConclCheck.forEach(function(osP) {
+                  var matchNome = (nomeP && osP.praca_nome && osP.praca_nome.toLowerCase().trim() === nomeP);
+                  var matchEnd = false;
+                  if (endP && osP.endereco) {
+                    var nEnd1 = normalizarTextoEndereco(endP);
+                    var nEnd2 = normalizarTextoEndereco(osP.endereco);
+                    if (nEnd1 && nEnd2 && (nEnd1 === nEnd2 || nEnd1.includes(nEnd2) || nEnd2.includes(nEnd1))) {
+                      matchEnd = true;
+                    }
+                  }
 
-                if (resPracasConclCheck.data && resPracasConclCheck.data.length > 0) {
-                  resPracasConclCheck.data.forEach(function(osP) {
-                    var matchNome = (nomeP && osP.praca_nome && osP.praca_nome.toLowerCase().trim() === nomeP);
-                    var matchEnd = false;
-                    if (endP && osP.endereco) {
-                      var nEnd1 = normalizarTextoEndereco(endP);
-                      var nEnd2 = normalizarTextoEndereco(osP.endereco);
-                      if (nEnd1 && nEnd2 && (nEnd1 === nEnd2 || nEnd1.includes(nEnd2) || nEnd2.includes(nEnd1))) {
-                        matchEnd = true;
-                      }
+                  var pLat = null, pLng = null;
+                  var coordRef = osP.coordenada;
+                  if (coordRef) {
+                    var cParts = coordRef.split(',');
+                    if (cParts.length >= 2) {
+                      pLat = parseFloat(cParts[0]);
+                      pLng = parseFloat(cParts[1]);
+                    }
+                  }
+                  var distM = null;
+                  if (pLat !== null && pLng !== null && latNumP !== null && lngNumP !== null && !isNaN(latNumP) && !isNaN(lngNumP)) {
+                    distM = calcularDistanciaMetros(latNumP, lngNumP, pLat, pLng);
+                  }
+
+                  if (matchNome || matchEnd || (distM !== null && distM <= 50)) {
+                    var dFinal = distM !== null ? distM : 0;
+                    var dataFim = osP.data_fechamento || osP.data_abertura;
+                    var diasAtras = 0;
+                    if (dataFim) {
+                      diasAtras = Math.max(0, Math.floor((Date.now() - new Date(dataFim).getTime()) / (1000 * 60 * 60 * 24)));
                     }
 
-                    var pLat = null, pLng = null;
-                    var coordRef = osP.coordenada;
-                    if (coordRef) {
-                      var cParts = coordRef.split(',');
-                      if (cParts.length >= 2) {
-                        pLat = parseFloat(cParts[0]);
-                        pLng = parseFloat(cParts[1]);
-                      }
+                    if (diasAtras <= 30) {
+                      dupPracas.push({
+                        protocolo: osP.protocolo || ('OS Praça #' + osP.id),
+                        distancia: dFinal,
+                        enderecoTexto: osP.praca_nome || osP.endereco || ("Praça: " + (dados.pracaNome || "Local")),
+                        status: osP.status || 'Concluída',
+                        data: dataFim,
+                        diasAtras: diasAtras,
+                        tipo: 'reparo_recente',
+                        isReparoRecente: true
+                      });
                     }
-                    var distM = null;
-                    if (pLat !== null && pLng !== null && latNumP !== null && lngNumP !== null && !isNaN(latNumP) && !isNaN(lngNumP)) {
-                      distM = calcularDistanciaMetros(latNumP, lngNumP, pLat, pLng);
-                    }
-
-                    if (matchNome || matchEnd || (distM !== null && distM <= 50)) {
-                      var dFinal = distM !== null ? distM : 0;
-                      var dataFim = osP.data_fechamento || osP.data_abertura;
-                      var diasAtras = 0;
-                      if (dataFim) {
-                        diasAtras = Math.max(0, Math.floor((Date.now() - new Date(dataFim).getTime()) / (1000 * 60 * 60 * 24)));
-                      }
-
-                      if (diasAtras <= 30) {
-                        dupPracas.push({
-                          protocolo: osP.protocolo || ('OS Praça #' + osP.id),
-                          distancia: dFinal,
-                          enderecoTexto: osP.praca_nome || osP.endereco || ("Praça: " + (dados.pracaNome || "Local")),
-                          status: osP.status || 'Concluída',
-                          data: dataFim,
-                          diasAtras: diasAtras,
-                          tipo: 'reparo_recente',
-                          isReparoRecente: true
-                        });
-                      }
-                    }
-                  });
-                }
+                  }
+                });
 
                 if (dupPracas.length > 0) {
                   dadosTempPraca._dupPracas = dupPracas;
@@ -7547,29 +7572,23 @@
           var client = obterSupabaseClient();
           if (!client) throw new Error("Cliente Supabase não inicializado.");
 
-          var row = null;
-          var tabelaOrigem = '';
-
-          // 1. Busca na tabela ordens_servico (Iluminação Viária)
-          var resV = await client.from('ordens_servico').select('*').eq('protocolo', termo).maybeSingle();
-          if (resV && resV.data) {
-            row = resV.data;
-            tabelaOrigem = 'ordens_servico';
-          } else {
-            // 2. Busca na tabela ordens_servico_pracas (Praça Pública)
-            var resP = await client.from('ordens_servico_pracas').select('*').eq('protocolo', termo).maybeSingle();
-            if (resP && resP.data) {
-              row = resP.data;
-              tabelaOrigem = 'ordens_servico_pracas';
-            } else {
-              // 3. Fallback na tabela legado 'chamados'
-              var resC = await client.from('chamados').select('*').eq('protocolo', termo).maybeSingle();
-              if (resC && resC.data) {
-                row = resC.data;
-                tabelaOrigem = 'chamados';
-              }
-            }
+          var resAuthConsulta = null;
+          try {
+            resAuthConsulta = await garantirSessaoSupabaseAutenticada();
+          } catch (eAuthConsulta) {
+            console.warn("⚠️ [Consulta Pública] Aviso ao garantir sessão:", eAuthConsulta);
           }
+
+          var resConsulta = await client.rpc('fn_consultar_protocolo_publico', { p_protocolo: termo });
+          if (resConsulta && resConsulta.error) {
+            if (resAuthConsulta && !resAuthConsulta.session && /permission|not allowed|jwt|auth/i.test(String(resConsulta.error.message || ''))) {
+              throw new Error("Autenticação necessária para consultar este protocolo. Faça login (Gov.br ou Servidor) e tente novamente.");
+            }
+            throw resConsulta.error;
+          }
+
+          var row = (resConsulta && resConsulta.data) ? resConsulta.data : null;
+          var tabelaOrigem = (row && row.tabela_origem) ? row.tabela_origem : '';
 
           if (!row) {
             if (errBox && errText) {
@@ -7855,35 +7874,10 @@
           // Motivo de Cancelamento / Rejeição
           var motivoCancelamentoTexto = '';
           if (isCanceladaStatus || isRejeitadaStatus) {
-            motivoCancelamentoTexto = (chamado && chamado.observacaoFinal) ? chamado.observacaoFinal : (row.observacao_final || row.justificativa || row.motivo_cancelamento || row.motivo || '');
-            
-            // Se ainda não encontrou e temos cliente Supabase, tenta buscar no histórico de logs (logs_protocolos)
-            if (!motivoCancelamentoTexto && client) {
-              try {
-                var resLog = await client.from('logs_protocolos')
-                  .select('descricao, dados_novos, tipo_acao')
-                  .eq('protocolo', protExibicao)
-                  .in('tipo_acao', ['CANCELAMENTO', 'ALTERACAO_STATUS', 'REJEICAO'])
-                  .order('created_at', { ascending: false })
-                  .limit(5);
+            motivoCancelamentoTexto = (chamado && chamado.observacaoFinal) ? chamado.observacaoFinal : (row.observacao_final || row.justificativa_status || row.justificativa || row.motivo_cancelamento || row.motivo || '');
 
-                if (resLog && resLog.data && resLog.data.length > 0) {
-                  for (var i = 0; i < resLog.data.length; i++) {
-                    var lg = resLog.data[i];
-                    var just = (lg.dados_novos && (lg.dados_novos.justificativa || lg.dados_novos.motivo || lg.dados_novos.observacao_final)) || '';
-                    if (!just && lg.descricao && (lg.descricao.includes('Justificativa:') || lg.descricao.includes('Cancelada') || lg.descricao.includes('Rejeitada'))) {
-                      var matchJust = lg.descricao.match(/Justificativa:\s*([^\)]+)/i);
-                      if (matchJust && matchJust[1]) just = matchJust[1].trim();
-                    }
-                    if (just) {
-                      motivoCancelamentoTexto = just;
-                      break;
-                    }
-                  }
-                }
-              } catch(eLog) {
-                console.warn('⚠️ Falha ao consultar log de cancelamento:', eLog);
-              }
+            if (!motivoCancelamentoTexto && row.motivo_log_cancelamento) {
+              motivoCancelamentoTexto = row.motivo_log_cancelamento;
             }
           }
 
