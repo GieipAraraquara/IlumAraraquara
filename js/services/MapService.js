@@ -3,6 +3,7 @@
     window.MapServiceLoaded = true;
 
 const MAPBOX_TOKEN_SHARED = 'pk.eyJ1IjoiaW9jb3N0YSIsImEiOiJjbXJ5dnE0cGgwZXM4MnpwbWEzOHY0NGMxIn0.2zn9iSNiZe4Vd8yuwYYp-A';
+const getPopupMaxWidth = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 'min(260px, calc(100vw - 32px))' : '280px');
 
 // Função Global de Navegação Externa (Waze / Google Maps)
 window.abrirNavegacaoExterna = function(tipo, event) {
@@ -236,11 +237,11 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
     if (statusBadge) {
         const stText = item.statusBadgeLabel || item.status || 'Em aberto';
         statusBadge.textContent = stText;
-        let badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800 border border-blue-200';
+        let badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30';
         if (item.normalizedStatus === 'concluida' || stText.toLowerCase().includes('conclu')) {
             badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
         } else if (item.normalizedStatus === 'cancelada' || stText.toLowerCase().includes('cancel')) {
-            badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700 border border-slate-300';
+            badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant border border-outline-variant';
         } else if (stText.toLowerCase().includes('andamento') || stText.toLowerCase().includes('iniciad')) {
             badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200';
         }
@@ -346,12 +347,16 @@ window.abrirMapaPonto = async function(osId, pointIndex = 0, event) {
     if (btnWazeInit) btnWazeInit.href = initWaze;
 
     // 3. Display Modal with Animation
+    modal.classList.add('modal-mobile-fullscreen');
     modal.style.zIndex = '85000';
     modal.classList.remove('hidden');
     setTimeout(() => {
         modalBox.classList.remove('scale-95', 'opacity-0');
         modalBox.classList.add('scale-100', 'opacity-100');
     }, 10);
+    setTimeout(() => {
+        try { window.sharedMapInstance?.resize?.(); } catch (e) {}
+    }, 220);
 
     // 4. Coordinates Resolution
     let lat = null;
@@ -710,11 +715,11 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
     if (statusBadge) {
         const stText = item.statusBadgeLabel || item.status || 'Em aberto';
         statusBadge.textContent = stText;
-        let badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800 border border-blue-200';
+        let badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30';
         if (item.normalizedStatus === 'concluida' || stText.toLowerCase().includes('conclu')) {
             badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
         } else if (item.normalizedStatus === 'cancelada' || stText.toLowerCase().includes('cancel')) {
-            badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700 border border-slate-300';
+            badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant border border-outline-variant';
         } else if (stText.toLowerCase().includes('andamento') || stText.toLowerCase().includes('iniciad')) {
             badgeClass = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200';
         }
@@ -836,7 +841,7 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
     const cardTipoBadge = document.getElementById('modal-mapa-card-tipo');
     if (cardTipoBadge) {
         cardTipoBadge.textContent = `Comparação (${markersData.length} marcadores)`;
-        cardTipoBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-200';
+        cardTipoBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30';
     }
 
     const cardPonto = document.getElementById('modal-mapa-card-ponto');
@@ -844,8 +849,8 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
         cardPonto.innerHTML = `
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1 font-bold text-blue-700">
-                        <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Abertura: ${markersData.filter(m => m.tipo === 'abertura').length}
+                    <span class="inline-flex items-center gap-1 font-bold text-secondary">
+                        <span class="w-2.5 h-2.5 rounded-full bg-secondary inline-block"></span> Abertura: ${markersData.filter(m => m.tipo === 'abertura').length}
                     </span>
                     <span class="inline-flex items-center gap-1 font-bold text-emerald-700">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Finalização: ${markersData.filter(m => m.tipo === 'finalizacao').length}
@@ -857,7 +862,7 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                     ` : ''}
                 </div>
                 ${paresComDistancia > 0 ? `
-                    <div class="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                    <div class="text-[11px] font-semibold text-on-surface-variant bg-surface-container-low px-2 py-1 rounded-md border border-outline-variant">
                         📏 Deslocamento Médio: <b>${(totalDistanciaAberturaFinalizacao / paresComDistancia).toFixed(1)}m</b> (Total: ${totalDistanciaAberturaFinalizacao.toFixed(1)}m)
                     </div>
                 ` : ''}
@@ -887,12 +892,16 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
     if (btnWaze) btnWaze.href = linkWaze;
 
     // 7. Exibir Modal com Transição Suave
+    modal.classList.add('modal-mobile-fullscreen');
     modal.style.zIndex = '85000';
     modal.classList.remove('hidden');
     setTimeout(() => {
         modalBox.classList.remove('scale-95', 'opacity-0');
         modalBox.classList.add('scale-100', 'opacity-100');
     }, 10);
+    setTimeout(() => {
+        try { window.sharedMapInstance?.resize?.(); } catch (e) {}
+    }, 220);
 
     // 8. Inicializar ou Reutilizar o Mapa Mapbox e Plotar Todos os Marcadores
     setTimeout(() => {
@@ -966,7 +975,7 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                 el.title = `🎯 Poste #${m.posteId} [ESCOLHIDO PELO OPERADOR NO MAPA DA OS]`;
                 el.innerHTML = '<span class="material-symbols-outlined text-[18px]">verified</span>';
             } else if (isAbertura) {
-                el.className = 'w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center text-white text-[11px] font-bold ring-2 ring-blue-300 cursor-pointer z-20';
+                el.className = 'w-6 h-6 rounded-full bg-secondary border-2 border-on-secondary shadow-lg flex items-center justify-center text-on-secondary text-[11px] font-bold ring-2 ring-secondary/40 cursor-pointer z-20';
                 el.title = `📍 Ponto #${m.pontoNumero} (Abertura)`;
                 el.innerHTML = '<span class="material-symbols-outlined text-[14px]">flag</span>';
             } else {
@@ -982,7 +991,7 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                 const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${m.lat},${m.lng}`;
                 const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}`;
                 popupHtml = `
-                    <div class="p-2 space-y-1.5 text-xs text-slate-800" style="min-width: 220px;">
+                    <div class="p-2 space-y-1.5 text-xs text-on-surface" style="min-width: 220px;">
                         <div class="flex items-center justify-between border-b border-emerald-200 pb-1">
                             <span class="font-bold flex items-center gap-1 text-emerald-700">
                                 <span class="material-symbols-outlined text-[16px]">verified</span>
@@ -992,14 +1001,14 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                                 Ponto #${m.pontoNumero}
                             </span>
                         </div>
-                        ${m.plaquetaVinculada ? `<div><b class="text-slate-600">Plaqueta Vinculada:</b> <span class="font-bold text-emerald-700">${m.plaquetaVinculada}</span></div>` : ''}
+                        ${m.plaquetaVinculada ? `<div><b class="text-on-surface-variant">Plaqueta Vinculada:</b> <span class="font-bold text-emerald-700">${m.plaquetaVinculada}</span></div>` : ''}
                         ${m.distanciaReparo !== null && m.distanciaReparo !== undefined ? `
                             <div class="text-[11px] font-semibold text-emerald-900 bg-emerald-50 px-2 py-1 rounded border border-emerald-200">
                                 📏 Distância ao Fechamento: <b>${m.distanciaReparo}m</b>
                             </div>
                         ` : ''}
-                        <div><b class="text-slate-600">Coordenadas:</b> <span class="font-mono text-[10.5px] text-emerald-700">${m.lat.toFixed(6)}, ${m.lng.toFixed(6)}</span></div>
-                        <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                        <div><b class="text-on-surface-variant">Coordenadas:</b> <span class="font-mono text-[10.5px] text-emerald-700">${m.lat.toFixed(6)}, ${m.lng.toFixed(6)}</span></div>
+                        <div class="flex items-center gap-1.5 pt-1.5 border-t border-outline-variant/50">
                             <a href="${streetViewUrl}" target="_blank" class="flex-1 text-center py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[10px] border border-amber-200 flex items-center justify-center gap-1">
                                 <span class="material-symbols-outlined text-[12px]">streetview</span> Street View
                             </a>
@@ -1011,27 +1020,27 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                 `;
             } else {
                 popupHtml = `
-                    <div class="p-2 space-y-1.5 text-xs text-slate-800" style="min-width: 200px;">
-                        <div class="flex items-center justify-between border-b border-slate-200 pb-1">
-                            <span class="font-bold flex items-center gap-1 ${isAbertura ? 'text-blue-700' : 'text-emerald-700'}">
+                    <div class="p-2 space-y-1.5 text-xs text-on-surface" style="min-width: 200px;">
+                        <div class="flex items-center justify-between border-b border-outline-variant pb-1">
+                            <span class="font-bold flex items-center gap-1 ${isAbertura ? 'text-secondary' : 'text-emerald-700'}">
                                 <span class="material-symbols-outlined text-[15px]">${icon}</span>
                                 <span>Ponto #${m.pontoNumero} (${labelTipo})</span>
                             </span>
-                            <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                            <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.2 rounded bg-surface-container-low text-on-surface-variant border border-outline-variant">
                                 ${isAbertura ? 'Abertura' : (m.fechamento ? `Fech. #${m.fechamento}` : 'Final')}
                             </span>
                         </div>
-                        ${m.plaqueta ? `<div><b class="text-slate-600">Plaqueta:</b> <span class="font-bold text-slate-800">${m.plaqueta}</span></div>` : ''}
-                        ${m.problema ? `<div><b class="text-slate-600">Problema:</b> <span class="font-medium text-slate-700">${m.problema}</span></div>` : ''}
-                        ${m.endereco ? `<div><b class="text-slate-600">Endereço:</b> <span class="font-medium text-slate-700">${m.endereco}</span></div>` : ''}
-                        <div><b class="text-slate-600">GPS:</b> <span class="font-mono text-[10.5px] text-blue-600">${m.lat.toFixed(6)}, ${m.lng.toFixed(6)}</span></div>
+                        ${m.plaqueta ? `<div><b class="text-on-surface-variant">Plaqueta:</b> <span class="font-bold text-on-surface">${m.plaqueta}</span></div>` : ''}
+                        ${m.problema ? `<div><b class="text-on-surface-variant">Problema:</b> <span class="font-medium text-on-surface-variant">${m.problema}</span></div>` : ''}
+                        ${m.endereco ? `<div><b class="text-on-surface-variant">Endereço:</b> <span class="font-medium text-on-surface-variant">${m.endereco}</span></div>` : ''}
+                        <div><b class="text-on-surface-variant">GPS:</b> <span class="font-mono text-[10.5px] text-secondary">${m.lat.toFixed(6)}, ${m.lng.toFixed(6)}</span></div>
                         ${m.distanciaPar !== null ? `
-                            <div class="pt-1 mt-1 border-t border-slate-100 text-[11px] font-bold ${m.distanciaPar > 50 ? 'text-amber-700' : 'text-emerald-700'}">
+                            <div class="pt-1 mt-1 border-t border-outline-variant/50 text-[11px] font-bold ${m.distanciaPar > 50 ? 'text-amber-700' : 'text-emerald-700'}">
                                 📏 Distância Abertura ➔ Finalização: <b>${m.distanciaPar.toFixed(1)}m</b>
                             </div>
                         ` : ''}
-                        <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
-                            <a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}" target="_blank" class="flex-1 text-center py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-[10px] border border-blue-200">
+                        <div class="flex items-center gap-1.5 pt-1.5 border-t border-outline-variant/50">
+                            <a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}" target="_blank" class="flex-1 text-center py-1 rounded bg-secondary-fixed/60 hover:bg-secondary-fixed text-on-secondary-fixed-variant font-semibold text-[10px] border border-secondary/30">
                                 Google Maps
                             </a>
                             <a href="https://waze.com/ul?ll=${m.lat},${m.lng}&navigate=yes" target="_blank" class="flex-1 text-center py-1 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-800 font-semibold text-[10px] border border-cyan-200">
@@ -1042,7 +1051,7 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                 `;
             }
 
-            const popup = new mapboxgl.Popup({ offset: 12, maxWidth: '280px', closeButton: true })
+            const popup = new mapboxgl.Popup({ offset: 12, maxWidth: getPopupMaxWidth(), closeButton: true })
                 .setHTML(popupHtml);
 
             const marker = new mapboxgl.Marker({ element: wrapper, anchor: 'center' })
@@ -1128,8 +1137,8 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                     const gmUrl = `https://www.google.com/maps/search/?api=1&query=${pLat},${pLng}`;
 
                     const popupHtml = `
-                        <div class="text-xs p-1 text-slate-800 space-y-1.5 min-w-[200px]">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-1">
+                        <div class="text-xs p-1 text-on-surface space-y-1.5 min-w-[200px]">
+                            <div class="flex items-center justify-between border-b border-outline-variant/50 pb-1">
                                 <strong class="text-purple-700 flex items-center gap-1 font-bold">
                                     <span class="material-symbols-outlined text-[15px]">electric_bolt</span>
                                     <span>Poste #${poste.id}</span>
@@ -1142,13 +1151,13 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                                     <div class="font-mono text-[10px] text-sky-800 font-bold truncate mt-0.5">#${arrPlaquetas.join(', #')}</div>
                                 </div>
                             ` : `
-                                <div class="text-[10px] text-slate-500 flex items-center gap-1">
+                                <div class="text-[10px] text-on-surface-variant flex items-center gap-1">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                     <span>Poste livre (sem plaqueta)</span>
                                 </div>
                             `}
-                            <div class="text-[10.5px] text-slate-500 font-mono">${pLat.toFixed(6)}, ${pLng.toFixed(6)}</div>
-                            <div class="flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                            <div class="text-[10.5px] text-on-surface-variant font-mono">${pLat.toFixed(6)}, ${pLng.toFixed(6)}</div>
+                            <div class="flex items-center gap-1.5 pt-1 border-t border-outline-variant/50">
                                 <a href="${svUrl}" target="_blank" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-1 px-2 rounded text-[10px] flex items-center justify-center gap-1 shadow-2xs">
                                     <span class="material-symbols-outlined text-[12px]">streetview</span> Street View
                                 </a>
@@ -1159,7 +1168,7 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
                         </div>
                     `;
 
-                    const popup = new mapboxgl.Popup({ offset: 12, maxWidth: '280px', closeButton: true }).setHTML(popupHtml);
+                    const popup = new mapboxgl.Popup({ offset: 12, maxWidth: getPopupMaxWidth(), closeButton: true }).setHTML(popupHtml);
                     const markerPoste = new mapboxgl.Marker({ element: wrapperPoste, anchor: 'center' })
                         .setLngLat([pLng, pLat])
                         .setPopup(popup)
@@ -1298,12 +1307,6 @@ window.abrirMapaPontosManutencao = async function(osId, event) {
     }, 150);
 };
 
-document.addEventListener('keydown', (e) => {
-    if (event && event.key === 'Escape') {
-        window.closeMapaPontoModal();
-    }
-});
-
 // Utility Global: Point in Polygon Algorithm (Ray-casting)
 window.isPointInPolygon = function(point, vs) {
     if (!point || !vs || !Array.isArray(vs) || vs.length < 3) return false;
@@ -1335,7 +1338,7 @@ window.atualizarBotaoCpflEntorno = function() {
     if (visivel) {
         btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 active:scale-95 transition-all cursor-pointer';
     } else {
-        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-400 hover:bg-slate-200 border border-slate-200 active:scale-95 transition-all cursor-pointer';
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-low text-on-surface-variant/70 hover:bg-surface-container-high border border-outline-variant active:scale-95 transition-all cursor-pointer';
     }
 };
 
@@ -1419,13 +1422,13 @@ window.renderizarCpflEntornoNoMapa = async function(mapInstance, lat, lng, raioM
             mapInstance.on('click', 'cpfl-entorno-layer', (e) => {
                 const props = e.features[0].properties;
                 const coords = e.features[0].geometry.coordinates.slice();
-                new mapboxgl.Popup({ offset: 10 })
+                new mapboxgl.Popup({ offset: 10, maxWidth: getPopupMaxWidth() })
                     .setLngLat(coords)
                     .setHTML(`
                         <div class="p-1 text-xs">
                             <div class="font-bold text-amber-700">⚡ CPFL (Entorno)</div>
-                            <div class="font-semibold text-slate-800">${props.nome}</div>
-                            ${props.potencia ? `<div class="text-slate-600">Potência: <b>${props.potencia}</b></div>` : ''}
+                            <div class="font-semibold text-on-surface">${props.nome}</div>
+                            ${props.potencia ? `<div class="text-on-surface-variant">Potência: <b>${props.potencia}</b></div>` : ''}
                         </div>
                     `)
                     .addTo(mapInstance);

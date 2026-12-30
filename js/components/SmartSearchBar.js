@@ -684,7 +684,8 @@
                 this.clearBtn.classList.toggle('hidden', !hasAnything);
             }
             if (this.kbdHint) {
-                this.kbdHint.classList.toggle('hidden', hasAnything);
+                this.kbdHint.classList.add('hidden');
+                this.kbdHint.classList.toggle('sm:inline-flex', !hasAnything);
             }
         }
 
@@ -727,7 +728,7 @@
                     ? 'bg-secondary text-white border-secondary shadow-xs'
                     : 'bg-surface-container-low text-on-surface-variant border-outline-variant/60 hover:bg-surface-container-high hover:text-on-surface';
                 return `
-                    <button type="button" data-pick-mode="${mId}" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer ${activeCls}" title="${m.prefix ? 'Atalho: ' + m.prefix : 'Detecção automática'}">
+                    <button type="button" data-pick-mode="${mId}" class="inline-flex items-center gap-1 px-2 py-1 min-h-[36px] sm:min-h-0 rounded-md text-[11px] font-semibold border transition-all cursor-pointer ${activeCls}" title="${m.prefix ? 'Atalho: ' + m.prefix : 'Detecção automática'}">
                         <span class="material-symbols-outlined text-[14px]">${m.icon}</span>
                         <span>${m.shortLabel}</span>
                         ${m.prefix ? `<span class="opacity-70 font-mono text-[10px]">${m.prefix}</span>` : ''}
@@ -736,7 +737,7 @@
             }).join('');
 
             const ambiguityHtml = intent.isAmbiguousProtocolOrPlaqueta ? `
-                <button type="button" id="smart-switch-plaqueta-btn" class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-100 text-violet-800 hover:bg-violet-200 text-[11px] font-semibold cursor-pointer transition-colors">
+                <button type="button" id="smart-switch-plaqueta-btn" class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 min-h-[36px] sm:min-h-0 rounded bg-violet-100 text-violet-800 hover:bg-violet-200 text-[11px] font-semibold cursor-pointer transition-colors">
                     <span class="material-symbols-outlined text-[13px]">swap_horiz</span>
                     <span>Buscar só em Plaqueta</span>
                 </button>
@@ -749,14 +750,14 @@
                     { text: 'sem coordenadas', label: 'Sem Coordenadas', icon: 'location_off', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
                     { text: 'duplicado', label: 'Duplicadas (Obs)', icon: 'content_copy', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
                     { text: 'inativa', label: 'Desativadas', icon: 'block', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
-                    { text: 'sem rele', label: 'Sem Relé', icon: 'power_off', cls: 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200' },
+                    { text: 'sem rele', label: 'Sem Relé', icon: 'power_off', cls: 'bg-surface-container text-on-surface border-outline-variant hover:bg-surface-container-high' },
                     { text: 'desvio alto', label: 'Desvio > 50m (Aprov.)', icon: 'straighten', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' },
                     { text: 'conflito', label: 'Conflito Poste (Aprov.)', icon: 'warning', cls: 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }
                 ] : (isFotos ? [
                     { text: 'hoje', label: 'Fotos de Hoje', icon: 'today', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
                     { text: 'foto reparo', label: 'Reparo Efetuado', icon: 'build', cls: 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100' },
                     { text: 'foto problema', label: 'Problema (Antes)', icon: 'report_problem', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
-                    { text: 'foto plaqueta', label: 'Plaqueta do Poste', icon: 'qr_code_2', cls: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100' },
+                    { text: 'foto plaqueta', label: 'Plaqueta do Poste', icon: 'qr_code_2', cls: 'bg-secondary-fixed/60 text-on-secondary-fixed-variant border-secondary/30 hover:bg-secondary-fixed' },
                     { text: 'praca', label: 'Praças Públicas', icon: 'park', cls: 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100' },
                     { text: '7d', label: 'Últimos 7 dias', icon: 'date_range', cls: 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100' }
                 ] : (isMedicao ? [
@@ -768,7 +769,7 @@
                     { text: '7.1.4', label: 'TR 7.1.4 (Atraso)', icon: 'schedule', cls: 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }
                 ] : (this.context === 'auditoria' ? [
                     { text: 'concluidas hoje', label: 'Concluídas hoje', icon: 'task_alt', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
-                    { text: 'reincidencia', label: 'Reincidência 30d', icon: 'history', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' },
+                    { text: 'reincidencia', label: 'Reincidência / Garantia', icon: 'history', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' },
                     { text: 'distancia', label: 'Distância > 100m', icon: 'straighten', cls: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
                     { text: 'plaqueta divergente', label: 'Plaqueta Divergente', icon: 'qr_code_2', cls: 'bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100' },
                     { text: 'material divergente', label: 'Material Divergente', icon: 'inventory_2', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100' },
@@ -795,9 +796,9 @@
                             ${historyList.map((h, idx) => {
                                 const m = this.engine.MODES[h.mode] || this.engine.MODES.auto;
                                 return `
-                                    <button type="button" data-history-idx="${idx}" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/60 text-on-surface cursor-pointer transition-colors">
-                                        <span class="material-symbols-outlined text-[13px] text-on-surface-variant">schedule</span>
-                                        ${h.mode !== 'auto' ? `<span class="text-[10px] font-bold opacity-75">${m.shortLabel}:</span>` : ''}
+                                    <button type="button" data-history-idx="${idx}" class="inline-flex items-center gap-1 px-2 py-1 min-h-[36px] sm:min-h-0 max-w-full min-w-0 rounded-md text-[11px] font-medium bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/60 text-on-surface cursor-pointer transition-colors">
+                                        <span class="material-symbols-outlined text-[13px] text-on-surface-variant shrink-0">schedule</span>
+                                        ${h.mode !== 'auto' ? `<span class="text-[10px] font-bold opacity-75 shrink-0">${m.shortLabel}:</span>` : ''}
                                         <span class="truncate max-w-[140px]">${this.engine.escapeHtml(h.text)}</span>
                                     </button>
                                 `;
@@ -811,9 +812,9 @@
                         <div class="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">Atalhos operacionais rápidos</div>
                         <div class="flex flex-wrap gap-1.5">
                             ${presets.map((p, idx) => `
-                                <button type="button" data-preset-idx="${idx}" data-preset-text="${this.engine.escapeHtml(p.text)}" data-preset-label="${this.engine.escapeHtml(p.label)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${p.cls}">
-                                    <span class="material-symbols-outlined text-[14px]">${p.icon}</span>
-                                    <span>${this.engine.escapeHtml(p.label)}</span>
+                                <button type="button" data-preset-idx="${idx}" data-preset-text="${this.engine.escapeHtml(p.text)}" data-preset-label="${this.engine.escapeHtml(p.label)}" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] sm:min-h-0 max-w-full min-w-0 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${p.cls}">
+                                    <span class="material-symbols-outlined text-[14px] shrink-0">${p.icon}</span>
+                                    <span class="min-w-0 break-words">${this.engine.escapeHtml(p.label)}</span>
                                 </button>
                             `).join('')}
                         </div>
@@ -828,14 +829,14 @@
                 if (qTrim.length < 3) {
                     suggestionsHtml = `
                         <div class="pt-2 px-2 py-2.5 text-xs text-on-surface-variant flex items-center gap-2">
-                            <span class="material-symbols-outlined text-[18px] text-blue-600 shrink-0">add_location_alt</span>
+                            <span class="material-symbols-outlined text-[18px] text-secondary shrink-0">add_location_alt</span>
                             <span>Digite pelo menos <strong>3 caracteres</strong> do endereço com número (ex.: <strong>Rua Voluntários da Pátria, 1400</strong>) para abrir uma nova OS no mapa.</span>
                         </div>
                     `;
                 } else if (this.novaOsLoading) {
                     suggestionsHtml = `
                         <div class="pt-2 px-2 py-3 text-xs text-on-surface-variant flex items-center gap-2">
-                            <span class="material-symbols-outlined text-[16px] text-blue-600 animate-spin">progress_activity</span>
+                            <span class="material-symbols-outlined text-[16px] text-secondary animate-spin">progress_activity</span>
                             <span>Buscando endereços em Araraquara...</span>
                         </div>
                     `;
@@ -851,14 +852,14 @@
                                     const isHighlighted = idx === this.activeSuggestionIndex;
                                     const semNumBadge = sug.hasNumber === false
                                         ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error/10 text-error shrink-0">⚠️ Sem nº</span>'
-                                        : '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 shrink-0">Abrir OS</span>';
+                                        : '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-secondary-fixed text-secondary shrink-0">Abrir OS</span>';
                                     return `
-                                        <button type="button" data-apply-sug="${idx}" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${isHighlighted ? 'bg-blue-500/10 text-blue-700' : 'hover:bg-surface-container-low text-on-surface'}">
-                                            <div class="flex items-center gap-2 min-w-0">
-                                                <span class="inline-flex items-center justify-center w-6 h-6 rounded-md border shrink-0 bg-blue-50 text-blue-700 border-blue-200">
+                                        <button type="button" data-apply-sug="${idx}" class="w-full min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${isHighlighted ? 'bg-secondary/10 text-secondary' : 'hover:bg-surface-container-low text-on-surface'}">
+                                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                                <span class="inline-flex items-center justify-center w-6 h-6 rounded-md border shrink-0 bg-secondary-fixed/70 text-secondary border-secondary/30">
                                                     <span class="material-symbols-outlined text-[15px]">location_on</span>
                                                 </span>
-                                                <span class="text-xs font-semibold truncate">${this.engine.escapeHtml(sug.label)}</span>
+                                                <span class="text-xs font-semibold min-w-0 break-words sm:truncate">${this.engine.escapeHtml(sug.label)}</span>
                                             </div>
                                             ${semNumBadge}
                                         </button>
@@ -869,7 +870,7 @@
                     `;
                 } else {
                     suggestionsHtml = `
-                        <div class="pt-2 px-2 py-3 text-xs text-on-surface-variant">
+                        <div class="pt-2 px-2 py-3 text-xs text-on-surface-variant min-w-0 break-words">
                             Nenhum endereço encontrado para <strong>"${this.engine.escapeHtml(qTrim)}"</strong>.
                         </div>
                     `;
@@ -877,7 +878,7 @@
             } else if (suggestions.length > 0) {
                 suggestionsHtml = `
                     <div class="pt-2">
-                        <div class="px-2 pb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">
+                        <div class="px-2 pb-1 flex items-center justify-between gap-2 flex-wrap text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">
                             <span>${this.state.liveText.trim() ? 'Sugestões inteligentes (Enter ou clique para fixar)' : 'Filtros por categoria'}</span>
                             <span>${items.length} ${isPlaquetas ? 'registro(s) carregado(s)' : 'OS carregadas'}</span>
                         </div>
@@ -886,19 +887,19 @@
                                 const m = this.engine.MODES[sug.mode] || this.engine.MODES.auto;
                                 const isHighlighted = idx === this.activeSuggestionIndex;
                                 return `
-                                    <button type="button" data-apply-sug="${idx}" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${isHighlighted ? 'bg-secondary/10 text-secondary' : 'hover:bg-surface-container-low text-on-surface'}">
-                                        <div class="flex items-center gap-2 min-w-0">
+                                    <button type="button" data-apply-sug="${idx}" class="w-full min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${isHighlighted ? 'bg-secondary/10 text-secondary' : 'hover:bg-surface-container-low text-on-surface'}">
+                                        <div class="flex items-center gap-2 min-w-0 flex-1">
                                             <span class="inline-flex items-center justify-center w-6 h-6 rounded-md border shrink-0 ${m.chipClass}">
                                                 <span class="material-symbols-outlined text-[15px]">${sug.icon || m.icon}</span>
                                             </span>
-                                            <div class="flex flex-col min-w-0">
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-70">${m.shortLabel}</span>
-                                                    <span class="text-xs font-semibold truncate">${this.engine.escapeHtml(sug.label)}</span>
+                                            <div class="flex flex-col min-w-0 flex-1">
+                                                <div class="flex items-center gap-1.5 min-w-0 flex-wrap sm:flex-nowrap">
+                                                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-70 shrink-0">${m.shortLabel}</span>
+                                                    <span class="text-xs font-semibold min-w-0 break-words sm:truncate">${this.engine.escapeHtml(sug.label)}</span>
                                                 </div>
                                             </div>
                                         </div>
-                                        <span class="text-[11px] font-medium text-on-surface-variant shrink-0">${this.engine.escapeHtml(sug.sublabel || '')}</span>
+                                        <span class="text-[11px] font-medium text-on-surface-variant shrink-0 max-w-[40%] truncate sm:max-w-none">${this.engine.escapeHtml(sug.sublabel || '')}</span>
                                     </button>
                                 `;
                             }).join('')}
@@ -907,8 +908,8 @@
                 `;
             } else if (this.state.liveText.trim()) {
                 suggestionsHtml = `
-                    <div class="pt-2 px-2 py-2 text-xs text-on-surface-variant flex items-center justify-between">
-                        <span>Pressione <kbd class="px-1.5 py-0.5 bg-surface-container-high border border-outline-variant rounded text-[10px] font-mono">Enter</kbd> para fixar <strong>"${this.engine.escapeHtml(this.state.liveText.trim())}"</strong> como filtro.</span>
+                    <div class="pt-2 px-2 py-2 text-xs text-on-surface-variant flex items-center justify-between min-w-0">
+                        <span class="min-w-0 break-words">Pressione <kbd class="px-1.5 py-0.5 bg-surface-container-high border border-outline-variant rounded text-[10px] font-mono">Enter</kbd> para fixar <strong>"${this.engine.escapeHtml(this.state.liveText.trim())}"</strong> como filtro.</span>
                     </div>
                 `;
             }
@@ -916,9 +917,9 @@
             this.popover.innerHTML = `
                 <div class="flex flex-col divide-y divide-outline-variant/40">
                     <div class="pb-2">
-                        <div class="flex items-center justify-between mb-1.5 px-1">
+                        <div class="flex items-center justify-between gap-1 flex-wrap min-w-0 mb-1.5 px-1">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Modo de Busca (Gatilhos)</span>
-                            <span class="text-[10px] text-on-surface-variant">Use ${isPlaquetas
+                            <span class="text-[10px] text-on-surface-variant min-w-0 break-words">Use ${isPlaquetas
                                 ? '<code class="font-mono bg-surface-container-high px-1 rounded">pl:</code> <code class="font-mono bg-surface-container-high px-1 rounded">emp:</code> <code class="font-mono bg-surface-container-high px-1 rounded">mat:</code> <code class="font-mono bg-surface-container-high px-1 rounded">obs:</code> <code class="font-mono bg-surface-container-high px-1 rounded">p:</code> <code class="font-mono bg-surface-container-high px-1 rounded">s:</code> <code class="font-mono bg-surface-container-high px-1 rounded">d:</code>'
                                 : (isFotos
                                     ? '<code class="font-mono bg-surface-container-high px-1 rounded">p:</code> <code class="font-mono bg-surface-container-high px-1 rounded">pl:</code> <code class="font-mono bg-surface-container-high px-1 rounded">e:</code> <code class="font-mono bg-surface-container-high px-1 rounded">tec:</code> <code class="font-mono bg-surface-container-high px-1 rounded">d:</code> <code class="font-mono bg-surface-container-high px-1 rounded">prob:</code> <code class="font-mono bg-surface-container-high px-1 rounded">mat:</code>'
@@ -930,9 +931,9 @@
                             ${modePillsHtml}
                         </div>
                     </div>
-                    <div class="py-1.5 px-1 flex items-center gap-2 text-xs">
+                    <div class="py-1.5 px-1 flex items-center gap-2 flex-wrap min-w-0 text-xs">
                         <span class="material-symbols-outlined text-[16px] text-secondary shrink-0">${intent.icon}</span>
-                        <span class="text-on-surface-variant font-medium truncate">${this.engine.escapeHtml(intent.reason)}</span>
+                        <span class="text-on-surface-variant font-medium min-w-0 break-words sm:truncate">${this.engine.escapeHtml(intent.reason)}</span>
                         ${ambiguityHtml}
                     </div>
                     ${presetsAndHistoryHtml}
@@ -1140,224 +1141,224 @@
             const isFotos = this.context === 'fotos';
             const naturalExamplesHtml = isFotos ? `
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                            <button type="button" data-help-example="foto reparo hoje" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-emerald-700">foto reparo hoje</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Estágio + data</span>
+                            <button type="button" data-help-example="foto reparo hoje" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-emerald-700">foto reparo hoje</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Estágio + data</span>
                             </button>
-                            <button type="button" data-help-example="foto problema -praca" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-amber-700">foto problema -praca</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Com exclusão (-)</span>
+                            <button type="button" data-help-example="foto problema -praca" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-amber-700">foto problema -praca</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Com exclusão (-)</span>
                             </button>
-                            <button type="button" data-help-example="pl:C0012" data-help-mode="plaqueta" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-violet-700">pl:C0012</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Por plaqueta</span>
+                            <button type="button" data-help-example="pl:C0012" data-help-mode="plaqueta" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-violet-700">pl:C0012</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Por plaqueta</span>
                             </button>
-                            <button type="button" data-help-example="tec:fernando" data-help-mode="tecnico" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-orange-700">tec:fernando</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Por técnico</span>
+                            <button type="button" data-help-example="tec:fernando" data-help-mode="tecnico" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-orange-700">tec:fernando</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Por técnico</span>
                             </button>
-                            <button type="button" data-help-example="praca 7d" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-purple-700">praca 7d</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Praças últimos 7 dias</span>
+                            <button type="button" data-help-example="praca 7d" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-purple-700">praca 7d</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Praças últimos 7 dias</span>
                             </button>
-                            <button type="button" data-help-example="foto plaqueta" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-blue-700">foto plaqueta</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Tipo de evidência</span>
+                            <button type="button" data-help-example="foto plaqueta" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-secondary">foto plaqueta</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Tipo de evidência</span>
                             </button>
                         </div>` : (isPlaquetas ? `
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                            <button type="button" data-help-example="C0012 C0013" data-help-mode="plaqueta" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-violet-700">C0012 C0013</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Várias plaquetas</span>
+                            <button type="button" data-help-example="C0012 C0013" data-help-mode="plaqueta" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-violet-700">C0012 C0013</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Várias plaquetas</span>
                             </button>
-                            <button type="button" data-help-example="emp:fortnort -duplicado" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-blue-700">emp:fortnort -duplicado</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Empresa + exclusão</span>
+                            <button type="button" data-help-example="emp:fortnort -duplicado" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-secondary">emp:fortnort -duplicado</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Empresa + exclusão</span>
                             </button>
-                            <button type="button" data-help-example="sem coordenadas" data-help-mode="status" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-amber-700">sem coordenadas</code> · <code class="font-mono font-bold text-rose-700">inativa</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Status / Geo</span>
+                            <button type="button" data-help-example="sem coordenadas" data-help-mode="status" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-amber-700">sem coordenadas</code> · <code class="font-mono font-bold text-rose-700">inativa</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Status / Geo</span>
                             </button>
-                            <button type="button" data-help-example="120W" data-help-mode="material" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-cyan-800">120W</code> · <code class="font-mono font-bold text-cyan-800">sem rele</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Luminária / Relé</span>
+                            <button type="button" data-help-example="120W" data-help-mode="material" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-cyan-800">120W</code> · <code class="font-mono font-bold text-cyan-800">sem rele</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Luminária / Relé</span>
                             </button>
-                            <button type="button" data-help-example="desvio alto" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-indigo-700">desvio alto</code> · <code class="font-mono font-bold text-orange-700">conflito</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Aprovação de OS</span>
+                            <button type="button" data-help-example="desvio alto" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-indigo-700">desvio alto</code> · <code class="font-mono font-bold text-orange-700">conflito</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Aprovação de OS</span>
                             </button>
-                            <button type="button" data-help-example="obs:duplicado" data-help-mode="observacao" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-amber-800">obs:duplicado</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Observações</span>
+                            <button type="button" data-help-example="obs:duplicado" data-help-mode="observacao" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-amber-800">obs:duplicado</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Observações</span>
                             </button>
                         </div>` : (isMedicao ? `
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                            <button type="button" data-help-example="com glosa" data-help-mode="glosa" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-rose-700">com glosa</code> · <code class="font-mono font-bold text-emerald-700">sem glosa</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Glosa TR</span>
+                            <button type="button" data-help-example="com glosa" data-help-mode="glosa" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-rose-700">com glosa</code> · <code class="font-mono font-bold text-emerald-700">sem glosa</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Glosa TR</span>
                             </button>
-                            <button type="button" data-help-example="marca:philips" data-help-mode="marca" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-purple-700">marca:philips</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Por fabricante</span>
+                            <button type="button" data-help-example="marca:philips" data-help-mode="marca" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-purple-700">marca:philips</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Por fabricante</span>
                             </button>
-                            <button type="button" data-help-example="mao de obra" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-amber-700">mao de obra</code> · <code class="font-mono font-bold text-cyan-700">insumos</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Tipo de custo</span>
+                            <button type="button" data-help-example="mao de obra" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-amber-700">mao de obra</code> · <code class="font-mono font-bold text-cyan-700">insumos</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Tipo de custo</span>
                             </button>
-                            <button type="button" data-help-example="7.6.3" data-help-mode="glosa" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-rose-700">7.6.3</code> · <code class="font-mono font-bold text-rose-700">7.1.4</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Cláusula do TR</span>
+                            <button type="button" data-help-example="7.6.3" data-help-mode="glosa" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-rose-700">7.6.3</code> · <code class="font-mono font-bold text-rose-700">7.1.4</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Cláusula do TR</span>
                             </button>
-                            <button type="button" data-help-example="luminaria -led" data-help-mode="material" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-cyan-800">luminaria -led</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Material + exclusão</span>
+                            <button type="button" data-help-example="luminaria -led" data-help-mode="material" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-cyan-800">luminaria -led</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Material + exclusão</span>
                             </button>
-                            <button type="button" data-help-example="anistiada" data-help-mode="glosa" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-teal-700">anistiada</code> · <code class="font-mono font-bold text-rose-700">glosa total</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Fiscalização TR</span>
+                            <button type="button" data-help-example="anistiada" data-help-mode="glosa" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-teal-700">anistiada</code> · <code class="font-mono font-bold text-rose-700">glosa total</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Fiscalização TR</span>
                             </button>
                         </div>` : `
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                            <button type="button" data-help-example="concluidas hoje" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-emerald-700">concluidas hoje</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Por data de fechamento</span>
+                            <button type="button" data-help-example="concluidas hoje" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-emerald-700">concluidas hoje</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Por data de fechamento</span>
                             </button>
-                            <button type="button" data-help-example="abertas 7d -praca" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-sky-700">abertas 7d -praca</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Com exclusão (-)</span>
+                            <button type="button" data-help-example="abertas 7d -praca" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-sky-700">abertas 7d -praca</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Com exclusão (-)</span>
                             </button>
-                            <button type="button" data-help-example="atrasada" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-rose-700">atrasada</code> · <code class="font-mono font-bold text-amber-700">vencendo</code></span>
-                                <span class="text-[10px] text-on-surface-variant">SLA</span>
+                            <button type="button" data-help-example="atrasada" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-rose-700">atrasada</code> · <code class="font-mono font-bold text-amber-700">vencendo</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">SLA</span>
                             </button>
-                            <button type="button" data-help-example="emergencial" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-orange-700">emergencial</code> · <code class="font-mono font-bold text-purple-700">duplicata</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Origem / Motivo</span>
+                            <button type="button" data-help-example="emergencial" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-orange-700">emergencial</code> · <code class="font-mono font-bold text-purple-700">duplicata</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Origem / Motivo</span>
                             </button>
-                            <button type="button" data-help-example="queimada" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-amber-800">queimada</code> · <code class="font-mono font-bold text-amber-800">acesa dia</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Problema</span>
+                            <button type="button" data-help-example="queimada" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-amber-800">queimada</code> · <code class="font-mono font-bold text-amber-800">acesa dia</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Problema</span>
                             </button>
-                            <button type="button" data-help-example="26/11" data-help-mode="auto" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
-                                <span><code class="font-mono font-bold text-teal-700">hoje</code> · <code class="font-mono font-bold text-teal-700">26/11</code> · <code class="font-mono font-bold text-teal-700">01/11 a 15/11</code></span>
-                                <span class="text-[10px] text-on-surface-variant">Datas / Períodos</span>
+                            <button type="button" data-help-example="26/11" data-help-mode="auto" class="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-secondary/10 border border-outline-variant/50 text-left cursor-pointer transition-colors">
+                                <span class="min-w-0 break-words"><code class="font-mono font-bold text-teal-700">hoje</code> · <code class="font-mono font-bold text-teal-700">26/11</code> · <code class="font-mono font-bold text-teal-700">01/11 a 15/11</code></span>
+                                <span class="text-[10px] text-on-surface-variant shrink-0">Datas / Períodos</span>
                             </button>
                         </div>`));
             const prefixButtonsHtml = isPlaquetas ? `
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                            <button type="button" data-help-prefix="plaqueta" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-violet-50/70 hover:bg-violet-100 border border-violet-200 text-violet-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">pl:</code>
+                            <button type="button" data-help-prefix="plaqueta" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-violet-50/70 hover:bg-violet-100 border border-violet-200 text-violet-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">pl:</code>
                                 <span class="text-[11px] truncate">Plaqueta</span>
                             </button>
-                            <button type="button" data-help-prefix="empresa" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-blue-50/70 hover:bg-blue-100 border border-blue-200 text-blue-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">emp:</code>
+                            <button type="button" data-help-prefix="empresa" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-secondary-fixed/60 hover:bg-secondary-fixed border border-secondary/30 text-on-secondary-fixed-variant cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">emp:</code>
                                 <span class="text-[11px] truncate">Empresa</span>
                             </button>
-                            <button type="button" data-help-prefix="material" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">mat:</code> / <code class="font-mono font-bold">lum:</code>
+                            <button type="button" data-help-prefix="material" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">mat:</code> / <code class="font-mono font-bold shrink-0">lum:</code>
                                 <span class="text-[11px] truncate">Lum. / Relé</span>
                             </button>
-                            <button type="button" data-help-prefix="observacao" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">obs:</code>
+                            <button type="button" data-help-prefix="observacao" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">obs:</code>
                                 <span class="text-[11px] truncate">Observação</span>
                             </button>
-                            <button type="button" data-help-prefix="protocolo" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">p:</code> / <code class="font-mono font-bold">os:</code>
+                            <button type="button" data-help-prefix="protocolo" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">p:</code> / <code class="font-mono font-bold shrink-0">os:</code>
                                 <span class="text-[11px] truncate">OS / Prot.</span>
                             </button>
-                            <button type="button" data-help-prefix="status" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">s:</code>
+                            <button type="button" data-help-prefix="status" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">s:</code>
                                 <span class="text-[11px] truncate">Status / Geo</span>
                             </button>
-                            <button type="button" data-help-prefix="data" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">d:</code>
+                            <button type="button" data-help-prefix="data" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">d:</code>
                                 <span class="text-[11px] truncate">Data</span>
                             </button>
-                            <button type="button" data-help-prefix="tecnico" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">tec:</code>
+                            <button type="button" data-help-prefix="tecnico" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">tec:</code>
                                 <span class="text-[11px] truncate">Operador</span>
                             </button>
                         </div>` : (isMedicao ? `
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                            <button type="button" data-help-prefix="material" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">mat:</code>
+                            <button type="button" data-help-prefix="material" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">mat:</code>
                                 <span class="text-[11px] truncate">Material</span>
                             </button>
-                            <button type="button" data-help-prefix="marca" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-purple-50/70 hover:bg-purple-100 border border-purple-200 text-purple-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">marca:</code>
+                            <button type="button" data-help-prefix="marca" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-purple-50/70 hover:bg-purple-100 border border-purple-200 text-purple-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">marca:</code>
                                 <span class="text-[11px] truncate">Marca</span>
                             </button>
-                            <button type="button" data-help-prefix="glosa" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 border border-rose-200 text-rose-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">glosa:</code>
+                            <button type="button" data-help-prefix="glosa" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 border border-rose-200 text-rose-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">glosa:</code>
                                 <span class="text-[11px] truncate">Glosa / TR</span>
                             </button>
-                            <button type="button" data-help-prefix="protocolo" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">p:</code> / <code class="font-mono font-bold">#</code>
+                            <button type="button" data-help-prefix="protocolo" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">p:</code> / <code class="font-mono font-bold shrink-0">#</code>
                                 <span class="text-[11px] truncate">Protocolo</span>
                             </button>
-                            <button type="button" data-help-prefix="tecnico" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">tec:</code>
+                            <button type="button" data-help-prefix="tecnico" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">tec:</code>
                                 <span class="text-[11px] truncate">Técnico</span>
                             </button>
-                            <button type="button" data-help-prefix="endereco" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-sky-50/70 hover:bg-sky-100 border border-sky-200 text-sky-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">e:</code> / <code class="font-mono font-bold">@</code>
+                            <button type="button" data-help-prefix="endereco" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-sky-50/70 hover:bg-sky-100 border border-sky-200 text-sky-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">e:</code> / <code class="font-mono font-bold shrink-0">@</code>
                                 <span class="text-[11px] truncate">Endereço</span>
                             </button>
-                            <button type="button" data-help-prefix="data" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">d:</code>
+                            <button type="button" data-help-prefix="data" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">d:</code>
                                 <span class="text-[11px] truncate">Data</span>
                             </button>
-                            <button type="button" data-help-prefix="problema" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">prob:</code> / <code class="font-mono font-bold">!</code>
+                            <button type="button" data-help-prefix="problema" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">prob:</code> / <code class="font-mono font-bold shrink-0">!</code>
                                 <span class="text-[11px] truncate">Problema</span>
                             </button>
                         </div>` : `
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                            <button type="button" data-help-prefix="protocolo" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">p:</code> / <code class="font-mono font-bold">#</code>
+                            <button type="button" data-help-prefix="protocolo" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">p:</code> / <code class="font-mono font-bold shrink-0">#</code>
                                 <span class="text-[11px] truncate">Protocolo</span>
                             </button>
-                            <button type="button" data-help-prefix="endereco" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-sky-50/70 hover:bg-sky-100 border border-sky-200 text-sky-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">e:</code> / <code class="font-mono font-bold">@</code>
+                            <button type="button" data-help-prefix="endereco" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-sky-50/70 hover:bg-sky-100 border border-sky-200 text-sky-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">e:</code> / <code class="font-mono font-bold shrink-0">@</code>
                                 <span class="text-[11px] truncate">Endereço</span>
                             </button>
-                            <button type="button" data-help-prefix="problema" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">prob:</code> / <code class="font-mono font-bold">!</code>
+                            <button type="button" data-help-prefix="problema" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-amber-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">prob:</code> / <code class="font-mono font-bold shrink-0">!</code>
                                 <span class="text-[11px] truncate">Problema</span>
                             </button>
-                            <button type="button" data-help-prefix="data" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">d:</code>
+                            <button type="button" data-help-prefix="data" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-teal-50/70 hover:bg-teal-100 border border-teal-200 text-teal-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">d:</code>
                                 <span class="text-[11px] truncate">Data</span>
                             </button>
-                            <button type="button" data-help-prefix="status" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">s:</code>
+                            <button type="button" data-help-prefix="status" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">s:</code>
                                 <span class="text-[11px] truncate">Status</span>
                             </button>
-                            <button type="button" data-help-prefix="tecnico" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">tec:</code>
+                            <button type="button" data-help-prefix="tecnico" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-100 border border-orange-200 text-orange-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">tec:</code>
                                 <span class="text-[11px] truncate">Técnico</span>
                             </button>
-                            <button type="button" data-help-prefix="material" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">mat:</code>
+                            <button type="button" data-help-prefix="material" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-50/70 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">mat:</code>
                                 <span class="text-[11px] truncate">Material</span>
                             </button>
-                            <button type="button" data-help-prefix="plaqueta" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-violet-50/70 hover:bg-violet-100 border border-violet-200 text-violet-900 cursor-pointer transition-colors">
-                                <code class="font-mono font-bold">pl:</code>
+                            <button type="button" data-help-prefix="plaqueta" class="min-h-[40px] sm:min-h-0 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-violet-50/70 hover:bg-violet-100 border border-violet-200 text-violet-900 cursor-pointer transition-colors">
+                                <code class="font-mono font-bold shrink-0">pl:</code>
                                 <span class="text-[11px] truncate">Plaqueta</span>
                             </button>
                         </div>`);
 
             this.helpPopover.innerHTML = `
-                <div class="flex flex-col gap-3 text-xs text-on-surface max-h-[75vh] overflow-y-auto">
-                    <div class="flex items-start justify-between gap-2 border-b border-outline-variant/50 pb-2">
-                        <div>
+                <div class="flex flex-col gap-3 text-xs text-on-surface max-h-[75vh] overflow-y-auto min-w-0">
+                    <div class="flex items-start justify-between gap-2 border-b border-outline-variant/50 pb-2 min-w-0">
+                        <div class="min-w-0">
                             <div class="font-bold text-sm text-on-surface flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[18px] text-secondary">auto_awesome</span>
-                                <span>Como funciona a Busca Inteligente</span>
+                                <span class="material-symbols-outlined text-[18px] text-secondary shrink-0">auto_awesome</span>
+                                <span class="break-words">Como funciona a Busca Inteligente</span>
                             </div>
-                            <p class="text-[11px] text-on-surface-variant mt-0.5">Digite frases naturais, use prefixos para travar um campo, ou exclua termos com <code class="font-mono bg-surface-container-high px-1 rounded">-</code>.</p>
+                            <p class="text-[11px] text-on-surface-variant mt-0.5 break-words">Digite frases naturais, use prefixos para travar um campo, ou exclua termos com <code class="font-mono bg-surface-container-high px-1 rounded">-</code>.</p>
                         </div>
-                        <button type="button" id="smart-help-close-btn" class="p-1 rounded hover:bg-surface-container-high text-on-surface-variant cursor-pointer" title="Fechar ajuda">
+                        <button type="button" id="smart-help-close-btn" class="p-1 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 shrink-0 flex items-center justify-center rounded hover:bg-surface-container-high text-on-surface-variant cursor-pointer" title="Fechar ajuda">
                             <span class="material-symbols-outlined text-[16px]">close</span>
                         </button>
                     </div>
@@ -1372,11 +1373,11 @@
                         ${prefixButtonsHtml}
                     </div>
 
-                    <div class="bg-surface-container-low rounded-lg p-2.5 border border-outline-variant/50 flex flex-col gap-1 text-[11px] text-on-surface-variant">
+                    <div class="bg-surface-container-low rounded-lg p-2.5 border border-outline-variant/50 flex flex-col gap-1 text-[11px] text-on-surface-variant min-w-0 break-words">
                         <div class="font-semibold text-on-surface">3. Combine filtros e navegue rápido pelo teclado:</div>
-                        <div>• Pressione <kbd class="px-1 py-0.5 bg-white border border-outline-variant rounded font-mono text-[10px]">Enter</kbd> (ou clique numa sugestão) para transformar o filtro em etiqueta e combinar com outros.</div>
-                        <div>• Use <code class="font-mono bg-white px-1 rounded border border-outline-variant/60">-praca</code> ou <code class="font-mono bg-white px-1 rounded border border-outline-variant/60">-concluida</code> para excluir resultados rapidamente.</div>
-                        <div>• Use <kbd class="px-1 py-0.5 bg-white border border-outline-variant rounded font-mono text-[10px]">Ctrl+K</kbd> ou <kbd class="px-1 py-0.5 bg-white border border-outline-variant rounded font-mono text-[10px]">/</kbd> para focar na busca de qualquer lugar, e <kbd class="px-1 py-0.5 bg-white border border-outline-variant rounded font-mono text-[10px]">Tab</kbd> para travar o modo detectado.</div>
+                        <div>• Pressione <kbd class="px-1 py-0.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[10px]">Enter</kbd> (ou clique numa sugestão) para transformar o filtro em etiqueta e combinar com outros.</div>
+                        <div>• Use <code class="font-mono bg-surface-container-lowest px-1 rounded border border-outline-variant/60">-praca</code> ou <code class="font-mono bg-surface-container-lowest px-1 rounded border border-outline-variant/60">-concluida</code> para excluir resultados rapidamente.</div>
+                        <div>• Use <kbd class="px-1 py-0.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[10px]">Ctrl+K</kbd> ou <kbd class="px-1 py-0.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[10px]">/</kbd> para focar na busca de qualquer lugar, e <kbd class="px-1 py-0.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[10px]">Tab</kbd> para travar o modo detectado.</div>
                     </div>
                 </div>
             `;

@@ -447,6 +447,13 @@ class ChamadosService {
     }
 
     /**
+     * Busca histórico remoto de reparos por plaqueta para análise dinâmica de reincidência dentro da garantia
+     */
+    async getHistoricoReincidenciaPlaquetas(plaquetas = [], dataCorteIso = null) {
+        return this.repository.fetchHistoricoReincidenciaPlaquetas(plaquetas, dataCorteIso);
+    }
+
+    /**
      * Busca paginada de Serviços Finalizados (Viário) para a tabela de Auditoria
      */
     async getCompletedViariaChamadosPaged(params = {}) {

@@ -83,18 +83,18 @@ CREATE POLICY "ordens_servico_select_rbac"
     FOR SELECT
     TO authenticated
     USING (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            public.fn_current_user_role() = 'manutentor'
+            (SELECT public.fn_current_user_role()) = 'manutentor'
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada')
         )
         OR (
-            public.fn_current_user_role() = 'operador'
+            (SELECT public.fn_current_user_role()) = 'operador'
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada', 'cancelada')
         )
         OR (
-            public.fn_has_role('ouvidoria', 'fiscal', 'cidadao')
-            AND user_id = auth.uid()
+            (SELECT public.fn_has_role('ouvidoria', 'fiscal', 'cidadao'))
+            AND user_id = (SELECT auth.uid())
         )
     );
 
@@ -102,34 +102,34 @@ CREATE POLICY "ordens_servico_insert_rbac"
     ON public.ordens_servico
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_active_user());
+    WITH CHECK ((SELECT public.fn_is_active_user()));
 
 CREATE POLICY "ordens_servico_update_rbac"
     ON public.ordens_servico
     FOR UPDATE
     TO authenticated
     USING (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            public.fn_current_user_role() = 'manutentor'
+            (SELECT public.fn_current_user_role()) = 'manutentor'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada')
         )
         OR (
-            public.fn_current_user_role() = 'operador'
+            (SELECT public.fn_current_user_role()) = 'operador'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) IN ('aberta', 'aberto', 'em andamento', 'iniciado')
         )
     )
     WITH CHECK (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            public.fn_current_user_role() = 'manutentor'
+            (SELECT public.fn_current_user_role()) = 'manutentor'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada')
         )
         OR (
-            public.fn_current_user_role() = 'operador'
+            (SELECT public.fn_current_user_role()) = 'operador'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) IN ('aberta', 'aberto', 'em andamento', 'iniciado', 'concluída', 'concluida')
         )
@@ -139,7 +139,7 @@ CREATE POLICY "ordens_servico_delete_admin"
     ON public.ordens_servico
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.2 ordens_servico_pracas
 CREATE POLICY "ordens_servico_pracas_select_rbac"
@@ -147,18 +147,18 @@ CREATE POLICY "ordens_servico_pracas_select_rbac"
     FOR SELECT
     TO authenticated
     USING (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            public.fn_current_user_role() = 'manutentor'
+            (SELECT public.fn_current_user_role()) = 'manutentor'
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada')
         )
         OR (
-            public.fn_current_user_role() = 'operador'
+            (SELECT public.fn_current_user_role()) = 'operador'
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada', 'cancelada')
         )
         OR (
-            public.fn_has_role('ouvidoria', 'fiscal', 'cidadao')
-            AND user_id = auth.uid()
+            (SELECT public.fn_has_role('ouvidoria', 'fiscal', 'cidadao'))
+            AND user_id = (SELECT auth.uid())
         )
     );
 
@@ -166,34 +166,34 @@ CREATE POLICY "ordens_servico_pracas_insert_rbac"
     ON public.ordens_servico_pracas
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_has_role('admin', 'ouvidoria', 'fiscal', 'cidadao'));
+    WITH CHECK ((SELECT public.fn_has_role('admin', 'ouvidoria', 'fiscal', 'cidadao')));
 
 CREATE POLICY "ordens_servico_pracas_update_rbac"
     ON public.ordens_servico_pracas
     FOR UPDATE
     TO authenticated
     USING (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            public.fn_current_user_role() = 'manutentor'
+            (SELECT public.fn_current_user_role()) = 'manutentor'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada')
         )
         OR (
-            public.fn_current_user_role() = 'operador'
+            (SELECT public.fn_current_user_role()) = 'operador'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) IN ('aberta', 'aberto', 'em andamento', 'iniciado')
         )
     )
     WITH CHECK (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            public.fn_current_user_role() = 'manutentor'
+            (SELECT public.fn_current_user_role()) = 'manutentor'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) NOT IN ('pendente', 'bloqueada')
         )
         OR (
-            public.fn_current_user_role() = 'operador'
+            (SELECT public.fn_current_user_role()) = 'operador'
             AND COALESCE(travada_pagamento, FALSE) = FALSE
             AND LOWER(COALESCE(status, '')) IN ('aberta', 'aberto', 'em andamento', 'iniciado', 'concluída', 'concluida')
         )
@@ -203,299 +203,299 @@ CREATE POLICY "ordens_servico_pracas_delete_admin"
     ON public.ordens_servico_pracas
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.3 fechamentos_os
 CREATE POLICY "fechamentos_os_select_rbac"
     ON public.fechamentos_os
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor', 'operador'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor', 'operador')));
 
 CREATE POLICY "fechamentos_os_insert_rbac"
     ON public.fechamentos_os
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_has_role('admin', 'manutentor', 'operador'));
+    WITH CHECK ((SELECT public.fn_has_role('admin', 'manutentor', 'operador')));
 
 CREATE POLICY "fechamentos_os_update_rbac"
     ON public.fechamentos_os
     FOR UPDATE
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor'))
-    WITH CHECK (public.fn_has_role('admin', 'manutentor'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor')))
+    WITH CHECK ((SELECT public.fn_has_role('admin', 'manutentor')));
 
 CREATE POLICY "fechamentos_os_delete_admin"
     ON public.fechamentos_os
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.4 solicitacoes_prorrogacao
 CREATE POLICY "solicitacoes_prorrogacao_select_rbac"
     ON public.solicitacoes_prorrogacao
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor')));
 
 CREATE POLICY "solicitacoes_prorrogacao_insert_rbac"
     ON public.solicitacoes_prorrogacao
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_has_role('admin', 'manutentor'));
+    WITH CHECK ((SELECT public.fn_has_role('admin', 'manutentor')));
 
 CREATE POLICY "solicitacoes_prorrogacao_update_admin"
     ON public.solicitacoes_prorrogacao
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "solicitacoes_prorrogacao_delete_admin"
     ON public.solicitacoes_prorrogacao
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.5 logs_protocolos (append-only: sem UPDATE/DELETE)
 CREATE POLICY "logs_protocolos_select_rbac"
     ON public.logs_protocolos
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor')));
 
 CREATE POLICY "logs_protocolos_insert_rbac"
     ON public.logs_protocolos
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_has_role('admin', 'manutentor', 'operador', 'ouvidoria', 'fiscal', 'cidadao'));
+    WITH CHECK ((SELECT public.fn_has_role('admin', 'manutentor', 'operador', 'ouvidoria', 'fiscal', 'cidadao')));
 
 -- 2.6 configuracoes_sistema
 CREATE POLICY "configuracoes_sistema_select_ativos"
     ON public.configuracoes_sistema
     FOR SELECT
     TO authenticated
-    USING (public.fn_is_active_user());
+    USING ((SELECT public.fn_is_active_user()));
 
 CREATE POLICY "configuracoes_sistema_insert_admin"
     ON public.configuracoes_sistema
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "configuracoes_sistema_update_admin"
     ON public.configuracoes_sistema
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "configuracoes_sistema_delete_admin"
     ON public.configuracoes_sistema
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.7 perimetros_bloqueados
 CREATE POLICY "perimetros_bloqueados_select_ativos"
     ON public.perimetros_bloqueados
     FOR SELECT
     TO authenticated
-    USING (public.fn_is_active_user());
+    USING ((SELECT public.fn_is_active_user()));
 
 CREATE POLICY "perimetros_bloqueados_insert_admin"
     ON public.perimetros_bloqueados
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "perimetros_bloqueados_update_admin"
     ON public.perimetros_bloqueados
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "perimetros_bloqueados_delete_admin"
     ON public.perimetros_bloqueados
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.8 localizacao_pracas
 CREATE POLICY "localizacao_pracas_select_ativos"
     ON public.localizacao_pracas
     FOR SELECT
     TO authenticated
-    USING (public.fn_is_active_user());
+    USING ((SELECT public.fn_is_active_user()));
 
 CREATE POLICY "localizacao_pracas_insert_admin"
     ON public.localizacao_pracas
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "localizacao_pracas_update_admin"
     ON public.localizacao_pracas
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "localizacao_pracas_delete_admin"
     ON public.localizacao_pracas
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.9 localizacao_plaquetas
 CREATE POLICY "localizacao_plaquetas_select_ativos"
     ON public.localizacao_plaquetas
     FOR SELECT
     TO authenticated
-    USING (public.fn_is_active_user());
+    USING ((SELECT public.fn_is_active_user()));
 
 CREATE POLICY "localizacao_plaquetas_insert_admin"
     ON public.localizacao_plaquetas
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "localizacao_plaquetas_update_admin"
     ON public.localizacao_plaquetas
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "localizacao_plaquetas_delete_admin"
     ON public.localizacao_plaquetas
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.10 materiais_contrato
 CREATE POLICY "materiais_contrato_select_rbac"
     ON public.materiais_contrato
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor', 'operador'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor', 'operador')));
 
 CREATE POLICY "materiais_contrato_insert_admin"
     ON public.materiais_contrato
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "materiais_contrato_update_admin"
     ON public.materiais_contrato
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "materiais_contrato_delete_admin"
     ON public.materiais_contrato
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.11 postes_base_aerea
 CREATE POLICY "postes_base_aerea_select_rbac"
     ON public.postes_base_aerea
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor', 'operador'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor', 'operador')));
 
 CREATE POLICY "postes_base_aerea_insert_admin"
     ON public.postes_base_aerea
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "postes_base_aerea_update_admin"
     ON public.postes_base_aerea
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "postes_base_aerea_delete_admin"
     ON public.postes_base_aerea
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.12 medicao_configuracoes_tr
 CREATE POLICY "medicao_configuracoes_tr_select_rbac"
     ON public.medicao_configuracoes_tr
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor')));
 
 CREATE POLICY "medicao_configuracoes_tr_insert_admin"
     ON public.medicao_configuracoes_tr
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "medicao_configuracoes_tr_update_admin"
     ON public.medicao_configuracoes_tr
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "medicao_configuracoes_tr_delete_admin"
     ON public.medicao_configuracoes_tr
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.13 cpfl_luminarias
 CREATE POLICY "cpfl_luminarias_select_rbac"
     ON public.cpfl_luminarias
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor')));
 
 CREATE POLICY "cpfl_luminarias_insert_admin"
     ON public.cpfl_luminarias
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "cpfl_luminarias_update_admin"
     ON public.cpfl_luminarias
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "cpfl_luminarias_delete_admin"
     ON public.cpfl_luminarias
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.14 historico_localizacao_plaquetas (sem UPDATE)
 CREATE POLICY "historico_localizacao_plaquetas_select_rbac"
     ON public.historico_localizacao_plaquetas
     FOR SELECT
     TO authenticated
-    USING (public.fn_has_role('admin', 'manutentor'));
+    USING ((SELECT public.fn_has_role('admin', 'manutentor')));
 
 CREATE POLICY "historico_localizacao_plaquetas_insert_admin"
     ON public.historico_localizacao_plaquetas
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_admin());
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "historico_localizacao_plaquetas_delete_admin"
     ON public.historico_localizacao_plaquetas
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.15 notificacoes
 CREATE POLICY "notificacoes_select_rbac"
@@ -503,13 +503,13 @@ CREATE POLICY "notificacoes_select_rbac"
     FOR SELECT
     TO authenticated
     USING (
-        public.fn_is_active_user()
+        (SELECT public.fn_is_active_user())
         AND (
-            destinatario_user_id = auth.uid()
+            destinatario_user_id = (SELECT auth.uid())
             OR LOWER(COALESCE(destinatario_role, '')) = 'todos'
-            OR LOWER(COALESCE(destinatario_role, '')) = public.fn_current_user_role()
+            OR LOWER(COALESCE(destinatario_role, '')) = (SELECT public.fn_current_user_role())
             OR (
-                public.fn_is_admin()
+                (SELECT public.fn_is_admin())
                 AND LOWER(COALESCE(destinatario_role, '')) IN ('admin', 'gestor')
             )
         )
@@ -520,12 +520,12 @@ CREATE POLICY "notificacoes_insert_rbac"
     FOR INSERT
     TO authenticated
     WITH CHECK (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            public.fn_is_active_user()
+            (SELECT public.fn_is_active_user())
             AND LOWER(COALESCE(destinatario_role, '')) = 'admin'
             AND destinatario_user_id IS NULL
-            AND (autor_user_id IS NULL OR autor_user_id = auth.uid())
+            AND (autor_user_id IS NULL OR autor_user_id = (SELECT auth.uid()))
         )
     );
 
@@ -533,40 +533,40 @@ CREATE POLICY "notificacoes_update_admin"
     ON public.notificacoes
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_admin())
-    WITH CHECK (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()))
+    WITH CHECK ((SELECT public.fn_is_admin()));
 
 CREATE POLICY "notificacoes_delete_admin"
     ON public.notificacoes
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- 2.16 notificacoes_leituras
 CREATE POLICY "notificacoes_leituras_select_propria"
     ON public.notificacoes_leituras
     FOR SELECT
     TO authenticated
-    USING (public.fn_is_active_user() AND auth.uid() = user_id);
+    USING ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id);
 
 CREATE POLICY "notificacoes_leituras_insert_propria"
     ON public.notificacoes_leituras
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_active_user() AND auth.uid() = user_id);
+    WITH CHECK ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id);
 
 CREATE POLICY "notificacoes_leituras_update_propria"
     ON public.notificacoes_leituras
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_active_user() AND auth.uid() = user_id)
-    WITH CHECK (public.fn_is_active_user() AND auth.uid() = user_id);
+    USING ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id)
+    WITH CHECK ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id);
 
 CREATE POLICY "notificacoes_leituras_delete_propria"
     ON public.notificacoes_leituras
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_active_user() AND auth.uid() = user_id);
+    USING ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id);
 
 -- 2.17 push_subscriptions + trigger de guarda
 CREATE POLICY "push_subscriptions_select_rbac"
@@ -574,28 +574,28 @@ CREATE POLICY "push_subscriptions_select_rbac"
     FOR SELECT
     TO authenticated
     USING (
-        public.fn_is_admin()
-        OR (public.fn_is_active_user() AND auth.uid() = user_id)
+        (SELECT public.fn_is_admin())
+        OR ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id)
     );
 
 CREATE POLICY "push_subscriptions_insert_propria"
     ON public.push_subscriptions
     FOR INSERT
     TO authenticated
-    WITH CHECK (public.fn_is_active_user() AND auth.uid() = user_id);
+    WITH CHECK ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id);
 
 CREATE POLICY "push_subscriptions_update_propria"
     ON public.push_subscriptions
     FOR UPDATE
     TO authenticated
-    USING (public.fn_is_active_user() AND auth.uid() = user_id)
-    WITH CHECK (public.fn_is_active_user() AND auth.uid() = user_id);
+    USING ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id)
+    WITH CHECK ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id);
 
 CREATE POLICY "push_subscriptions_delete_propria"
     ON public.push_subscriptions
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_active_user() AND auth.uid() = user_id);
+    USING ((SELECT public.fn_is_active_user()) AND (SELECT auth.uid()) = user_id);
 
 CREATE OR REPLACE FUNCTION public.fn_guard_push_subscriptions_rbac()
 RETURNS TRIGGER

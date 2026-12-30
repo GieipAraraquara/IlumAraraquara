@@ -54,7 +54,7 @@
         const engine = window.SmartSearchEngine;
         const st = this.smartSearchState || { activeMode: 'auto', liveText: '', chips: [] };
         const chipBadges = (st.chips || []).map(c => {
-            const m = engine?.MODES?.[c.mode] || engine?.MODES?.auto || { shortLabel: 'Busca', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' };
+            const m = engine?.MODES?.[c.mode] || engine?.MODES?.auto || { shortLabel: 'Busca', pillClass: 'bg-surface-container-low text-on-surface border-outline-variant' };
             return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${engine ? engine.escapeHtml(m.shortLabel) : c.mode}: ${engine ? engine.escapeHtml(c.label || c.value) : (c.label || c.value)}</span>`;
         });
         if (String(st.liveText || '').trim()) {
@@ -77,7 +77,7 @@
                     <div class="flex flex-wrap items-center gap-1">${chipBadges.join('')}</div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-1 rounded-lg bg-white border border-outline-variant font-bold text-[11px] text-on-surface">
+                    <span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-bold text-[11px] text-on-surface">
                         ${filtradas} de ${totalFotos} foto(s)
                     </span>
                     <button type="button" id="fotos-smart-clear-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors">
@@ -224,12 +224,12 @@
         const classes = {
             'problema': 'bg-amber-600 text-white border-amber-500 shadow-md font-bold',
             'reparo': 'bg-emerald-600 text-white border-emerald-500 shadow-md font-bold',
-            'plaqueta': 'bg-blue-600 text-white border-blue-500 shadow-md font-bold',
+            'plaqueta': 'bg-secondary text-on-secondary border-secondary shadow-md font-bold',
             'entrada': 'bg-purple-600 text-white border-purple-500 shadow-md font-bold',
             'andamento': 'bg-teal-600 text-white border-teal-500 shadow-md font-bold',
-            'outros': 'bg-slate-800 text-white border-slate-700 shadow-md font-bold'
+            'outros': 'bg-primary-container text-on-primary border-outline/40 shadow-md font-bold'
         };
-        return classes[cat] || 'bg-slate-800 text-white border-slate-700 shadow-md font-bold';
+        return classes[cat] || 'bg-primary-container text-on-primary border-outline/40 shadow-md font-bold';
     }
 
     updateKPIs() {
@@ -437,7 +437,7 @@
             return `
             <div class="group relative bg-surface-container-lowest border border-outline-variant/60 rounded-2xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer" onclick="window.fotosController.openLightbox(${index})">
                 <!-- Visualizador de Imagem -->
-                <div class="relative w-full h-48 sm:h-56 bg-slate-950/10 overflow-hidden">
+                <div class="relative w-full h-48 sm:h-56 bg-surface-container overflow-hidden">
                     <img src="${photo.thumbnailUrl}" 
                          alt="${photo.titulo}" 
                          loading="lazy"
@@ -445,13 +445,13 @@
                          class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     
                     <!-- Hover Action Overlay -->
-                    <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3 backdrop-blur-[2px]">
-                        <span class="w-10 h-10 rounded-full bg-white/90 text-slate-900 flex items-center justify-center shadow-lg hover:scale-110 transition-transform">
+                    <div class="touch-visible max-sm:bg-transparent max-sm:backdrop-blur-none max-sm:items-end max-sm:justify-end max-sm:p-2.5 absolute inset-0 bg-inverse-surface/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3 backdrop-blur-[2px]">
+                        <span class="w-10 h-10 rounded-full bg-surface-container-lowest/90 text-on-surface flex items-center justify-center shadow-lg hover:scale-110 transition-transform">
                             <span class="material-symbols-outlined text-[20px]">zoom_in</span>
                         </span>
                         <button type="button" 
                                 onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${photo.protocolo}')" 
-                                class="w-10 h-10 rounded-full bg-secondary text-white flex items-center justify-center shadow-lg hover:scale-110 transition-transform" 
+                                class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-lg hover:scale-110 transition-transform" 
                                 title="Ver Detalhes da OS">
                             <span class="material-symbols-outlined text-[20px]">visibility</span>
                         </button>
@@ -460,14 +460,14 @@
                     <!-- Badge do Tipo de Foto -->
                     <div class="absolute top-2.5 left-2.5 z-10">
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border shadow-md ${photo.categoriaBadgeClass}">
-                            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>
                             <span>${photo.categoriaLabel}</span>
                         </span>
                     </div>
 
                     <!-- Badge do Tipo de OS -->
                     <div class="absolute top-2.5 right-2.5 z-10">
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-900 text-white shadow-md border border-white/20">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-primary-container text-on-primary shadow-md border border-on-primary/20">
                             <span>${photo.isPraca ? '🌳 Praça' : '💡 Viária'}</span>
                         </span>
                     </div>
@@ -542,14 +542,47 @@
             btnVerOs.setAttribute('onclick', `window.fotosController.closeLightbox(); window.abrirDetalhesOSModal('${photo.protocolo}')`);
         }
 
-        if (window.ImageZoomViewer) {
-            const viewportEl = document.getElementById('lightbox-viewport');
-            if (viewportEl && imgEl) {
-                this.lightboxZoom = window.ImageZoomViewer.attach(viewportEl, imgEl, { showToolbar: true });
-                if (this.lightboxZoom) this.lightboxZoom.reset(false);
-            }
+        const viewportEl = document.getElementById('lightbox-viewport');
+        if (window.ImageZoomViewer && viewportEl && imgEl) {
+            this.lightboxZoom = window.ImageZoomViewer.attach(viewportEl, imgEl, { showToolbar: true });
+            if (this.lightboxZoom) this.lightboxZoom.reset(false);
         }
 
+        if (viewportEl && viewportEl.dataset.swipeBound !== 'true') {
+            viewportEl.dataset.swipeBound = 'true';
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let isMultiTouch = false;
+
+            viewportEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 1) {
+                    isMultiTouch = true;
+                    return;
+                }
+                isMultiTouch = false;
+                const touch = e.touches[0];
+                if (touch) {
+                    touchStartX = touch.clientX;
+                    touchStartY = touch.clientY;
+                }
+            }, { passive: true });
+
+            viewportEl.addEventListener('touchend', (e) => {
+                if (isMultiTouch || e.touches.length > 0) return;
+                if (this.lightboxZoom && typeof this.lightboxZoom.getScale === 'function' && this.lightboxZoom.getScale() > 1.05) {
+                    return;
+                }
+                const touch = e.changedTouches && e.changedTouches[0];
+                if (!touch) return;
+                const dx = touch.clientX - touchStartX;
+                const dy = touch.clientY - touchStartY;
+                if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                    dx < 0 ? this.nextLightboxPhoto() : this.prevLightboxPhoto();
+                }
+            }, { passive: true });
+        }
+
+        modal.classList.add('modal-mobile-fullscreen');
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     }
@@ -649,7 +682,6 @@
         document.addEventListener('keydown', (e) => {
             const modal = document.getElementById('modal-foto-lightbox');
             if (modal && !modal.classList.contains('hidden')) {
-                if (e.key === 'Escape') this.closeLightbox();
                 if (e.key === 'ArrowRight') this.nextLightboxPhoto();
                 if (e.key === 'ArrowLeft') this.prevLightboxPhoto();
             }

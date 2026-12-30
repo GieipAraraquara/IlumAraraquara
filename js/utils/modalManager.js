@@ -143,7 +143,11 @@
         'barra-flutuante-rota-painel',
         'barra-flutuante-rota-auditoria',
         'sistema-notificacao-toast',
-        'scroll-to-top-btn'
+        'scroll-to-top-btn',
+        'mobile-bottom-nav',
+        'sidebar-mobile-backdrop',
+        'mobile-dropdown-backdrop',
+        'btn-scroll-bottom'
     ]);
 
     function isModalOverlayElement(el) {
@@ -289,6 +293,11 @@
                 el.setAttribute('data-modal-stack-index', String(idx));
             }
         });
+
+        const drawerOpen = Boolean(document.body && document.body.classList.contains('sidebar-mobile-open'));
+        if (document.documentElement) {
+            document.documentElement.classList.toggle('modal-open-lock', stack.length > 0 || drawerOpen);
+        }
     }
 
     function pushModal(el) {
@@ -312,6 +321,13 @@
 
         stack.push(el);
         applyStackZIndexes();
+        if (el.querySelector && el.querySelector('.mapboxgl-map, canvas.mapboxgl-canvas')) {
+            setTimeout(() => {
+                try {
+                    window.dispatchEvent(new Event('resize'));
+                } catch (e) {}
+            }, 120);
+        }
     }
 
     function removeModal(el) {
@@ -427,7 +443,13 @@
         // Sincroniza antes de decidir qual está no topo
         syncAllModals();
 
-        if (stack.length === 0) return;
+        if (stack.length === 0) {
+            if (document.body && document.body.classList.contains('sidebar-mobile-open') && typeof window.closeMobileSidebar === 'function') {
+                e.preventDefault();
+                window.closeMobileSidebar();
+            }
+            return;
+        }
 
         const topModal = stack[stack.length - 1];
         if (!topModal || !topModal.isConnected || !isElementVisible(topModal)) {

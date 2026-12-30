@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <title>Acesso do Servidor - Luz Araraquara</title>
     <meta name="description" content="Portal de Acesso Administrativo e Operacional - Luz Araraquara." />
 
@@ -33,7 +33,7 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=9"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
 
     <script>
       // Registro do Service Worker PWA e Gerenciador de Instalação
@@ -138,38 +138,11 @@
     <link rel="stylesheet" href="fonts/material-symbols.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-    <style>
-      .material-symbols-outlined {
-        font-family: 'Material Symbols Outlined' !important;
-        font-weight: normal;
-        font-style: normal;
-        font-size: 24px;
-        line-height: 1;
-        letter-spacing: normal;
-        text-transform: none;
-        display: inline-block;
-        white-space: nowrap;
-        word-wrap: normal;
-        direction: ltr;
-        -webkit-font-feature-settings: 'liga';
-        -webkit-font-smoothing: antialiased;
-        font-feature-settings: 'liga';
-      }
-    
-        body {
-            background-color: #fcf8fa;
-            background-image: radial-gradient(at 0% 0%, #ffffff 0%, transparent 70%), radial-gradient(at 100% 100%, #f1edf0 0%, transparent 70%);
-            background-attachment: fixed;
-        }
-
-    </style>
     <script src="js/utils/modalManager.js"></script>
 <script src="js/utils/systemDialog.js"></script>
 </head>
-<body class="bg-background font-sans text-on-surface antialiased min-h-screen flex items-center justify-center relative overflow-hidden p-4">
+<body class="bg-background app-canvas font-body-md text-on-surface antialiased min-h-[100dvh] flex items-center justify-center relative overflow-x-hidden overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
 
     <!-- Background WebGL Ambient Canvas -->
     
@@ -251,8 +224,8 @@
             <button type="button" 
                     id="btnInstalarPwaLogin"
                     onclick="dispararInstalacaoPWA()"
-                    class="hidden md:hidden w-full py-2.5 px-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all items-center justify-center gap-2 cursor-pointer mb-3">
-                <span class="material-symbols-outlined text-[18px] text-blue-600">download</span>
+                    class="hidden md:hidden w-full py-2.5 px-4 bg-secondary-fixed/60 hover:bg-secondary-fixed border border-secondary/30 text-on-secondary-fixed-variant font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all items-center justify-center gap-2 cursor-pointer mb-3">
+                <span class="material-symbols-outlined text-[18px] text-secondary">download</span>
                 <span>Instalar App Luz Araraquara</span>
             </button>
             
@@ -355,10 +328,10 @@
                     card.classList.add('animate-shake');
                 }
             } else if (tipo === 'indisponivel' || tipo === 'offline') {
-                alertContainer.className = 'mb-6 p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-amber-50 text-amber-900 border border-amber-300 animate-fade-in';
+                alertContainer.className = 'mb-6 p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-warning-container text-on-warning-container border border-warning/25 animate-fade-in';
                 alertIcon.textContent = tipo === 'offline' ? 'wifi_off' : 'cloud_off';
             } else {
-                alertContainer.className = 'mb-6 p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-emerald-100 text-emerald-800 border border-emerald-300 animate-fade-in';
+                alertContainer.className = 'mb-6 p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-success-container text-on-success-container border border-success/25 animate-fade-in';
                 alertIcon.textContent = 'check_circle';
             }
 

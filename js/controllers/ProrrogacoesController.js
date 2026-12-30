@@ -80,7 +80,7 @@
             }));
 
             return `
-                <button type="button" data-reav-payload="${payload}" onclick="window.prorrogacoesController?.abrirModalSolicitarReavaliacaoFromBtn(this)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-purple-700 hover:bg-purple-50 border border-purple-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Solicitar reavaliação deste item pela fiscalização">
+                <button type="button" data-reav-payload="${payload}" onclick="window.prorrogacoesController?.abrirModalSolicitarReavaliacaoFromBtn(this)" class="inline-flex items-center gap-1 px-2 py-0.5 min-h-[36px] sm:min-h-0 rounded-md text-[10px] font-bold bg-surface-container-lowest text-purple-700 hover:bg-purple-50 border border-purple-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Solicitar reavaliação deste item pela fiscalização">
                     <span class="material-symbols-outlined text-[12px]">rate_review</span>
                     <span>Solicitar Reavaliação</span>
                 </button>
@@ -179,6 +179,7 @@
             this.atualizarDicaProva();
             this.renderizarPreviewFotos();
 
+            modal.classList.add('modal-mobile-fullscreen');
             modal.classList.remove('hidden');
         }
 
@@ -390,13 +391,13 @@
                                 <div class="text-[11px] text-on-surface-variant">${tipoLabel} • <strong class="text-secondary">+${item.dias_solicitados} dia(s)</strong></div>
                             </td>
                             <td class="py-3 px-5 align-middle text-center">
-                                <button type="button" onclick="window.prorrogacoesController.verProvas('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-secondary/10 hover:text-secondary transition-colors cursor-pointer">
+                                <button type="button" onclick="window.prorrogacoesController.verProvas('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-secondary/10 hover:text-secondary transition-colors cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">photo_library</span>
                                     <span>Ver (${fotos.length})</span>
                                 </button>
                             </td>
                             <td class="py-3 px-5 align-middle text-center">
-                                <button type="button" onclick="window.prorrogacoesController.abrirModalAnalise('${item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container transition-colors cursor-pointer">
+                                <button type="button" onclick="window.prorrogacoesController.abrirModalAnalise('${item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container transition-colors cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">fact_check</span>
                                     <span>Analisar</span>
                                 </button>
@@ -468,6 +469,7 @@
                 `).join('');
             }
 
+            modal.classList.add('modal-mobile-fullscreen');
             modal.classList.remove('hidden');
         }
 
@@ -577,6 +579,7 @@
             const modal = document.getElementById('modalAcompanharProrrogacoes');
             if (!modal) return;
             this.abaAcompanhamento = ['pendentes', 'aprovadas', 'rejeitadas'].includes(abaInicial) ? abaInicial : 'pendentes';
+            modal.classList.add('modal-mobile-fullscreen');
             modal.classList.remove('hidden');
             await this.carregarStatusManutentor();
             this.trocarAbaAcompanhamento(this.abaAcompanhamento);
@@ -662,33 +665,33 @@
 
                 return `
                     <div class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/60 space-y-2.5 shadow-sm">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex items-center justify-between gap-2 flex-wrap min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap min-w-0">
                                 ${isLote ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Em Lote (${prots.length} OS)</span>` : ''}
                                 ${badgePrazo}
                             </div>
                             <span class="text-[11px] font-mono text-on-surface-variant">${dataCriado}</span>
                         </div>
-                        <div class="text-xs font-bold text-on-surface">${pr.motivo || 'Motivo não informado'}</div>
-                        ${pr.justificativa ? `<div class="text-xs text-on-surface-variant bg-surface-container-low/60 p-2.5 rounded-lg border border-outline-variant/30">${pr.justificativa}</div>` : ''}
-                        <div class="flex items-center gap-1.5 flex-wrap">${protsHtml}</div>
+                        <div class="text-xs font-bold text-on-surface break-words">${pr.motivo || 'Motivo não informado'}</div>
+                        ${pr.justificativa ? `<div class="text-xs text-on-surface-variant bg-surface-container-low/60 p-2.5 rounded-lg border border-outline-variant/30 break-words">${pr.justificativa}</div>` : ''}
+                        <div class="flex items-center gap-1.5 flex-wrap min-w-0">${protsHtml}</div>
                         ${pr.observacao_gestor ? `
-                            <div class="text-xs p-2.5 rounded-lg ${pr.status === 'rejeitada' ? 'bg-rose-50 border border-rose-200 text-rose-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-900'}">
+                            <div class="text-xs p-2.5 rounded-lg break-words ${pr.status === 'rejeitada' ? 'bg-rose-50 border border-rose-200 text-rose-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-900'}">
                                 <b>Retorno do Gestor${nomeAprov ? ` (${nomeAprov})` : ''}:</b> ${pr.observacao_gestor}
                                 ${dataDec ? `<div class="text-[10px] opacity-80 mt-0.5">Respondido em ${dataDec}</div>` : ''}
                             </div>
                         ` : (pr.status !== 'pendente' && dataDec ? `<div class="text-[11px] text-on-surface-variant">Respondido${nomeAprov ? ` por <b>${nomeAprov}</b>` : ''} em ${dataDec}</div>` : '')}
-                        <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                        <div class="flex items-center justify-between gap-2 pt-1 flex-wrap min-w-0">
                             <div>
                                 ${fotos.length > 0 ? `
-                                    <button type="button" onclick="window.prorrogacoesController.verProvasHistorico('${pr.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-secondary/10 hover:text-secondary cursor-pointer">
+                                    <button type="button" onclick="window.prorrogacoesController.verProvasHistorico('${pr.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-secondary/10 hover:text-secondary cursor-pointer">
                                         <span class="material-symbols-outlined text-[15px]">photo_library</span>
                                         <span>Ver provas (${fotos.length})</span>
                                     </button>
                                 ` : ''}
                             </div>
                             ${pr.status === 'rejeitada' ? `
-                                <button type="button" onclick="window.prorrogacoesController.reenviarSolicitacaoRejeitada('${pr.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer">
+                                <button type="button" onclick="window.prorrogacoesController.reenviarSolicitacaoRejeitada('${pr.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">refresh</span>
                                     <span>Solicitar novamente</span>
                                 </button>
@@ -783,9 +786,9 @@
                         </div>
 
                         <div>
-                            <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap min-w-0 mb-1.5">
                                 <label class="text-xs font-bold text-on-surface">Fotos / Comprovantes <span class="font-normal text-on-surface-variant">(opcional, até 5 imagens)</span></label>
-                                <label for="reav-input-fotos" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-high hover:bg-purple-100 hover:text-purple-800 transition-colors cursor-pointer">
+                                <label for="reav-input-fotos" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] sm:min-h-0 rounded-lg text-[11px] font-semibold bg-surface-container-high hover:bg-purple-100 hover:text-purple-800 transition-colors cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">add_photo_alternate</span>
                                     <span>Anexar imagens</span>
                                 </label>
@@ -797,9 +800,9 @@
                         <div id="reav-status-envio" class="hidden text-xs font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2"></div>
                     </div>
 
-                    <div class="px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2">
-                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalSolicitarReavaliacao()" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
-                        <button type="button" id="btn-enviar-reavaliacao" onclick="window.prorrogacoesController.enviarSolicitacaoReavaliacao()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 active:scale-95 transition-all cursor-pointer">
+                    <div class="px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2 flex-wrap min-w-0">
+                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalSolicitarReavaliacao()" class="px-4 py-2 min-h-[36px] sm:min-h-0 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
+                        <button type="button" id="btn-enviar-reavaliacao" onclick="window.prorrogacoesController.enviarSolicitacaoReavaliacao()" class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] sm:min-h-0 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 active:scale-95 transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-[16px]">send</span>
                             <span>Enviar Solicitação</span>
                         </button>
@@ -851,6 +854,7 @@
             if (elInput) elInput.value = '';
 
             this.renderizarPreviewFotosReavaliacao();
+            modal.classList.add('modal-mobile-fullscreen');
             modal.classList.remove('hidden');
             setTimeout(() => elJust?.focus(), 60);
         }
@@ -1020,14 +1024,14 @@
                             </td>
                             <td class="py-3 px-5 align-middle text-center">
                                 ${fotos.length > 0 ? `
-                                    <button type="button" onclick="window.prorrogacoesController.verProvas('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-purple-100 hover:text-purple-800 transition-colors cursor-pointer">
+                                    <button type="button" onclick="window.prorrogacoesController.verProvas('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-semibold bg-surface-container-high hover:bg-purple-100 hover:text-purple-800 transition-colors cursor-pointer">
                                         <span class="material-symbols-outlined text-[16px]">photo_library</span>
                                         <span>Ver (${fotos.length})</span>
                                     </button>
                                 ` : `<span class="text-[11px] text-on-surface-variant italic">Sem anexos</span>`}
                             </td>
                             <td class="py-3 px-5 align-middle text-center">
-                                <button type="button" onclick="window.prorrogacoesController.abrirModalAnaliseReavaliacao('${item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white hover:bg-purple-700 transition-colors cursor-pointer">
+                                <button type="button" onclick="window.prorrogacoesController.abrirModalAnaliseReavaliacao('${item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-bold bg-purple-600 text-white hover:bg-purple-700 transition-colors cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">fact_check</span>
                                     <span>Analisar</span>
                                 </button>
@@ -1083,14 +1087,14 @@
 
                         <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-900 flex items-start gap-1.5">
                             <span class="material-symbols-outlined text-[15px] text-emerald-600 shrink-0 mt-0.5">auto_fix_high</span>
-                            <span>Ao clicar em <b>Aprovar e Reverter</b>, o sistema reconsiderará automaticamente o fechamento/sessão ou anistiará a glosa (mantendo o histórico riscado) e gravará a decisão no log da OS.</span>
+                            <span>Ao clicar em <b>Aprovar e Reverter</b>, o sistema reconsiderará automaticamente o fechamento/sessão ou anistiará a glosa (mantendo o histórico riscado), retornará o status da auditoria da OS para <b>Pendente</b> e gravará a decisão no log da OS.</span>
                         </div>
                     </div>
 
-                    <div class="px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2 flex-wrap">
-                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalAnaliseReavaliacao()" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
-                        <button type="button" id="btn-rejeitar-reav" onclick="window.prorrogacoesController.decidirAnaliseReavaliacao(false)" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer">Rejeitar</button>
-                        <button type="button" id="btn-aprovar-reav" onclick="window.prorrogacoesController.decidirAnaliseReavaliacao(true)" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Aprovar e Reverter</button>
+                    <div class="px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2 flex-wrap min-w-0">
+                        <button type="button" data-modal-close onclick="window.prorrogacoesController.fecharModalAnaliseReavaliacao()" class="px-4 py-2 min-h-[36px] sm:min-h-0 rounded-xl text-xs font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container cursor-pointer">Cancelar</button>
+                        <button type="button" id="btn-rejeitar-reav" onclick="window.prorrogacoesController.decidirAnaliseReavaliacao(false)" class="px-4 py-2 min-h-[36px] sm:min-h-0 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer">Rejeitar</button>
+                        <button type="button" id="btn-aprovar-reav" onclick="window.prorrogacoesController.decidirAnaliseReavaliacao(true)" class="px-5 py-2 min-h-[36px] sm:min-h-0 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Aprovar e Reverter</button>
                     </div>
                 </div>
             `;
@@ -1123,13 +1127,13 @@
             const elAlvo = document.getElementById('analise-reav-alvo-card');
             if (elAlvo) {
                 elAlvo.innerHTML = `
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="font-bold text-purple-950">${this._escapeHtml(rotulo)}</span>
-                        <button type="button" onclick="window.osController?.abrirDetalhesOSModal('${this._escapeHtml(prot)}')" class="px-2 py-0.5 rounded-md bg-white border border-purple-200 text-[11px] font-bold text-secondary hover:underline cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 flex-wrap min-w-0">
+                        <span class="font-bold text-purple-950 break-words">${this._escapeHtml(rotulo)}</span>
+                        <button type="button" onclick="window.osController?.abrirDetalhesOSModal('${this._escapeHtml(prot)}')" class="px-2 py-0.5 min-h-[36px] sm:min-h-0 rounded-md bg-surface-container-lowest border border-purple-200 text-[11px] font-bold text-secondary hover:underline cursor-pointer">
                             Abrir OS #${this._escapeHtml(prot)}
                         </button>
                     </div>
-                    ${ref.motivo_original ? `<div class="text-[11px] text-purple-900/80 italic">Motivo original: "${this._escapeHtml(ref.motivo_original)}"</div>` : ''}
+                    ${ref.motivo_original ? `<div class="text-[11px] text-purple-900/80 italic break-words">Motivo original: "${this._escapeHtml(ref.motivo_original)}"</div>` : ''}
                 `;
             }
 
@@ -1148,6 +1152,7 @@
                 }
             }
 
+            modal.classList.add('modal-mobile-fullscreen');
             modal.classList.remove('hidden');
         }
 
@@ -1183,7 +1188,7 @@
 
                 if (typeof window.showAlertModal === 'function') {
                     window.showAlertModal(aprovado
-                        ? 'Reavaliação aprovada e item revertido automaticamente!'
+                        ? 'Reavaliação aprovada, item revertido e status da auditoria resetado para Pendente!'
                         : 'Pedido de reavaliação rejeitado.');
                 }
             } catch (err) {

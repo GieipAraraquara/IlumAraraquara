@@ -398,6 +398,23 @@
                 throw new Error(`Tipo de alvo de reavaliação não suportado: ${ref.alvo}`);
             }
 
+            // 1.5 Reseta o status da auditoria da OS para 'Pendente' para revalidação na Tabela de Auditoria de OS
+            const statusAudAtual = String(osInfo?.row?.status_auditoria || '').trim().toLowerCase();
+            let auditoriaResetada = false;
+            if (statusAudAtual !== 'pendente') {
+                const chamadosServiceAud = window.osController?.service || (window.ChamadosService ? new window.ChamadosService() : null);
+                if (chamadosServiceAud && typeof chamadosServiceAud.changeAuditoriaStatus === 'function') {
+                    const resAudit = await chamadosServiceAud.changeAuditoriaStatus(prot, 'Pendente');
+                    if (resAudit) {
+                        auditoriaResetada = true;
+                    }
+                }
+                if (!auditoriaResetada && osInfo && osInfo.tabela && osInfo.row && osInfo.row.id && typeof this.repository.resetarStatusAuditoriaOS === 'function') {
+                    await this.repository.resetarStatusAuditoriaOS(osInfo.tabela, osInfo.row.id);
+                    auditoriaResetada = true;
+                }
+            }
+
             // 2. Marca a solicitação como aprovada
             const atualizada = await this.repository.decidir(solicitacao.id, {
                 status: 'aprovada',
@@ -412,11 +429,12 @@
                 protocolo: prot,
                 tabelaOrigem: osInfo?.tabela || null,
                 tipoAcao: 'REAVALIACAO_APROVADA',
-                descricao: `Reavaliação aprovada para ${rotuloAlvo} (reversão aplicada automaticamente).${obsLimpa ? ` Obs. Gestor: "${obsLimpa}"` : ''}`,
+                descricao: `Reavaliação aprovada para ${rotuloAlvo} (reversão aplicada automaticamente${auditoriaResetada ? '; status da auditoria resetado para Pendente' : ''}).${obsLimpa ? ` Obs. Gestor: "${obsLimpa}"` : ''}`,
                 dadosNovos: {
                     solicitacao_id: solicitacao.id,
                     referencia_alvo: ref,
-                    observacao_gestor: obsLimpa || null
+                    observacao_gestor: obsLimpa || null,
+                    status_auditoria_resetado: auditoriaResetada
                 },
                 origemTela: 'Auditoria'
             });

@@ -114,7 +114,7 @@
             const st = this.smartSearchState || { activeMode: 'auto', liveText: '', chips: [] };
 
             const chipBadges = (st.chips || []).map(c => {
-                const m = engine?.MODES?.[c.mode] || engine?.MODES?.auto || { shortLabel: 'Busca', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' };
+                const m = engine?.MODES?.[c.mode] || engine?.MODES?.auto || { shortLabel: 'Busca', pillClass: 'bg-surface-container-low text-on-surface border-outline-variant' };
                 return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.pillClass}">${engine ? engine.escapeHtml(m.shortLabel) : c.mode}: ${engine ? engine.escapeHtml(c.label || c.value) : (c.label || c.value)}</span>`;
             });
             if (String(st.liveText || '').trim()) {
@@ -126,8 +126,8 @@
             const tabBtnCls = (tabName) => {
                 const isCurr = this.activeTab === tabName;
                 return isCurr
-                    ? 'bg-secondary text-white border-secondary shadow-2xs'
-                    : 'bg-white text-on-surface border-outline-variant hover:bg-surface-container-high';
+                    ? 'bg-secondary text-on-secondary border-secondary shadow-2xs'
+                    : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container-high';
             };
 
             box.classList.remove('hidden');
@@ -229,6 +229,9 @@
             this.popularSeletorMeses();
             this.setupEventListeners();
             this.setupGlobalAuditTooltip();
+            if (window.ModalStackManager && typeof window.ModalStackManager.registerCloser === 'function') {
+                window.ModalStackManager.registerCloser('modalExportarMedicao', () => this.fecharModalExportar());
+            }
             await this.carregarDados();
         }
 
@@ -236,15 +239,20 @@
          * Inicializa o popover flutuante no padrão de Auditoria.html para cards e células com tooltip
          */
         setupGlobalAuditTooltip() {
+            const isTouchOrMobile = () => (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || window.innerWidth < 768;
+
             const getOrCreatePopover = () => {
                 let popover = document.getElementById('audit-global-popover');
                 if (!popover) {
                     popover = document.createElement('div');
                     popover.id = 'audit-global-popover';
-                    popover.style.cssText = 'position: fixed; display: none; padding: 10px 14px; background-color: #0f172a; color: #ffffff; font-size: 11px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5); border: 1px solid #334155; max-width: 380px; z-index: 99999999; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; text-align: left;';
+                    popover.style.cssText = 'position: fixed; display: none; padding: 10px 14px; background-color: #131b2e; color: #ffffff; font-size: 11px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5); border: 1px solid #45464d; max-width: 380px; z-index: 999999; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; text-align: left;';
                     popover.innerHTML = `
-                        <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;">Materiais / Composição:</div>
-                        <div id="audit-global-popover-text" style="line-height: 1.4; font-size: 11px; font-weight: 400; color: #e2e8f0;"></div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                            <div data-audit-popover-title style="font-weight:700;color:#fbbf24;font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;">Materiais / Composição:</div>
+                            <button type="button" id="audit-global-popover-close" aria-label="Fechar detalhes" style="display:none;background:rgba(255,255,255,0.12);color:#ffffff;border:none;border-radius:6px;width:28px;height:28px;align-items:center;justify-content:center;cursor:pointer;font-size:16px;line-height:1;">×</button>
+                        </div>
+                        <div id="audit-global-popover-text" style="line-height: 1.4; font-size: 11px; font-weight: 400; color: #f3f0f2;"></div>
                     `;
                     document.body.appendChild(popover);
                 }
@@ -258,14 +266,23 @@
 
             let activeTarget = null;
 
-            const showTooltip = (target) => {
-                const explicacao = target.getAttribute('data-audit-explicacao');
+            const showTooltip = (target, touchMode = false) => {
+                let explicacao = target.getAttribute('data-audit-explicacao');
+                const b64 = target.getAttribute('data-audit-html-b64');
+                if (b64) {
+                    try {
+                        explicacao = decodeURIComponent(escape(atob(b64)));
+                    } catch(e) {
+                        try { explicacao = atob(b64); } catch(e2) {}
+                    }
+                }
                 if (!explicacao) return;
 
                 const customTitle = target.getAttribute('data-audit-title') || 'Informações:';
 
                 const popover = getOrCreatePopover();
-                const popoverTitle = popover.querySelector('div:first-child');
+                const popoverTitle = popover.querySelector('[data-audit-popover-title]') || popover.querySelector('div:first-child');
+                const closeBtn = popover.querySelector('#audit-global-popover-close');
                 const popoverText = popover.querySelector('#audit-global-popover-text');
                 if (!popoverText) return;
 
@@ -275,8 +292,35 @@
 
                 activeTarget = target;
                 popoverText.innerHTML = explicacao;
+
+                if (touchMode) {
+                    if (closeBtn) closeBtn.style.display = 'inline-flex';
+                    popover.style.pointerEvents = 'auto';
+                    popover.style.top = 'auto';
+                    popover.style.bottom = 'calc(72px + env(safe-area-inset-bottom, 0px))';
+                    popover.style.left = '12px';
+                    popover.style.right = '12px';
+                    popover.style.width = 'auto';
+                    popover.style.minWidth = 'auto';
+                    popover.style.maxWidth = 'calc(100vw - 24px)';
+                    popover.style.maxHeight = '60dvh';
+                    popover.style.overflowY = 'auto';
+                    popover.style.display = 'block';
+                    popover.style.opacity = '1';
+                    return;
+                }
+
+                if (closeBtn) closeBtn.style.display = 'none';
+                popover.style.pointerEvents = 'none';
+                popover.style.bottom = 'auto';
+                popover.style.right = 'auto';
+                popover.style.width = 'max-content';
+                popover.style.minWidth = 'auto';
+                popover.style.maxHeight = 'none';
+                popover.style.overflowY = 'visible';
+
                 const isWide = explicacao.includes('Materiais / Itens Aplicados');
-                popover.style.maxWidth = isWide ? '520px' : '380px';
+                popover.style.maxWidth = isWide ? 'min(520px, calc(100vw - 24px))' : 'min(380px, calc(100vw - 24px))';
                 popover.style.display = 'block';
 
                 const rect = target.getBoundingClientRect();
@@ -309,20 +353,53 @@
             };
 
             document.addEventListener('mouseover', (e) => {
-                const card = e.target.closest('[data-audit-explicacao]');
+                if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+                const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
                 if (card) {
-                    showTooltip(card);
+                    showTooltip(card, false);
                 } else if (activeTarget) {
                     hideTooltip();
                 }
             });
 
             document.addEventListener('mouseout', (e) => {
-                const card = e.target.closest('[data-audit-explicacao]');
+                if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+                const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
                 if (card && e.relatedTarget && !card.contains(e.relatedTarget)) {
                     hideTooltip();
                 }
             });
+
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('#audit-global-popover-close')) {
+                    e.stopPropagation();
+                    hideTooltip();
+                    return;
+                }
+                if (isTouchOrMobile()) {
+                    const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
+                    const inPopover = Boolean(e.target.closest('#audit-global-popover'));
+                    if (card) {
+                        const interactive = e.target.closest('button, a, input, select, textarea');
+                        if (interactive && interactive !== card && !interactive.hasAttribute('data-audit-explicacao') && !interactive.hasAttribute('data-audit-html-b64')) {
+                            return;
+                        }
+                        e.stopPropagation();
+                        if (activeTarget === card) {
+                            hideTooltip();
+                        } else {
+                            showTooltip(card, true);
+                        }
+                    } else if (!inPopover && activeTarget) {
+                        hideTooltip();
+                    }
+                }
+            }, true);
+
+            window.addEventListener('scroll', (e) => {
+                if (e && e.target && e.target.closest && e.target.closest('#audit-global-popover')) return;
+                hideTooltip();
+            }, true);
         }
 
         popularSeletorMeses() {
@@ -666,6 +743,7 @@
             if (!this.dadosMedicaoAtual || this.dadosMedicaoAtual.itens.length === 0) {
                 tbody.innerHTML = '';
                 if (emptyState) emptyState.classList.remove('hidden');
+                window.MobileTableCards?.enhanceAndSync?.('tabela-glosas-os');
                 return;
             }
 
@@ -811,7 +889,7 @@
                 }
 
                 if (item.problema) {
-                    enderecoHtml += `<div class="text-[10px] text-slate-500 break-words leading-tight pl-6 mt-1" title="${item.problema}">${this.hlMedicao(item.problema, shl.problema)}</div>`;
+                    enderecoHtml += `<div class="text-[10px] text-on-surface-variant break-words leading-tight pl-6 mt-1" title="${item.problema}">${this.hlMedicao(item.problema, shl.problema)}</div>`;
                 }
 
                 // Extrai materiais da OS com marca e unidade de medida
@@ -821,7 +899,7 @@
                     const totalSomaMatsOS = matsDaOS.reduce((acc, m) => acc + (m.subtotalComBdi || 0), 0);
                     matsTooltipHtml = `
                         <div class="flex flex-col gap-1.5 w-full text-left">
-                            <div class="text-[10px] uppercase font-bold text-amber-400 border-b border-slate-700/80 pb-1 mb-1 flex items-center justify-between">
+                            <div class="text-[10px] uppercase font-bold text-amber-400 border-b border-outline/40 pb-1 mb-1 flex items-center justify-between">
                                 <span>Materiais / Itens Aplicados (${matsDaOS.length})</span>
                                 <span class="font-mono text-emerald-300 font-bold">OS #${item.protocolo}</span>
                             </div>
@@ -848,7 +926,7 @@
                                         `;
                                     } else {
                                         return `
-                                            <div class="flex items-start justify-between gap-2 px-2.5 py-1.5 rounded text-[11px] bg-slate-800/80 text-slate-200 border border-slate-700/80">
+                                            <div class="flex items-start justify-between gap-2 px-2.5 py-1.5 rounded text-[11px] bg-inverse-surface/70 text-inverse-on-surface border border-outline/40">
                                                 <div class="flex items-start gap-1.5 flex-1 min-w-0">
                                                     <span class="material-symbols-outlined text-[14px] text-sky-400 shrink-0 mt-0.5">inventory_2</span>
                                                     <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
@@ -861,7 +939,7 @@
                                                         <span class="text-[10px] text-sky-300/80 font-mono">${qtdFmt} ${m.unidade} &times; ${unitFmt}</span>
                                                         <span class="text-emerald-400 font-bold font-mono text-[11px]">${totalFmt}</span>
                                                     ` : `
-                                                        <span class="text-[10px] text-slate-400 font-mono">1 ${m.unidade}</span>
+                                                        <span class="text-[10px] text-inverse-on-surface/70 font-mono">1 ${m.unidade}</span>
                                                         <span class="text-emerald-400 font-bold font-mono text-[11px]">${totalFmt}</span>
                                                     `}
                                                 </div>
@@ -870,16 +948,16 @@
                                     }
                                 }).join('')}
                             </div>
-                            <div class="mt-2 pt-1.5 border-t border-slate-700/80 flex items-center justify-between text-[11px] bg-slate-900/60 px-2 py-1 rounded">
-                                <span class="text-slate-300 font-semibold">Total da OS (Materiais + Mão de Obra):</span>
+                            <div class="mt-2 pt-1.5 border-t border-outline/40 flex items-center justify-between text-[11px] bg-tertiary-container/80 px-2 py-1 rounded">
+                                <span class="text-inverse-on-surface/90 font-semibold">Total da OS (Materiais + Mão de Obra):</span>
                                 <span class="font-mono font-bold text-emerald-300 text-xs">${formatCurrency(totalSomaMatsOS)}</span>
                             </div>
                         </div>
                     `;
                 } else {
                     matsTooltipHtml = `
-                        <div class="flex items-center gap-1.5 text-[11px] text-slate-300 py-1">
-                            <span class="material-symbols-outlined text-[15px] text-slate-400">info</span>
+                        <div class="flex items-center gap-1.5 text-[11px] text-inverse-on-surface/90 py-1">
+                            <span class="material-symbols-outlined text-[15px] text-inverse-on-surface/70">info</span>
                             <span>Nenhum material cadastrado para esta OS.</span>
                         </div>
                     `;
@@ -928,6 +1006,8 @@
                     </tr>
                 `;
             }).join('');
+
+            window.MobileTableCards?.enhanceAndSync?.('tabela-glosas-os');
         }
 
         // =========================================================================
@@ -1666,7 +1746,7 @@
                                 <span class="material-symbols-outlined text-[14px] text-secondary">open_in_new</span>
                             </div>
                             <span class="text-[10px] text-on-surface-variant block">${esc(o.tipo)}</span>
-                            ${isTravada ? `<span class="mt-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-200 text-slate-700"><span class="material-symbols-outlined text-[11px]">lock</span>Travada</span>` : ''}
+                            ${isTravada ? `<span class="mt-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-surface-container-high text-on-surface-variant"><span class="material-symbols-outlined text-[11px]">lock</span>Travada</span>` : ''}
                         </td>
                         <td class="py-3 px-3 whitespace-nowrap align-top">
                             <span class="font-medium text-on-surface block">${formatShortDate(o.dataConclusao)}</span>
@@ -1829,7 +1909,7 @@
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold uppercase text-on-surface-variant block mb-1">Justificativa da Fiscalização / Relevação:</label>
-                                    <input type="text" id="justificativa_${inf.regraId}" value="${inf.justificativa || ''}" ${isTravada ? 'disabled' : ''} placeholder="Ex: Chuva torrencial impediu acesso ou problema resolvido sem troca física..." class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none disabled:bg-slate-100">
+                                    <input type="text" id="justificativa_${inf.regraId}" value="${inf.justificativa || ''}" ${isTravada ? 'disabled' : ''} placeholder="Ex: Chuva torrencial impediu acesso ou problema resolvido sem troca física..." class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none disabled:bg-surface-container-low">
                                 </div>
                             </div>
                         `;
@@ -1965,7 +2045,7 @@
 
             if (aba === 'auto') {
                 if (btnAuto) {
-                    btnAuto.className = 'px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-blue-50 text-blue-800 border border-blue-200 shadow-xs';
+                    btnAuto.className = 'px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30 shadow-xs';
                 }
                 if (btnManual) {
                     btnManual.className = 'px-3 py-1.5 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-transparent';
@@ -1997,14 +2077,14 @@
             const regras = this.medicaoService.regras;
 
             const bannerHtml = `
-                <div class="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl text-blue-950 flex items-start gap-2.5">
-                    <span class="material-symbols-outlined text-blue-600 text-lg shrink-0 mt-0.5">smart_toy</span>
+                <div class="p-3 bg-secondary-fixed/60 border border-secondary/30 rounded-xl text-on-secondary-fixed flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-secondary text-lg shrink-0 mt-0.5">smart_toy</span>
                     <div class="text-xs space-y-0.5">
                         <div class="font-bold flex items-center gap-1.5">
                             <span>Regras do TR de Cálculo Automático</span>
-                            <span class="px-1.5 py-0.2 bg-blue-200 text-blue-900 rounded text-[10px] font-extrabold uppercase tracking-wide">Automáticas</span>
+                            <span class="px-1.5 py-0.2 bg-secondary-fixed-dim text-on-secondary-fixed rounded text-[10px] font-extrabold uppercase tracking-wide">Automáticas</span>
                         </div>
-                        <p class="text-blue-800 text-[11px] leading-relaxed">
+                        <p class="text-on-secondary-fixed-variant text-[11px] leading-relaxed">
                             Estas regras são avaliadas pelo sistema a cada encerramento de OS (prazos de atendimento do TR e plaqueta amarela de identificação). Você pode ativar/desativar e calibrar os prazos e percentuais abaixo:
                         </p>
                     </div>
@@ -2013,24 +2093,24 @@
 
             const cardsHtml = regras.map((r, idx) => {
                 return `
-                    <div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/70 space-y-3 relative overflow-hidden group hover:border-blue-300 transition-colors shadow-xs">
-                        <div class="absolute top-0 left-0 bottom-0 w-1 bg-blue-500 rounded-l"></div>
+                    <div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/70 space-y-3 relative overflow-hidden group hover:border-secondary/50 transition-colors shadow-xs">
+                        <div class="absolute top-0 left-0 bottom-0 w-1 bg-secondary rounded-l"></div>
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
-                                <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                                <div class="w-7 h-7 rounded-lg bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
                                     <span class="material-symbols-outlined text-[17px]">smart_toy</span>
                                 </div>
                                 <div>
                                     <div class="flex items-center gap-2">
                                         <h4 class="font-bold text-xs text-on-surface">${r.nome}</h4>
-                                        <span class="text-[9.5px] px-1.5 py-0.5 rounded font-extrabold uppercase tracking-wide bg-blue-100 text-blue-800 border border-blue-200">Automática</span>
+                                        <span class="text-[9.5px] px-1.5 py-0.5 rounded font-extrabold uppercase tracking-wide bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30">Automática</span>
                                     </div>
                                     <span class="text-[10px] text-on-surface-variant font-medium">${r.artigoTR}</span>
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer" title="Ativar ou desativar esta regra de glosa automática">
                                 <input type="checkbox" id="regra_ativo_${r.id}" ${r.ativo ? 'checked' : ''} class="sr-only peer">
-                                <div class="w-9 h-5 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div class="w-9 h-5 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-outline-variant after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-secondary"></div>
                             </label>
                         </div>
                         <p class="text-[11px] text-on-surface-variant pl-9">${r.descricao}</p>
@@ -2040,7 +2120,7 @@
                                 <div>
                                     <label class="text-[10px] font-bold text-on-surface-variant block uppercase">% Glosa / Desconto:</label>
                                     <div class="flex items-center gap-1 mt-0.5">
-                                        <input type="number" step="0.5" id="regra_perc_${r.id}" value="${r.percentualGlosa}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+                                        <input type="number" step="0.5" id="regra_perc_${r.id}" value="${r.percentualGlosa}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
                                         <span class="text-xs font-bold text-on-surface-variant">%</span>
                                     </div>
                                 </div>
@@ -2050,21 +2130,21 @@
                                 <div>
                                     <label class="text-[10px] font-bold text-on-surface-variant block uppercase">% Desconto por Dia:</label>
                                     <div class="flex items-center gap-1 mt-0.5">
-                                        <input type="number" step="0.5" id="regra_perc_dia_${r.id}" value="${r.percentualPorDia}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+                                        <input type="number" step="0.5" id="regra_perc_dia_${r.id}" value="${r.percentualPorDia}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
                                         <span class="text-xs font-bold text-on-surface-variant">%</span>
                                     </div>
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-on-surface-variant block uppercase" title="Teto de dias de atraso a cobrar glosa (trava máxima)">Teto Máx. Dias Atraso:</label>
-                                    <input type="number" id="regra_limite_dias_${r.id}" value="${r.limiteDiasUteis}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface mt-0.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+                                    <input type="number" id="regra_limite_dias_${r.id}" value="${r.limiteDiasUteis}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface mt-0.5 focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-on-surface-variant block uppercase" title="Prazo para lâmpada/relé (dias corridos)">Prazo Simples (Dias):</label>
-                                    <input type="number" id="regra_prazo_simples_${r.id}" value="${r.prazoDiasCorretivaSimples}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface mt-0.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+                                    <input type="number" id="regra_prazo_simples_${r.id}" value="${r.prazoDiasCorretivaSimples}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface mt-0.5 focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-on-surface-variant block uppercase" title="Prazo para corretiva geral (dias úteis)">Prazo Geral (Dias):</label>
-                                    <input type="number" id="regra_prazo_geral_${r.id}" value="${r.prazoDiasCorretivaGeral || 2}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface mt-0.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+                                    <input type="number" id="regra_prazo_geral_${r.id}" value="${r.prazoDiasCorretivaGeral || 2}" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-1.5 bg-surface-container-lowest text-on-surface mt-0.5 focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
                                 </div>
                             ` : ''}
                         </div>
@@ -2128,7 +2208,7 @@
                     <div class="space-y-2.5">
                         <div class="text-[11px] font-bold text-purple-900 uppercase tracking-wider flex items-center justify-between">
                             <span>Glosas Manuais Detectadas no Mês (${manuais.length})</span>
-                            <span class="text-slate-500 font-normal">Sincronizadas via Protocolo</span>
+                            <span class="text-on-surface-variant font-normal">Sincronizadas via Protocolo</span>
                         </div>
                         ${manuais.map(m => {
                             const anist = m.inf.anistiado;
@@ -2143,7 +2223,7 @@
                                                     <span class="material-symbols-outlined text-[14px]">open_in_new</span>
                                                 </button>
                                                 <span class="text-xs font-bold text-on-surface">${m.inf.nome}</span>
-                                                <span class="text-[10px] px-1.5 py-0.2 rounded font-extrabold ${anist ? 'bg-slate-200 text-slate-700 line-through' : 'bg-purple-100 text-purple-800 border border-purple-200'}">
+                                                <span class="text-[10px] px-1.5 py-0.2 rounded font-extrabold ${anist ? 'bg-surface-container-high text-on-surface-variant line-through' : 'bg-purple-100 text-purple-800 border border-purple-200'}">
                                                     -${m.inf.percentualGlosa}%
                                                 </span>
                                                 ${anist ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold">Relevada / Anistiada</span>` : ''}
@@ -2408,7 +2488,7 @@
                 const infoFalta = ossPorSemana[sem.semanaNumero];
                 const statusColor = sem.status === 'realizada' 
                     ? 'border-emerald-200 bg-emerald-50/20' 
-                    : (sem.status === 'nao_realizada' ? 'border-rose-300 bg-rose-50/30' : 'border-blue-200 bg-blue-50/20');
+                    : (sem.status === 'nao_realizada' ? 'border-rose-300 bg-rose-50/30' : 'border-secondary/30 bg-secondary-fixed/30');
 
                 return `
                     <div class="rounded-xl border ${statusColor} p-3.5 transition-all shadow-xs space-y-3">
@@ -2418,7 +2498,7 @@
                                     <span class="font-bold text-xs text-on-surface">${sem.label}</span>
                                     <span class="text-[11px] px-2 py-0.5 rounded font-mono font-semibold ${
                                         sem.status === 'realizada' ? 'bg-emerald-100 text-emerald-800' : 
-                                        (sem.status === 'nao_realizada' ? 'bg-rose-100 text-rose-800 font-bold' : 'bg-blue-100 text-blue-800')
+                                        (sem.status === 'nao_realizada' ? 'bg-rose-100 text-rose-800 font-bold' : 'bg-secondary-fixed text-on-secondary-fixed-variant')
                                     }">
                                         ${sem.status === 'realizada' ? 'Realizada' : (sem.status === 'nao_realizada' ? 'Não realizada' : 'Dispensada / Justificada')}
                                     </span>
@@ -2450,8 +2530,8 @@
                                 </button>
                                 <button type="button" onclick="window.medicaoController.alterarStatusReuniaoSemana(${idx}, 'dispensada')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
                                     sem.status === 'dispensada' 
-                                        ? 'bg-blue-600 text-white shadow-xs' 
-                                        : 'bg-surface-container hover:bg-blue-100 text-on-surface-variant hover:text-blue-800 border border-outline-variant/60'
+                                        ? 'bg-secondary text-on-secondary shadow-xs' 
+                                        : 'bg-surface-container hover:bg-secondary-fixed text-on-surface-variant hover:text-on-secondary-fixed-variant border border-outline-variant/60'
                                 }" title="Dispensada previamente pela Fiscalização">
                                     <span>Dispensada</span>
                                 </button>
@@ -2678,12 +2758,14 @@
                 const el = document.getElementById(id);
                 if (el) {
                     el.classList.add('hidden');
+                    el.classList.remove('mobile-dropdown-sheet');
                     el.style.display = 'none';
                 }
             });
+            window.MobileTableCards?.closeDropdownBackdrop?.();
         }
 
-        openFloatingDropdown(triggerBtn, dropdownEl) {
+        openFloatingDropdown(triggerBtn, dropdownEl, alignRight = false) {
             if (!triggerBtn || !dropdownEl) return;
 
             if (dropdownEl.parentElement !== document.body) {
@@ -2692,13 +2774,34 @@
 
             const isCurrentlyHidden = dropdownEl.classList.contains('hidden') || dropdownEl.style.display === 'none';
             this.closeAllDropdowns();
+            this.closeAllMedicaoFilterDropdowns?.();
 
             if (isCurrentlyHidden) {
+                if (window.MobileTableCards && typeof window.MobileTableCards.openDropdownMobileAware === 'function') {
+                    window.MobileTableCards.openDropdownMobileAware(triggerBtn, dropdownEl, {
+                        alignRight,
+                        onClose: () => {
+                            this.closeAllMedicaoFilterDropdowns?.();
+                            this.closeAllDropdowns?.();
+                        }
+                    });
+                    return;
+                }
+
                 dropdownEl.style.position = 'fixed';
                 dropdownEl.style.zIndex = '99999';
                 dropdownEl.style.display = 'block';
                 dropdownEl.classList.remove('hidden');
 
+                if (window.innerWidth < 768) {
+                    dropdownEl.classList.add('mobile-dropdown-sheet');
+                    dropdownEl.style.top = '';
+                    dropdownEl.style.left = '';
+                    dropdownEl.style.right = '';
+                    return;
+                }
+
+                dropdownEl.classList.remove('mobile-dropdown-sheet');
                 const rect = triggerBtn.getBoundingClientRect();
                 const dropdownHeight = dropdownEl.offsetHeight || 240;
                 const spaceBelow = window.innerHeight - rect.bottom;
@@ -2973,7 +3076,6 @@
                 if (e.key === 'Escape') {
                     this.closeAllDropdowns();
                     this.closeAllMedicaoFilterDropdowns();
-                    this.fecharModalExportar();
                 }
             });
 
@@ -3610,7 +3712,7 @@
             if (thTotalBruto) {
                 thTotalBruto.textContent = this.aplicarGlosasEmMateriais ? 'Total Bruto' : 'Total (c/ BDI)';
                 thTotalBruto.className = this.aplicarGlosasEmMateriais
-                    ? 'py-3 px-3 text-right w-32 align-middle text-slate-800 font-bold'
+                    ? 'py-3 px-3 text-right w-32 align-middle text-on-surface font-bold'
                     : 'py-3 px-3 text-right w-32 align-middle text-emerald-800 font-bold';
             }
 
@@ -3689,6 +3791,8 @@
 
             if (filteredItems.length === 0) {
                 if (emptyState) emptyState.classList.remove('hidden');
+                window.MobileTableCards?.enhanceAndSync?.('medicao-materiais-table');
+                window.MobileTableCards?.enhanceAndSync?.('tabela-glosas-os');
                 return;
             } else {
                 if (emptyState) emptyState.classList.add('hidden');
@@ -3708,10 +3812,10 @@
 
                 const isHoras = item.unidade === 'H' || (item.descricao && item.descricao.toUpperCase().includes('ELETRICISTA'));
                 const qtdFmt = isHoras ? item.quantidadeTotal.toFixed(2) : item.quantidadeTotal.toLocaleString('pt-BR');
-                const unitSemBdiFmt = item.valorUnitario > 0 ? formatCurrency(item.valorUnitario) : '<span class="text-slate-400">R$ 0,00</span>';
-                const unitComBdiFmt = item.valorUnitarioBdi > 0 ? formatCurrency(item.valorUnitarioBdi) : '<span class="text-slate-400">R$ 0,00</span>';
-                const totalComBdiFmt = item.valorTotalComBdi > 0 ? formatCurrency(item.valorTotalComBdi) : '<span class="text-slate-400">R$ 0,00</span>';
-                const glosaFmt = item.valorTotalGlosa > 0 ? `- ${formatCurrency(item.valorTotalGlosa)}` : '<span class="text-slate-300">—</span>';
+                const unitSemBdiFmt = item.valorUnitario > 0 ? formatCurrency(item.valorUnitario) : '<span class="text-on-surface-variant/70">R$ 0,00</span>';
+                const unitComBdiFmt = item.valorUnitarioBdi > 0 ? formatCurrency(item.valorUnitarioBdi) : '<span class="text-on-surface-variant/70">R$ 0,00</span>';
+                const totalComBdiFmt = item.valorTotalComBdi > 0 ? formatCurrency(item.valorTotalComBdi) : '<span class="text-on-surface-variant/70">R$ 0,00</span>';
+                const glosaFmt = item.valorTotalGlosa > 0 ? `- ${formatCurrency(item.valorTotalGlosa)}` : '<span class="text-on-surface-variant/50">—</span>';
                 const liquidoFmt = formatCurrency(item.valorTotalLiquido);
 
                 somaFiltradaQtd = isHoras ? Math.round((somaFiltradaQtd + item.quantidadeTotal) * 100) / 100 : (somaFiltradaQtd + item.quantidadeTotal);
@@ -3720,7 +3824,7 @@
                 somaFiltradaGlosa = Math.round((somaFiltradaGlosa + (item.valorTotalGlosa || 0)) * 100) / 100;
                 somaFiltradaLiquido = Math.round((somaFiltradaLiquido + (item.valorTotalLiquido || 0)) * 100) / 100;
 
-                let badgeCategory = 'bg-blue-100 text-blue-800 border border-blue-200';
+                let badgeCategory = 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30';
                 if (isHoras) badgeCategory = 'bg-purple-100 text-purple-900 border border-purple-300 font-bold';
 
                 const shl = item._smartHL || {};
@@ -3738,7 +3842,7 @@
                 } else {
                     const temMarca = Boolean(item.marca && item.marca !== 'PRÓPRIO');
                     itemDisplayHtml = `
-                        <div class="inline-flex ${temMarca ? 'items-start' : 'items-center'} gap-2 px-2.5 py-1.5 rounded-lg text-xs bg-surface-container-lowest text-slate-800 border border-outline-variant/70 shadow-2xs group-hover:border-purple-300 transition-colors max-w-full">
+                        <div class="inline-flex ${temMarca ? 'items-start' : 'items-center'} gap-2 px-2.5 py-1.5 rounded-lg text-xs bg-surface-container-lowest text-on-surface border border-outline-variant/70 shadow-2xs group-hover:border-purple-300 transition-colors max-w-full">
                             <span class="material-symbols-outlined text-secondary text-[16px] shrink-0 ${temMarca ? 'mt-0.5' : ''}">inventory_2</span>
                             <div class="flex flex-col items-start min-w-0 flex-1">
                                 ${temMarca ? `
@@ -3746,7 +3850,7 @@
                                         ${this.hlMedicao(item.marca, shl.marca)}
                                     </span>
                                 ` : ''}
-                                <span class="font-semibold text-xs leading-snug text-slate-800 break-words">${this.hlMedicao(item.descricao, shl.descricao)}</span>
+                                <span class="font-semibold text-xs leading-snug text-on-surface break-words">${this.hlMedicao(item.descricao, shl.descricao)}</span>
                             </div>
                         </div>
                     `;
@@ -3759,7 +3863,7 @@
                                 <span class="font-bold text-rose-600">${glosaFmt}</span>
                                 <span class="text-[10px] text-rose-500 font-sans font-medium">${item.qtdOSsGlosadas} OS(s) glosada(s)</span>
                             </span>
-                        ` : '<span class="text-slate-300">—</span>'}
+                        ` : '<span class="text-on-surface-variant/50">—</span>'}
                     </td>
                     <td class="py-3 px-3 text-right font-mono font-bold text-xs text-emerald-700 whitespace-nowrap align-middle">
                         ${liquidoFmt}
@@ -3771,7 +3875,7 @@
                         ${itemDisplayHtml}
                     </td>
                     <td class="py-3 px-3 text-center font-bold text-xs uppercase whitespace-nowrap align-middle">
-                        <span class="px-2 py-0.5 rounded ${isHoras ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">
+                        <span class="px-2 py-0.5 rounded ${isHoras ? 'bg-purple-100 text-purple-800' : 'bg-surface-container-low text-on-surface-variant'}">
                             ${item.unidade}
                         </span>
                     </td>
@@ -3781,7 +3885,7 @@
                     <td class="py-3 px-3 text-right font-mono font-bold text-xs text-purple-900 whitespace-nowrap align-middle">
                         ${unitComBdiFmt}
                     </td>
-                    <td class="py-3 px-3 text-right font-mono font-bold text-xs ${this.aplicarGlosasEmMateriais ? 'text-slate-800' : 'text-emerald-700'} whitespace-nowrap align-middle">
+                    <td class="py-3 px-3 text-right font-mono font-bold text-xs ${this.aplicarGlosasEmMateriais ? 'text-on-surface' : 'text-emerald-700'} whitespace-nowrap align-middle">
                         ${totalComBdiFmt}
                     </td>
                     ${tdGlosaHtml}
@@ -3801,20 +3905,23 @@
                 ` : '';
 
                 tfoot.innerHTML = `
-                    <tr class="text-slate-800 bg-slate-100/90 border-t-2 border-slate-300">
+                    <tr class="text-on-surface bg-surface-container-low border-t-2 border-outline-variant">
                         <td class="py-3 px-4 uppercase tracking-wider font-bold text-xs">Totalização Geral (${filteredItems.length} itens)</td>
-                        <td class="py-3 px-3 text-center text-xs text-slate-500 font-normal">--</td>
+                        <td class="py-3 px-3 text-center text-xs text-on-surface-variant font-normal">--</td>
                         <td class="py-3 px-3 text-right font-mono font-bold text-xs text-secondary">${somaFiltradaQtd.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</td>
                         <td class="py-3 px-3 text-right font-mono font-bold text-xs text-purple-900">--</td>
-                        <td class="py-3 px-3 text-right font-mono font-bold text-xs ${this.aplicarGlosasEmMateriais ? 'text-slate-800' : 'text-emerald-800'}">${formatCurrency(somaFiltradaComBdi)}</td>
+                        <td class="py-3 px-3 text-right font-mono font-bold text-xs ${this.aplicarGlosasEmMateriais ? 'text-on-surface' : 'text-emerald-800'}">${formatCurrency(somaFiltradaComBdi)}</td>
                         ${tdTfootGlosa}
                         <td class="py-3 px-3 text-center font-bold text-xs">${medicaoData.totalOSsMedidas} OS(s)</td>
-                        <td class="py-3 px-4 text-right text-[11px] text-slate-500 font-medium">BDI do Contrato: 21,50% incluso</td>
+                        <td class="py-3 px-4 text-right text-[11px] text-on-surface-variant font-medium">BDI do Contrato: 21,50% incluso</td>
                     </tr>
                 `;
             }
 
             this.atualizarBadgeReunioesSemanais();
+
+            window.MobileTableCards?.enhanceAndSync?.('medicao-materiais-table');
+            window.MobileTableCards?.enhanceAndSync?.('tabela-glosas-os');
         }
 
         switchMedicaoSubView(subView) {
@@ -4137,6 +4244,7 @@
             if (tfoot) tfoot.innerHTML = '';
             if (filteredProtocols.length === 0) {
                 if (emptyState) emptyState.classList.remove('hidden');
+                window.MobileTableCards?.enhanceAndSync?.('medicao-protocolos-table');
                 return;
             } else {
                 if (emptyState) emptyState.classList.add('hidden');
@@ -4171,7 +4279,7 @@
                     }
                 };
 
-                let badgeSt = 'bg-blue-100 text-blue-800 border-blue-200';
+                let badgeSt = 'bg-secondary-fixed text-on-secondary-fixed-variant border-secondary/30';
                 if (os.normalizedStatus === 'concluida') badgeSt = 'bg-emerald-100 text-emerald-800 border-emerald-200';
                 else if (os.normalizedStatus === 'cancelada' || os.normalizedStatus === 'rejeitada') badgeSt = 'bg-rose-100 text-rose-800 border-rose-200';
                 else if (os.normalizedStatus === 'pendente') badgeSt = 'bg-amber-100 text-amber-800 border-amber-200';
@@ -4202,11 +4310,11 @@
                         <div class="flex flex-col gap-1 text-[11px]">
                             <div class="font-semibold text-white leading-snug">${escapeHtml(m.descricao)}</div>
                             ${m.marca && m.marca !== 'PRÓPRIO' ? `<div class="text-[10px] text-purple-300 font-mono">Marca/Tipo: ${escapeHtml(m.marca)}</div>` : ''}
-                            <div class="mt-1 pt-1 border-t border-slate-700/80 space-y-0.5 font-mono text-[10.5px]">
-                                <div class="flex justify-between gap-4"><span class="text-slate-400">Quantidade:</span><span class="text-slate-100 font-bold">${qtdFmt} ${escapeHtml(m.unidade)}</span></div>
-                                <div class="flex justify-between gap-4"><span class="text-slate-400">Unit. (s/ BDI):</span><span class="text-slate-300">${unitSemBdiFmt}</span></div>
-                                <div class="flex justify-between gap-4"><span class="text-slate-400">Unit. (c/ BDI):</span><span class="text-sky-300 font-semibold">${unitBdiFmt}</span></div>
-                                <div class="flex justify-between gap-4 pt-1 border-t border-slate-700/60"><span class="text-slate-200 font-sans font-semibold">Subtotal (c/ BDI):</span><span class="${semPreco ? 'text-amber-300' : 'text-emerald-400'} font-bold">${totalFmt}</span></div>
+                            <div class="mt-1 pt-1 border-t border-outline/40 space-y-0.5 font-mono text-[10.5px]">
+                                <div class="flex justify-between gap-4"><span class="text-inverse-on-surface/70">Quantidade:</span><span class="text-inverse-on-surface font-bold">${qtdFmt} ${escapeHtml(m.unidade)}</span></div>
+                                <div class="flex justify-between gap-4"><span class="text-inverse-on-surface/70">Unit. (s/ BDI):</span><span class="text-inverse-on-surface/90">${unitSemBdiFmt}</span></div>
+                                <div class="flex justify-between gap-4"><span class="text-inverse-on-surface/70">Unit. (c/ BDI):</span><span class="text-sky-300 font-semibold">${unitBdiFmt}</span></div>
+                                <div class="flex justify-between gap-4 pt-1 border-t border-outline/40"><span class="text-inverse-on-surface font-sans font-semibold">Subtotal (c/ BDI):</span><span class="${semPreco ? 'text-amber-300' : 'text-emerald-400'} font-bold">${totalFmt}</span></div>
                             </div>
                             ${semPreco ? `<div class="mt-1 px-2 py-1 rounded bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[10px]">Item sem preço correspondente na tabela contratual.</div>` : ''}
                         </div>
@@ -4223,7 +4331,7 @@
                         `;
                     } else {
                         return `
-                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] ${semPreco ? 'bg-amber-50/70 border-amber-300' : 'bg-surface-container-lowest border-outline-variant/60'} text-slate-800 border shadow-2xs group-hover:border-purple-300 transition-colors cursor-help" data-audit-explicacao="${safeChipTooltip}" data-audit-title="Cálculo do Material">
+                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] ${semPreco ? 'bg-amber-50/70 border-amber-300' : 'bg-surface-container-lowest border-outline-variant/60'} text-on-surface border shadow-2xs group-hover:border-purple-300 transition-colors cursor-help" data-audit-explicacao="${safeChipTooltip}" data-audit-title="Cálculo do Material">
                                 <span class="material-symbols-outlined text-[13px] ${semPreco ? 'text-amber-600' : 'text-secondary'}">${semPreco ? 'warning' : 'inventory_2'}</span>
                                 <span class="font-medium">${this.hlMedicao(m.descricao, matHlTerms)}</span>
                                 ${m.marca && m.marca !== 'PRÓPRIO' ? `<span class="text-[9px] font-mono px-1 py-0.2 bg-purple-100 text-purple-800 border border-purple-200 rounded shrink-0">${this.hlMedicao(m.marca, matHlTerms)}</span>` : ''}
@@ -4236,7 +4344,7 @@
                 const infracoesAtivas = (os.infracoes || []).filter(inf => !inf.anistiado);
                 const osTooltipHtml = `
                     <div class="flex flex-col gap-1.5 w-full text-left">
-                        <div class="text-[10px] uppercase font-bold text-amber-400 border-b border-slate-700/80 pb-1 mb-0.5 flex items-center justify-between gap-3">
+                        <div class="text-[10px] uppercase font-bold text-amber-400 border-b border-outline/40 pb-1 mb-0.5 flex items-center justify-between gap-3">
                             <span>Materiais / Itens Aplicados (${os.materiais.length})</span>
                             <span class="font-mono text-emerald-300 font-bold">OS #${escapeHtml(os.protocolo)}</span>
                         </div>
@@ -4264,7 +4372,7 @@
                                     `;
                                 } else {
                                     return `
-                                        <div class="flex items-start justify-between gap-2 px-2.5 py-1.5 rounded text-[11px] ${semPreco ? 'bg-amber-950/30 border-amber-500/40' : 'bg-slate-800/80 border-slate-700/80'} text-slate-200 border">
+                                        <div class="flex items-start justify-between gap-2 px-2.5 py-1.5 rounded text-[11px] ${semPreco ? 'bg-amber-950/30 border-amber-500/40' : 'bg-inverse-surface/70 border-outline/40'} text-inverse-on-surface border">
                                             <div class="flex items-start gap-1.5 flex-1 min-w-0">
                                                 <span class="material-symbols-outlined text-[14px] ${semPreco ? 'text-amber-400' : 'text-sky-400'} shrink-0 mt-0.5">${semPreco ? 'warning' : 'inventory_2'}</span>
                                                 <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
@@ -4277,7 +4385,7 @@
                                                     <span class="text-[10px] text-sky-300/80 font-mono">${qtdFmt} ${escapeHtml(m.unidade)} &times; ${unitFmt}</span>
                                                     <span class="${semPreco ? 'text-amber-300' : 'text-emerald-400'} font-bold font-mono text-[11px]">${totalFmt}</span>
                                                 ` : `
-                                                    <span class="text-[10px] text-slate-400 font-mono">1 ${escapeHtml(m.unidade)}</span>
+                                                    <span class="text-[10px] text-inverse-on-surface/70 font-mono">1 ${escapeHtml(m.unidade)}</span>
                                                     <span class="${semPreco ? 'text-amber-300' : 'text-emerald-400'} font-bold font-mono text-[11px]">${totalFmt}</span>
                                                 `}
                                             </div>
@@ -4286,17 +4394,17 @@
                                 }
                             }).join('')}
                         </div>
-                        <div class="mt-1.5 pt-1.5 border-t border-slate-700/80 space-y-1 text-[11px] bg-slate-900/60 px-2.5 py-1.5 rounded">
+                        <div class="mt-1.5 pt-1.5 border-t border-outline/40 space-y-1 text-[11px] bg-tertiary-container/80 px-2.5 py-1.5 rounded">
                             <div class="flex items-center justify-between gap-4 text-[10.5px]">
-                                <span class="text-slate-400">Total Sem BDI:</span>
-                                <span class="font-mono text-slate-300">${formatCurrency(valorSemBdi)}</span>
+                                <span class="text-inverse-on-surface/70">Total Sem BDI:</span>
+                                <span class="font-mono text-inverse-on-surface/90">${formatCurrency(valorSemBdi)}</span>
                             </div>
                             <div class="flex items-center justify-between gap-4">
-                                <span class="text-slate-200 font-semibold">Total Bruto (c/ BDI):</span>
+                                <span class="text-inverse-on-surface font-semibold">Total Bruto (c/ BDI):</span>
                                 <span class="font-mono font-bold text-emerald-300 text-xs">${formatCurrency(valorBruto)}</span>
                             </div>
                             ${percGlosa > 0 ? `
-                                <div class="flex items-center justify-between gap-4 pt-1 border-t border-slate-700/60 text-rose-300">
+                                <div class="flex items-center justify-between gap-4 pt-1 border-t border-outline/40 text-rose-300">
                                     <span>Glosa TR (-${percGlosa.toFixed(1).replace(/\.0$/, '')}%${infracoesAtivas.length ? ` · ${infracoesAtivas.map(i => escapeHtml(i.artigoTR || i.nome)).join(', ')}` : ''}):</span>
                                     <span class="font-mono font-bold">-${formatCurrency(valorGlosa)}</span>
                                 </div>
@@ -4346,7 +4454,7 @@
                     `;
                 }
                 if (os.problema) {
-                    enderecoHtml += `<div class="text-[10px] text-slate-500 break-words leading-tight pl-6 mt-1" title="${os.problema}">${this.hlMedicao(os.problema, shl.problema)}</div>`;
+                    enderecoHtml += `<div class="text-[10px] text-on-surface-variant break-words leading-tight pl-6 mt-1" title="${os.problema}">${this.hlMedicao(os.problema, shl.problema)}</div>`;
                 }
 
                 tr.innerHTML = `
@@ -4377,7 +4485,7 @@
                     </td>
                     <td class="py-3 px-3 text-right whitespace-nowrap align-top">
                         <div class="cursor-help inline-flex flex-col items-end group/valor px-1.5 py-0.5 rounded hover:bg-surface-container transition-colors" data-audit-explicacao="${safeOsTooltip}" data-audit-title="Composição de Preço · OS #${escapeAttr(os.protocolo)}">
-                            <span class="inline-flex items-center gap-1 font-mono font-bold text-xs ${os.hasItemSemPreco ? 'text-amber-700' : 'text-slate-800'} border-b border-dotted border-outline-variant group-hover/valor:border-secondary">
+                            <span class="inline-flex items-center gap-1 font-mono font-bold text-xs ${os.hasItemSemPreco ? 'text-amber-700' : 'text-on-surface'} border-b border-dotted border-outline-variant group-hover/valor:border-secondary">
                                 ${os.hasItemSemPreco ? `<span class="material-symbols-outlined text-[13px] text-amber-600">warning</span>` : ''}
                                 <span>${formatCurrency(valorBruto)}</span>
                             </span>
@@ -4396,29 +4504,31 @@
             if (tfoot) {
                 const resumoFooterTooltip = escapeAttr(`
                     <div class="flex flex-col gap-1 text-[11px] font-mono">
-                        <div class="flex justify-between gap-4"><span class="text-slate-400 font-sans">OSs listadas:</span><span class="text-white font-bold">${filteredProtocols.length}</span></div>
-                        <div class="flex justify-between gap-4"><span class="text-slate-400 font-sans">Total Sem BDI:</span><span class="text-slate-300">${formatCurrency(somaGeralSemBdi)}</span></div>
-                        <div class="flex justify-between gap-4"><span class="text-slate-200 font-sans font-semibold">Total Bruto (c/ BDI):</span><span class="text-emerald-300 font-bold">${formatCurrency(somaGeralBruto)}</span></div>
+                        <div class="flex justify-between gap-4"><span class="text-inverse-on-surface/70 font-sans">OSs listadas:</span><span class="text-white font-bold">${filteredProtocols.length}</span></div>
+                        <div class="flex justify-between gap-4"><span class="text-inverse-on-surface/70 font-sans">Total Sem BDI:</span><span class="text-inverse-on-surface/90">${formatCurrency(somaGeralSemBdi)}</span></div>
+                        <div class="flex justify-between gap-4"><span class="text-inverse-on-surface font-sans font-semibold">Total Bruto (c/ BDI):</span><span class="text-emerald-300 font-bold">${formatCurrency(somaGeralBruto)}</span></div>
                         ${somaGeralGlosa > 0 ? `
-                            <div class="flex justify-between gap-4 pt-1 border-t border-slate-700/60 text-rose-300"><span class="font-sans">Glosas TR (${countOSsComGlosa} OSs):</span><span class="font-bold">-${formatCurrency(somaGeralGlosa)}</span></div>
+                            <div class="flex justify-between gap-4 pt-1 border-t border-outline/40 text-rose-300"><span class="font-sans">Glosas TR (${countOSsComGlosa} OSs):</span><span class="font-bold">-${formatCurrency(somaGeralGlosa)}</span></div>
                             <div class="flex justify-between gap-4 text-emerald-400 font-bold"><span class="font-sans">Total Líquido (TR):</span><span>${formatCurrency(somaGeralLiquido)}</span></div>
                         ` : ''}
                     </div>
                 `);
                 tfoot.innerHTML = `
                     <tr>
-                        <td colspan="5" class="py-3 px-4 text-right text-slate-700 uppercase tracking-wider text-[11px]">
+                        <td colspan="5" class="py-3 px-4 text-right text-on-surface-variant uppercase tracking-wider text-[11px]">
                             Total (${filteredProtocols.length} OS${filteredProtocols.length === 1 ? '' : 's'} listada${filteredProtocols.length === 1 ? '' : 's'}):
                         </td>
                         <td class="py-3 px-3 text-right whitespace-nowrap">
-                            <div class="cursor-help inline-flex flex-col items-end px-1.5 py-0.5 rounded hover:bg-slate-200/70 transition-colors" data-audit-explicacao="${resumoFooterTooltip}" data-audit-title="Resumo Financeiro das OSs Filtradas">
-                                <span class="font-mono font-extrabold text-xs text-slate-900 border-b border-dotted border-slate-400">${formatCurrency(somaGeralBruto)}</span>
-                                ${somaGeralGlosa > 0 ? `<span class="text-[10px] font-mono font-bold text-emerald-700 mt-0.5">Líq: ${formatCurrency(somaGeralLiquido)}</span>` : `<span class="text-[10px] font-normal text-slate-500 mt-0.5">s/ BDI: ${formatCurrency(somaGeralSemBdi)}</span>`}
+                            <div class="cursor-help inline-flex flex-col items-end px-1.5 py-0.5 rounded hover:bg-surface-container-high transition-colors" data-audit-explicacao="${resumoFooterTooltip}" data-audit-title="Resumo Financeiro das OSs Filtradas">
+                                <span class="font-mono font-extrabold text-xs text-on-surface border-b border-dotted border-outline">${formatCurrency(somaGeralBruto)}</span>
+                                ${somaGeralGlosa > 0 ? `<span class="text-[10px] font-mono font-bold text-emerald-700 mt-0.5">Líq: ${formatCurrency(somaGeralLiquido)}</span>` : `<span class="text-[10px] font-normal text-on-surface-variant mt-0.5">s/ BDI: ${formatCurrency(somaGeralSemBdi)}</span>`}
                             </div>
                         </td>
                     </tr>
                 `;
             }
+
+            window.MobileTableCards?.enhanceAndSync?.('medicao-protocolos-table');
         }
 
         setMedicaoProtocoloTipo(tipo) {
@@ -4452,9 +4562,11 @@
                 const el = document.getElementById(id);
                 if (el) {
                     el.classList.add('hidden');
+                    el.classList.remove('mobile-dropdown-sheet');
                     el.style.display = 'none';
                 }
             });
+            window.MobileTableCards?.closeDropdownBackdrop?.();
         }
 
         openFloatingDropdown(triggerBtn, dropdownEl, alignRight = false) {
@@ -4466,13 +4578,34 @@
 
             const isCurrentlyHidden = dropdownEl.classList.contains('hidden') || dropdownEl.style.display === 'none';
             this.closeAllMedicaoFilterDropdowns();
+            this.closeAllDropdowns?.();
 
             if (isCurrentlyHidden) {
+                if (window.MobileTableCards && typeof window.MobileTableCards.openDropdownMobileAware === 'function') {
+                    window.MobileTableCards.openDropdownMobileAware(triggerBtn, dropdownEl, {
+                        alignRight,
+                        onClose: () => {
+                            this.closeAllMedicaoFilterDropdowns?.();
+                            this.closeAllDropdowns?.();
+                        }
+                    });
+                    return;
+                }
+
                 dropdownEl.style.position = 'fixed';
                 dropdownEl.style.zIndex = '99999';
                 dropdownEl.style.display = 'block';
                 dropdownEl.classList.remove('hidden');
 
+                if (window.innerWidth < 768) {
+                    dropdownEl.classList.add('mobile-dropdown-sheet');
+                    dropdownEl.style.top = '';
+                    dropdownEl.style.left = '';
+                    dropdownEl.style.right = '';
+                    return;
+                }
+
+                dropdownEl.classList.remove('mobile-dropdown-sheet');
                 const rect = triggerBtn.getBoundingClientRect();
                 const dropdownHeight = dropdownEl.offsetHeight || 240;
                 const spaceBelow = window.innerHeight - rect.bottom;
@@ -4710,7 +4843,7 @@
                 itemDiv.innerHTML = `
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="material-symbols-outlined text-[16px] text-purple-600 shrink-0">inventory_2</span>
-                        <span class="truncate font-semibold text-slate-800 text-xs">${labelStr}</span>
+                        <span class="truncate font-semibold text-on-surface text-xs">${labelStr}</span>
                     </div>
                     ${dbMarca ? `<span class="text-[10px] font-mono font-bold uppercase bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded border border-purple-200 shrink-0">${dbMarca}</span>` : ''}
                 `;
@@ -4785,13 +4918,13 @@
                 if (chamadosEnvolvidos.length === 0) {
                     tbodyProt.innerHTML = `
                         <tr>
-                            <td colspan="8" class="py-6 text-center text-slate-500 italic">Nenhum protocolo encontrado na memória local.</td>
+                            <td colspan="8" class="py-6 text-center text-on-surface-variant italic">Nenhum protocolo encontrado na memória local.</td>
                         </tr>
                     `;
                 } else {
                     chamadosEnvolvidos.forEach(chamado => {
                         const tr = document.createElement('tr');
-                        tr.className = 'border-b border-slate-100 hover:bg-purple-50/60 transition-colors align-middle cursor-pointer group';
+                        tr.className = 'border-b border-outline-variant/40 hover:bg-purple-50/60 transition-colors align-middle cursor-pointer group';
                         
                         tr.onclick = (e) => {
                             if (e.target.tagName === 'INPUT' || e.target.closest('input') || e.target.closest('button')) return;
@@ -4803,7 +4936,7 @@
                         const isPraca = chamado.isPraca;
                         const stNorm = chamado.normalizedStatus;
 
-                        let badgeSt = 'bg-blue-100 text-blue-800 border-blue-200';
+                        let badgeSt = 'bg-secondary-fixed text-on-secondary-fixed-variant border-secondary/30';
                         if (stNorm === 'concluida') badgeSt = 'bg-emerald-100 text-emerald-800 border-emerald-200';
                         else if (stNorm === 'cancelada' || stNorm === 'rejeitada') badgeSt = 'bg-rose-100 text-rose-800 border-rose-200';
                         else if (stNorm === 'pendente') badgeSt = 'bg-amber-100 text-amber-800 border-amber-200';
@@ -4814,15 +4947,15 @@
                             : String(rawProblemText).trim();
                         const probLower = problemText.toLowerCase();
 
-                        let problemBgColor = 'bg-slate-100 text-slate-700 border border-slate-200';
+                        let problemBgColor = 'bg-surface-container-low text-on-surface-variant border border-outline-variant';
                         if (probLower.includes('queimada') || probLower.includes('apagada') || probLower.includes('intermitente') || probLower.includes('sem luz')) {
-                            problemBgColor = 'bg-[#fef3c7] text-[#92400e] border border-amber-200';
+                            problemBgColor = 'bg-warning-container text-on-warning-container border border-warning/30';
                         } else if (probLower.includes('acesa')) {
-                            problemBgColor = 'bg-[#dbeafe] text-[#1e40af] border border-blue-200';
+                            problemBgColor = 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30';
                         } else if (probLower.includes('quebrada') || probLower.includes('braço') || probLower.includes('braco') || probLower.includes('danificada')) {
-                            problemBgColor = 'bg-[#ffedd5] text-[#9a3412] border border-orange-200';
+                            problemBgColor = 'bg-orange-100 text-orange-800 border border-orange-200';
                         } else if (probLower.includes('nenhum')) {
-                            problemBgColor = 'bg-[#d1fae5] text-[#065f46] border border-emerald-200';
+                            problemBgColor = 'bg-success-container text-on-success-container border border-success/30';
                         }
 
                         let qtdItemNestaOS = 0;
@@ -4872,7 +5005,7 @@
                         const vGlosaItemOS = vBrutoItemOS * (percGlosaOS / 100);
                         const vLiquidoItemOS = Math.max(0, vBrutoItemOS - vGlosaItemOS);
 
-                        let badgeGlosaOS = '<span class="text-slate-300 font-mono text-xs">—</span>';
+                        let badgeGlosaOS = '<span class="text-on-surface-variant/50 font-mono text-xs">—</span>';
                         if (percGlosaOS > 0) {
                             badgeGlosaOS = `
                                 <span class="inline-flex flex-col items-end">
@@ -4888,13 +5021,13 @@
                             <td class="py-2.5 px-3.5 text-center" onclick="event.stopPropagation()">
                                 <input type="checkbox" class="chk-protocolo-lote rounded text-purple-700 focus:ring-purple-600 ${isTravada ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}" data-protocolo="${chamado.protocolo}" ${isTravada ? 'disabled' : 'checked'} onchange="window.medicaoController.atualizarCheckboxSelecionarTodos()" title="${isTravada ? 'OS Paga e Travada — não pode ser alterada' : 'Selecionar para substituição em lote'}" />
                             </td>
-                            <td class="py-2.5 px-3.5 font-mono font-bold text-slate-800 group-hover:text-purple-700 transition-colors">
+                            <td class="py-2.5 px-3.5 font-mono font-bold text-on-surface group-hover:text-purple-700 transition-colors">
                                 <span class="underline underline-offset-2 decoration-purple-300">${chamado.protocolo}</span>
                                 ${isTravada ? `<span class="ml-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[9.5px] font-bold"><span class="material-symbols-outlined text-[11px]">lock</span>Paga</span>` : ''}
                             </td>
                             <td class="py-2.5 px-3.5 whitespace-nowrap">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${isPraca ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${isPraca ? 'Praça' : 'Viária'}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${isPraca ? 'bg-purple-100 text-purple-800' : 'bg-surface-container-low text-on-surface-variant'}">${isPraca ? 'Praça' : 'Viária'}</span>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeSt}">${chamado.statusBadgeLabel || chamado.status}</span>
                                 </div>
                             </td>
@@ -4903,7 +5036,7 @@
                                     ${problemText}
                                 </span>
                             </td>
-                            <td class="py-2.5 px-3.5 max-w-[220px] truncate text-slate-600 font-medium" title="${chamado.endereco}">
+                            <td class="py-2.5 px-3.5 max-w-[220px] truncate text-on-surface-variant font-medium" title="${chamado.endereco}">
                                 ${chamado.endereco || 'Sem endereço'}
                             </td>
                             <td class="py-2.5 px-3 text-center font-mono font-bold text-purple-700">
@@ -5169,6 +5302,10 @@
         abrirModalExportar() {
             const modal = document.getElementById('modalExportarMedicao');
             if (!modal) return;
+
+            if (window.ModalStackManager && typeof window.ModalStackManager.registerCloser === 'function') {
+                window.ModalStackManager.registerCloser('modalExportarMedicao', () => this.fecharModalExportar());
+            }
 
             const badgePeriodo = document.getElementById('modal-exportar-periodo-badge');
             if (badgePeriodo) {
@@ -5904,8 +6041,8 @@
             }
             if (cardJa) {
                 cardJa.className = aba === 'ja'
-                    ? 'p-3 rounded-xl bg-slate-100 border-2 border-slate-500 ring-2 ring-slate-500/20 cursor-pointer transition-all hover:bg-slate-200/70 text-center'
-                    : 'p-3 rounded-xl bg-slate-100 border border-slate-200 cursor-pointer transition-all hover:bg-slate-200/70 text-center opacity-75';
+                    ? 'p-3 rounded-xl bg-surface-container border-2 border-outline ring-2 ring-outline/20 cursor-pointer transition-all hover:bg-surface-container-high text-center'
+                    : 'p-3 rounded-xl bg-surface-container-low border border-outline-variant cursor-pointer transition-all hover:bg-surface-container-high text-center opacity-75';
             }
             if (cardIgn) {
                 cardIgn.className = aba === 'ignoradas'
@@ -5934,7 +6071,7 @@
             if (tituloEl) tituloEl.textContent = titulos[aba] || `OSs (${lista.length})`;
 
             if (!lista || lista.length === 0) {
-                container.innerHTML = `<div class="py-6 text-center text-slate-400 italic">Nenhuma OS nesta categoria.</div>`;
+                container.innerHTML = `<div class="py-6 text-center text-on-surface-variant/70 italic">Nenhuma OS nesta categoria.</div>`;
                 return;
             }
 
@@ -5951,16 +6088,16 @@
                 const end = os.endereco || os.pracaNome || 'Sem endereço';
                 const dtStr = fmtDt(os.dataConclusao);
                 return `
-                    <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors">
+                    <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-surface-container-low transition-colors">
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" onclick="window.abrirDetalhesOSModal && window.abrirDetalhesOSModal('${prot}')" class="font-mono font-bold text-secondary hover:underline cursor-pointer">#${prot}</button>
-                                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold ${os.isPraca ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${tipo}</span>
-                                <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">${st}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold ${os.isPraca ? 'bg-purple-100 text-purple-800' : 'bg-surface-container-low text-on-surface-variant'}">${tipo}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-surface-container-low text-on-surface-variant">${st}</span>
                             </div>
-                            <div class="text-[11px] text-slate-500 truncate mt-0.5" title="${end}">${end}</div>
+                            <div class="text-[11px] text-on-surface-variant truncate mt-0.5" title="${end}">${end}</div>
                         </div>
-                        <div class="text-[10.5px] font-mono text-slate-500 shrink-0">${dtStr}</div>
+                        <div class="text-[10.5px] font-mono text-on-surface-variant shrink-0">${dtStr}</div>
                     </div>
                 `;
             }).join('');

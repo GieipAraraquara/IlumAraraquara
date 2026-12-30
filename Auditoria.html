@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <title>Dashboard - OS Manager</title>
     
     <!-- Favicon & PWA Icons -->
@@ -16,25 +16,26 @@
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=30"></script>
     <script src="js/services/ConfiguracoesService.js?v=4"></script>
-    <script src="js/domain/ChamadoModel.js?v=62"></script>
-    <script src="js/repositories/ChamadosRepository.js?v=41"></script>
+    <script src="js/domain/ChamadoModel.js?v=63"></script>
+    <script src="js/repositories/ChamadosRepository.js?v=45"></script>
     <script src="js/repositories/LogsRepository.js?v=33"></script>
-    <script src="js/services/ChamadosService.js?v=36"></script>
+    <script src="js/services/ChamadosService.js?v=37"></script>
     <script src="js/services/MapService.js?v=76"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/services/MedicaoService.js?v=11"></script>
-    <script src="js/utils/SmartSearchEngine.js?v=4"></script>
+    <script src="js/services/MateriaisService.js?v=2"></script>
+    <script src="js/utils/SmartSearchEngine.js?v=5"></script>
     <script src="js/utils/confirmModal.js"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
-    <script src="js/components/SmartSearchBar.js?v=3"></script>
+    <script src="js/components/SmartSearchBar.js?v=4"></script>
     <script src="js/utils/historicoPlaquetaModal.js"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
-    <script src="js/repositories/ProrrogacoesRepository.js?v=4"></script>
-    <script src="js/services/ProrrogacoesService.js?v=5"></script>
-    <script src="js/controllers/ProrrogacoesController.js?v=7"></script>
-    <script src="js/controllers/OSController.js?v=4"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css" />
+    <script src="js/repositories/ProrrogacoesRepository.js?v=5"></script>
+    <script src="js/services/ProrrogacoesService.js?v=6"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=8"></script>
+    <script src="js/controllers/OSController.js?v=6"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=3"></script>
     
@@ -46,46 +47,9 @@
     <link rel="stylesheet" href="fonts/material-symbols.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     
     <style>
-        select, select.problem-select {
-            background-image: none !important;
-            -webkit-appearance: none !important;
-            appearance: none !important;
-        }
-        .material-symbols-outlined {
-            font-family: 'Material Symbols Outlined' !important;
-            font-weight: normal;
-            font-style: normal;
-            font-size: 24px;
-            line-height: 1;
-            letter-spacing: normal;
-            text-transform: none;
-            display: inline-block;
-            white-space: nowrap;
-            word-wrap: normal;
-            direction: ltr;
-            -webkit-font-feature-settings: 'liga' 1;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            font-feature-settings: 'liga' 1;
-            text-rendering: optimizeLegibility;
-        }
-        .material-symbols-outlined.text-\[9px\], .material-symbols-outlined[class*="text-[9px]"] { font-size: 9px !important; }
-        .material-symbols-outlined.text-\[10px\], .material-symbols-outlined[class*="text-[10px]"] { font-size: 10px !important; }
-        .material-symbols-outlined.text-\[11px\], .material-symbols-outlined[class*="text-[11px]"] { font-size: 11px !important; }
-        .material-symbols-outlined.text-\[12px\], .material-symbols-outlined[class*="text-[12px]"] { font-size: 12px !important; }
-        .material-symbols-outlined.text-\[13px\], .material-symbols-outlined[class*="text-[13px]"] { font-size: 13px !important; }
-        .material-symbols-outlined.text-\[14px\], .material-symbols-outlined[class*="text-[14px]"] { font-size: 14px !important; }
-        .material-symbols-outlined.text-\[15px\], .material-symbols-outlined[class*="text-[15px]"] { font-size: 15px !important; }
-        .material-symbols-outlined.text-\[16px\], .material-symbols-outlined[class*="text-[16px]"] { font-size: 16px !important; }
-        .material-symbols-outlined.text-\[17px\], .material-symbols-outlined[class*="text-[17px]"] { font-size: 17px !important; }
-        .material-symbols-outlined.text-\[18px\], .material-symbols-outlined[class*="text-[18px]"] { font-size: 18px !important; }
-        .material-symbols-outlined.text-\[20px\], .material-symbols-outlined[class*="text-[20px]"] { font-size: 20px !important; }
-        .material-symbols-outlined.text-\[22px\], .material-symbols-outlined[class*="text-[22px]"] { font-size: 22px !important; }
-        .material-symbols-outlined.text-\[24px\], .material-symbols-outlined[class*="text-[24px]"] { font-size: 24px !important; }
         html, body {
             overflow-x: hidden !important;
             max-width: 100vw !important;
@@ -112,60 +76,6 @@
 
         .th-vertical .header-tooltip {
             display: none !important;
-        }
-        /* Sidebar collapse mechanics */
-        .sidebar-collapsed #sidebar { width: 80px; }
-        .sidebar-collapsed #top-header { width: calc(100% - 80px); left: 80px; margin-left: 0; }
-        .sidebar-collapsed #main-content { margin-left: 80px; width: calc(100% - 80px); }
-        .sidebar-collapsed .sidebar-text { display: none; }
-        .sidebar-collapsed .sidebar-px { padding-left: 0.75rem; padding-right: 0.75rem; justify-content: center; }
-        .sidebar-collapsed .sidebar-profile-info { display: none; }
-        
-        /* Fixed Resizer CSS */
-        .resizer {
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 12px; /* Área clicável maior */
-            cursor: col-resize;
-            user-select: none;
-            height: 100%;
-            z-index: 10;
-            transform: translateX(50%); /* Centraliza o puxador em cima da borda */
-            display: flex;
-            justify-content: center;
-        }
-        
-        /* Pseudo-elemento para desenhar a linha azul sem afetar o layout com borders */
-        .resizer::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            width: 2px;
-            height: 100%;
-            background-color: transparent;
-            transition: background-color 0.2s ease;
-        }
-
-        .resizer:hover::after,
-        .resizer.resizing::after {
-            background-color: #0051d5; /* Azul Secundário */
-        }
-
-        /* Mapbox GL Marker Precision Fix: previne que transitions ou transforms CSS atrasem/desloquem a posição do marcador no zoom */
-        .mapboxgl-marker {
-            transition: none !important;
-            will-change: transform;
-        }
-        .mapboxgl-marker,
-        .mapboxgl-marker * {
-            transition: none !important;
-            animation: none !important;
-        }
-        .marker-anchor-center {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
         }
 
         /* Vertical Table Header Styling (2-Line Support) */
@@ -330,17 +240,17 @@
     
     <div class="flex justify-between items-end mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
         <div>
-            <h2 class="font-headline-md text-headline-md text-on-surface mb-2">Painel de Auditoria</h2>
+            <h1 class="page-title mb-2">Painel de Auditoria</h1>
             <p class="font-body-md text-body-md text-on-surface-variant">Conformidade e verificação detalhada das Ordens de Serviço</p>
         </div>
     </div>
 
     <!-- KPI Grid -->
     <div class="grid grid-cols-12 gap-card-gap mb-card-gap max-w-max-width-content mx-auto">
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Total Auditadas</div><div class="font-headline-lg text-headline-lg text-secondary overflow-visible" id="kpi-total-auditadas"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-[#059669]"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+12% vs mês anterior</span></div></div>
+        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Total Auditadas</div><div class="font-headline-lg text-headline-lg text-secondary overflow-visible" id="kpi-total-auditadas"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+12% vs mês anterior</span></div></div>
         <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:300ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Com Divergências</div><div class="font-headline-lg text-headline-lg text-error overflow-visible" id="kpi-com-divergencias"><div class="h-8 w-16 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-error"><span class="material-symbols-outlined text-[16px]">warning</span><span class="font-label-sm text-label-sm">Requer atenção</span></div></div>
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Em Conformidade</div><div class="font-headline-lg text-headline-lg text-[#059669] overflow-visible" id="kpi-em-conformidade"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="font-label-sm text-label-sm">Total sem falhas</span></div></div>
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Taxa de Conformidade</div><div class="font-headline-lg text-headline-lg text-secondary overflow-visible" id="kpi-taxa-conformidade"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-[#059669]"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+1.2% vs mês anterior</span></div></div>
+        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Em Conformidade</div><div class="font-headline-lg text-headline-lg text-success overflow-visible" id="kpi-em-conformidade"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="font-label-sm text-label-sm">Total sem falhas</span></div></div>
+        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Taxa de Conformidade</div><div class="font-headline-lg text-headline-lg text-secondary overflow-visible" id="kpi-taxa-conformidade"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+1.2% vs mês anterior</span></div></div>
     </div>
 
     <!-- Faixa Unificada da Busca Inteligente nas 4 Tabelas -->
@@ -357,10 +267,10 @@
                 </div>
                 <span class="text-[11px] text-on-surface-variant">Solicitações do manutentor para fechamentos desconsiderados, sessões desconsideradas e glosas</span>
             </div>
-            <div class="w-full overflow-x-auto">
+            <div class="w-full table-responsive-scroll overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant">
                             <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Protocolo</th>
                             <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Solicitado em</th>
                             <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Item Contestado &amp; Justificativa</th>
@@ -376,10 +286,10 @@
 
     <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:600ms]">
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-visible relative z-30">
-            <div class="px-5 py-4 border-b border-outline-variant bg-[#F8FAFC]/80 flex justify-between items-center">
+            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex flex-wrap justify-between items-center gap-2">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Tabela de Auditoria de OS</h3>
-                <div class="flex gap-2 items-center">
-                    <div class="relative inline-block text-left">
+                <div class="flex gap-2 items-center flex-wrap">
+                    <div class="relative inline-flex flex-wrap items-center gap-2 text-left">
                         <button type="button" id="btn-toggle-modo-rota-auditoria" onclick="window.toggleModoRotaAuditoria()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold border transition-all cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-emerald-500/15 hover:text-emerald-700 hover:border-emerald-500/40 active:scale-95 shadow-sm" title="Ativar seleção de OSs para criar uma rota de auditoria no mapa">
                             <span class="material-symbols-outlined text-[17px] text-emerald-600">route</span>
                             <span id="label-btn-modo-rota-auditoria">Criar Rota no Mapa</span>
@@ -404,7 +314,7 @@
                                 <button type="button" onclick="window.toggleAllAuditColsDropdown(true)" class="flex-1 py-1 px-2 rounded text-[11px] font-semibold border border-outline-variant/50 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary hover:border-secondary/30 transition-all text-center cursor-pointer">
                                     Marcar Todas
                                 </button>
-                                <button type="button" onclick="window.toggleAllAuditColsDropdown(false)" class="flex-1 py-1 px-2 rounded text-[11px] font-semibold border border-outline-variant/50 bg-surface-container-high hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all text-center cursor-pointer">
+                                <button type="button" onclick="window.toggleAllAuditColsDropdown(false)" class="flex-1 py-1 px-2 rounded text-[11px] font-semibold border border-outline-variant/50 bg-surface-container-high hover:bg-error-container/60 hover:text-error hover:border-error/30 transition-all text-center cursor-pointer">
                                     Desmarcar Todas
                                 </button>
                             </div>
@@ -421,10 +331,10 @@
                 </div>
             </div>
             
-            <div class="w-full max-w-full overflow-visible">
-                <table class="w-full text-left border-collapse table-fixed max-w-full overflow-visible" id="os-table">
+            <div class="w-full max-w-full table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                <table class="w-full text-left border-collapse table-fixed max-w-full table-sticky-first" id="os-table">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant overflow-visible z-30 relative">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant overflow-visible z-30 relative">
                             <!-- Checkbox de Rota (Oculto por padrão, ativado via modo rota) -->
                             <th class="th-checkbox-rota hidden py-3 px-2 w-[44px] min-w-[44px] text-center align-middle" data-col="chk">
                                 <input type="checkbox" id="chk-rota-auditoria-all-os" onchange="window.toggleSelecionarTodasRota(this, 'os')" class="w-4 h-4 text-emerald-600 rounded border-outline-variant focus:ring-emerald-500 cursor-pointer" title="Marcar/Desmarcar todas visíveis" />
@@ -603,7 +513,7 @@
                                 </div>
                                 <div class="header-tooltip">
                                     <div class="font-bold text-amber-400 mb-1 text-[11px] uppercase tracking-wider">Aponta SIM quando:</div>
-                                    <div>A imagem anexa da plaqueta tem um texto divergente da plaqueta informada na finalização.<br/><span class="text-slate-300 italic text-[10.5px]">Veja o texto identificado pela IA na nota da célula.</span></div>
+                                    <div>A imagem anexa da plaqueta tem um texto divergente da plaqueta informada na finalização.<br/><span class="text-inverse-on-surface/80 italic text-[10.5px]">Veja o texto identificado pela IA na nota da célula.</span></div>
                                 </div>
                                 <div class="resizer"></div>
                             </th>
@@ -648,14 +558,14 @@
                             </th>
 
                             <!-- Audit Column 11 -->
-                            <th class="th-vertical col-audit tooltip-right border-l border-outline-variant/30" style="width: 36px; min-width: 34px;" data-col="13" data-audit-col="10" title="Aponta SIM quando: Alguma das plaquetas informadas nos fechamentos desta OS já foi reparada nos 30 dias anteriores a este fechamento.">
+                            <th class="th-vertical col-audit tooltip-right border-l border-outline-variant/30" style="width: 36px; min-width: 34px;" data-col="13" data-audit-col="10" title="Aponta SIM quando: Algum componente com garantia configurada no catálogo foi trocado novamente na mesma plaqueta (OS Viária) dentro do prazo de garantia.">
                                 <div class="vertical-header-text">
                                     <div>Reincidência</div>
-                                    <div>30d?</div>
+                                    <div>Garantia?</div>
                                 </div>
                                 <div class="header-tooltip">
                                     <div class="font-bold text-amber-400 mb-1 text-[11px] uppercase tracking-wider">Aponta SIM quando:</div>
-                                    <div>Alguma das plaquetas informadas nos fechamentos desta OS já foi reparada nos 30 dias anteriores a este fechamento.</div>
+                                    <div>Algum componente com garantia configurada no catálogo foi trocado novamente na mesma plaqueta (OS Viária) dentro do prazo de garantia.</div>
                                 </div>
                                 <div class="resizer"></div>
                             </th>
@@ -680,7 +590,7 @@
                                     <div>Rejeitada?</div>
                                 </div>
                                 <div class="header-tooltip">
-                                    <div class="font-bold text-rose-400 mb-1 text-[11px] uppercase tracking-wider">Aponta SIM quando:</div>
+                                    <div class="font-bold text-error-container mb-1 text-[11px] uppercase tracking-wider">Aponta SIM quando:</div>
                                     <div>A Ordem de Serviço foi rejeitada ou recusada na aprovação operacional.</div>
                                 </div>
                                 <div class="resizer"></div>
@@ -755,7 +665,7 @@
 
         <!-- Tabela de Serviços em Praças -->
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md mt-6 mb-6 overflow-visible">
-            <div class="px-5 py-4 border-b border-outline-variant bg-[#F8FAFC]/80 flex justify-between items-center">
+            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface flex items-center gap-2">
                     <span class="material-symbols-outlined text-[20px] text-emerald-600">park</span>
                     <span>Serviços em praças</span>
@@ -765,10 +675,10 @@
                 </span>
             </div>
             
-            <div class="w-full min-h-[250px] overflow-visible">
-                <table class="w-full text-left border-collapse table-fixed max-w-full overflow-visible" id="praca-services-table">
+            <div class="w-full min-h-[250px] table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                <table class="w-full text-left border-collapse table-fixed max-w-full table-sticky-first" id="praca-services-table">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant overflow-visible z-20 relative">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant overflow-visible z-20 relative">
                             <!-- Checkbox de Rota (Oculto por padrão, ativado via modo rota) -->
                             <th class="th-checkbox-rota hidden py-3 px-2 w-[44px] min-w-[44px] text-center align-middle" data-col="chk">
                                 <input type="checkbox" id="chk-rota-auditoria-all-praca" onchange="window.toggleSelecionarTodasRota(this, 'praca')" class="w-4 h-4 text-emerald-600 rounded border-outline-variant focus:ring-emerald-500 cursor-pointer" title="Marcar/Desmarcar todas visíveis" />
@@ -992,12 +902,12 @@
 
         <!-- Tabela de Serviços Finalizados (Viário) -->
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md mt-6 mb-8 overflow-visible">
-            <div class="px-5 py-4 border-b border-outline-variant bg-[#F8FAFC]/80 flex justify-between items-center">
+            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex flex-wrap justify-between items-center gap-2">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[20px] text-blue-600">alt_route</span>
+                    <span class="material-symbols-outlined text-[20px] text-secondary">alt_route</span>
                     <span>Serviços Finalizados (Viário)</span>
                 </h3>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="window.toggleModoRotaAuditoria()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold border transition-all cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-emerald-500/15 hover:text-emerald-700 hover:border-emerald-500/40 active:scale-95 shadow-sm" title="Ativar seleção de OSs para criar uma rota de auditoria no mapa">
                         <span class="material-symbols-outlined text-[17px] text-emerald-600">route</span>
                         <span>Criar Rota no Mapa</span>
@@ -1008,10 +918,10 @@
                 </div>
             </div>
             
-            <div class="w-full min-h-[250px] overflow-visible">
-                <table class="w-full text-left border-collapse table-fixed max-w-full overflow-visible" id="completed-services-table">
+            <div class="w-full min-h-[250px] table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                <table class="w-full text-left border-collapse table-fixed max-w-full table-sticky-first" id="completed-services-table">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant overflow-visible z-20 relative">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant overflow-visible z-20 relative">
                             <!-- Checkbox de Rota (Oculto por padrão, ativado via modo rota) -->
                             <th class="th-checkbox-rota hidden py-3 px-2 w-[44px] min-w-[44px] text-center align-middle" data-col="chk">
                                 <input type="checkbox" id="chk-rota-auditoria-all-comp" onchange="window.toggleSelecionarTodasRota(this, 'comp')" class="w-4 h-4 text-emerald-600 rounded border-outline-variant focus:ring-emerald-500 cursor-pointer" title="Marcar/Desmarcar todas visíveis" />
@@ -1222,14 +1132,14 @@
                                 </button>
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap truncate align-middle">
-                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-[#fef3c7] text-[#92400e]">
+                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-warning-container text-on-warning-container">
                                     Lâmpada Queimada
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center font-bold text-on-surface align-middle">1</td>
                             <td class="py-3 px-4 align-middle">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="Lâmpada LED 50W">
-                                    <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-low text-on-surface border border-outline-variant/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="Lâmpada LED 50W">
+                                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant flex-shrink-0">inventory_2</span>
                                     <span class="truncate">Lâmpada LED 50W</span>
                                 </span>
                             </td>
@@ -1250,7 +1160,7 @@
                                 </button>
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap truncate align-middle">
-                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-[#ffedd5] text-[#9a3412]">
+                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-warning-container text-on-warning-container">
                                     Lâmpada Quebrada
                                 </span>
                             </td>
@@ -1259,8 +1169,8 @@
                                 <div class="flex flex-col gap-1 w-full text-left">
                                     <!-- Main Item (Visible) -->
                                     <div class="flex items-center gap-1.5 min-w-0 w-full">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="Lâmpada LED 50W (x2)">
-                                            <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-low text-on-surface border border-outline-variant/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="Lâmpada LED 50W (x2)">
+                                            <span class="material-symbols-outlined text-[15px] text-on-surface-variant flex-shrink-0">inventory_2</span>
                                             <span class="truncate">Lâmpada LED 50W (x2)</span>
                                         </span>
                                         <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all cursor-pointer active:scale-95 flex-shrink-0 border border-secondary/20" onclick="toggleInlinePoints(this, 3, event)" title="Expandir/Recolher materiais">
@@ -1270,16 +1180,16 @@
                                     </div>
                                     <!-- Extra Items (Expandable) -->
                                     <div class="extra-points hidden flex-col gap-1 pt-1 border-t border-outline-variant/30 transition-all w-full">
-                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/60 w-full min-w-0" title="Relé Fotoelétrico (x1)">
-                                            <span class="material-symbols-outlined text-[13px] text-slate-400 flex-shrink-0">build</span>
+                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-surface-container-low text-on-surface-variant border border-outline-variant/60 w-full min-w-0" title="Relé Fotoelétrico (x1)">
+                                            <span class="material-symbols-outlined text-[13px] text-on-surface-variant/70 flex-shrink-0">build</span>
                                             <span class="truncate">Relé Fotoelétrico (x1)</span>
                                         </div>
-                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/60 w-full min-w-0" title="Braço Curvo 2m (x1)">
-                                            <span class="material-symbols-outlined text-[13px] text-slate-400 flex-shrink-0">build</span>
+                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-surface-container-low text-on-surface-variant border border-outline-variant/60 w-full min-w-0" title="Braço Curvo 2m (x1)">
+                                            <span class="material-symbols-outlined text-[13px] text-on-surface-variant/70 flex-shrink-0">build</span>
                                             <span class="truncate">Braço Curvo 2m (x1)</span>
                                         </div>
-                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/60 w-full min-w-0" title="Cabo Cobre 10mm (15m)">
-                                            <span class="material-symbols-outlined text-[13px] text-slate-400 flex-shrink-0">build</span>
+                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-surface-container-low text-on-surface-variant border border-outline-variant/60 w-full min-w-0" title="Cabo Cobre 10mm (15m)">
+                                            <span class="material-symbols-outlined text-[13px] text-on-surface-variant/70 flex-shrink-0">build</span>
                                             <span class="truncate">Cabo Cobre 10mm (15m)</span>
                                         </div>
                                     </div>
@@ -1302,14 +1212,14 @@
                                 </button>
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap truncate align-middle">
-                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-[#dbeafe] text-[#1e40af]">
+                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-secondary-fixed text-on-secondary-fixed-variant">
                                     Acesa Dia
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center font-bold text-on-surface align-middle">1</td>
                             <td class="py-3 px-4 align-middle">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="Relé Fotoelétrico 1000W">
-                                    <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-low text-on-surface border border-outline-variant/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="Relé Fotoelétrico 1000W">
+                                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant flex-shrink-0">inventory_2</span>
                                     <span class="truncate">Relé Fotoelétrico 1000W</span>
                                 </span>
                             </td>
@@ -1330,7 +1240,7 @@
                                 </button>
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap truncate align-middle">
-                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-[#f3f4f6] text-[#374151]">
+                                <span class="px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[160px] bg-surface-container-high text-on-surface-variant">
                                     Outro
                                 </span>
                             </td>
@@ -1339,8 +1249,8 @@
                                 <div class="flex flex-col gap-1 w-full text-left">
                                     <!-- Main Item (Visible) -->
                                     <div class="flex items-center gap-1.5 min-w-0 w-full">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="Lâmpada Vapor de Sódio 250W">
-                                            <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-low text-on-surface border border-outline-variant/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="Lâmpada Vapor de Sódio 250W">
+                                            <span class="material-symbols-outlined text-[15px] text-on-surface-variant flex-shrink-0">inventory_2</span>
                                             <span class="truncate">Lâmpada Vapor de Sódio 250W</span>
                                         </span>
                                         <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all cursor-pointer active:scale-95 flex-shrink-0 border border-secondary/20" onclick="toggleInlinePoints(this, 2, event)" title="Expandir/Recolher materiais">
@@ -1350,12 +1260,12 @@
                                     </div>
                                     <!-- Extra Items (Expandable) -->
                                     <div class="extra-points hidden flex-col gap-1 pt-1 border-t border-outline-variant/30 transition-all w-full">
-                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/60 w-full min-w-0" title="Reator 250W Externo">
-                                            <span class="material-symbols-outlined text-[13px] text-slate-400 flex-shrink-0">build</span>
+                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-surface-container-low text-on-surface-variant border border-outline-variant/60 w-full min-w-0" title="Reator 250W Externo">
+                                            <span class="material-symbols-outlined text-[13px] text-on-surface-variant/70 flex-shrink-0">build</span>
                                             <span class="truncate">Reator 250W Externo</span>
                                         </div>
-                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/60 w-full min-w-0" title="Ignitor Para Lâmpada VS">
-                                            <span class="material-symbols-outlined text-[13px] text-slate-400 flex-shrink-0">build</span>
+                                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-surface-container-low text-on-surface-variant border border-outline-variant/60 w-full min-w-0" title="Ignitor Para Lâmpada VS">
+                                            <span class="material-symbols-outlined text-[13px] text-on-surface-variant/70 flex-shrink-0">build</span>
                                             <span class="truncate">Ignitor Para Lâmpada VS</span>
                                         </div>
                                     </div>
@@ -1381,8 +1291,8 @@
                 </span>
             </div>
             
-            <div class="w-full min-h-[250px] overflow-visible">
-                <table class="w-full text-left border-collapse table-fixed max-w-full overflow-visible" id="emergencia-services-table">
+            <div class="w-full min-h-[250px] table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                <table class="w-full text-left border-collapse table-fixed max-w-full table-sticky-first" id="emergencia-services-table">
                     <thead>
                         <tr class="bg-amber-50/50 border-b border-amber-200/80 overflow-visible z-20 relative">
                             <!-- Column 1: Protocolo / Técnico com Filtro -->
@@ -1580,7 +1490,7 @@
     </div>
 
     <!-- Barra Flutuante de Seleção de Rota de Auditoria -->
-    <div id="barra-flutuante-rota-auditoria" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[5000] hidden items-center gap-3 bg-surface-container-lowest/95 backdrop-blur-md border border-emerald-500/40 px-5 py-3 rounded-2xl shadow-2xl transition-all duration-300">
+    <div id="barra-flutuante-rota-auditoria" class="fixed bottom-20 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 z-[5000] hidden flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3 bg-surface-container-lowest/95 backdrop-blur-md border border-emerald-500/40 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl shadow-2xl transition-all duration-300">
         <div class="flex items-center gap-2">
             <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-700 flex items-center justify-center font-bold">
                 <span class="material-symbols-outlined text-[20px]">route</span>
@@ -1593,9 +1503,9 @@
             </div>
         </div>
 
-        <div class="h-6 w-px bg-outline-variant/60 mx-1"></div>
+        <div class="hidden sm:block h-6 w-px bg-outline-variant/60 mx-1"></div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="window.limparSelecaoRotaAuditoria()" class="px-2.5 py-1.5 text-xs font-semibold text-on-surface-variant hover:text-error hover:bg-error/10 rounded-lg transition-colors cursor-pointer">
                 Limpar
             </button>
@@ -1611,7 +1521,7 @@
 </main>
 
 <!-- Modal de Confirmação de Ação em Status (Com Fundo Desfocado) -->
-<div id="confirm-modal" class="fixed inset-0 z-[80000] hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300">
+<div id="confirm-modal" class="modal-mobile-sheet fixed inset-0 z-[80000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-md w-full p-6 text-on-surface transform transition-all duration-300 scale-95 opacity-0" id="confirm-modal-box">
         <div class="flex items-start gap-4">
             <div id="modal-icon-bg" class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-700">
@@ -1701,53 +1611,53 @@
 </div>
 
 <!-- Modal de Visualização do Ponto no Mapbox -->
-<div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-    <div id="modal-mapa-ponto-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
+<div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="modal-mobile-fullscreen fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+    <div id="modal-mapa-ponto-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header do Modal (Sólido, não transparente) -->
-        <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0 gap-2">
+        <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-outline-variant bg-surface-container-low flex-shrink-0 gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center flex-shrink-0">
                     <span class="material-symbols-outlined text-[20px] sm:text-[24px]">location_on</span>
                 </div>
                 <div class="min-w-0">
-                    <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-slate-900 truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
+                    <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-on-surface truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
                 </div>
             </div>
 
             <!-- Ações do Cabeçalho: Botões Waze / Google Maps e Fechar -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 active:scale-95 transition-all cursor-pointer">
-                    <span class="material-symbols-outlined text-[16px] text-blue-600">map</span>
+                <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-secondary-fixed/60 text-on-secondary-fixed-variant hover:bg-secondary-fixed border border-secondary/30 active:scale-95 transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-secondary">map</span>
                     <span class="text-[11px] sm:text-xs">Maps</span>
                 </a>
                 <a id="modal-mapa-btn-waze" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('waze', event)" target="_blank" title="Navegar via Waze" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 active:scale-95 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[16px] text-cyan-600">navigation</span>
                     <span class="text-[11px] sm:text-xs">Waze</span>
                 </a>
-                <button onclick="window.closeMapaPontoModal()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
+                <button onclick="window.closeMapaPontoModal()" class="text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
                     <span class="material-symbols-outlined text-[20px] sm:text-[22px]">close</span>
                 </button>
             </div>
         </div>
         
         <!-- Canvas do Mapa & Card Informativo Flutuante -->
-        <div class="flex-1 min-h-0 w-full relative bg-slate-100 overflow-hidden">
+        <div class="flex-1 min-h-0 w-full relative bg-surface-container-low overflow-hidden">
             <div id="mapa-ponto-canvas" class="w-full h-full"></div>
 
             <!-- Card Informativo Glassmorphism (Localização, Plaqueta, Problema) -->
-            <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur-md border border-slate-200 p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-slate-800">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span class="font-bold text-slate-900 flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[16px] text-blue-600">pin_drop</span>
+            <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-on-surface">
+                <div class="flex items-center justify-between border-b border-outline-variant/50 pb-2">
+                    <span class="font-bold text-on-surface flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">pin_drop</span>
                         <span>Detalhes da Localização</span>
                     </span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200" id="modal-mapa-card-tipo">Endereço</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30" id="modal-mapa-card-tipo">Endereço</span>
                 </div>
                 <div class="space-y-1.5">
-                    <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-slate-700 font-medium">---</span></p>
-                    <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-slate-700 font-medium">---</span></p>
-                    <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-slate-700 font-medium">---</span></p>
-                    <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-blue-600 font-bold">---</span></p>
+                    <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-on-surface-variant font-medium">---</span></p>
+                    <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-on-surface-variant font-medium">---</span></p>
+                    <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-on-surface-variant font-medium">---</span></p>
+                    <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-secondary font-bold">---</span></p>
                 </div>
             </div>
         </div>
@@ -1755,24 +1665,24 @@
 </div>
 
 <!-- Modal de Detalhes da Ordem de Serviço (Auditoria & Evidências) -->
-<div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+<div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="modal-mobile-fullscreen fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modalDetalhesOSBox" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header -->
-        <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
-            <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
                 <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center flex-shrink-0">
                     <span class="material-symbols-outlined text-[24px]">assignment</span>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="detalheModalProtocolo">Protocolo #---</h3>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface truncate" id="detalheModalProtocolo">Protocolo #---</h3>
                         <span id="detalheModalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Concluída</span>
-                        <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Auditoria Pendente</span>
+                        <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant">Auditoria Pendente</span>
                     </div>
                     <p class="font-label-sm text-label-sm text-on-surface-variant truncate max-w-md mt-0.5" id="detalheModalDataSub">Abertura: --/--/---- | Conclusão: --/--/----</p>
                 </div>
             </div>
-            <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
+            <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 min-w-[40px] min-h-[40px] flex-shrink-0 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
                 <span class="material-symbols-outlined text-[22px]">close</span>
             </button>
         </div>
@@ -1889,10 +1799,10 @@
 
         showConfirmModal({
             title: 'Cancelar Ordem de Serviço',
-            message: `Deseja realmente cancelar o protocolo <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-slate-700 font-semibold">Cancelada</strong>.`,
+            message: `Deseja realmente cancelar o protocolo <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-on-surface-variant font-semibold">Cancelada</strong>.`,
             icon: 'close',
-            iconBgClass: 'bg-rose-100 text-rose-700',
-            confirmBtnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+            iconBgClass: 'bg-error-container text-on-error-container',
+            confirmBtnClass: 'bg-error hover:bg-error/90 text-on-error',
             confirmText: 'Cancelar OS',
             requireJustification: true,
             onConfirm: () => {
@@ -1900,7 +1810,7 @@
                 if (badge) {
                     badge.setAttribute('data-status', 'cancelada');
                     badge.textContent = 'Cancelada';
-                    badge.className = 'status-badge px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[150px] transition-colors bg-slate-200 text-slate-700';
+                    badge.className = 'status-badge px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[150px] transition-colors bg-surface-container-high text-on-surface-variant';
                 }
                 row.classList.add('opacity-70');
                 setRowLockState(row, false);
@@ -1927,7 +1837,7 @@
 
         showConfirmModal({
             title: 'Concluir Ordem de Serviço',
-            message: `Deseja concluir a ordem de serviço <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-[#166534] font-semibold">Concluída</strong>.`,
+            message: `Deseja concluir a ordem de serviço <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-success font-semibold">Concluída</strong>.`,
             icon: 'task_alt',
             iconBgClass: 'bg-emerald-100 text-emerald-700',
             confirmBtnClass: 'bg-emerald-600 hover:bg-emerald-700 text-white',
@@ -1937,7 +1847,7 @@
                 if (badge) {
                     badge.setAttribute('data-status', 'concluida');
                     badge.textContent = 'Concluída';
-                    badge.className = 'status-badge px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[150px] transition-colors bg-[#dcfce7] text-[#166534]';
+                    badge.className = 'status-badge px-3 py-1.5 rounded-full text-label-sm font-label-sm font-semibold inline-block text-center w-[150px] transition-colors bg-success-container text-on-success-container';
                 }
                 row.classList.remove('opacity-70');
                 setRowLockState(row, true);
@@ -1966,8 +1876,8 @@
             title: 'Reverter OS',
             message: `Deseja reverter a ordem de serviço <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status voltará para <strong class="text-error font-semibold">Em aberto</strong>.`,
             icon: 'undo',
-            iconBgClass: 'bg-blue-100 text-blue-700',
-            confirmBtnClass: 'bg-blue-600 hover:bg-blue-700 text-white',
+            iconBgClass: 'bg-secondary-fixed text-on-secondary-fixed-variant',
+            confirmBtnClass: 'bg-secondary hover:bg-secondary-container text-on-secondary',
             confirmText: 'Reverter',
             onConfirm: () => {
                 const badge = row.querySelector('.status-badge');
@@ -2028,25 +1938,25 @@
 <script>
     // Problem Select Color Updater
     window.updateProblemColor = function(select) {
-        select.classList.remove('bg-[#fef3c7]', 'text-[#92400e]', 'bg-[#dbeafe]', 'text-[#1e40af]', 'bg-[#ffedd5]', 'text-[#9a3412]', 'bg-[#f3f4f6]', 'text-[#374151]', 'bg-surface-container-high', 'text-on-surface');
+        select.classList.remove('bg-warning-container', 'text-on-warning-container', 'bg-secondary-fixed', 'text-on-secondary-fixed-variant', 'bg-surface-container-high', 'text-on-surface-variant', 'text-on-surface');
         if (select.value === 'lampada-queimada') {
-            select.classList.add('bg-[#fef3c7]', 'text-[#92400e]');
+            select.classList.add('bg-warning-container', 'text-on-warning-container');
         } else if (select.value === 'acesa-dia') {
-            select.classList.add('bg-[#dbeafe]', 'text-[#1e40af]');
+            select.classList.add('bg-secondary-fixed', 'text-on-secondary-fixed-variant');
         } else if (select.value === 'lampada-quebrada') {
-            select.classList.add('bg-[#ffedd5]', 'text-[#9a3412]');
+            select.classList.add('bg-warning-container', 'text-on-warning-container');
         } else if (select.value === 'outro') {
-            select.classList.add('bg-[#f3f4f6]', 'text-[#374151]');
+            select.classList.add('bg-surface-container-high', 'text-on-surface-variant');
         }
     };
 
     // Status Select Color Updater
     window.updateSelectColor = function(select) {
-        select.classList.remove('bg-error-container', 'text-on-error-container', 'bg-[#dcfce7]', 'text-[#166534]', 'bg-surface-container-high', 'text-on-surface');
+        select.classList.remove('bg-error-container', 'text-on-error-container', 'bg-success-container', 'text-on-success-container', 'bg-surface-container-high', 'text-on-surface');
         if (select.value === 'aberto') {
             select.classList.add('bg-error-container', 'text-on-error-container');
         } else if (select.value === 'concluida') {
-            select.classList.add('bg-[#dcfce7]', 'text-[#166534]');
+            select.classList.add('bg-success-container', 'text-on-success-container');
         } else if (select.value === 'pendente') {
             select.classList.add('bg-surface-container-high', 'text-on-surface');
         }
@@ -2421,14 +2331,14 @@
         { index: 7, colIndex: 10, label: 'Anexo Faltante?', short: 'Anexo Faltante' },
         { index: 8, colIndex: 11, label: 'Material Divergente?', short: 'Material Divergente' },
         { index: 9, colIndex: 12, label: 'Problema Externo?', short: 'Problema Externo' },
-        { index: 10, colIndex: 13, label: 'Reincidência 30d?', short: 'Reincidência 30d' },
+        { index: 10, colIndex: 13, label: 'Reincidência / Garantia?', short: 'Reincidência (Garantia)' },
         { index: 11, colIndex: 14, label: 'Poste/Plaqueta Divergente?', short: 'Poste/Plaqueta Div.' },
         { index: 12, colIndex: 15, label: 'OS Rejeitada?', short: 'OS Rejeitada' },
         { index: 13, colIndex: 16, label: 'Sessão > 6h?', short: 'Sessão > 6h' }
     ];
 
     // Colunas restritas que NÃO devem ser disponibilizadas nem exibidas para o Manutentor
-    // 4: Plaqueta Próxima, 6: Anexo Plaqueta Divergente, 7: Anexo Faltante, 10: Reincidência 30d, 11: Poste/Plaqueta Divergente, 13: Sessão > 6h
+    // 4: Plaqueta Próxima, 6: Anexo Plaqueta Divergente, 7: Anexo Faltante, 10: Reincidência / Garantia, 11: Poste/Plaqueta Divergente, 13: Sessão > 6h
     const MANUTENTOR_EXCLUDED_COLS = [4, 6, 7, 10, 11, 13];
 
     function getAuditColsDefs() {
@@ -2478,7 +2388,7 @@
         if (badgeCount) {
             badgeCount.textContent = `${count} ativa${count !== 1 ? 's' : ''}`;
             if (count === 0) {
-                badgeCount.className = 'text-[10.5px] px-2 py-0.5 rounded-full font-bold bg-rose-50 text-rose-600 border border-rose-200';
+                badgeCount.className = 'text-[10.5px] px-2 py-0.5 rounded-full font-bold bg-error-container text-on-error-container border border-error/30';
             } else {
                 badgeCount.className = 'text-[10.5px] px-2 py-0.5 rounded-full font-bold bg-secondary/10 text-secondary border border-secondary/20';
             }
@@ -2782,9 +2692,11 @@
             ].forEach(d => {
                 if (d) {
                     d.classList.add('hidden');
+                    d.classList.remove('mobile-dropdown-sheet');
                     d.style.display = 'none';
                 }
             });
+            window.MobileTableCards?.closeDropdownBackdrop?.();
         }
         window.closeAllFilterDropdownsGlobal = closeAllFilterDropdowns;
 
@@ -2801,29 +2713,47 @@
             closeAllFilterDropdowns();
 
             if (isCurrentlyHidden) {
-                dropdownEl.style.position = 'fixed';
-                dropdownEl.style.zIndex = '99999';
-                dropdownEl.style.display = 'block';
-                dropdownEl.classList.remove('hidden');
-
-                const rect = triggerBtn.getBoundingClientRect();
-                const dropdownHeight = dropdownEl.offsetHeight || 300;
-                const spaceBelow = window.innerHeight - rect.bottom;
-                const spaceAbove = rect.top;
-
-                // Auto vertical flip positioning if not enough space below
-                if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
-                    dropdownEl.style.top = `${Math.max(12, rect.top - dropdownHeight - 4)}px`;
+                if (window.MobileTableCards && typeof window.MobileTableCards.openDropdownMobileAware === 'function') {
+                    window.MobileTableCards.openDropdownMobileAware(triggerBtn, dropdownEl, {
+                        alignRight,
+                        onClose: closeAllFilterDropdowns
+                    });
+                } else if (window.innerWidth < 768) {
+                    dropdownEl.classList.add('mobile-dropdown-sheet');
+                    dropdownEl.classList.remove('hidden');
+                    dropdownEl.style.position = 'fixed';
+                    dropdownEl.style.zIndex = '99999';
+                    dropdownEl.style.display = 'block';
+                    dropdownEl.style.top = '';
+                    dropdownEl.style.left = '';
+                    dropdownEl.style.right = '';
+                    dropdownEl.style.bottom = '';
                 } else {
-                    dropdownEl.style.top = `${rect.bottom + 4}px`;
-                }
+                    dropdownEl.classList.remove('mobile-dropdown-sheet');
+                    dropdownEl.style.position = 'fixed';
+                    dropdownEl.style.zIndex = '99999';
+                    dropdownEl.style.display = 'block';
+                    dropdownEl.classList.remove('hidden');
 
-                if (alignRight) {
-                    dropdownEl.style.left = 'auto';
-                    dropdownEl.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
-                } else {
-                    dropdownEl.style.left = `${Math.max(12, rect.left)}px`;
-                    dropdownEl.style.right = 'auto';
+                    const rect = triggerBtn.getBoundingClientRect();
+                    const dropdownHeight = dropdownEl.offsetHeight || 300;
+                    const spaceBelow = window.innerHeight - rect.bottom;
+                    const spaceAbove = rect.top;
+
+                    // Auto vertical flip positioning if not enough space below
+                    if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
+                        dropdownEl.style.top = `${Math.max(12, rect.top - dropdownHeight - 4)}px`;
+                    } else {
+                        dropdownEl.style.top = `${rect.bottom + 4}px`;
+                    }
+
+                    if (alignRight) {
+                        dropdownEl.style.left = 'auto';
+                        dropdownEl.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
+                    } else {
+                        dropdownEl.style.left = `${Math.max(12, rect.left)}px`;
+                        dropdownEl.style.right = 'auto';
+                    }
                 }
 
                 if (dropdownEl.id === 'protocol-filter-dropdown') {
@@ -2848,93 +2778,118 @@
         document.addEventListener('click', (e) => {
             if (auditColsDropdown && !auditColsDropdown.contains(e.target) && !auditColsTrigger?.contains(e.target)) {
                 auditColsDropdown.classList.add('hidden');
+                auditColsDropdown.classList.remove('mobile-dropdown-sheet');
                 auditColsDropdown.style.display = 'none';
             }
             if (dateDropdown && !dateDropdown.contains(e.target) && !dateTrigger?.contains(e.target)) {
                 dateDropdown.classList.add('hidden');
+                dateDropdown.classList.remove('mobile-dropdown-sheet');
                 dateDropdown.style.display = 'none';
             }
             if (protocolDropdown && !protocolDropdown.contains(e.target) && !protocolTrigger?.contains(e.target)) {
                 protocolDropdown.classList.add('hidden');
+                protocolDropdown.classList.remove('mobile-dropdown-sheet');
                 protocolDropdown.style.display = 'none';
             }
             if (actionDropdown && !actionDropdown.contains(e.target) && !actionTrigger?.contains(e.target)) {
                 actionDropdown.classList.add('hidden');
+                actionDropdown.classList.remove('mobile-dropdown-sheet');
                 actionDropdown.style.display = 'none';
             }
             if (statusDropdown && !statusDropdown.contains(e.target) && !statusTrigger?.contains(e.target)) {
                 statusDropdown.classList.add('hidden');
+                statusDropdown.classList.remove('mobile-dropdown-sheet');
                 statusDropdown.style.display = 'none';
             }
             if (problemDropdown && !problemDropdown.contains(e.target) && !problemTrigger?.contains(e.target)) {
                 problemDropdown.classList.add('hidden');
+                problemDropdown.classList.remove('mobile-dropdown-sheet');
                 problemDropdown.style.display = 'none';
             }
 
             // Praca Services dropdowns
             if (pracaDateDropdown && !pracaDateDropdown.contains(e.target) && !pracaDateTrigger?.contains(e.target)) {
                 pracaDateDropdown.classList.add('hidden');
+                pracaDateDropdown.classList.remove('mobile-dropdown-sheet');
                 pracaDateDropdown.style.display = 'none';
             }
             if (pracaProtocolDropdown && !pracaProtocolDropdown.contains(e.target) && !pracaProtocolTrigger?.contains(e.target)) {
                 pracaProtocolDropdown.classList.add('hidden');
+                pracaProtocolDropdown.classList.remove('mobile-dropdown-sheet');
                 pracaProtocolDropdown.style.display = 'none';
             }
             if (pracaPlaquetaDropdown && !pracaPlaquetaDropdown.contains(e.target) && !pracaPlaquetaTrigger?.contains(e.target)) {
                 pracaPlaquetaDropdown.classList.add('hidden');
+                pracaPlaquetaDropdown.classList.remove('mobile-dropdown-sheet');
                 pracaPlaquetaDropdown.style.display = 'none';
             }
             if (pracaStatusDropdown && !pracaStatusDropdown.contains(e.target) && !pracaStatusTrigger?.contains(e.target)) {
                 pracaStatusDropdown.classList.add('hidden');
+                pracaStatusDropdown.classList.remove('mobile-dropdown-sheet');
                 pracaStatusDropdown.style.display = 'none';
             }
             if (pracaProblemDropdown && !pracaProblemDropdown.contains(e.target) && !pracaProblemTrigger?.contains(e.target)) {
                 pracaProblemDropdown.classList.add('hidden');
+                pracaProblemDropdown.classList.remove('mobile-dropdown-sheet');
                 pracaProblemDropdown.style.display = 'none';
             }
 
             // Completed Services dropdowns
             if (compDateDropdown && !compDateDropdown.contains(e.target) && !compDateTrigger?.contains(e.target)) {
                 compDateDropdown.classList.add('hidden');
+                compDateDropdown.classList.remove('mobile-dropdown-sheet');
                 compDateDropdown.style.display = 'none';
             }
             if (compProtocolDropdown && !compProtocolDropdown.contains(e.target) && !compProtocolTrigger?.contains(e.target)) {
                 compProtocolDropdown.classList.add('hidden');
+                compProtocolDropdown.classList.remove('mobile-dropdown-sheet');
                 compProtocolDropdown.style.display = 'none';
             }
             if (compPlaquetaDropdown && !compPlaquetaDropdown.contains(e.target) && !compPlaquetaTrigger?.contains(e.target)) {
                 compPlaquetaDropdown.classList.add('hidden');
+                compPlaquetaDropdown.classList.remove('mobile-dropdown-sheet');
                 compPlaquetaDropdown.style.display = 'none';
             }
             if (compMaterialDropdown && !compMaterialDropdown.contains(e.target) && !compMaterialTrigger?.contains(e.target)) {
                 compMaterialDropdown.classList.add('hidden');
+                compMaterialDropdown.classList.remove('mobile-dropdown-sheet');
                 compMaterialDropdown.style.display = 'none';
             }
             if (compProblemDropdown && !compProblemDropdown.contains(e.target) && !compProblemTrigger?.contains(e.target)) {
                 compProblemDropdown.classList.add('hidden');
+                compProblemDropdown.classList.remove('mobile-dropdown-sheet');
                 compProblemDropdown.style.display = 'none';
             }
 
             // Emergency Services dropdowns
             if (emgDateDropdown && !emgDateDropdown.contains(e.target) && !emgDateTrigger?.contains(e.target)) {
                 emgDateDropdown.classList.add('hidden');
+                emgDateDropdown.classList.remove('mobile-dropdown-sheet');
                 emgDateDropdown.style.display = 'none';
             }
             if (emgProtocolDropdown && !emgProtocolDropdown.contains(e.target) && !emgProtocolTrigger?.contains(e.target)) {
                 emgProtocolDropdown.classList.add('hidden');
+                emgProtocolDropdown.classList.remove('mobile-dropdown-sheet');
                 emgProtocolDropdown.style.display = 'none';
             }
             if (emgPlaquetaDropdown && !emgPlaquetaDropdown.contains(e.target) && !emgPlaquetaTrigger?.contains(e.target)) {
                 emgPlaquetaDropdown.classList.add('hidden');
+                emgPlaquetaDropdown.classList.remove('mobile-dropdown-sheet');
                 emgPlaquetaDropdown.style.display = 'none';
             }
             if (emgMaterialDropdown && !emgMaterialDropdown.contains(e.target) && !emgMaterialTrigger?.contains(e.target)) {
                 emgMaterialDropdown.classList.add('hidden');
+                emgMaterialDropdown.classList.remove('mobile-dropdown-sheet');
                 emgMaterialDropdown.style.display = 'none';
             }
             if (emgProblemDropdown && !emgProblemDropdown.contains(e.target) && !emgProblemTrigger?.contains(e.target)) {
                 emgProblemDropdown.classList.add('hidden');
+                emgProblemDropdown.classList.remove('mobile-dropdown-sheet');
                 emgProblemDropdown.style.display = 'none';
+            }
+
+            if (allDropdownElements.every(d => !d || d.classList.contains('hidden'))) {
+                window.MobileTableCards?.closeDropdownBackdrop?.();
             }
 
             if (!e.target.closest('.group\\/points') && !e.target.closest('.points-expand-trigger')) {
@@ -3059,6 +3014,10 @@
             // Se nenhum dropdown estiver aberto, não faça nada durante o scroll (evita reflow no Firefox)
             const hasAnyOpen = allDropdownElements.some(d => d && !d.classList.contains('hidden') && d.style.display !== 'none');
             if (!hasAnyOpen) return;
+
+            if (allDropdownElements.some(d => d && e?.target && (e.target === d || d.contains(e.target))) || e?.target?.closest?.('.mobile-dropdown-sheet')) {
+                return;
+            }
 
             const activeEl = document.activeElement;
             if (activeEl && (
@@ -4306,14 +4265,7 @@
     };
 
     // abrirGaleriaFotosModal / fecharGaleriaFotosModal / navegarGaleriaFotos carregados via js/utils/galeriaFotosModal.js
-
-    document.addEventListener('keydown', (e) => {
-        const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
-        const modalDetalhes = document.getElementById('modalDetalhesOSAuditoria');
-        if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && (modalGaleria ? modalGaleria.classList.contains('hidden') : true)) {
-            if (e.key === 'Escape') window.fecharDetalhesOSModal();
-        }
-    });
+    // Tecla Escape para modalDetalhesOSAuditoria delegada ao ModalStackManager (knownClosers)
 
     // ==========================================
     // SELEÇÃO DE OSs PARA ROTA DE AUDITORIA NO MAPA
@@ -4359,6 +4311,7 @@
         }
 
         window.atualizarContadorSelecaoRota();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.cancelarModoRotaAuditoria = function() {
@@ -4383,6 +4336,7 @@
         if (allComp) allComp.checked = false;
         if (allPraca) allPraca.checked = false;
         window.atualizarContadorSelecaoRota();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.toggleItemRotaAuditoria = function(checkbox, event) {
@@ -4405,6 +4359,7 @@
             window.selectedOSsParaRota.delete(protocolo || id);
         }
         window.atualizarContadorSelecaoRota();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.toggleSelecionarTodasRota = function(masterCheckbox, tipo) {
@@ -4437,6 +4392,7 @@
         });
 
         window.atualizarContadorSelecaoRota();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.atualizarContadorSelecaoRota = function() {

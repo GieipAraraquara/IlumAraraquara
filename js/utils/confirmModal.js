@@ -80,7 +80,7 @@
             removeBtn.type = 'button';
             removeBtn.title = 'Remover imagem';
             removeBtn.setAttribute('aria-label', 'Remover imagem');
-            removeBtn.className = 'modal-image-remove-btn absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white text-xs font-bold leading-none flex items-center justify-center shadow transition-colors cursor-pointer';
+            removeBtn.className = 'modal-image-remove-btn absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-inverse-surface/85 hover:bg-error text-on-error text-xs font-bold leading-none flex items-center justify-center shadow transition-colors cursor-pointer';
             removeBtn.textContent = '×';
             removeBtn.disabled = isSubmitting;
             removeBtn.onclick = (e) => {
@@ -198,8 +198,7 @@
             container.className = 'mt-4 pt-3 border-t border-outline-variant/40 hidden';
             container.innerHTML = buildImageUploadInnerHTML();
 
-            const actionsContainer = modalBox.querySelector('.mt-6.flex.items-center.justify-end')
-                || (modalConfirmBtn ? modalConfirmBtn.parentElement : null);
+            const actionsContainer = modalBox.querySelector('[data-confirm-actions]') || modalBox.querySelector('.mt-6.flex') || (modalConfirmBtn ? modalConfirmBtn.parentElement : null);
 
             if (actionsContainer && actionsContainer.parentElement === modalBox) {
                 modalBox.insertBefore(container, actionsContainer);
@@ -221,8 +220,7 @@
         if (!errEl) {
             errEl = document.createElement('p');
             errEl.className = 'modal-confirm-action-error mt-3 text-[11px] text-rose-600 font-semibold bg-rose-500/10 border border-rose-500/25 rounded-lg px-2.5 py-2 flex items-start gap-1.5';
-            const actionsContainer = modalBox.querySelector('.mt-6.flex.items-center.justify-end')
-                || (modalConfirmBtn ? modalConfirmBtn.parentElement : null);
+            const actionsContainer = modalBox.querySelector('[data-confirm-actions]') || modalBox.querySelector('.mt-6.flex') || (modalConfirmBtn ? modalConfirmBtn.parentElement : null);
             if (actionsContainer && actionsContainer.parentElement === modalBox) {
                 modalBox.insertBefore(errEl, actionsContainer);
             } else {
@@ -280,7 +278,7 @@
         if (document.getElementById('confirm-modal')) return;
         const wrapper = document.createElement('div');
         wrapper.innerHTML = `
-<div id="confirm-modal" class="fixed inset-0 z-[99999] hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300">
+<div id="confirm-modal" class="modal-mobile-sheet fixed inset-0 z-[70000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 text-on-surface transform transition-all duration-300 scale-95 opacity-0" id="confirm-modal-box">
         <div class="flex items-start gap-4">
             <div id="modal-icon-bg" class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-700">
@@ -325,11 +323,11 @@
             ${buildImageUploadInnerHTML()}
         </div>
 
-        <div class="mt-6 flex items-center justify-end gap-3">
-            <button id="modal-cancel-btn" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-label-md font-medium text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer">
+        <div data-confirm-actions="true" class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">
+            <button id="modal-cancel-btn" onclick="closeConfirmModal()" class="w-full sm:w-auto min-h-[44px] sm:min-h-0 flex items-center justify-center px-4 py-2 rounded-xl text-label-md font-medium text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer">
                 Cancelar
             </button>
-            <button id="modal-confirm-btn" class="px-6 py-2 rounded-xl text-label-md font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm cursor-pointer">
+            <button id="modal-confirm-btn" class="w-full sm:w-auto min-h-[44px] sm:min-h-0 flex items-center justify-center px-6 py-2 rounded-xl text-label-md font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm cursor-pointer">
                 Confirmar
             </button>
         </div>
@@ -402,6 +400,8 @@
                 return;
             }
 
+            modal.classList.add('modal-mobile-sheet');
+
             isSubmitting = false;
             const imageUploadContainer = ensureImageUploadContainer(modalBox, modalConfirmBtn);
             clearSelectedImages();
@@ -444,7 +444,7 @@
 
             const originalConfirmText = confirmText || 'Confirmar';
             if (modalConfirmBtn) {
-                modalConfirmBtn.className = `px-6 py-2 rounded-xl text-label-md font-semibold ${confirmBtnClass || 'bg-primary text-white hover:bg-primary/90'} active:scale-95 transition-all shadow-sm cursor-pointer`;
+                modalConfirmBtn.className = `w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center px-6 py-2 rounded-xl text-label-md font-semibold ${confirmBtnClass || 'bg-primary text-white hover:bg-primary/90'} active:scale-95 transition-all shadow-sm cursor-pointer`;
                 modalConfirmBtn.textContent = originalConfirmText;
             }
             setSubmittingState(false, modalConfirmBtn, modalCancelBtn, originalConfirmText);

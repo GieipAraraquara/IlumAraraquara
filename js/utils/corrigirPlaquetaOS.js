@@ -1,8 +1,9 @@
 ﻿/**
- * Modal e fluxo de correção de Plaqueta / Coordenada / Seleção de Poste de OS concluída (somente Admin).
+ * Modal e fluxo de correção de Plaqueta / Coordenada / Seleção de Poste de OS concluída (admin e manutentor).
  * Subdivide por Fechamento (fechamentos_os) e seus respectivos Pontos.
- * Atualiza `fechamentos_os` (ou `ordens_servico` como fallback), grava log em `logs_protocolos`,
- * limpa caches, remove descarte anterior (`DESCARTE_OS`) e notifica o `Controle-Plaquetas.html`.
+ * Atualiza `fechamentos_os`, grava log em `logs_protocolos`, limpa caches, remove a deliberação
+ * anterior em `historico_localizacao_plaquetas` dos pontos alterados via `fn_reabrir_aprovacao_plaqueta_os`
+ * (inclusive se já aprovados ou descartados) e notifica o `Controle-Plaquetas.html`.
  *
  * Regras:
  * - A seleção de poste NÃO sobrescreve a coordenada GPS do reparo (`coordenada` / `lat_gps_operador`).
@@ -10,8 +11,8 @@
  *   passando pela fila de conferência do `Controle-Plaquetas.html`.
  */
 (function () {
-    if (window.abrirModalCorrigirPlaquetaOS && window.__CORRIGIR_PLAQUETA_OS_V2__) return;
-    window.__CORRIGIR_PLAQUETA_OS_V2__ = true;
+    if (window.abrirModalCorrigirPlaquetaOS && window.__CORRIGIR_PLAQUETA_OS_V3__) return;
+    window.__CORRIGIR_PLAQUETA_OS_V3__ = true;
 
     const MAPBOX_TOKEN_FALLBACK = 'pk.eyJ1IjoiaW9jb3N0YSIsImEiOiJjbXJ5dnE0cGgwZXM4MnpwbWEzOHY0NGMxIn0.2zn9iSNiZe4Vd8yuwYYp-A';
     const MAP_STYLE_STREETS = 'mapbox://styles/mapbox/streets-v12';
@@ -154,11 +155,12 @@
     function ensureModalElement() {
         let modal = document.getElementById('modal-corrigir-plaqueta-os');
         if (modal) {
+            modal.classList.add('modal-mobile-fullscreen');
             // Garante que largura, título e remoção do checkbox antigo reflitam a versão atual
             const box = modal.firstElementChild;
             if (box) {
                 box.classList.remove('max-w-2xl');
-                box.classList.add('max-w-3xl');
+                box.classList.add('max-w-3xl', 'flex', 'flex-col');
             }
             const titleEl = modal.querySelector('h3');
             if (titleEl) titleEl.textContent = 'Corrigir Plaquetas e Postes';
@@ -172,25 +174,25 @@
 
         modal = document.createElement('div');
         modal.id = 'modal-corrigir-plaqueta-os';
-        modal.className = 'fixed inset-0 z-[99999] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4';
+        modal.className = 'modal-mobile-fullscreen fixed inset-0 z-[70000] hidden items-center justify-center bg-slate-900/60 backdrop-blur-md p-4';
         modal.innerHTML = `
-            <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined text-amber-600 text-[22px]">edit_location_alt</span>
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900">Corrigir Plaquetas e Postes</h3>
-                            <p id="corr-plaq-subtitulo" class="text-xs text-slate-600 font-medium">OS #---</p>
+            <div class="bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant w-full max-w-3xl overflow-hidden flex flex-col text-on-surface animate-in fade-in zoom-in-95 duration-150">
+                <div class="px-3.5 sm:px-5 py-3 bg-warning-container/60 border-b border-warning/25 flex items-center justify-between flex-shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="material-symbols-outlined text-warning text-[22px] shrink-0">edit_location_alt</span>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-bold text-on-surface">Corrigir Plaquetas e Postes</h3>
+                            <p id="corr-plaq-subtitulo" class="text-xs text-on-surface-variant font-medium truncate">OS #---</p>
                         </div>
                     </div>
-                    <button type="button" id="corr-plaq-btn-fechar" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-amber-100/70 transition-colors cursor-pointer">
+                    <button type="button" id="corr-plaq-btn-fechar" class="min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-[20px]">close</span>
                     </button>
                 </div>
 
-                <form id="corr-plaq-form" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
-                    <div id="corr-plaq-loading" class="py-8 text-center text-slate-500 text-xs font-medium hidden">
-                        <span class="material-symbols-outlined animate-spin text-amber-600 text-[24px] mb-1">sync</span>
+                <form id="corr-plaq-form" class="p-3.5 sm:p-5 space-y-4 flex-1 min-h-0 sm:max-h-[82vh] overflow-y-auto">
+                    <div id="corr-plaq-loading" class="py-8 text-center text-on-surface-variant text-xs font-medium hidden">
+                        <span class="material-symbols-outlined animate-spin text-warning text-[24px] mb-1">sync</span>
                         <p>Carregando fechamentos e pontos da OS...</p>
                     </div>
 
@@ -198,11 +200,11 @@
                         <div id="corr-fechamentos-list" class="space-y-3"></div>
                     </div>
 
-                    <div id="corr-plaq-erro" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"></div>
+                    <div id="corr-plaq-erro" class="hidden p-3 rounded-xl bg-error-container border border-error/25 text-xs text-on-error-container font-medium"></div>
 
-                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                        <button type="button" id="corr-plaq-btn-cancelar" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">Cancelar</button>
-                        <button type="submit" id="corr-plaq-btn-salvar" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-outline-variant/60">
+                        <button type="button" id="corr-plaq-btn-cancelar" class="w-full sm:w-auto min-h-[44px] sm:min-h-0 flex items-center justify-center px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer">Cancelar</button>
+                        <button type="submit" id="corr-plaq-btn-salvar" class="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-bold bg-warning hover:opacity-90 text-on-warning shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                             <span class="material-symbols-outlined text-[16px]">save</span>
                             <span>Salvar Correção</span>
                         </button>
@@ -262,6 +264,7 @@
         destroyActiveMap();
 
         const modal = ensureModalElement();
+        modal.classList.add('modal-mobile-fullscreen');
         const subtitulo = modal.querySelector('#corr-plaq-subtitulo');
         const loadingEl = modal.querySelector('#corr-plaq-loading');
         const fieldsEl = modal.querySelector('#corr-plaq-fields');
@@ -340,13 +343,19 @@
                         plaqueta: fech.plaqueta_final || fech.plaqueta || osData?.plaqueta_final || '',
                         coordenada: fech.coordenada_reparo || fech.coordenada || osData?.coordenada_reparo || ''
                     }];
+                const posteStates = pontosEdit.map(extractPosteState);
                 editModels.push({
                     type: 'fechamento',
                     fechData: fech,
                     label: `Fechamento #${fech.numero_fechamento || (fIdx + 1)}`,
                     operador: fech.operador_finalizacao || fech.operador || '',
                     pontos: pontosEdit,
-                    posteStates: pontosEdit.map(extractPosteState),
+                    posteStates,
+                    initialSnapshots: pontosEdit.map((pt, idx) => ({
+                        plaqueta: String(pt.plaqueta || pt.plaqueta_final || pt.identificacao || pt.id_plaqueta || '').trim().toUpperCase(),
+                        posteId: posteStates[idx].posteId != null ? String(posteStates[idx].posteId) : '',
+                        posteNaoEncontrado: Boolean(posteStates[idx].posteNaoEncontrado)
+                    })),
                     hasPontosArray: Boolean(pts && pts.length > 0)
                 });
             });
@@ -358,13 +367,19 @@
                     plaqueta: osData.plaqueta_final || '',
                     coordenada: osData.coordenada_reparo || ''
                 }];
+            const posteStates = pontosEdit.map(extractPosteState);
             editModels.push({
                 type: 'os',
                 osData,
                 label: 'Registro da OS',
                 operador: '',
                 pontos: pontosEdit,
-                posteStates: pontosEdit.map(extractPosteState),
+                posteStates,
+                initialSnapshots: pontosEdit.map((pt, idx) => ({
+                    plaqueta: String(pt.plaqueta || pt.plaqueta_final || pt.identificacao || pt.id_plaqueta || '').trim().toUpperCase(),
+                    posteId: posteStates[idx].posteId != null ? String(posteStates[idx].posteId) : '',
+                    posteNaoEncontrado: Boolean(posteStates[idx].posteNaoEncontrado)
+                })),
                 hasPontosArray: Boolean(pts && pts.length > 0)
             });
         }
@@ -415,34 +430,34 @@
                     : 'Sem coord.';
 
                 const vincHtml = st.postePlaquetaVinculada
-                    ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${conflito ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-indigo-100 text-indigo-800 border border-indigo-200'}">Plaq. vinc.: ${escapeHtml(st.postePlaquetaVinculada)}${conflito ? ' (Conflito)' : ''}</span>`
-                    : `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">Poste livre</span>`;
+                    ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${conflito ? 'bg-error-container text-on-error-container border border-error/25' : 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/25'}">Plaq. vinc.: ${escapeHtml(st.postePlaquetaVinculada)}${conflito ? ' (Conflito)' : ''}</span>`
+                    : `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-container text-on-surface-variant">Poste livre</span>`;
 
                 const distHtml = dist !== null
-                    ? `<span class="text-[11px] text-slate-500 font-medium">• ${dist}m do GPS</span>`
+                    ? `<span class="text-[11px] text-on-surface-variant font-medium">• ${dist}m do GPS</span>`
                     : '';
 
                 summaryEl.innerHTML = `
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-success-container text-on-success-container border border-success/25">
                             <span class="material-symbols-outlined text-[13px]">electric_bolt</span>
                             Poste #${escapeHtml(st.posteId)}
                         </span>
-                        <span class="text-[11px] font-mono text-slate-500">${escapeHtml(coordFmt)}</span>
+                        <span class="text-[11px] font-mono text-on-surface-variant">${escapeHtml(coordFmt)}</span>
                         ${distHtml}
                         ${vincHtml}
                     </div>
                 `;
             } else if (st && st.posteNaoEncontrado) {
                 summaryEl.innerHTML = `
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-warning-container text-on-warning-container border border-warning/25">
                         <span class="material-symbols-outlined text-[13px]">location_off</span>
                         Poste não encontrado no mapa
                     </span>
                 `;
             } else {
                 summaryEl.innerHTML = `
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-surface-container text-on-surface-variant border border-outline-variant">
                         <span class="material-symbols-outlined text-[13px]">help_outline</span>
                         Nenhum poste selecionado
                     </span>
@@ -457,9 +472,9 @@
 
             if (btnNaoEncEl) {
                 if (st && st.posteNaoEncontrado) {
-                    btnNaoEncEl.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 transition-colors cursor-pointer';
+                    btnNaoEncEl.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-warning-container text-on-warning-container border border-warning/40 transition-colors cursor-pointer';
                 } else {
-                    btnNaoEncEl.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-amber-50 hover:text-amber-800 transition-colors cursor-pointer';
+                    btnNaoEncEl.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-warning-container/60 hover:text-on-warning-container transition-colors cursor-pointer';
                 }
             }
 
@@ -661,25 +676,25 @@
             const mapContainerId = `corr-poste-map-${mIdx}-${pIdx}`;
             wrapperEl.classList.remove('hidden');
             wrapperEl.innerHTML = `
-                <div class="mt-2 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
-                    <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="mt-2 rounded-xl border border-outline-variant bg-background overflow-hidden">
+                    <div class="px-3 py-2 bg-surface-container-low border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <button type="button" data-action="toggle-style" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer" title="Alternar entre mapa de ruas e satélite">
+                            <button type="button" data-action="toggle-style" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container-low cursor-pointer" title="Alternar entre mapa de ruas e satélite">
                                 <span class="material-symbols-outlined text-[14px]">satellite_alt</span>
                                 <span>Satélite</span>
                             </button>
-                            <button type="button" data-action="search-area" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer" title="Buscar postes da base aérea no centro atual do mapa">
+                            <button type="button" data-action="search-area" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container-low cursor-pointer" title="Buscar postes da base aérea no centro atual do mapa">
                                 <span class="material-symbols-outlined text-[14px]">refresh</span>
                                 <span>Buscar nesta área</span>
                             </button>
-                            <a data-action="streetview" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer" title="Abrir Street View no local">
+                            <a data-action="streetview" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-warning hover:opacity-90 text-on-warning cursor-pointer" title="Abrir Street View no local">
                                 <span class="material-symbols-outlined text-[14px]">streetview</span>
                                 <span>Street View</span>
                             </a>
                         </div>
                     </div>
                     <div id="${mapContainerId}" style="width: 100%; height: 280px; position: relative; background: #e2e8f0;"></div>
-                    <div class="px-3 py-1.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-600">
+                    <div class="px-3 py-1.5 bg-surface-container-lowest border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-on-surface-variant">
                         <span data-role="picker-status" class="font-medium">${hasCenter ? 'Inicializando mapa...' : 'Coordenada não informada — navegue no mapa e clique em "Buscar nesta área".'}</span>
                         <div class="flex flex-wrap items-center gap-2.5">
                             <span class="inline-flex items-center gap-1"><span style="width:9px;height:9px;border-radius:9999px;background:#2563eb;display:inline-block;"></span>GPS</span>
@@ -714,7 +729,7 @@
             if (!window.mapboxgl) {
                 const mapBoxEl = wrapperEl.querySelector(`#${mapContainerId}`);
                 if (mapBoxEl) {
-                    mapBoxEl.innerHTML = '<div class="h-full flex items-center justify-center p-4 text-center text-xs text-slate-600">Mapbox GL não está disponível nesta tela.</div>';
+                    mapBoxEl.innerHTML = '<div class="h-full flex items-center justify-center p-4 text-center text-xs text-on-surface-variant">Mapbox GL não está disponível nesta tela.</div>';
                 }
                 if (statusEl) statusEl.textContent = 'Mapa indisponível nesta tela.';
                 return;
@@ -794,10 +809,10 @@
             model.dadosAnteriores = dadosAnt;
 
             const card = document.createElement('div');
-            card.className = 'rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden';
+            card.className = 'rounded-xl border border-outline-variant bg-surface-container-low/70 overflow-hidden';
 
             const opBadge = model.operador
-                ? `<span class="text-[11px] text-slate-500 font-medium">Técnico: ${escapeHtml(model.operador)}</span>`
+                ? `<span class="text-[11px] text-on-surface-variant font-medium">Técnico: ${escapeHtml(model.operador)}</span>`
                 : '';
 
             let pontosHtml = '';
@@ -807,42 +822,42 @@
                     (pt.lat != null && pt.lng != null ? `${pt.lat}, ${pt.lng}` :
                     (pt.latitude != null && pt.longitude != null ? `${pt.latitude}, ${pt.longitude}` : ''));
                 pontosHtml += `
-                    <div class="bg-white p-3 rounded-lg border border-slate-200/80 space-y-2.5">
+                    <div class="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/80 space-y-2.5">
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                             <div class="sm:col-span-2">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-warning-container text-on-warning-container">
                                     Ponto ${pIdx + 1}
                                 </span>
                             </div>
                             <div class="sm:col-span-4">
-                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Plaqueta</label>
-                                <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="plaqueta" value="${escapeAttr(plaqVal)}" class="w-full px-2.5 py-1.5 text-xs font-semibold uppercase rounded-lg border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" placeholder="Ex: 12345">
+                                <label class="block text-[10px] font-bold uppercase text-on-surface-variant mb-0.5">Plaqueta</label>
+                                <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="plaqueta" value="${escapeAttr(plaqVal)}" class="w-full px-2.5 py-1.5 text-xs font-semibold uppercase rounded-lg bg-surface-container-lowest text-on-surface border border-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none" placeholder="Ex: 12345">
                             </div>
                             <div class="sm:col-span-6">
-                                <label class="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-500 mb-0.5">
+                                <label class="flex items-center gap-1 text-[10px] font-bold uppercase text-on-surface-variant mb-0.5">
                                     <span>Coordenada GPS (Lat, Lng)</span>
-                                    <span class="material-symbols-outlined text-[12px] text-slate-400" title="Campo somente leitura">lock</span>
+                                    <span class="material-symbols-outlined text-[12px] text-on-surface-variant/70" title="Campo somente leitura">lock</span>
                                 </label>
-                                <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="coordenada" value="${escapeAttr(coordVal)}" readonly disabled class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed outline-none" placeholder="Não informada" title="A coordenada GPS é somente leitura e não pode ser editada">
+                                <input type="text" data-m-idx="${mIdx}" data-p-idx="${pIdx}" data-field="coordenada" value="${escapeAttr(coordVal)}" readonly disabled class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant cursor-not-allowed outline-none" placeholder="Não informada" title="A coordenada GPS é somente leitura e não pode ser editada">
                             </div>
                         </div>
 
-                        <div class="pt-2 border-t border-slate-100">
+                        <div class="pt-2 border-t border-outline-variant/60">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-2 min-w-0">
-                                    <span class="text-[10px] font-bold uppercase text-slate-500">Poste Base Aérea:</span>
+                                    <span class="text-[10px] font-bold uppercase text-on-surface-variant">Poste Base Aérea:</span>
                                     <div id="corr-poste-summary-${mIdx}-${pIdx}" class="min-w-0"></div>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                                    <button type="button" id="corr-poste-btn-map-${mIdx}-${pIdx}" data-poste-action="map" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer">
+                                    <button type="button" id="corr-poste-btn-map-${mIdx}-${pIdx}" data-poste-action="map" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-special hover:opacity-90 text-on-special transition-colors cursor-pointer">
                                         <span class="material-symbols-outlined text-[14px]">map</span>
                                         <span>Selecionar no mapa</span>
                                     </button>
-                                    <button type="button" id="corr-poste-btn-nao-enc-${mIdx}-${pIdx}" data-poste-action="nao-encontrado" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-amber-50 hover:text-amber-800 transition-colors cursor-pointer" title="Marcar que o poste não consta na base aérea">
+                                    <button type="button" id="corr-poste-btn-nao-enc-${mIdx}-${pIdx}" data-poste-action="nao-encontrado" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-warning-container/60 hover:text-on-warning-container transition-colors cursor-pointer" title="Marcar que o poste não consta na base aérea">
                                         <span class="material-symbols-outlined text-[14px]">location_off</span>
                                         <span>Não encontrado</span>
                                     </button>
-                                    <button type="button" id="corr-poste-btn-limpar-${mIdx}-${pIdx}" data-poste-action="limpar" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer" title="Remover seleção de poste">
+                                    <button type="button" id="corr-poste-btn-limpar-${mIdx}-${pIdx}" data-poste-action="limpar" data-m-idx="${mIdx}" data-p-idx="${pIdx}" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-error border border-error/25 hover:bg-error-container/50 transition-colors cursor-pointer" title="Remover seleção de poste">
                                         <span class="material-symbols-outlined text-[14px]">close</span>
                                         <span>Limpar</span>
                                     </button>
@@ -855,8 +870,8 @@
             });
 
             card.innerHTML = `
-                <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800">${escapeHtml(model.label)}</span>
+                <div class="px-3.5 py-2 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+                    <span class="text-xs font-bold text-on-surface">${escapeHtml(model.label)}</span>
                     ${opBadge}
                 </div>
                 <div class="p-3 space-y-2.5">${pontosHtml}</div>
@@ -1033,10 +1048,52 @@
                     }
                 }
 
-                // Sempre remove eventual descarte anterior para reenviar à fila do Controle de Plaquetas
-                const { error: errLimpDesc } = await client.rpc('fn_limpar_descarte_plaqueta_os', { p_protocolo: protClean });
-                if (errLimpDesc) {
-                    console.warn('⚠️ [corrigirPlaquetaOS] Erro ao limpar descarte anterior via RPC fn_limpar_descarte_plaqueta_os:', errLimpDesc);
+                // Identifica pontos que tiveram alteração de plaqueta ou seleção de poste
+                const plaquetasAlteradasSet = new Set();
+                editModels.forEach((model) => {
+                    model.pontos.forEach((pt, pIdx) => {
+                        const snap = model.initialSnapshots?.[pIdx] || { plaqueta: '', posteId: '', posteNaoEncontrado: false };
+                        const st = model.posteStates[pIdx] || extractPosteState(pt);
+                        const plaqAtual = String(pt.plaqueta || pt.plaqueta_final || '').trim().toUpperCase();
+                        const posteIdAtual = st.posteId != null ? String(st.posteId) : '';
+                        const posteNaoEncAtual = Boolean(!st.posteId && st.posteNaoEncontrado);
+
+                        const mudouPlaqueta = plaqAtual !== snap.plaqueta;
+                        const mudouPoste = posteIdAtual !== snap.posteId || posteNaoEncAtual !== snap.posteNaoEncontrado;
+
+                        if (mudouPlaqueta || mudouPoste) {
+                            if (snap.plaqueta) plaquetasAlteradasSet.add(snap.plaqueta);
+                            if (plaqAtual) plaquetasAlteradasSet.add(plaqAtual);
+                        }
+                    });
+                });
+
+                const plaquetasAlteradas = Array.from(plaquetasAlteradasSet);
+
+                // Remove deliberações anteriores (descarte ou aprovação) dos pontos alterados para retornar à fila do Controle de Plaquetas
+                if (plaquetasAlteradas.length > 0) {
+                    const { error: errReabrir } = await client.rpc('fn_reabrir_aprovacao_plaqueta_os', {
+                        p_protocolo: protClean,
+                        p_plaquetas: plaquetasAlteradas
+                    });
+                    if (errReabrir) {
+                        const msgErr = String(errReabrir.message || '');
+                        const codeErr = String(errReabrir.code || '');
+                        if (codeErr === 'PGRST202' || codeErr === '42883' || msgErr.includes('fn_reabrir_aprovacao_plaqueta_os')) {
+                            console.warn('⚠️ [corrigirPlaquetaOS] RPC fn_reabrir_aprovacao_plaqueta_os ainda não disponível; usando fallback fn_limpar_descarte_plaqueta_os.');
+                            const { error: errLimpDesc } = await client.rpc('fn_limpar_descarte_plaqueta_os', { p_protocolo: protClean });
+                            if (errLimpDesc) {
+                                console.warn('⚠️ [corrigirPlaquetaOS] Erro ao limpar descarte anterior via RPC fn_limpar_descarte_plaqueta_os:', errLimpDesc);
+                            }
+                        } else {
+                            console.warn('⚠️ [corrigirPlaquetaOS] Erro ao reabrir aprovação via RPC fn_reabrir_aprovacao_plaqueta_os:', errReabrir);
+                        }
+                    }
+                } else {
+                    const { error: errLimpDesc } = await client.rpc('fn_limpar_descarte_plaqueta_os', { p_protocolo: protClean });
+                    if (errLimpDesc) {
+                        console.warn('⚠️ [corrigirPlaquetaOS] Erro ao limpar descarte anterior via RPC fn_limpar_descarte_plaqueta_os:', errLimpDesc);
+                    }
                 }
 
                 try {

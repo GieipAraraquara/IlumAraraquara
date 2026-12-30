@@ -1682,15 +1682,15 @@ class RelatorioController {
 
             const isHoras = item.unidade === 'H' || (item.descricao && item.descricao.toUpperCase().includes('ELETRICISTA'));
             const qtdFmt = isHoras ? item.quantidadeTotal.toFixed(2) : item.quantidadeTotal.toLocaleString('pt-BR');
-            const unitSemBdiFmt = item.valorUnitario > 0 ? formatCurrency(item.valorUnitario) : '<span class="text-slate-400">R$ 0,00</span>';
-            const unitComBdiFmt = item.valorUnitarioBdi > 0 ? formatCurrency(item.valorUnitarioBdi) : '<span class="text-slate-400">R$ 0,00</span>';
-            const totalComBdiFmt = item.valorTotalComBdi > 0 ? formatCurrency(item.valorTotalComBdi) : '<span class="text-slate-400">R$ 0,00</span>';
+            const unitSemBdiFmt = item.valorUnitario > 0 ? formatCurrency(item.valorUnitario) : '<span class="text-on-surface-variant/60">R$ 0,00</span>';
+            const unitComBdiFmt = item.valorUnitarioBdi > 0 ? formatCurrency(item.valorUnitarioBdi) : '<span class="text-on-surface-variant/60">R$ 0,00</span>';
+            const totalComBdiFmt = item.valorTotalComBdi > 0 ? formatCurrency(item.valorTotalComBdi) : '<span class="text-on-surface-variant/60">R$ 0,00</span>';
 
             somaFiltradaQtd += item.quantidadeTotal;
             somaFiltradaSemBdi += (item.valorTotalSemBdi || 0);
             somaFiltradaComBdi += (item.valorTotalComBdi || 0);
 
-            let badgeCategory = 'bg-blue-100 text-blue-800 border border-blue-200';
+            let badgeCategory = 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30';
             if (isHoras) badgeCategory = 'bg-purple-100 text-purple-900 border border-purple-300 font-bold';
 
             const protList = Array.from(item.protocolosSet).slice(0, 3).join(', ') + (item.protocolosSet.size > 3 ? ` ... (+${item.protocolosSet.size - 3})` : '');
@@ -1706,7 +1706,7 @@ class RelatorioController {
             } else {
                 const temMarca = Boolean(item.marca && item.marca !== 'PRÓPRIO');
                 itemDisplayHtml = `
-                    <div class="inline-flex ${temMarca ? 'items-start' : 'items-center'} gap-2 px-2.5 py-1.5 rounded-lg text-xs bg-surface-container-lowest text-slate-800 border border-outline-variant/70 shadow-2xs group-hover:border-purple-300 transition-colors max-w-full">
+                    <div class="inline-flex ${temMarca ? 'items-start' : 'items-center'} gap-2 px-2.5 py-1.5 rounded-lg text-xs bg-surface-container-lowest text-on-surface border border-outline-variant/70 shadow-2xs group-hover:border-purple-300 transition-colors max-w-full">
                         <span class="material-symbols-outlined text-secondary text-[16px] shrink-0 ${temMarca ? 'mt-0.5' : ''}">inventory_2</span>
                         <div class="flex flex-col items-start min-w-0 flex-1">
                             ${temMarca ? `
@@ -1714,7 +1714,7 @@ class RelatorioController {
                                     ${item.marca}
                                 </span>
                             ` : ''}
-                            <span class="font-semibold text-xs leading-snug text-slate-800 break-words">${item.descricao}</span>
+                            <span class="font-semibold text-xs leading-snug text-on-surface break-words">${item.descricao}</span>
                         </div>
                     </div>
                 `;
@@ -1725,14 +1725,14 @@ class RelatorioController {
                     ${itemDisplayHtml}
                 </td>
                 <td class="py-3 px-3 text-center font-bold text-xs uppercase whitespace-nowrap align-middle">
-                    <span class="px-2 py-0.5 rounded ${isHoras ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">
+                    <span class="px-2 py-0.5 rounded ${isHoras ? 'bg-purple-100 text-purple-800' : 'bg-surface-container-low text-on-surface-variant'}">
                         ${item.unidade}
                     </span>
                 </td>
                 <td class="py-3 px-3 text-right font-mono font-bold text-xs ${isHoras ? 'text-purple-700' : 'text-secondary'} whitespace-nowrap align-middle">
                     ${qtdFmt}
                 </td>
-                <td class="py-3 px-3 text-right font-mono text-xs text-slate-600 whitespace-nowrap align-middle">
+                <td class="py-3 px-3 text-right font-mono text-xs text-on-surface-variant whitespace-nowrap align-middle">
                     ${unitSemBdiFmt}
                 </td>
                 <td class="py-3 px-3 text-right font-mono font-bold text-xs text-purple-900 whitespace-nowrap align-middle">
@@ -1758,15 +1758,15 @@ class RelatorioController {
         // Renderiza linha de totais no tfoot
         if (tfoot) {
             tfoot.innerHTML = `
-                <tr class="text-slate-800 bg-slate-100/90 border-t-2 border-slate-300">
+                <tr class="text-on-surface bg-surface-container border-t-2 border-outline-variant">
                     <td class="py-3 px-4 uppercase tracking-wider font-bold text-xs">Totalização Geral (${filteredItems.length} itens)</td>
-                    <td class="py-3 px-3 text-center text-xs text-slate-500 font-normal">--</td>
+                    <td class="py-3 px-3 text-center text-xs text-on-surface-variant font-normal">--</td>
                     <td class="py-3 px-3 text-right font-mono font-bold text-xs text-secondary">${somaFiltradaQtd.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</td>
-                    <td class="py-3 px-3 text-right font-mono font-bold text-xs text-slate-700">${formatCurrency(somaFiltradaSemBdi)}</td>
+                    <td class="py-3 px-3 text-right font-mono font-bold text-xs text-on-surface-variant">${formatCurrency(somaFiltradaSemBdi)}</td>
                     <td class="py-3 px-3 text-right font-mono font-bold text-xs text-purple-900">--</td>
                     <td class="py-3 px-3 text-right font-mono font-bold text-xs text-emerald-800">${formatCurrency(somaFiltradaComBdi)}</td>
                     <td class="py-3 px-3 text-center font-bold text-xs">${medicaoData.totalOSsMedidas} OS(s)</td>
-                    <td colspan="2" class="py-3 px-4 text-right text-[11px] text-slate-500 font-medium">BDI do Contrato: 21,50% incluso</td>
+                    <td colspan="2" class="py-3 px-4 text-right text-[11px] text-on-surface-variant font-medium">BDI do Contrato: 21,50% incluso</td>
                 </tr>
             `;
         }
@@ -2086,9 +2086,11 @@ class RelatorioController {
             const el = document.getElementById(id);
             if (el) {
                 el.classList.add('hidden');
+                el.classList.remove('mobile-dropdown-sheet');
                 el.style.display = 'none';
             }
         });
+        window.MobileTableCards?.closeDropdownBackdrop?.();
     }
 
     openFloatingDropdown(triggerBtn, dropdownEl, alignRight = false) {
@@ -2102,6 +2104,26 @@ class RelatorioController {
         this.closeAllMedicaoFilterDropdowns();
 
         if (isCurrentlyHidden) {
+            if (window.MobileTableCards && typeof window.MobileTableCards.openDropdownMobileAware === 'function') {
+                window.MobileTableCards.openDropdownMobileAware(triggerBtn, dropdownEl, {
+                    alignRight,
+                    onClose: () => this.closeAllMedicaoFilterDropdowns()
+                });
+                return;
+            }
+
+            if (window.innerWidth < 768) {
+                dropdownEl.classList.add('mobile-dropdown-sheet');
+                dropdownEl.style.top = '';
+                dropdownEl.style.left = '';
+                dropdownEl.style.right = '';
+                dropdownEl.style.zIndex = '99999';
+                dropdownEl.style.display = 'block';
+                dropdownEl.classList.remove('hidden');
+                return;
+            }
+
+            dropdownEl.classList.remove('mobile-dropdown-sheet');
             dropdownEl.style.position = 'fixed';
             dropdownEl.style.zIndex = '99999';
             dropdownEl.style.display = 'block';
@@ -2436,9 +2458,9 @@ class RelatorioController {
             };
 
             const stNorm = os.normalizedStatus;
-            let badgeSt = 'bg-blue-100 text-blue-800 border-blue-200';
+            let badgeSt = 'bg-secondary-fixed text-on-secondary-fixed-variant border-secondary/30';
             if (stNorm === 'concluida') badgeSt = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-            else if (stNorm === 'cancelada' || stNorm === 'rejeitada') badgeSt = 'bg-rose-100 text-rose-800 border-rose-200';
+            else if (stNorm === 'cancelada' || stNorm === 'rejeitada') badgeSt = 'bg-error-container text-on-error-container border-error/25';
             else if (stNorm === 'pendente') badgeSt = 'bg-amber-100 text-amber-800 border-amber-200';
 
             // Isolamento da quantidade de insumos por item em destaque
@@ -2452,9 +2474,9 @@ class RelatorioController {
                     `;
                 } else {
                     return `
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-surface-container-lowest text-slate-800 border border-outline-variant/70 shadow-2xs group-hover:border-purple-300 transition-colors">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-surface-container-lowest text-on-surface border border-outline-variant/70 shadow-2xs group-hover:border-purple-300 transition-colors">
                             <span class="px-1.5 py-0.5 rounded bg-purple-700 text-white font-mono font-bold text-[11px] shadow-xs shrink-0">${m.quantidade}x</span>
-                            <span class="font-semibold text-xs leading-tight text-slate-800">${m.descricao}</span>
+                            <span class="font-semibold text-xs leading-tight text-on-surface">${m.descricao}</span>
                             ${m.marca && m.marca !== 'PRÓPRIO' ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-purple-100 text-purple-800 border border-purple-200 rounded shrink-0">${m.marca}</span>` : ''}
                         </div>
                     `;
@@ -2497,7 +2519,7 @@ class RelatorioController {
                 `;
             }
             if (os.problema) {
-                enderecoHtml += `<div class="text-[10px] text-slate-500 break-words leading-tight pl-6 mt-1" title="${os.problema}">${os.problema}</div>`;
+                enderecoHtml += `<div class="text-[10px] text-on-surface-variant break-words leading-tight pl-6 mt-1" title="${os.problema}">${os.problema}</div>`;
             }
 
             tr.innerHTML = `
@@ -2928,6 +2950,7 @@ class RelatorioController {
     abrirModalFiltroArea() {
         const modal = document.getElementById('modal-filtro-area');
         if (!modal) return;
+        modal.classList.add('modal-mobile-fullscreen');
         modal.classList.remove('hidden');
 
         this.setupBairroAutocomplete();
@@ -2935,6 +2958,9 @@ class RelatorioController {
         setTimeout(() => {
             this.initAreaMap();
         }, 100);
+        setTimeout(() => {
+            try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+        }, 180);
     }
 
     fecharModalFiltroArea() {
@@ -3897,7 +3923,7 @@ class RelatorioController {
             itemDiv.innerHTML = `
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="material-symbols-outlined text-[16px] text-purple-600 shrink-0">inventory_2</span>
-                    <span class="truncate font-semibold text-slate-800 text-xs">${labelStr}</span>
+                    <span class="truncate font-semibold text-on-surface text-xs">${labelStr}</span>
                 </div>
                 ${dbMarca ? `<span class="text-[10px] font-mono font-bold uppercase bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded border border-purple-200 shrink-0">${dbMarca}</span>` : ''}
             `;
@@ -3981,13 +4007,13 @@ class RelatorioController {
             if (chamadosEnvolvidos.length === 0) {
                 tbodyProt.innerHTML = `
                     <tr>
-                        <td colspan="6" class="py-6 text-center text-slate-500 italic">Nenhum protocolo encontrado na memória local.</td>
+                        <td colspan="6" class="py-6 text-center text-on-surface-variant italic">Nenhum protocolo encontrado na memória local.</td>
                     </tr>
                 `;
             } else {
                 chamadosEnvolvidos.forEach(chamado => {
                     const tr = document.createElement('tr');
-                    tr.className = 'border-b border-slate-100 hover:bg-purple-50/60 transition-colors align-middle cursor-pointer group';
+                    tr.className = 'border-b border-outline-variant/40 hover:bg-purple-50/60 transition-colors align-middle cursor-pointer group';
                     
                     // Permite abrir os detalhes da OS ao clicar em qualquer lugar da linha (exceto checkbox e botões)
                     tr.onclick = (e) => {
@@ -3998,9 +4024,9 @@ class RelatorioController {
                     const isPraca = chamado.isPraca;
                     const stNorm = chamado.normalizedStatus;
 
-                    let badgeSt = 'bg-blue-100 text-blue-800 border-blue-200';
+                    let badgeSt = 'bg-secondary-fixed text-on-secondary-fixed-variant border-secondary/30';
                     if (stNorm === 'concluida') badgeSt = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                    else if (stNorm === 'cancelada' || stNorm === 'rejeitada') badgeSt = 'bg-rose-100 text-rose-800 border-rose-200';
+                    else if (stNorm === 'cancelada' || stNorm === 'rejeitada') badgeSt = 'bg-error-container text-on-error-container border-error/25';
                     else if (stNorm === 'pendente') badgeSt = 'bg-amber-100 text-amber-800 border-amber-200';
 
                     // Problema Encontrado com formatação e badge idêntico ao OSController
@@ -4010,15 +4036,15 @@ class RelatorioController {
                         : String(rawProblemText).trim();
                     const probLower = problemText.toLowerCase();
 
-                    let problemBgColor = 'bg-slate-100 text-slate-700 border border-slate-200';
+                    let problemBgColor = 'bg-surface-container-low text-on-surface-variant border border-outline-variant';
                     if (probLower.includes('queimada') || probLower.includes('apagada') || probLower.includes('intermitente') || probLower.includes('sem luz')) {
-                        problemBgColor = 'bg-[#fef3c7] text-[#92400e] border border-amber-200';
+                        problemBgColor = 'bg-warning-container text-on-warning-container border border-warning/30';
                     } else if (probLower.includes('acesa')) {
-                        problemBgColor = 'bg-[#dbeafe] text-[#1e40af] border border-blue-200';
+                        problemBgColor = 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30';
                     } else if (probLower.includes('quebrada') || probLower.includes('braço') || probLower.includes('braco') || probLower.includes('danificada')) {
-                        problemBgColor = 'bg-[#ffedd5] text-[#9a3412] border border-orange-200';
+                        problemBgColor = 'bg-orange-100 text-orange-800 border border-orange-200';
                     } else if (probLower.includes('nenhum')) {
-                        problemBgColor = 'bg-[#d1fae5] text-[#065f46] border border-emerald-200';
+                        problemBgColor = 'bg-success-container text-on-success-container border border-success/30';
                     }
 
                     // Calcula a quantidade deste item específico nesta OS
@@ -4046,12 +4072,12 @@ class RelatorioController {
                         <td class="py-2.5 px-3.5 text-center" onclick="event.stopPropagation()">
                             <input type="checkbox" class="chk-protocolo-lote rounded text-purple-700 focus:ring-purple-600 cursor-pointer" data-protocolo="${chamado.protocolo}" checked onchange="window.relatorioController.atualizarCheckboxSelecionarTodos()" />
                         </td>
-                        <td class="py-2.5 px-3.5 font-mono font-bold text-slate-800 group-hover:text-purple-700 transition-colors">
+                        <td class="py-2.5 px-3.5 font-mono font-bold text-on-surface group-hover:text-purple-700 transition-colors">
                             <span class="underline underline-offset-2 decoration-purple-300">${chamado.protocolo}</span>
                         </td>
                         <td class="py-2.5 px-3.5 whitespace-nowrap">
                             <div class="flex items-center gap-1.5">
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${isPraca ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${isPraca ? 'Praça' : 'Viária'}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${isPraca ? 'bg-purple-100 text-purple-800' : 'bg-surface-container-low text-on-surface-variant'}">${isPraca ? 'Praça' : 'Viária'}</span>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeSt}">${chamado.statusBadgeLabel || chamado.status}</span>
                             </div>
                         </td>
@@ -4060,7 +4086,7 @@ class RelatorioController {
                                 ${problemText}
                             </span>
                         </td>
-                        <td class="py-2.5 px-3.5 max-w-[220px] truncate text-slate-600 font-medium" title="${chamado.endereco}">
+                        <td class="py-2.5 px-3.5 max-w-[220px] truncate text-on-surface-variant font-medium" title="${chamado.endereco}">
                             ${chamado.endereco || 'Sem endereço'}
                         </td>
                         <td class="py-2.5 px-3.5 text-center font-mono font-bold text-purple-700">
@@ -4074,7 +4100,10 @@ class RelatorioController {
         }
 
         this.atualizarCheckboxSelecionarTodos();
-        if (modal) modal.classList.remove('hidden');
+        if (modal) {
+            modal.classList.add('modal-mobile-fullscreen');
+            modal.classList.remove('hidden');
+        }
     }
 
     fecharModalDetalhesMedicao() {

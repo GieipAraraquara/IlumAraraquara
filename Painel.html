@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <title>Dashboard - Luz Araraquara</title>
     
     <!-- Favicon & PWA Icons -->
@@ -16,25 +16,25 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=30"></script>
-    <script src="js/domain/ChamadoModel.js?v=62"></script>
-    <script src="js/repositories/ChamadosRepository.js?v=43"></script>
+    <script src="js/domain/ChamadoModel.js?v=63"></script>
+    <script src="js/repositories/ChamadosRepository.js?v=44"></script>
     <script src="js/repositories/LogsRepository.js?v=33"></script>
-    <script src="js/services/ChamadosService.js?v=36"></script>
+    <script src="js/services/ChamadosService.js?v=37"></script>
     <script src="js/services/MapService.js?v=75"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/services/ConfiguracoesService.js?v=4"></script>
-    <script src="js/utils/SmartSearchEngine.js?v=3"></script>
+    <script src="js/utils/SmartSearchEngine.js?v=4"></script>
     <script src="js/utils/confirmModal.js"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
-    <script src="js/components/SmartSearchBar.js?v=3"></script>
+    <script src="js/components/SmartSearchBar.js?v=4"></script>
     <script src="js/components/TermometroIluminacao.js?v=2"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
-    <script src="js/repositories/ProrrogacoesRepository.js?v=4"></script>
-    <script src="js/services/ProrrogacoesService.js?v=5"></script>
-    <script src="js/controllers/ProrrogacoesController.js?v=7"></script>
-    <script src="js/controllers/OSController.js?v=1"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css" />
+    <script src="js/repositories/ProrrogacoesRepository.js?v=5"></script>
+    <script src="js/services/ProrrogacoesService.js?v=6"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=8"></script>
+    <script src="js/controllers/OSController.js?v=2"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
     <script src="sidebar.js?v=33"></script>
     <script src="header.js?v=4"></script>
     
@@ -49,102 +49,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     
     <style>
-        select, select.problem-select {
-            background-image: none !important;
-            -webkit-appearance: none !important;
-            appearance: none !important;
-        }
-        .material-symbols-outlined {
-            font-family: 'Material Symbols Outlined' !important;
-            font-weight: normal;
-            font-style: normal;
-            font-size: 24px;
-            line-height: 1;
-            letter-spacing: normal;
-            text-transform: none;
-            display: inline-block;
-            white-space: nowrap;
-            word-wrap: normal;
-            direction: ltr;
-            -webkit-font-feature-settings: 'liga' 1;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            font-feature-settings: 'liga' 1;
-            text-rendering: optimizeLegibility;
-        }
-        .material-symbols-outlined.text-\[9px\], .material-symbols-outlined[class*="text-[9px]"] { font-size: 9px !important; }
-        .material-symbols-outlined.text-\[10px\], .material-symbols-outlined[class*="text-[10px]"] { font-size: 10px !important; }
-        .material-symbols-outlined.text-\[11px\], .material-symbols-outlined[class*="text-[11px]"] { font-size: 11px !important; }
-        .material-symbols-outlined.text-\[12px\], .material-symbols-outlined[class*="text-[12px]"] { font-size: 12px !important; }
-        .material-symbols-outlined.text-\[13px\], .material-symbols-outlined[class*="text-[13px]"] { font-size: 13px !important; }
-        .material-symbols-outlined.text-\[14px\], .material-symbols-outlined[class*="text-[14px]"] { font-size: 14px !important; }
-        .material-symbols-outlined.text-\[15px\], .material-symbols-outlined[class*="text-[15px]"] { font-size: 15px !important; }
-        .material-symbols-outlined.text-\[16px\], .material-symbols-outlined[class*="text-[16px]"] { font-size: 16px !important; }
-        .material-symbols-outlined.text-\[17px\], .material-symbols-outlined[class*="text-[17px]"] { font-size: 17px !important; }
-        .material-symbols-outlined.text-\[18px\], .material-symbols-outlined[class*="text-[18px]"] { font-size: 18px !important; }
-        .material-symbols-outlined.text-\[20px\], .material-symbols-outlined[class*="text-[20px]"] { font-size: 20px !important; }
-        .material-symbols-outlined.text-\[22px\], .material-symbols-outlined[class*="text-[22px]"] { font-size: 22px !important; }
-        .material-symbols-outlined.text-\[24px\], .material-symbols-outlined[class*="text-[24px]"] { font-size: 24px !important; }
         html, body {
             overflow-x: hidden !important;
             max-width: 100vw !important;
         }
         #main-content {
             overflow-x: hidden !important;
-        }
-        /* Sidebar collapse mechanics */
-        .sidebar-collapsed #sidebar { width: 80px; }
-        .sidebar-collapsed #top-header { width: calc(100% - 80px); left: 80px; margin-left: 0; }
-        .sidebar-collapsed #main-content { margin-left: 80px; width: calc(100% - 80px); }
-        .sidebar-collapsed .sidebar-text { display: none; }
-        .sidebar-collapsed .sidebar-px { padding-left: 0.75rem; padding-right: 0.75rem; justify-content: center; }
-        .sidebar-collapsed .sidebar-profile-info { display: none; }
-        
-        /* Fixed Resizer CSS */
-        .resizer {
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 12px; /* Área clicável maior */
-            cursor: col-resize;
-            user-select: none;
-            height: 100%;
-            z-index: 10;
-            transform: translateX(50%); /* Centraliza o puxador em cima da borda */
-            display: flex;
-            justify-content: center;
-        }
-        
-        /* Pseudo-elemento para desenhar a linha azul sem afetar o layout com borders */
-        .resizer::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            width: 2px;
-            height: 100%;
-            background-color: transparent;
-            transition: background-color 0.2s ease;
-        }
-
-        .resizer:hover::after,
-        .resizer.resizing::after {
-            background-color: #0051d5; /* Azul Secundário */
-        }
-
-        /* Mapbox GL Marker Precision Fix: previne que transitions ou transforms CSS atrasem/desloquem a posição do marcador no zoom */
-        .mapboxgl-marker {
-            transition: none !important;
-            will-change: transform;
-        }
-        .mapboxgl-marker,
-        .mapboxgl-marker * {
-            transition: none !important;
-            animation: none !important;
-        }
-        .marker-anchor-center {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
         }
         body {
             background-color: #fcf8fa;
@@ -177,10 +87,10 @@
 
     <div class="flex justify-between items-end mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
         <div>
-            <h2 class="font-headline-md text-headline-md text-on-surface mb-2">Visão Geral do Painel</h2>
+            <h1 class="page-title mb-2">Visão Geral do Painel</h1>
             <p class="font-body-md text-body-md text-on-surface-variant">Status em tempo real das operações de serviço</p>
         </div>
-        <button onclick="abrirModalNovaOS()" class="bg-secondary text-white px-4 py-2.5 rounded-xl font-label-md text-label-md font-semibold flex items-center gap-2 hover:bg-secondary-container hover:text-on-secondary-container transition-all shadow-sm active:scale-95 cursor-pointer">
+        <button onclick="abrirModalNovaOS()" class="bg-secondary text-on-secondary px-4 py-2.5 rounded-xl font-label-md text-label-md font-semibold flex items-center gap-2 hover:bg-secondary-container hover:text-on-secondary-container transition-all shadow-sm active:scale-95 cursor-pointer">
             <span class="material-symbols-outlined text-[20px]">add</span>
             <span>Nova Ordem de Serviço</span>
         </button>
@@ -191,7 +101,7 @@
         <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]">
             <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Total de OS</div>
             <div class="font-headline-lg text-headline-lg text-secondary overflow-visible"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div>
-            <div class="flex items-center gap-1 mt-2 text-[#059669]"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+12% vs mês anterior</span></div>
+            <div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+12% vs mês anterior</span></div>
         </div>
         <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:300ms]">
             <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Em Aberto</div>
@@ -200,13 +110,13 @@
         </div>
         <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]">
             <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Concluídas</div>
-            <div class="font-headline-lg text-headline-lg text-[#059669] overflow-visible"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div>
+            <div class="font-headline-lg text-headline-lg text-success overflow-visible"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div>
             <div class="flex items-center gap-1 mt-2 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="font-label-sm text-label-sm"><div class="h-3.5 w-28 bg-surface-container-high animate-pulse rounded inline-block"></div></span></div>
         </div>
         <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]">
             <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Tempo Médio de Resolução</div>
             <div class="font-headline-lg text-headline-lg text-secondary overflow-visible"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div>
-            <div class="flex items-center gap-1 mt-2 text-[#059669]"><span class="material-symbols-outlined text-[16px]">trending_down</span><span class="font-label-sm text-label-sm">-0.5 dias vs mês anterior</span></div>
+            <div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_down</span><span class="font-label-sm text-label-sm">-0.5 dias vs mês anterior</span></div>
         </div>
     </div>
 
@@ -216,17 +126,17 @@
     <!-- Tabela Nova: Pedidos de Prorrogação / Justificativa -->
     <div id="container-pedidos-prorrogacao" class="hidden grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto mb-card-gap opacity-0 animate-fade-in-up [animation-delay:525ms]">
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden">
-            <div class="px-5 py-4 border-b border-outline-variant bg-[#F8FAFC]/80 flex justify-between items-center flex-wrap gap-2">
+            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center flex-wrap gap-2">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-indigo-600 text-[20px]">more_time</span>
                     <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Pedidos de Prorrogação / Justificativa</h3>
                     <span id="badge-count-prorrogacoes" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">0</span>
                 </div>
             </div>
-            <div class="w-full overflow-x-auto">
+            <div class="w-full overflow-x-auto table-responsive-scroll">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant">
                             <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Escopo / Protocolos</th>
                             <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Solicitado em</th>
                             <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Motivo & Prazo</th>
@@ -243,7 +153,7 @@
     <!-- Tabela Nova: Pendentes para aprovação -->
     <div id="container-pendentes-aprovacao" class="hidden grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto mb-card-gap opacity-0 animate-fade-in-up [animation-delay:550ms]">
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden">
-            <div class="px-5 py-4 border-b border-outline-variant bg-[#F8FAFC]/80 flex justify-between items-center flex-wrap gap-2">
+            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center flex-wrap gap-2">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-amber-600 text-[20px]">pending_actions</span>
                     <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Pendentes para aprovação</h3>
@@ -261,10 +171,10 @@
                 </div>
             </div>
             
-            <div class="w-full min-h-[120px]">
-                <table class="w-full text-left border-collapse table-fixed max-w-full" id="pendentes-os-table">
+            <div class="w-full min-h-[120px] table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                <table class="w-full text-left border-collapse table-fixed max-w-full table-sticky-first" id="pendentes-os-table">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant z-20 relative">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant z-20 relative">
                             <!-- Checkbox de Rota (Oculto por padrão, ativado via modo rota) -->
                             <th class="th-checkbox-rota hidden py-3 px-2 w-[44px] min-w-[44px] text-center align-middle" data-col="chk">
                                 <input type="checkbox" id="chk-rota-painel-all-pendentes" onchange="window.toggleSelecionarTodasRotaPainel(this, 'pendentes')" class="w-4 h-4 text-emerald-600 rounded border-outline-variant focus:ring-emerald-500 cursor-pointer" title="Marcar/Desmarcar todas visíveis" />
@@ -340,7 +250,7 @@
 
     <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:600ms]">
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden">
-            <div class="px-5 py-4 border-b border-outline-variant bg-[#F8FAFC]/80 flex justify-between items-center">
+            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Ordens de Serviço Recentes</h3>
                 <div class="flex items-center gap-2">
                     <button type="button" class="btn-toggle-modo-rota-painel inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold border transition-all cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-emerald-500/15 hover:text-emerald-700 hover:border-emerald-500/40 active:scale-95 shadow-sm" onclick="window.toggleModoRotaPainel()" title="Ativar seleção de OSs para criar uma rota no mapa">
@@ -351,10 +261,10 @@
             </div>
             <div id="smart-filter-summary" class="hidden px-5 py-2.5 border-b border-outline-variant bg-secondary/[0.04]"></div>
             
-            <div class="w-full min-h-[300px]">
-                <table class="w-full text-left border-collapse table-fixed max-w-full" id="os-table">
+            <div class="w-full min-h-[300px] table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                <table class="w-full text-left border-collapse table-fixed max-w-full table-sticky-first" id="os-table">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant z-20 relative">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant z-20 relative">
                             <!-- Checkbox de Rota (Oculto por padrão, ativado via modo rota) -->
                             <th class="th-checkbox-rota hidden py-3 px-2 w-[44px] min-w-[44px] text-center align-middle" data-col="chk">
                                 <input type="checkbox" id="chk-rota-painel-all-os" onchange="window.toggleSelecionarTodasRotaPainel(this, 'os')" class="w-4 h-4 text-emerald-600 rounded border-outline-variant focus:ring-emerald-500 cursor-pointer" title="Marcar/Desmarcar todas visíveis" />
@@ -649,7 +559,7 @@
 </main>
 
 <!-- Modal de Confirmação de Ação em Status (Com Fundo Desfocado) -->
-<div id="confirm-modal" class="fixed inset-0 z-[80000] hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300">
+<div id="confirm-modal" class="modal-mobile-sheet fixed inset-0 z-[80000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-md w-full p-6 text-on-surface transform transition-all duration-300 scale-95 opacity-0" id="confirm-modal-box">
         <div class="flex items-start gap-4">
             <div id="modal-icon-bg" class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-700">
@@ -739,7 +649,7 @@
 </div>
 
 <!-- Modal de Abertura de Nova Ordem de Serviço -->
-<div id="modal-abertura-os" class="fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300">
+<div id="modal-abertura-os" class="modal-mobile-fullscreen fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modal-abertura-os-box" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full h-[92vh] max-h-[850px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
             <div class="flex items-center gap-3">
@@ -755,60 +665,60 @@
                 <span class="material-symbols-outlined text-[22px]">close</span>
             </button>
         </div>
-        <div class="flex-1 min-h-0 w-full h-full bg-slate-50 relative overflow-y-auto">
+        <div class="flex-1 min-h-0 w-full h-full bg-surface-container-low relative overflow-y-auto">
             <iframe id="iframe-abertura-os" src="Abrir.html" class="w-full h-full border-0"></iframe>
         </div>
     </div>
 </div>
 
 <!-- Modal de Visualização do Ponto no Mapbox -->
-<div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-    <div id="modal-mapa-ponto-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
+<div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="modal-mobile-fullscreen fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+    <div id="modal-mapa-ponto-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header do Modal (Sólido, não transparente) -->
-        <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0 gap-2">
+        <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-outline-variant bg-surface-container-low flex-shrink-0 gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center flex-shrink-0">
                     <span class="material-symbols-outlined text-[20px] sm:text-[24px]">location_on</span>
                 </div>
                 <div class="min-w-0">
-                    <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-slate-900 truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
+                    <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-on-surface truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
                 </div>
             </div>
 
             <!-- Ações do Cabeçalho: Botões Waze / Google Maps e Fechar -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 active:scale-95 transition-all cursor-pointer">
-                    <span class="material-symbols-outlined text-[16px] text-blue-600">map</span>
+                <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-secondary-fixed/60 text-on-secondary-fixed-variant hover:bg-secondary-fixed border border-secondary/30 active:scale-95 transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-secondary">map</span>
                     <span class="text-[11px] sm:text-xs">Maps</span>
                 </a>
                 <a id="modal-mapa-btn-waze" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('waze', event)" target="_blank" title="Navegar via Waze" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 active:scale-95 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[16px] text-cyan-600">navigation</span>
                     <span class="text-[11px] sm:text-xs">Waze</span>
                 </a>
-                <button onclick="window.closeMapaPontoModal()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
+                <button onclick="window.closeMapaPontoModal()" class="text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
                     <span class="material-symbols-outlined text-[20px] sm:text-[22px]">close</span>
                 </button>
             </div>
         </div>
         
         <!-- Canvas do Mapa & Card Informativo Flutuante -->
-        <div class="flex-1 min-h-0 w-full relative bg-slate-100 overflow-hidden">
+        <div class="flex-1 min-h-0 w-full relative bg-surface-container-low overflow-hidden">
             <div id="mapa-ponto-canvas" class="w-full h-full"></div>
 
             <!-- Card Informativo Glassmorphism (Localização, Plaqueta, Problema) -->
-            <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur-md border border-slate-200 p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-slate-800">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span class="font-bold text-slate-900 flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[16px] text-blue-600">pin_drop</span>
+            <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-on-surface">
+                <div class="flex items-center justify-between border-b border-outline-variant/50 pb-2">
+                    <span class="font-bold text-on-surface flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">pin_drop</span>
                         <span>Detalhes da Localização</span>
                     </span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200" id="modal-mapa-card-tipo">Endereço</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-secondary-fixed/60 text-on-secondary-fixed-variant border border-secondary/30" id="modal-mapa-card-tipo">Endereço</span>
                 </div>
                 <div class="space-y-1.5">
-                    <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-slate-700 font-medium">---</span></p>
-                    <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-slate-700 font-medium">---</span></p>
-                    <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-slate-700 font-medium">---</span></p>
-                    <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-blue-600 font-bold">---</span></p>
+                    <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-on-surface-variant font-medium">---</span></p>
+                    <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-on-surface-variant font-medium">---</span></p>
+                    <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-on-surface-variant font-medium">---</span></p>
+                    <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-secondary font-bold">---</span></p>
                 </div>
             </div>
         </div>
@@ -816,59 +726,59 @@
 </div>
 
 <!-- Modal de Visualização de Todos os Pontos das OS Pendentes de Aprovação no Mapbox -->
-<div id="modal-mapa-pendentes-aprovacao" onclick="if (event.target === this) window.fecharMapaPendentesAprovacaoModal()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-    <div id="modal-mapa-pendentes-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-6xl w-full h-[92vh] max-h-[850px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
+<div id="modal-mapa-pendentes-aprovacao" onclick="if (event.target === this) window.fecharMapaPendentesAprovacaoModal()" class="modal-mobile-fullscreen fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+    <div id="modal-mapa-pendentes-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-6xl w-full h-[92vh] max-h-[850px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header -->
-        <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex-shrink-0">
-            <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between flex-wrap gap-2 px-3 sm:px-6 py-3.5 border-b border-outline-variant bg-surface-container-low flex-shrink-0">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
                 <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
                     <span class="material-symbols-outlined text-[24px]">pending_actions</span>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900" id="modal-mapa-pendentes-titulo">Mapa de OS Pendentes para Aprovação</h3>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-base sm:text-lg font-bold text-on-surface truncate" id="modal-mapa-pendentes-titulo">Mapa de OS Pendentes para Aprovação</h3>
                         <span id="modal-mapa-pendentes-badge-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">0 pontos</span>
                     </div>
-                    <p class="text-xs text-slate-500 font-medium truncate max-w-xl mt-0.5" id="modal-mapa-pendentes-subtitulo">Exibindo os pontos de localização de todas as Ordens de Serviço aguardando aprovação.</p>
+                    <p class="text-xs text-on-surface-variant font-medium truncate max-w-xl mt-0.5" id="modal-mapa-pendentes-subtitulo">Exibindo os pontos de localização de todas as Ordens de Serviço aguardando aprovação.</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="window.centralizarMapaPendentes()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-all cursor-pointer" title="Ajustar zoom para abranger todos os pontos">
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button" onclick="window.centralizarMapaPendentes()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-secondary-fixed/60 text-on-secondary-fixed-variant hover:bg-secondary-fixed border border-secondary/30 transition-all cursor-pointer" title="Ajustar zoom para abranger todos os pontos">
                     <span class="material-symbols-outlined text-[16px]">center_focus_strong</span>
                     <span>Centralizar Todas</span>
                 </button>
-                <button type="button" onclick="window.fecharMapaPendentesAprovacaoModal()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-1" title="Fechar (Esc)">
+                <button type="button" onclick="window.fecharMapaPendentesAprovacaoModal()" class="text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 p-1.5 min-w-[40px] min-h-[40px] rounded-full transition-colors cursor-pointer flex items-center justify-center ml-1" title="Fechar (Esc)">
                     <span class="material-symbols-outlined text-[22px]">close</span>
                 </button>
             </div>
         </div>
 
         <!-- Canvas do Mapa -->
-        <div class="flex-1 min-h-0 w-full relative bg-slate-100 overflow-hidden">
+        <div class="flex-1 min-h-0 w-full relative bg-surface-container-low overflow-hidden">
             <div id="mapa-pendentes-canvas" class="w-full h-full min-h-[400px]"></div>
 
             <!-- Legend Overlay -->
-            <div class="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md border border-slate-200 p-3.5 rounded-xl shadow-lg text-xs space-y-2 z-10 text-slate-800 max-w-sm">
-                <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+            <div class="absolute bottom-4 left-4 bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant p-3.5 rounded-xl shadow-lg text-xs space-y-2 z-10 text-on-surface max-w-sm">
+                <div class="font-bold text-on-surface text-xs flex items-center gap-1.5 border-b border-outline-variant pb-1.5">
                     <span class="material-symbols-outlined text-[16px] text-amber-600">info</span>
                     <span>Legenda de Cores & Vínculos</span>
                 </div>
                 <div class="space-y-1.5 text-[11px]">
                     <div class="flex items-center gap-2">
-                        <span class="w-3.5 h-3.5 rounded-full bg-amber-500 border-2 border-white shadow-xs flex-shrink-0"></span>
+                        <span class="w-3.5 h-3.5 rounded-full bg-amber-500 border-2 border-on-primary shadow-xs flex-shrink-0"></span>
                         <span class="font-semibold text-amber-900">OS Pendente de Aprovação</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-3.5 h-3.5 rounded-full bg-indigo-600 border-2 border-white shadow-xs flex-shrink-0"></span>
+                        <span class="w-3.5 h-3.5 rounded-full bg-special border-2 border-on-primary shadow-xs flex-shrink-0"></span>
                         <span class="font-semibold text-indigo-900">OS Motivo / Duplicata Vinculada</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-6 h-0.5 border-b-2 border-dashed border-indigo-600 flex-shrink-0"></span>
-                        <span class="text-slate-600">Linha de vínculo com distância entre pontos</span>
+                        <span class="w-6 h-0.5 border-b-2 border-dashed border-special flex-shrink-0"></span>
+                        <span class="text-on-surface-variant">Linha de vínculo com distância entre pontos</span>
                     </div>
                 </div>
-                <p class="text-[10.5px] text-slate-500 pt-1 border-t border-slate-100 leading-tight">
+                <p class="text-[10.5px] text-on-surface-variant pt-1 border-t border-outline-variant/50 leading-tight">
                     Clique nos marcadores para detalhes completos ou nos botões de navegação e aprovação rápida.
                 </p>
             </div>
@@ -877,24 +787,24 @@
 </div>
 
 <!-- Modal Detalhes OS Auditoria/Painel -->
-<div id="modalDetalhesOSAuditoria" style="z-index: 65000;" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+<div id="modalDetalhesOSAuditoria" style="z-index: 65000;" onclick="if (event.target === this) fecharDetalhesOSModal()" class="modal-mobile-fullscreen fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modalDetalhesOSBox" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header -->
-        <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
-            <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between gap-2 px-3 sm:px-6 py-3 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
                 <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center flex-shrink-0">
                     <span class="material-symbols-outlined text-[24px]">assignment</span>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="detalheModalProtocolo">Protocolo #---</h3>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface truncate" id="detalheModalProtocolo">Protocolo #---</h3>
                         <span id="detalheModalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Concluída</span>
-                        <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Auditoria Pendente</span>
+                        <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant">Auditoria Pendente</span>
                     </div>
                     <p class="font-label-sm text-label-sm text-on-surface-variant truncate max-w-md mt-0.5" id="detalheModalDataSub">Abertura: --/--/---- | Conclusão: --/--/----</p>
                 </div>
             </div>
-            <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
+            <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 min-w-[40px] min-h-[40px] flex-shrink-0 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
                 <span class="material-symbols-outlined text-[22px]">close</span>
             </button>
         </div>
@@ -918,7 +828,7 @@
 <!-- Modal Galeria de Fotos Cloudinary carregado via js/utils/galeriaFotosModal.js -->
 
 <!-- Modal Analisar Prorrogação (Gestor) -->
-<div id="modalAnalisarProrrogacao" style="z-index: 62000;" onclick="if (event.target === this) window.prorrogacoesController.fecharModalAnalise()" class="fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
+<div id="modalAnalisarProrrogacao" style="z-index: 62000;" onclick="if (event.target === this) window.prorrogacoesController.fecharModalAnalise()" class="modal-mobile-fullscreen fixed inset-0 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md">
     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface">
         <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70">
             <div>
@@ -977,14 +887,6 @@
     };
 
     // abrirGaleriaFotosModal / fecharGaleriaFotosModal / navegarGaleriaFotos carregados via js/utils/galeriaFotosModal.js
-
-    document.addEventListener('keydown', (e) => {
-        const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
-        const modalDetalhes = document.getElementById('modalDetalhesOSAuditoria');
-        if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && (modalGaleria ? modalGaleria.classList.contains('hidden') : true)) {
-            if (e.key === 'Escape') window.fecharDetalhesOSModal();
-        }
-    });
 </script>
 
 <script>
@@ -1084,7 +986,7 @@
 
         showConfirmModal({
             title: 'Cancelar Ordem de Serviço',
-            message: `Deseja realmente cancelar o protocolo <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-slate-700 font-semibold">Cancelada</strong>.`,
+            message: `Deseja realmente cancelar o protocolo <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-on-surface-variant font-semibold">Cancelada</strong>.`,
             icon: 'close',
             iconBgClass: 'bg-rose-100 text-rose-700',
             confirmBtnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
@@ -1137,8 +1039,8 @@
             title: 'Reverter OS',
             message: `Deseja reverter a ordem de serviço <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status voltará para <strong class="text-error font-semibold">Em aberto</strong>.`,
             icon: 'undo',
-            iconBgClass: 'bg-blue-100 text-blue-700',
-            confirmBtnClass: 'bg-blue-600 hover:bg-blue-700 text-white',
+            iconBgClass: 'bg-secondary-fixed text-on-secondary-fixed-variant',
+            confirmBtnClass: 'bg-secondary hover:bg-secondary-container text-on-secondary',
             confirmText: 'Reverter',
             requireJustification: true,
             onConfirm: async (justification) => {
@@ -1191,25 +1093,25 @@
 <script>
     // Problem Select Color Updater
     window.updateProblemColor = function(select) {
-        select.classList.remove('bg-[#fef3c7]', 'text-[#92400e]', 'bg-[#dbeafe]', 'text-[#1e40af]', 'bg-[#ffedd5]', 'text-[#9a3412]', 'bg-[#f3f4f6]', 'text-[#374151]', 'bg-surface-container-high', 'text-on-surface');
+        select.classList.remove('bg-warning-container', 'text-on-warning-container', 'bg-secondary-fixed', 'text-on-secondary-fixed-variant', 'bg-orange-100', 'text-orange-800', 'bg-surface-container-high', 'text-on-surface-variant', 'text-on-surface');
         if (select.value === 'lampada-queimada') {
-            select.classList.add('bg-[#fef3c7]', 'text-[#92400e]');
+            select.classList.add('bg-warning-container', 'text-on-warning-container');
         } else if (select.value === 'acesa-dia') {
-            select.classList.add('bg-[#dbeafe]', 'text-[#1e40af]');
+            select.classList.add('bg-secondary-fixed', 'text-on-secondary-fixed-variant');
         } else if (select.value === 'lampada-quebrada') {
-            select.classList.add('bg-[#ffedd5]', 'text-[#9a3412]');
+            select.classList.add('bg-orange-100', 'text-orange-800');
         } else if (select.value === 'outro') {
-            select.classList.add('bg-[#f3f4f6]', 'text-[#374151]');
+            select.classList.add('bg-surface-container-high', 'text-on-surface-variant');
         }
     };
 
     // Status Select Color Updater
     window.updateSelectColor = function(select) {
-        select.classList.remove('bg-error-container', 'text-on-error-container', 'bg-[#dcfce7]', 'text-[#166534]', 'bg-surface-container-high', 'text-on-surface');
+        select.classList.remove('bg-error-container', 'text-on-error-container', 'bg-success-container', 'text-on-success-container', 'bg-surface-container-high', 'text-on-surface');
         if (select.value === 'aberto') {
             select.classList.add('bg-error-container', 'text-on-error-container');
         } else if (select.value === 'concluida') {
-            select.classList.add('bg-[#dcfce7]', 'text-[#166534]');
+            select.classList.add('bg-success-container', 'text-on-success-container');
         } else if (select.value === 'pendente') {
             select.classList.add('bg-surface-container-high', 'text-on-surface');
         }
@@ -1464,9 +1366,11 @@
             ].forEach(d => {
                 if (d) {
                     d.classList.add('hidden');
+                    d.classList.remove('mobile-dropdown-sheet');
                     d.style.display = 'none';
                 }
             });
+            window.MobileTableCards?.closeDropdownBackdrop?.();
         }
 
         function openFloatingDropdown(triggerBtn, dropdownEl, alignRight = false) {
@@ -1482,29 +1386,47 @@
             closeAllFilterDropdowns();
 
             if (isCurrentlyHidden) {
-                dropdownEl.style.position = 'fixed';
-                dropdownEl.style.zIndex = '99999';
-                dropdownEl.style.display = 'block';
-                dropdownEl.classList.remove('hidden');
-
-                const rect = triggerBtn.getBoundingClientRect();
-                const dropdownHeight = dropdownEl.offsetHeight || 300;
-                const spaceBelow = window.innerHeight - rect.bottom;
-                const spaceAbove = rect.top;
-
-                // Auto vertical flip positioning if not enough space below
-                if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
-                    dropdownEl.style.top = `${Math.max(12, rect.top - dropdownHeight - 4)}px`;
+                if (window.MobileTableCards && typeof window.MobileTableCards.openDropdownMobileAware === 'function') {
+                    window.MobileTableCards.openDropdownMobileAware(triggerBtn, dropdownEl, {
+                        alignRight,
+                        onClose: closeAllFilterDropdowns
+                    });
+                } else if (window.innerWidth < 768) {
+                    dropdownEl.classList.add('mobile-dropdown-sheet');
+                    dropdownEl.classList.remove('hidden');
+                    dropdownEl.style.position = 'fixed';
+                    dropdownEl.style.zIndex = '99999';
+                    dropdownEl.style.display = 'block';
+                    dropdownEl.style.top = '';
+                    dropdownEl.style.left = '';
+                    dropdownEl.style.right = '';
+                    dropdownEl.style.bottom = '';
                 } else {
-                    dropdownEl.style.top = `${rect.bottom + 4}px`;
-                }
+                    dropdownEl.classList.remove('mobile-dropdown-sheet');
+                    dropdownEl.style.position = 'fixed';
+                    dropdownEl.style.zIndex = '99999';
+                    dropdownEl.style.display = 'block';
+                    dropdownEl.classList.remove('hidden');
 
-                if (alignRight) {
-                    dropdownEl.style.left = 'auto';
-                    dropdownEl.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
-                } else {
-                    dropdownEl.style.left = `${Math.max(12, rect.left)}px`;
-                    dropdownEl.style.right = 'auto';
+                    const rect = triggerBtn.getBoundingClientRect();
+                    const dropdownHeight = dropdownEl.offsetHeight || 300;
+                    const spaceBelow = window.innerHeight - rect.bottom;
+                    const spaceAbove = rect.top;
+
+                    // Auto vertical flip positioning if not enough space below
+                    if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
+                        dropdownEl.style.top = `${Math.max(12, rect.top - dropdownHeight - 4)}px`;
+                    } else {
+                        dropdownEl.style.top = `${rect.bottom + 4}px`;
+                    }
+
+                    if (alignRight) {
+                        dropdownEl.style.left = 'auto';
+                        dropdownEl.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
+                    } else {
+                        dropdownEl.style.left = `${Math.max(12, rect.left)}px`;
+                        dropdownEl.style.right = 'auto';
+                    }
                 }
 
                 if (dropdownEl.id === 'protocol-filter-dropdown') {
@@ -1517,19 +1439,31 @@
         document.addEventListener('click', (e) => {
             if (dateDropdown && !dateDropdown.contains(e.target) && !dateTrigger?.contains(e.target) && !pendentesDateTrigger?.contains(e.target)) {
                 dateDropdown.classList.add('hidden');
+                dateDropdown.classList.remove('mobile-dropdown-sheet');
                 dateDropdown.style.display = 'none';
             }
             if (protocolDropdown && !protocolDropdown.contains(e.target) && !protocolTrigger?.contains(e.target) && !pendentesProtocolTrigger?.contains(e.target)) {
                 protocolDropdown.classList.add('hidden');
+                protocolDropdown.classList.remove('mobile-dropdown-sheet');
                 protocolDropdown.style.display = 'none';
             }
             if (statusDropdown && !statusDropdown.contains(e.target) && !statusTrigger?.contains(e.target) && !pendentesStatusTrigger?.contains(e.target)) {
                 statusDropdown.classList.add('hidden');
+                statusDropdown.classList.remove('mobile-dropdown-sheet');
                 statusDropdown.style.display = 'none';
             }
             if (problemDropdown && !problemDropdown.contains(e.target) && !problemTrigger?.contains(e.target) && !pendentesProblemTrigger?.contains(e.target)) {
                 problemDropdown.classList.add('hidden');
+                problemDropdown.classList.remove('mobile-dropdown-sheet');
                 problemDropdown.style.display = 'none';
+            }
+            if (
+                (!dateDropdown || dateDropdown.classList.contains('hidden')) &&
+                (!protocolDropdown || protocolDropdown.classList.contains('hidden')) &&
+                (!statusDropdown || statusDropdown.classList.contains('hidden')) &&
+                (!problemDropdown || problemDropdown.classList.contains('hidden'))
+            ) {
+                window.MobileTableCards?.closeDropdownBackdrop?.();
             }
 
             if (!e.target.closest('.group\\/points') && !e.target.closest('.points-expand-trigger')) {
@@ -1577,6 +1511,9 @@
 
         // Close open dropdown popups on window scroll or resize, unless user is typing inside a filter input
         window.addEventListener('scroll', (e) => {
+            if (e?.target?.closest?.('#date-filter-dropdown, #protocol-filter-dropdown, #status-filter-dropdown, #problem-filter-dropdown')) {
+                return;
+            }
             const activeEl = document.activeElement;
             if (activeEl && (
                 activeEl.id === 'protocol-search-input' ||
@@ -2100,18 +2037,6 @@
 
 <!-- Lógica de Controle do Mapa Mapbox no Modal (Gerenciada pelo MapService Singleton) -->
 <script>
-    // Fechar modal ao pressionar ESC ou clicar fora do conteúdo
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            if (typeof window.closeMapaPontoModal === 'function') {
-                window.closeMapaPontoModal();
-            }
-            if (typeof window.fecharMapaPendentesAprovacaoModal === 'function') {
-                window.fecharMapaPendentesAprovacaoModal();
-            }
-        }
-    });
-
     document.getElementById('modal-mapa-ponto')?.addEventListener('click', (e) => {
         if (e.target.id === 'modal-mapa-ponto') {
             if (typeof window.closeMapaPontoModal === 'function') {
@@ -2814,10 +2739,10 @@
             
             // Cores: Âmbar/Laranja para Pendente; Índigo/Roxo para Motivo
             const badgeBg = isMotivo 
-                ? 'bg-indigo-700 text-white border-indigo-300 ring-2 ring-indigo-400/40' 
+                ? 'bg-special text-on-special border-indigo-300 ring-2 ring-indigo-400/40' 
                 : (isFallback ? 'bg-amber-800 text-amber-100 border-amber-300' : (p.isPraca ? 'bg-emerald-700 text-white border-emerald-300' : 'bg-amber-600 text-white border-amber-300 ring-2 ring-amber-400/40'));
             
-            const dotBg = isMotivo ? 'bg-indigo-600' : (p.isPraca ? 'bg-emerald-500' : 'bg-amber-500');
+            const dotBg = isMotivo ? 'bg-special' : (p.isPraca ? 'bg-emerald-500' : 'bg-amber-500');
             const iconName = isMotivo ? 'link' : (p.isPraca ? 'park' : 'pending_actions');
             const tipoLabel = isMotivo ? 'MOTIVO' : 'PENDENTE';
             const ptLabel = p.totalPontos > 1 ? ` #${p.protocolo} (P.${p.pontoNum})` : ` #${p.protocolo}`;
@@ -2827,7 +2752,7 @@
                     <span class="material-symbols-outlined text-[13px]">${iconName}</span>
                     <span>${tipoLabel}${ptLabel}${isFallback ? ' (s/ coord)' : ''}</span>
                 </div>
-                <div class="w-3.5 h-3.5 ${dotBg} rounded-full border-2 border-white shadow-md -mt-1"></div>
+                <div class="w-3.5 h-3.5 ${dotBg} rounded-full border-2 border-on-primary shadow-md -mt-1"></div>
             `;
 
             // Popup com detalhes ricos sobre o motivo ou a pendência
@@ -2846,7 +2771,7 @@
                 `).join('');
 
                 popupContent = `
-                    <div class="p-2.5 text-xs text-slate-800 space-y-2 min-w-[250px] max-w-[320px]">
+                    <div class="p-2.5 text-xs text-on-surface space-y-2 min-w-[250px] max-w-[320px]">
                         <div class="flex items-center justify-between border-b border-indigo-100 pb-1.5 font-bold">
                             <span class="text-indigo-800 font-mono text-[13px] flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[15px] text-indigo-600">link</span>
@@ -2868,16 +2793,16 @@
                             <div class="text-[10px] text-indigo-700 italic">Ponto que motivou a retenção da duplicata/reparo recente.</div>
                         </div>
                         <div class="space-y-1 text-[11.5px]">
-                            <div><strong>Local:</strong> <span class="text-slate-700">${p.localizacaoNome || 'Não informado'}</span></div>
-                            ${p.plaqueta ? `<div><strong>Plaqueta:</strong> <span class="font-mono text-slate-800 font-semibold">${p.plaqueta}</span></div>` : ''}
-                            <div><strong>Status Atual:</strong> <span class="text-slate-700 font-medium">${p.statusLabel || 'Auditada / Concluída'}</span></div>
-                            <div><strong>Problema:</strong> <span class="text-slate-700">${p.problema || 'Não informado'}</span></div>
-                            ${p.dataConclusao ? `<div><strong>Data Reparo:</strong> <span class="text-emerald-700 font-semibold">${typeof p.dataConclusao === 'object' && p.dataConclusao.toLocaleDateString ? p.dataConclusao.toLocaleDateString('pt-BR') : String(p.dataConclusao).split('T')[0]}</span></div>` : (p.dataCriacao ? `<div><strong>Data Abertura:</strong> <span class="text-slate-500">${p.dataCriacao}</span></div>` : '')}
-                            ${p.materiais ? `<div><strong>Material/Serviço:</strong> <span class="text-slate-700 font-mono text-[11px]">${p.materiais}</span></div>` : ''}
+                            <div><strong>Local:</strong> <span class="text-on-surface-variant">${p.localizacaoNome || 'Não informado'}</span></div>
+                            ${p.plaqueta ? `<div><strong>Plaqueta:</strong> <span class="font-mono text-on-surface font-semibold">${p.plaqueta}</span></div>` : ''}
+                            <div><strong>Status Atual:</strong> <span class="text-on-surface-variant font-medium">${p.statusLabel || 'Auditada / Concluída'}</span></div>
+                            <div><strong>Problema:</strong> <span class="text-on-surface-variant">${p.problema || 'Não informado'}</span></div>
+                            ${p.dataConclusao ? `<div><strong>Data Reparo:</strong> <span class="text-emerald-700 font-semibold">${typeof p.dataConclusao === 'object' && p.dataConclusao.toLocaleDateString ? p.dataConclusao.toLocaleDateString('pt-BR') : String(p.dataConclusao).split('T')[0]}</span></div>` : (p.dataCriacao ? `<div><strong>Data Abertura:</strong> <span class="text-on-surface-variant">${p.dataCriacao}</span></div>` : '')}
+                            ${p.materiais ? `<div><strong>Material/Serviço:</strong> <span class="text-on-surface-variant font-mono text-[11px]">${p.materiais}</span></div>` : ''}
                         </div>
                         
-                        <div class="flex flex-col gap-1.5 pt-1.5 border-t border-slate-100">
-                            <button type="button" onclick="window.abrirDetalhesOSModal('${p.protocolo}')" class="w-full py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-center font-bold text-xs flex items-center justify-center gap-1 transition-all shadow-xs active:scale-95 cursor-pointer" title="Abrir modal de detalhes desta Ordem de Serviço">
+                        <div class="flex flex-col gap-1.5 pt-1.5 border-t border-outline-variant/50">
+                            <button type="button" onclick="window.abrirDetalhesOSModal('${p.protocolo}')" class="w-full py-1.5 px-2 rounded-lg bg-secondary hover:bg-secondary-container text-on-secondary text-center font-bold text-xs flex items-center justify-center gap-1 transition-all shadow-xs active:scale-95 cursor-pointer" title="Abrir modal de detalhes desta Ordem de Serviço">
                                 <span class="material-symbols-outlined text-[15px]">assignment</span>
                                 <span>Abrir OS Motivo #${p.protocolo}</span>
                             </button>
@@ -2896,8 +2821,8 @@
                     : '';
 
                 popupContent = `
-                    <div class="p-2.5 text-xs text-slate-800 space-y-2 min-w-[240px] max-w-[300px]">
-                        <div class="flex items-center justify-between border-b border-amber-100 pb-1.5 font-bold text-slate-900">
+                    <div class="p-2.5 text-xs text-on-surface space-y-2 min-w-[240px] max-w-[300px]">
+                        <div class="flex items-center justify-between border-b border-amber-100 pb-1.5 font-bold text-on-surface">
                             <span class="text-amber-700 font-mono text-[13px] flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[15px] text-amber-600">pending_actions</span>
                                 #${p.protocolo}
@@ -2908,13 +2833,13 @@
                         </div>
                         ${motivoFormatado}
                         <div class="space-y-1 text-[11.5px]">
-                            <div><strong>Local:</strong> <span class="text-slate-700">${p.localizacaoNome || 'Não informado'}</span></div>
-                            ${p.plaqueta ? `<div><strong>Plaqueta:</strong> <span class="font-mono text-slate-800 font-semibold">${p.plaqueta}</span></div>` : ''}
-                            <div><strong>Problema:</strong> <span class="text-slate-700">${p.problema || 'Não informado'}</span></div>
-                            ${p.dataCriacao ? `<div><strong>Abertura:</strong> <span class="text-slate-500">${p.dataCriacao}</span></div>` : ''}
+                            <div><strong>Local:</strong> <span class="text-on-surface-variant">${p.localizacaoNome || 'Não informado'}</span></div>
+                            ${p.plaqueta ? `<div><strong>Plaqueta:</strong> <span class="font-mono text-on-surface font-semibold">${p.plaqueta}</span></div>` : ''}
+                            <div><strong>Problema:</strong> <span class="text-on-surface-variant">${p.problema || 'Não informado'}</span></div>
+                            ${p.dataCriacao ? `<div><strong>Abertura:</strong> <span class="text-on-surface-variant">${p.dataCriacao}</span></div>` : ''}
                         </div>
                         
-                        <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                        <div class="flex items-center gap-1.5 pt-1.5 border-t border-outline-variant/50">
                             <button type="button" onclick="window.abrirDetalhesOSModal('${p.protocolo}')" class="flex-1 py-1.5 px-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant/60 text-center font-bold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs active:scale-95 cursor-pointer" title="Abrir modal de detalhes desta Ordem de Serviço">
                                 <span class="material-symbols-outlined text-[14px] text-secondary">assignment</span>
                                 <span>Abrir OS</span>
@@ -3100,7 +3025,7 @@
     };
 </script>
     <!-- Barra Flutuante de Seleção de Rota do Painel -->
-    <div id="barra-flutuante-rota-painel" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[5000] hidden items-center gap-3 bg-surface-container-lowest/95 backdrop-blur-md border border-emerald-500/40 px-5 py-3 rounded-2xl shadow-2xl transition-all duration-300">
+    <div id="barra-flutuante-rota-painel" class="fixed bottom-20 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 z-[5000] hidden flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3 bg-surface-container-lowest/95 backdrop-blur-md border border-emerald-500/40 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl shadow-2xl transition-all duration-300">
         <div class="flex items-center gap-2 pr-3 border-r border-outline-variant/50">
             <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-700 flex items-center justify-center">
                 <span class="material-symbols-outlined text-[18px]">alt_route</span>
@@ -3169,6 +3094,7 @@
         }
 
         window.atualizarContadorSelecaoRotaPainel();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.cancelarModoRotaPainel = function() {
@@ -3189,6 +3115,7 @@
         if (allPendentes) allPendentes.checked = false;
         if (allOs) allOs.checked = false;
         window.atualizarContadorSelecaoRotaPainel();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.toggleItemRotaPainel = function(checkbox, event) {
@@ -3213,6 +3140,7 @@
             window.selectedOSsParaRotaPainel.delete(protocolo || id);
         }
         window.atualizarContadorSelecaoRotaPainel();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.toggleSelecionarTodasRotaPainel = function(masterCheckbox, tipo) {
@@ -3248,6 +3176,7 @@
         });
 
         window.atualizarContadorSelecaoRotaPainel();
+        window.MobileTableCards?.syncAll?.();
     };
 
     window.atualizarContadorSelecaoRotaPainel = function() {

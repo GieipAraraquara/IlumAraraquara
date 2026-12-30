@@ -22,13 +22,13 @@ class AppHeader extends HTMLElement {
         const isSmartSearch = !hideSearch && this.getAttribute('smart-search') === 'true' && typeof window.SmartSearchBar === 'function' && typeof window.SmartSearchEngine === 'object';
 
         const searchBarHtml = hideSearch ? `<div class="flex-1"></div>` : (isSmartSearch ? `
-    <div class="flex-1 flex items-center min-w-0 mr-4" style="max-width: 56rem;">
+    <div class="flex-1 flex items-center min-w-0 mr-2 sm:mr-4" style="max-width: 56rem;">
         <div class="relative w-full flex items-center gap-1.5" id="smart-search-wrapper">
             <style>#smart-chips-container::-webkit-scrollbar{display:none;}</style>
             <div class="flex-1 min-w-0 flex items-center flex-nowrap gap-1.5 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus-within:ring-2 focus-within:ring-secondary focus-within:border-secondary transition-all duration-200 shadow-xs overflow-hidden" style="flex-wrap: nowrap;" id="smart-search-box">
-                <button type="button" id="smart-mode-btn" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer shrink-0 select-none bg-slate-100 text-slate-700 border-slate-200" title="Modo de busca inteligente (clique para trocar)">
+                <button type="button" id="smart-mode-btn" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer shrink-0 select-none bg-surface-container-low text-on-surface-variant border-outline-variant" title="Modo de busca inteligente (clique para trocar)">
                     <span class="material-symbols-outlined text-[14px]" id="smart-mode-icon">auto_awesome</span>
-                    <span id="smart-mode-label">Auto</span>
+                    <span id="smart-mode-label" class="hidden sm:inline">Auto</span>
                     <span class="material-symbols-outlined text-[13px] opacity-60">expand_more</span>
                 </button>
                 <div id="smart-chips-container" class="hidden flex items-center flex-nowrap gap-1 shrink-0 overflow-x-auto" style="flex-wrap: nowrap; max-width: 65%; scrollbar-width: none; -ms-overflow-style: none;"></div>
@@ -43,14 +43,14 @@ class AppHeader extends HTMLElement {
             </button>
 
             <!-- Popover de Sugestões e Troca de Modo -->
-            <div id="smart-search-popover" class="hidden absolute left-0 right-10 top-full mt-2 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-3 animate-fade-in-up"></div>
+            <div id="smart-search-popover" class="hidden absolute left-0 right-10 top-full mt-2 max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:right-2 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-3 animate-fade-in-up"></div>
 
             <!-- Popover de Ajuda (?) -->
-            <div id="smart-help-popover" class="hidden absolute left-0 right-0 top-full mt-2 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-4 animate-fade-in-up"></div>
+            <div id="smart-help-popover" class="hidden absolute left-0 right-0 top-full mt-2 max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:right-2 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-4 animate-fade-in-up"></div>
         </div>
     </div>` : `
-    <div class="flex-1 flex items-center">
-        <div class="relative w-96 focus-within:ring-2 focus-within:ring-secondary rounded-lg transition-shadow duration-200">
+    <div class="flex-1 flex items-center min-w-0 mr-2 sm:mr-4">
+        <div class="relative w-full max-w-md focus-within:ring-2 focus-within:ring-secondary rounded-lg transition-shadow duration-200">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
             <input class="w-full pl-10 pr-4 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-secondary transition-colors duration-200" id="${searchId}" placeholder="${placeholder}" type="text" ${oninputAttr}/>
         </div>
@@ -58,8 +58,9 @@ class AppHeader extends HTMLElement {
 
         this.innerHTML = `
 <header class="bg-surface dark:bg-surface-container docked full-width top-0 h-16 border-b border-outline-variant dark:border-outline flex justify-between items-center px-container-padding ml-[260px] w-[calc(100%-260px)] z-10 fixed transition-all duration-300" id="top-header">
+    <button type="button" id="mobile-menu-btn" onclick="window.openMobileSidebar()" class="lg:hidden mr-2 p-2 min-w-[40px] min-h-[40px] rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-secondary active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer" title="Abrir Menu" aria-label="Abrir Menu"><span class="material-symbols-outlined text-[24px]">menu</span></button>
     ${searchBarHtml}
-    <div class="flex items-center gap-4">
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
         <!-- Central de Notificações In-App -->
         <div class="relative inline-block text-left" id="notifications-menu-container">
             <button type="button" onclick="window.toggleNotificationsDropdown(event)" id="notifications-bell-btn" class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer relative" title="Notificações do Sistema" aria-label="Notificações do Sistema">
@@ -68,7 +69,7 @@ class AppHeader extends HTMLElement {
             </button>
 
             <!-- Dropdown da Central de Notificações -->
-            <div class="hidden absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 overflow-hidden" id="notifications-dropdown">
+            <div class="hidden absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:w-auto max-sm:max-w-none max-sm:max-h-[78dvh] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 overflow-hidden" id="notifications-dropdown">
                 <div class="px-4 py-3 border-b border-outline-variant/60 bg-surface-container-low/60 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="material-symbols-outlined text-[19px] text-secondary">notifications_active</span>
@@ -103,7 +104,7 @@ class AppHeader extends HTMLElement {
                 </div>
             </div>
         </div>
-        <button class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer" title="Ajuda">
+        <button class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full hidden sm:flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer" title="Ajuda">
             <span class="material-symbols-outlined">help</span>
         </button>
         
@@ -114,7 +115,7 @@ class AppHeader extends HTMLElement {
             </button>
 
             <!-- Dropdown Menu -->
-            <div class="absolute right-0 mt-2 w-64 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-50 p-2 animate-fade-in-up hidden" id="user-profile-dropdown">
+            <div class="absolute right-0 mt-2 w-64 max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:w-auto max-sm:max-w-none max-sm:max-h-[78dvh] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-50 p-2 animate-fade-in-up hidden" id="user-profile-dropdown">
                 <div class="px-3 py-2 border-b border-outline-variant mb-1">
                     <p class="font-semibold text-xs text-on-surface truncate" id="dropdown-user-name">Carregando...</p>
                     <p class="text-[11px] text-on-surface-variant truncate" id="dropdown-user-email">...</p>
@@ -291,8 +292,8 @@ window._notificacoesCenter = {
         if (tipo === 'os_reaberta' || tipo.includes('reabert')) {
             return {
                 icon: 'replay',
-                bgClass: 'bg-blue-100 text-blue-700',
-                badgeClass: 'bg-blue-50 text-blue-700 border-blue-200'
+                bgClass: 'bg-secondary-fixed text-on-secondary-fixed-variant',
+                badgeClass: 'bg-secondary-fixed/60 text-on-secondary-fixed-variant border-secondary/20'
             };
         }
         if (tipo === 'glosa_aplicada') {
@@ -544,7 +545,7 @@ window._notificacoesCenter = {
         const estilo = this.getEstiloSeveridade(notif);
         const toast = document.createElement('div');
         toast.id = 'sistema-notificacao-toast';
-        toast.className = 'fixed bottom-5 right-5 z-[9999] w-80 max-w-[calc(100vw-2rem)] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl p-3.5 flex items-start gap-3 transition-all duration-300';
+        toast.className = 'fixed bottom-20 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 sm:w-80 z-[9999] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl p-3.5 flex items-start gap-3 transition-all duration-300';
         toast.innerHTML = `
             <div class="w-9 h-9 rounded-lg ${estilo.bgClass} flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[20px]">${estilo.icon}</span>

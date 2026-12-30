@@ -450,22 +450,22 @@ window.AuthGuard = {
             const overlay = document.createElement('div');
             overlay.id = 'authGuardOfflineOverlay';
             overlay.setAttribute('data-modal-no-esc', 'true');
-            overlay.className = 'fixed inset-0 z-[99999] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 text-white font-sans animate-fade-in';
+            overlay.className = 'fixed inset-0 z-[70000] h-[100dvh] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 text-inverse-on-surface font-sans animate-fade-in';
             
             let buttonsHtml = buttons.map((b, idx) => `
-                <button id="btnOfflineOverlay_${idx}" type="button" class="w-full sm:w-auto px-5 py-3 rounded-2xl font-bold text-xs bg-blue-600 hover:bg-blue-700 active:scale-95 text-white transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer border border-blue-500/40">
+                <button id="btnOfflineOverlay_${idx}" type="button" class="w-full sm:w-auto min-h-[44px] px-5 py-3 rounded-2xl font-bold text-xs bg-secondary hover:bg-secondary-container active:scale-95 text-on-secondary transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer border border-secondary-container/40">
                     ${b.label}
                 </button>
             `).join('');
 
             overlay.innerHTML = `
-                <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5">
+                <div class="max-w-md w-full bg-primary-container border border-outline/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5">
                     <div class="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center mx-auto text-3xl">
                         📡
                     </div>
                     <div class="space-y-2">
-                        <h3 class="text-lg font-bold text-slate-100">${title}</h3>
-                        <p class="text-xs text-slate-400 leading-relaxed">${subtitle}</p>
+                        <h3 class="text-lg font-bold text-inverse-on-surface">${title}</h3>
+                        <p class="text-xs text-inverse-on-surface/80 leading-relaxed">${subtitle}</p>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
                         ${buttonsHtml}

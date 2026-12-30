@@ -7,54 +7,56 @@
     function ensureGaleriaModalDOM() {
         let elModal = document.getElementById('modalGaleriaFotosCloudinary');
         if (elModal) {
+            elModal.classList.add('modal-mobile-fullscreen');
             if (elModal.parentElement !== document.body) {
                 document.body.appendChild(elModal);
             }
             attachZoomIfReady();
+            attachSwipeIfReady();
             return elModal;
         }
         const wrapper = document.createElement('div');
         wrapper.innerHTML = `
-<div id="modalGaleriaFotosCloudinary" onclick="if (event.target === this) window.fecharGaleriaFotosModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[120000] hidden flex-col items-center justify-center p-4 transition-all duration-300">
-    <div id="galeriaModalCard" class="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-slate-900 rounded-2xl overflow-hidden border border-slate-700/60 shadow-2xl transition-all duration-200">
+<div id="modalGaleriaFotosCloudinary" onclick="if (event.target === this) window.fecharGaleriaFotosModal()" class="modal-mobile-fullscreen fixed inset-0 bg-black/85 backdrop-blur-md z-[70000] hidden flex-col items-center justify-center p-4 transition-all duration-300">
+    <div id="galeriaModalCard" class="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-primary-container rounded-2xl overflow-hidden border border-outline/40 shadow-2xl transition-all duration-200">
         <!-- Header -->
-        <div class="flex items-center justify-between px-5 py-3.5 bg-slate-950/80 border-b border-slate-800 text-white shrink-0">
+        <div class="flex items-center justify-between px-3 sm:px-5 py-3 bg-tertiary-container/90 border-b border-outline/40 text-inverse-on-surface shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="material-symbols-outlined text-amber-400 text-xl shrink-0">photo_camera</span>
                 <div class="min-w-0">
-                    <h3 id="galeriaModalProtocolo" class="text-sm font-bold text-white leading-tight truncate">Fotos da OS #---</h3>
-                    <p id="galeriaModalTituloFoto" class="text-[11px] text-slate-400 font-medium truncate">Estágio / Ponto</p>
+                    <h3 id="galeriaModalProtocolo" class="text-sm font-bold text-inverse-on-surface leading-tight truncate">Fotos da OS #---</h3>
+                    <p id="galeriaModalTituloFoto" class="text-[11px] text-inverse-on-surface/80 font-medium truncate">Estágio / Ponto</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <span id="galeriaModalCounter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">1 / 1</span>
-                <a id="galeriaModalLinkCloudinary" href="#" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-800 flex items-center justify-center" title="Abrir imagem original em nova aba">
+                <span id="galeriaModalCounter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-inverse-surface text-inverse-on-surface/80 border border-outline/40">1 / 1</span>
+                <a id="galeriaModalLinkCloudinary" href="#" target="_blank" rel="noopener noreferrer" class="min-w-[40px] min-h-[40px] text-inverse-on-surface/80 hover:text-inverse-on-surface transition-colors p-1.5 rounded-lg hover:bg-inverse-surface/80 flex items-center justify-center" title="Abrir imagem original em nova aba">
                     <span class="material-symbols-outlined text-[20px]">open_in_new</span>
                 </a>
-                <button type="button" id="btnGaleriaFullscreen" onclick="window.toggleGaleriaFullscreen()" class="text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer flex items-center justify-center" title="Expandir / Tela cheia">
+                <button type="button" id="btnGaleriaFullscreen" onclick="window.toggleGaleriaFullscreen()" class="hidden sm:flex min-w-[40px] min-h-[40px] text-inverse-on-surface/80 hover:text-inverse-on-surface transition-colors p-1.5 rounded-lg hover:bg-inverse-surface/80 cursor-pointer items-center justify-center" title="Expandir / Tela cheia">
                     <span id="iconGaleriaFullscreen" class="material-symbols-outlined text-[20px]">open_in_full</span>
                 </button>
-                <button type="button" data-modal-close onclick="window.fecharGaleriaFotosModal()" class="text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
+                <button type="button" data-modal-close onclick="window.fecharGaleriaFotosModal()" class="min-w-[40px] min-h-[40px] text-inverse-on-surface/80 hover:text-inverse-on-surface transition-colors p-1.5 rounded-lg hover:bg-inverse-surface/80 cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
                     <span class="material-symbols-outlined text-2xl">close</span>
                 </button>
             </div>
         </div>
 
         <!-- Canvas Principal -->
-        <div id="galeriaModalViewport" class="relative flex-1 flex items-center justify-center p-4 bg-slate-950/90 min-h-[350px] max-h-[70vh] overflow-hidden select-none">
-            <button type="button" id="btnGaleriaPrev" onclick="window.navegarGaleriaFotos(-1)" class="absolute left-4 z-20 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center cursor-pointer">
+        <div id="galeriaModalViewport" class="relative flex-1 flex items-center justify-center p-4 bg-tertiary-container/95 min-h-0 sm:min-h-[350px] sm:max-h-[70vh] overflow-hidden select-none">
+            <button type="button" id="btnGaleriaPrev" onclick="window.navegarGaleriaFotos(-1)" class="absolute left-2 sm:left-4 z-20 min-w-[44px] min-h-[44px] w-10 h-10 rounded-full bg-black/60 text-inverse-on-surface hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center cursor-pointer">
                 <span class="material-symbols-outlined text-2xl">chevron_left</span>
             </button>
 
-            <img id="galeriaModalImgPrincipal" src="" alt="Evidência Cloudinary" draggable="false" class="max-w-full max-h-[65vh] object-contain rounded-lg shadow-2xl select-none" />
+            <img id="galeriaModalImgPrincipal" src="" alt="Evidência Cloudinary" draggable="false" class="max-w-full max-h-full sm:max-h-[65vh] object-contain rounded-lg shadow-2xl select-none" />
 
-            <button type="button" id="btnGaleriaNext" onclick="window.navegarGaleriaFotos(1)" class="absolute right-4 z-20 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center cursor-pointer">
+            <button type="button" id="btnGaleriaNext" onclick="window.navegarGaleriaFotos(1)" class="absolute right-2 sm:right-4 z-20 min-w-[44px] min-h-[44px] w-10 h-10 rounded-full bg-black/60 text-inverse-on-surface hover:bg-black/90 hover:scale-110 border border-white/20 transition-all flex items-center justify-center cursor-pointer">
                 <span class="material-symbols-outlined text-2xl">chevron_right</span>
             </button>
         </div>
 
         <!-- Thumbnails Strip -->
-        <div id="galeriaModalThumbnailsStrip" class="flex items-center gap-2 px-4 py-3 bg-slate-950/95 border-t border-slate-800 overflow-x-auto shrink-0">
+        <div id="galeriaModalThumbnailsStrip" class="flex items-center gap-2 px-4 py-3 bg-tertiary-container/95 border-t border-outline/40 overflow-x-auto shrink-0">
             <!-- Thumbnails geradas via JS -->
         </div>
     </div>
@@ -62,7 +64,50 @@
         elModal = wrapper.firstElementChild;
         document.body.appendChild(elModal);
         attachZoomIfReady();
+        attachSwipeIfReady();
         return elModal;
+    }
+
+    function attachSwipeIfReady() {
+        const viewportEl = document.getElementById('galeriaModalViewport');
+        if (!viewportEl || viewportEl.dataset.swipeBound === 'true') return;
+        viewportEl.dataset.swipeBound = 'true';
+
+        let startX = 0;
+        let startY = 0;
+        let tracking = false;
+
+        viewportEl.addEventListener('touchstart', (e) => {
+            if (!e.touches || e.touches.length !== 1) {
+                tracking = false;
+                return;
+            }
+            if (!galeriaFotosAtualList || galeriaFotosAtualList.length <= 1) {
+                tracking = false;
+                return;
+            }
+            if (galeriaZoomCtrl && typeof galeriaZoomCtrl.getScale === 'function' && galeriaZoomCtrl.getScale() > 1.05) {
+                tracking = false;
+                return;
+            }
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            tracking = true;
+        }, { passive: true });
+
+        viewportEl.addEventListener('touchend', (e) => {
+            if (!tracking) return;
+            tracking = false;
+            if (!galeriaFotosAtualList || galeriaFotosAtualList.length <= 1) return;
+            if (galeriaZoomCtrl && typeof galeriaZoomCtrl.getScale === 'function' && galeriaZoomCtrl.getScale() > 1.05) return;
+            const touch = e.changedTouches && e.changedTouches[0];
+            if (!touch) return;
+            const dx = touch.clientX - startX;
+            const dy = touch.clientY - startY;
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                window.navegarGaleriaFotos(dx < 0 ? 1 : -1);
+            }
+        }, { passive: true });
     }
 
     function attachZoomIfReady() {
@@ -95,11 +140,13 @@
             }
         }
         if (viewport) {
-            viewport.classList.toggle('max-h-[70vh]', !galeriaFullscreen);
+            viewport.classList.toggle('sm:max-h-[70vh]', !galeriaFullscreen);
+            viewport.classList.toggle('sm:max-h-none', galeriaFullscreen);
             viewport.classList.toggle('max-h-none', galeriaFullscreen);
         }
         if (img) {
-            img.classList.toggle('max-h-[65vh]', !galeriaFullscreen);
+            img.classList.toggle('max-h-full', !galeriaFullscreen);
+            img.classList.toggle('sm:max-h-[65vh]', !galeriaFullscreen);
             img.classList.toggle('max-h-[calc(100vh-140px)]', galeriaFullscreen);
         }
         if (icon) {
@@ -219,7 +266,7 @@
                 thumbDiv.className = `w-14 h-10 rounded-lg overflow-hidden border-2 cursor-pointer transition-all flex-shrink-0 ${
                     isSelected
                         ? 'border-amber-400 scale-105 shadow-md'
-                        : 'border-slate-700 opacity-60 hover:opacity-100'
+                        : 'border-outline/40 opacity-60 hover:opacity-100'
                 }`;
                 thumbDiv.onclick = (e) => {
                     e.stopPropagation();
@@ -249,6 +296,7 @@
     window.abrirGaleriaFotosModal = function (protocoloOuLista, indexInicial, tituloOpcional) {
         const elModal = ensureGaleriaModalDOM();
         if (!elModal) return;
+        elModal.classList.add('modal-mobile-fullscreen');
 
         let listFotos = [];
         let titleProt = tituloOpcional || 'Fotos da OS';

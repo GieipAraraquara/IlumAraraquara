@@ -993,8 +993,12 @@ class ChamadosRepository {
         if (!strVal) return null;
 
         const client = this.getClient();
+        const upperVal = strVal.toUpperCase();
+        const isPraca = upperVal.startsWith('P') && !upperVal.startsWith('IP');
         const isNumeric = /^\d+$/.test(strVal);
-        const tablesToCheck = [this.primaryTable, this.pracasTable];
+        const tablesToCheck = isPraca
+            ? [this.pracasTable, this.primaryTable]
+            : [this.primaryTable, this.pracasTable];
 
         for (const tableName of tablesToCheck) {
             try {
@@ -1448,7 +1452,8 @@ class ChamadosRepository {
             };
 
             const strVal = String(idOrProtocol || '').replace(/^#/, '').trim();
-            const isPraca = strVal.toUpperCase().startsWith('P');
+            const upperVal = strVal.toUpperCase();
+            const isPraca = upperVal.startsWith('P') && !upperVal.startsWith('IP');
             const isNumeric = /^\d+$/.test(strVal);
 
             const tablesToTry = isPraca 
@@ -1458,6 +1463,7 @@ class ChamadosRepository {
             const fieldsToTry = isNumeric ? ['id', 'protocolo'] : ['protocolo', 'id'];
 
             let updatedData = null;
+            let updatedTable = isPraca ? this.pracasTable : this.primaryTable;
 
             for (const tableName of tablesToTry) {
                 for (const field of fieldsToTry) {
@@ -1470,6 +1476,7 @@ class ChamadosRepository {
 
                         if (res.data && res.data.length > 0) {
                             updatedData = res.data;
+                            updatedTable = tableName;
                             break;
                         } else if (res.error) {
                             // Fallback: tenta sem data_conclusao_auditoria caso não exista a coluna
@@ -1481,6 +1488,7 @@ class ChamadosRepository {
                                     .select('id, protocolo');
                                 if (fallbackRes.data && fallbackRes.data.length > 0) {
                                     updatedData = fallbackRes.data;
+                                    updatedTable = tableName;
                                     break;
                                 }
                             } catch (eFallback) {}
@@ -1500,7 +1508,7 @@ class ChamadosRepository {
                 const prot = rec.protocolo || strVal;
                 window.LogsRepository.registrarLog({
                     protocolo: prot,
-                    tabelaOrigem: rec.praca_nome ? this.pracasTable : this.primaryTable,
+                    tabelaOrigem: updatedTable,
                     tipoAcao: 'AUDITORIA',
                     descricao: `Status da Auditoria alterado para "${newStatusAuditoria}"`,
                     dadosNovos: { status_auditoria: newStatusAuditoria },
@@ -2023,6 +2031,65 @@ class ChamadosRepository {
             console.error('❌ [ChamadosRepository] Exceção em alternarDesconsiderarFechamento:', err);
             throw err;
         }
+    }
+
+    /**
+     * Busca histórico remoto de reparos por plaqueta (OSs Viárias) para cálculo dinâmico de reincidência/garantia.
+     * Fatia em chunks de 50 (5º Mandamento de Egress) e possui fallback gracioso.
+     * @param {Array<string>} plaquetas
+     * @param {string|null} dataCorteIso
+     * @returns {Promise<Array>}
+     */
+    async fetchHistoricoReincidenciaPlaquetas(plaquetas = [], dataCorteIso = null) {
+        if (!Array.isArray(plaquetas) || plaquetas.length === 0) return [];
+
+        const invalidas = new Set(['', '---', 'NULL', 'UNDEFINED', 'NÃO INFORMADA', 'NAO INFORMADA']);
+        const limpasSet = new Set();
+        for (const raw of plaquetas) {
+            if (raw === null || raw === undefined) continue;
+            const clean = String(raw).trim().toUpperCase();
+            if (!clean || invalidas.has(clean)) continue;
+            if (clean.includes('FOTOS') || clean.includes('COMPLEMENTAR')) continue;
+            limpasSet.add(clean);
+        }
+
+        const limpas = Array.from(limpasSet);
+        if (limpas.length === 0) return [];
+
+        let client = null;
+        try {
+            client = this.getClient();
+        } catch (eClient) {
+            console.warn('⚠️ [ChamadosRepository] Supabase Client indisponível em fetchHistoricoReincidenciaPlaquetas:', eClient);
+            return [];
+        }
+        if (!client) return [];
+
+        const CHUNK_SIZE = 50;
+        const resultados = [];
+
+        for (let i = 0; i < limpas.length; i += CHUNK_SIZE) {
+            const chunk = limpas.slice(i, i + CHUNK_SIZE);
+            try {
+                const { data, error } = await client.rpc('fn_buscar_historico_reincidencia_plaquetas', {
+                    p_plaquetas: chunk,
+                    p_data_corte: dataCorteIso || null
+                });
+
+                if (error) {
+                    console.warn('⚠️ [ChamadosRepository] Erro ao consultar histórico de reincidência (chunk):', error);
+                    continue;
+                }
+
+                if (Array.isArray(data) && data.length > 0) {
+                    resultados.push(...data);
+                }
+            } catch (chunkErr) {
+                console.warn('⚠️ [ChamadosRepository] Exceção ao consultar histórico de reincidência (chunk):', chunkErr);
+            }
+        }
+
+        return resultados;
     }
 }
 

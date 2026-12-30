@@ -3,7 +3,8 @@
     const scripts = [
         { match: 'modalManager.js', src: 'js/utils/modalManager.js', ready: () => window.ModalStackManager && window.ModalStackManager.__initialized },
         { match: 'imageZoom.js', src: 'js/utils/imageZoom.js', ready: () => window.ImageZoomViewer && window.ImageZoomViewer.__initialized },
-        { match: 'galeriaFotosModal.js', src: 'js/utils/galeriaFotosModal.js', ready: () => Boolean(window.__galeriaFotosModalReady) }
+        { match: 'galeriaFotosModal.js', src: 'js/utils/galeriaFotosModal.js', ready: () => Boolean(window.__galeriaFotosModalReady) },
+        { match: 'mobileTableCards.js', src: 'js/utils/mobileTableCards.js', ready: () => window.MobileTableCards && window.MobileTableCards.__initialized }
     ];
     for (const item of scripts) {
         if (item.ready()) continue;
@@ -126,11 +127,11 @@ class AppSidebar extends HTMLElement {
         ];
 
         const topButtonHtml = isRestrictedMode ? `
-    <button id="btn-finalizar-os" onclick="window.abrirModalFinalizarOS()" class="mx-container-padding sidebar-px mb-8 bg-emerald-600 text-white font-label-md text-label-md py-2 px-4 rounded-lg hover:bg-emerald-700 transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 overflow-hidden whitespace-nowrap shadow-sm hover:shadow-md cursor-pointer" title="Finalizar Ordem de Serviço">
+    <button id="btn-finalizar-os" onclick="window.closeMobileSidebar(); window.abrirModalFinalizarOS()" class="mx-container-padding sidebar-px mb-8 bg-emerald-600 text-white font-label-md text-label-md py-2 px-4 rounded-lg hover:bg-emerald-700 transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 overflow-hidden whitespace-nowrap shadow-sm hover:shadow-md cursor-pointer" title="Finalizar Ordem de Serviço">
         <span class="material-symbols-outlined flex-shrink-0" style='font-variation-settings: "FILL" 1;'>task_alt</span>
         <span class="sidebar-text transition-opacity duration-300">Finalizar Ordem de Serviço</span>
     </button>` : `
-    <button id="btn-nova-os" onclick="window.abrirModalNovaOS()" class="mx-container-padding sidebar-px mb-8 bg-secondary text-on-secondary font-label-md text-label-md py-2 px-4 rounded-lg hover:bg-secondary-container hover:text-on-secondary-container transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 overflow-hidden whitespace-nowrap shadow-sm hover:shadow-md cursor-pointer">
+    <button id="btn-nova-os" onclick="window.closeMobileSidebar(); window.abrirModalNovaOS()" class="mx-container-padding sidebar-px mb-8 bg-secondary text-on-secondary font-label-md text-label-md py-2 px-4 rounded-lg hover:bg-secondary-container hover:text-on-secondary-container transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 overflow-hidden whitespace-nowrap shadow-sm hover:shadow-md cursor-pointer">
         <span class="material-symbols-outlined flex-shrink-0" style='font-variation-settings: "FILL" 1;'>add</span>
         <span class="sidebar-text transition-opacity duration-300">Nova Ordem de Serviço</span>
     </button>`;
@@ -149,19 +150,89 @@ class AppSidebar extends HTMLElement {
 
             return `
         <li class="${extraClasses}">
-            <a href="${linkHref}" class="flex items-center gap-3 px-container-padding sidebar-px py-3 ${isActive ? activeClasses : inactiveClasses} transition-colors duration-200 font-body-md text-body-md overflow-hidden whitespace-nowrap active:scale-95">
+            <a href="${linkHref}" onclick="window.closeMobileSidebar()" class="flex items-center gap-3 px-container-padding sidebar-px py-3 ${isActive ? activeClasses : inactiveClasses} transition-colors duration-200 font-body-md text-body-md overflow-hidden whitespace-nowrap active:scale-95">
                 <span class="material-symbols-outlined flex-shrink-0">${item.icon}</span>
                 <span class="sidebar-text transition-opacity duration-300">${item.label}</span>
             </a>
         </li>`;
         }).join('');
 
+        const getBottomLinkClasses = (navId) => {
+            const isBottomActive = navId === activePage ||
+                (activePage === 'painel' && navId === 'painel-manutentor') ||
+                (activePage === 'painel-manutentor' && navId === 'painel-manutentor');
+            return {
+                cls: isBottomActive
+                    ? 'flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-secondary font-bold'
+                    : 'flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-on-surface-variant hover:text-secondary',
+                aria: isBottomActive ? ' aria-current="page"' : ''
+            };
+        };
+
+        const bottomNavItemsHtml = isRestrictedMode ? (() => {
+            const pState = getBottomLinkClasses('painel-manutentor');
+            const mState = getBottomLinkClasses('mapa');
+            const medState = getBottomLinkClasses('medicao');
+            return `
+        <a href="Painel-Manutentor.html${stateQuery}" data-nav-id="painel-manutentor" class="${pState.cls}"${pState.aria}>
+            <span class="material-symbols-outlined text-[22px] leading-none">dashboard</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Painel</span>
+        </a>
+        <a href="Mapa.html${stateQuery}" data-nav-id="mapa" class="${mState.cls}"${mState.aria}>
+            <span class="material-symbols-outlined text-[22px] leading-none">map</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Mapa</span>
+        </a>
+        <button type="button" onclick="window.closeMobileSidebar(); window.abrirModalFinalizarOS()" class="flex flex-col items-center justify-center -mt-4 min-h-[44px] cursor-pointer active:scale-95 transition-transform" aria-label="Finalizar OS">
+            <span class="w-12 h-12 rounded-full bg-success text-on-success shadow-md flex items-center justify-center border-2 border-surface-container-lowest">
+                <span class="material-symbols-outlined text-[24px]">task_alt</span>
+            </span>
+            <span class="text-[10px] font-semibold text-success mt-0.5 leading-none">Finalizar</span>
+        </button>
+        <a href="Medicao.html${stateQuery}" data-nav-id="medicao" class="${medState.cls}"${medState.aria}>
+            <span class="material-symbols-outlined text-[22px] leading-none">price_check</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Medição</span>
+        </a>
+        <button type="button" onclick="window.openMobileSidebar()" class="flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" aria-label="Abrir Menu">
+            <span class="material-symbols-outlined text-[22px] leading-none">menu</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Menu</span>
+        </button>`;
+        })() : (() => {
+            const pState = getBottomLinkClasses('painel');
+            const mState = getBottomLinkClasses('mapa');
+            const aState = getBottomLinkClasses('auditoria');
+            return `
+        <a href="Painel.html${stateQuery}" data-nav-id="painel" class="${pState.cls}"${pState.aria}>
+            <span class="material-symbols-outlined text-[22px] leading-none">dashboard</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Painel</span>
+        </a>
+        <a href="Mapa.html${stateQuery}" data-nav-id="mapa" class="${mState.cls}"${mState.aria}>
+            <span class="material-symbols-outlined text-[22px] leading-none">map</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Mapa</span>
+        </a>
+        <button type="button" onclick="window.closeMobileSidebar(); window.abrirModalNovaOS()" class="flex flex-col items-center justify-center -mt-4 min-h-[44px] cursor-pointer active:scale-95 transition-transform" aria-label="Nova OS">
+            <span class="w-12 h-12 rounded-full bg-secondary text-on-secondary shadow-md flex items-center justify-center border-2 border-surface-container-lowest">
+                <span class="material-symbols-outlined text-[24px]">add</span>
+            </span>
+            <span class="text-[10px] font-semibold text-secondary mt-0.5 leading-none">Nova OS</span>
+        </button>
+        <a href="Auditoria.html${stateQuery}" data-nav-id="auditoria" class="${aState.cls}"${aState.aria}>
+            <span class="material-symbols-outlined text-[22px] leading-none">fact_check</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Auditoria</span>
+        </a>
+        <button type="button" onclick="window.openMobileSidebar()" class="flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" aria-label="Abrir Menu">
+            <span class="material-symbols-outlined text-[22px] leading-none">menu</span>
+            <span class="text-[10px] leading-none truncate max-w-full">Menu</span>
+        </button>`;
+        })();
+
         this.innerHTML = `
+<div id="sidebar-mobile-backdrop" data-modal-ignore="true" onclick="window.closeMobileSidebar()" class="fixed inset-0 z-[55] bg-slate-900/50 backdrop-blur-sm hidden lg:hidden transition-opacity duration-200"></div>
 <nav class="bg-surface-container-lowest/80 backdrop-blur-sm dark:bg-surface-container-lowest/80 w-[260px] h-screen fixed left-0 top-0 border-r border-outline-variant dark:border-outline flex flex-col pt-6 pb-6 z-20 transition-all duration-300" id="sidebar">
     <div class="px-container-padding sidebar-px mb-6 flex justify-between items-center h-10">
         <h1 class="font-headline-sm text-headline-sm font-bold text-primary dark:text-primary-fixed sidebar-text whitespace-nowrap overflow-hidden transition-opacity duration-300">Araraquara</h1>
-        <button class="text-on-surface-variant hover:bg-surface-container-low p-1.5 rounded-full transition-all flex-shrink-0 active:scale-90 cursor-pointer" onclick="window.toggleSidebar()" title="Alternar Menu">
-            <span class="material-symbols-outlined text-[24px]">menu</span>
+        <button class="text-on-surface-variant hover:bg-surface-container-low p-1.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full transition-all flex-shrink-0 active:scale-90 cursor-pointer" onclick="window.toggleSidebar()" title="Alternar Menu">
+            <span class="material-symbols-outlined text-[24px] hidden lg:inline">menu</span>
+            <span class="material-symbols-outlined text-[24px] lg:hidden">close</span>
         </button>
     </div>
     
@@ -170,12 +241,57 @@ class AppSidebar extends HTMLElement {
     <ul class="flex-1 flex flex-col gap-1">
         ${navLinksHtml}
     </ul>
+</nav>
+<nav id="mobile-bottom-nav" data-modal-ignore="true" aria-label="Navegação Mobile" class="mobile-bottom-nav fixed bottom-0 inset-x-0 z-30 md:hidden bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant/80 shadow-lg">
+    <div data-mobile-grid-ok="true" class="grid grid-cols-5 items-center h-[60px] px-1">
+        ${bottomNavItemsHtml}
+    </div>
 </nav>`;
     }
 }
 
+window.openMobileSidebar = function() {
+    if (document.body) {
+        document.body.classList.add('sidebar-mobile-open');
+    }
+    const backdrop = document.getElementById('sidebar-mobile-backdrop');
+    if (backdrop) {
+        backdrop.classList.remove('hidden');
+    }
+    if (document.documentElement) {
+        document.documentElement.classList.add('modal-open-lock');
+    }
+};
+
+window.closeMobileSidebar = function() {
+    if (document.body) {
+        document.body.classList.remove('sidebar-mobile-open');
+    }
+    const backdrop = document.getElementById('sidebar-mobile-backdrop');
+    if (backdrop) {
+        backdrop.classList.add('hidden');
+    }
+    const hasOpenModal = Boolean(
+        window.ModalStackManager &&
+        typeof window.ModalStackManager.getStack === 'function' &&
+        window.ModalStackManager.getStack().length > 0
+    );
+    if (!hasOpenModal && document.documentElement) {
+        document.documentElement.classList.remove('modal-open-lock');
+    }
+};
+
 // Função global para alternar e salvar o estado do menu
 window.toggleSidebar = function() {
+    if (window.innerWidth < 1024) {
+        if (document.body.classList.contains('sidebar-mobile-open')) {
+            window.closeMobileSidebar();
+        } else {
+            window.openMobileSidebar();
+        }
+        return;
+    }
+
     document.body.classList.toggle('sidebar-collapsed');
     const isCollapsed = document.body.classList.contains('sidebar-collapsed');
     
@@ -186,9 +302,9 @@ window.toggleSidebar = function() {
 
     // Atualizar os Hrefs dos links em tempo real ao alternar o menu
     const stateQuery = isCollapsed ? '?sidebar=collapsed' : '?sidebar=expanded';
-    document.querySelectorAll('#sidebar a[href]').forEach(a => {
+    document.querySelectorAll('#sidebar a[href], #mobile-bottom-nav a[href]').forEach(a => {
         const href = a.getAttribute('href');
-        if (href && href !== '#') {
+        if (href && href !== '#' && !href.startsWith('javascript:')) {
             const cleanHref = href.split('?')[0];
             a.setAttribute('href', `${cleanHref}${stateQuery}`);
         }
@@ -203,24 +319,24 @@ function garantirModalNovaOSNoDOM() {
 
     const modalContainer = document.createElement('div');
     modalContainer.id = 'modal-abertura-os';
-    modalContainer.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-md transition-opacity duration-300';
+    modalContainer.className = 'modal-mobile-fullscreen fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-md transition-opacity duration-300';
     modalContainer.innerHTML = `
         <div id="modal-abertura-os-box" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full h-[92vh] max-h-[850px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
-                <div class="flex items-center gap-3">
+            <div class="flex items-center justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center flex-shrink-0">
                         <span class="material-symbols-outlined text-[22px]">add_task</span>
                     </div>
-                    <div>
-                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Nova Ordem de Serviço</h3>
-                        <p class="font-label-sm text-label-sm text-on-surface-variant">Abertura e registro de novo chamado</p>
+                    <div class="min-w-0">
+                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Nova Ordem de Serviço</h3>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant truncate">Abertura e registro de novo chamado</p>
                     </div>
                 </div>
-                <button onclick="window.closeNovaOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar Modal">
+                <button onclick="window.closeNovaOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 min-w-[40px] min-h-[40px] rounded-full transition-colors cursor-pointer flex items-center justify-center shrink-0" title="Fechar Modal">
                     <span class="material-symbols-outlined text-[22px]">close</span>
                 </button>
             </div>
-            <div class="flex-1 min-h-0 w-full h-full bg-slate-50 relative overflow-y-auto">
+            <div class="flex-1 min-h-0 w-full h-full bg-background relative overflow-y-auto">
                 <iframe id="iframe-abertura-os" src="Abrir.html" class="w-full h-full border-0"></iframe>
             </div>
         </div>
@@ -233,24 +349,24 @@ function garantirModalFinalizarOSNoDOM() {
 
     const modalContainer = document.createElement('div');
     modalContainer.id = 'modal-finalizar-os';
-    modalContainer.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-md transition-opacity duration-300';
+    modalContainer.className = 'modal-mobile-fullscreen fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-md transition-opacity duration-300';
     modalContainer.innerHTML = `
         <div id="modal-finalizar-os-box" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-4xl w-full h-[92vh] max-h-[880px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
-                <div class="flex items-center gap-3">
+            <div class="flex items-center justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center flex-shrink-0">
                         <span class="material-symbols-outlined text-[22px]">task_alt</span>
                     </div>
-                    <div>
-                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Finalizar Ordem de Serviço</h3>
-                        <p class="font-label-sm text-label-sm text-on-surface-variant">Preenchimento de formulário de conclusão, fotos e materiais</p>
+                    <div class="min-w-0">
+                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Finalizar Ordem de Serviço</h3>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant truncate">Preenchimento de formulário de conclusão, fotos e materiais</p>
                     </div>
                 </div>
-                <button onclick="window.closeFinalizarOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar Modal">
+                <button onclick="window.closeFinalizarOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 min-w-[40px] min-h-[40px] rounded-full transition-colors cursor-pointer flex items-center justify-center shrink-0" title="Fechar Modal">
                     <span class="material-symbols-outlined text-[22px]">close</span>
                 </button>
             </div>
-            <div class="flex-1 min-h-0 w-full h-full bg-slate-50 relative overflow-y-auto">
+            <div class="flex-1 min-h-0 w-full h-full bg-background relative overflow-y-auto">
                 <iframe id="iframe-finalizar-os" src="about:blank" class="w-full h-full border-0"></iframe>
             </div>
         </div>
@@ -536,6 +652,21 @@ function updateSidebarActiveState(targetUrl) {
             inactiveClasses.forEach(c => a.classList.add(c));
         }
     });
+
+    const bottomLinks = sidebar.querySelectorAll('#mobile-bottom-nav a[data-nav-id]');
+    bottomLinks.forEach(a => {
+        const navId = a.getAttribute('data-nav-id');
+        const isBottomActive = navId === activeId || (activeId === 'painel' && navId === 'painel-manutentor');
+        if (isBottomActive) {
+            a.classList.remove('text-on-surface-variant');
+            a.classList.add('text-secondary', 'font-bold');
+            a.setAttribute('aria-current', 'page');
+        } else {
+            a.classList.remove('text-secondary', 'font-bold');
+            a.classList.add('text-on-surface-variant');
+            a.removeAttribute('aria-current');
+        }
+    });
 }
 
 function syncStylesFromDoc(doc) {
@@ -661,6 +792,13 @@ function reinitPageControllers(targetUrl) {
 }
 
 window.navigateSPA = async function(targetUrl, pushState = true) {
+    if (typeof window.closeMobileSidebar === 'function') {
+        window.closeMobileSidebar();
+    }
+    if (window.MobileTableCards && typeof window.MobileTableCards.closeDropdownBackdrop === 'function') {
+        window.MobileTableCards.closeDropdownBackdrop();
+    }
+
     if (window.AuthGuard) {
         const authData = await window.AuthGuard.requireAuth(targetUrl);
         if (!authData) return;
@@ -732,6 +870,7 @@ window.navigateSPA = async function(targetUrl, pushState = true) {
                 document.body.classList.remove('sidebar-collapsed');
             }
         }
+        document.body.classList.remove('sidebar-mobile-open');
 
         // Atualizar Main Content
         const newMain = doc.getElementById('main-content');
@@ -747,7 +886,7 @@ window.navigateSPA = async function(targetUrl, pushState = true) {
             const oldModals = Array.from(document.body.children).filter(el => {
                 if (['MAIN', 'SCRIPT', 'APP-HEADER', 'APP-SIDEBAR', 'CANVAS'].includes(el.tagName)) return false;
                 const id = el.id || '';
-                if (id === 'audit-global-popover') return false;
+                if (id === 'audit-global-popover' || id === 'mobile-bottom-nav' || id === 'sidebar-mobile-backdrop' || id === 'mobile-dropdown-backdrop' || id === 'btn-scroll-bottom' || el.hasAttribute('data-modal-ignore')) return false;
                 const className = (typeof el.className === 'string') ? el.className : '';
                 return id.includes('modal') || id.includes('confirm') || className.includes('fixed');
             });
@@ -756,7 +895,7 @@ window.navigateSPA = async function(targetUrl, pushState = true) {
             const newModals = Array.from(doc.body.children).filter(el => {
                 if (['MAIN', 'SCRIPT', 'APP-HEADER', 'APP-SIDEBAR', 'CANVAS'].includes(el.tagName)) return false;
                 const id = el.id || '';
-                if (id === 'audit-global-popover') return false;
+                if (id === 'audit-global-popover' || id === 'mobile-bottom-nav' || id === 'sidebar-mobile-backdrop' || id === 'mobile-dropdown-backdrop' || id === 'btn-scroll-bottom' || el.hasAttribute('data-modal-ignore')) return false;
                 const className = (typeof el.className === 'string') ? el.className : '';
                 return id.includes('modal') || id.includes('confirm') || className.includes('fixed');
             });
@@ -809,6 +948,9 @@ window.navigateSPA = async function(targetUrl, pushState = true) {
 
         // Reiniciar controller correspondente
         reinitPageControllers(targetUrl);
+        if (window.MobileTableCards && typeof window.MobileTableCards.rescan === 'function') {
+            window.MobileTableCards.rescan();
+        }
 
         // Se Tailwind CDN estiver ativo, solicitar releitura das novas classes injetadas
         if (window.tailwind && typeof window.tailwind.refresh === 'function') {
@@ -835,7 +977,7 @@ window.initScrollToBottomButton = function() {
     if (!scrollBtn) {
         scrollBtn = document.createElement('button');
         scrollBtn.id = 'btn-scroll-bottom';
-        scrollBtn.className = 'fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-secondary text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center cursor-pointer opacity-0 pointer-events-none group border border-white/20';
+        scrollBtn.className = 'fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 w-12 h-12 rounded-full bg-secondary text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center cursor-pointer opacity-0 pointer-events-none group border border-white/20';
         scrollBtn.setAttribute('title', 'Rolar até o fundo');
         scrollBtn.setAttribute('aria-label', 'Rolar até o fundo');
         scrollBtn.setAttribute('onclick', 'window.handleScrollFABClick()');
@@ -1003,6 +1145,7 @@ document.addEventListener('click', (e) => {
         const cleanHref = href.split('?')[0].toLowerCase();
         if (cleanHref.includes('painel') || cleanHref.includes('auditoria') || cleanHref.includes('mapa') || cleanHref.includes('manutentor') || cleanHref.includes('relat') || cleanHref.includes('foto') || cleanHref.includes('medicao') || cleanHref.includes('plaqueta')) {
             e.preventDefault();
+            if (typeof window.closeMobileSidebar === 'function') window.closeMobileSidebar();
             window.navigateSPA(href, true);
         }
     }

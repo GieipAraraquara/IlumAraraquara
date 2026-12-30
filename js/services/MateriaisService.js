@@ -14,12 +14,14 @@ class MateriaisService {
             descricao: 'Material/Serviço',
             unidade: 'Unidade de Medida',
             valor_unitario: 'valor_unitario',
-            valor_unitario_bdi: 'valor_unitario_bdi'
+            valor_unitario_bdi: 'valor_unitario_bdi',
+            garantia_dias: 'garantia_dias'
         };
         this.hasPriceColumns = {
             valor_unitario: true,
             valor_unitario_bdi: true
         };
+        this.hasGarantiaColumn = true;
         this.unidadesPadrao = ['UN', 'M', 'H', 'm²', 'm³', 'CJ', 'JG', 'KG', 'PÇ', 'L', 'CX', 'RL'];
     }
 
@@ -60,6 +62,60 @@ class MateriaisService {
         return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    parsearGarantiaDias(valor) {
+        if (valor === null || valor === undefined || valor === '') return null;
+        if (typeof valor === 'number') {
+            if (!Number.isFinite(valor)) return null;
+            const n = Math.floor(valor);
+            return n > 0 ? n : null;
+        }
+        const str = String(valor).trim();
+        if (!str) return null;
+        const lower = str.toLowerCase();
+        if (['sem garantia', '-', '—', 'nenhuma', 'n/a'].includes(lower)) return null;
+
+        const matchAnos = str.match(/^(\d+(?:[.,]\d+)?)\s*anos?$/i);
+        if (matchAnos) {
+            const num = parseFloat(matchAnos[1].replace(',', '.'));
+            const dias = Math.round(num * 365);
+            return Number.isFinite(dias) && dias > 0 ? dias : null;
+        }
+
+        const matchMeses = str.match(/^(\d+(?:[.,]\d+)?)\s*(?:m[eê]s|meses|m)$/i);
+        if (matchMeses) {
+            const num = parseFloat(matchMeses[1].replace(',', '.'));
+            const dias = Math.round(num * 30);
+            return Number.isFinite(dias) && dias > 0 ? dias : null;
+        }
+
+        const matchDias = str.match(/^(\d+)\s*(?:dias?|d)?$/i);
+        if (matchDias) {
+            const n = parseInt(matchDias[1], 10);
+            return Number.isFinite(n) && n > 0 ? n : null;
+        }
+
+        if (/^\d+/.test(str)) {
+            const fallback = parseInt(str, 10);
+            return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
+        }
+        return null;
+    }
+
+    formatarGarantia(dias) {
+        if (!dias || Number(dias) <= 0) return 'Sem garantia';
+        const d = Math.floor(Number(dias));
+        if (!Number.isFinite(d) || d <= 0) return 'Sem garantia';
+        if (d % 365 === 0) {
+            const anos = d / 365;
+            return `${anos} ${anos === 1 ? 'ano' : 'anos'} (${d}d)`;
+        }
+        if (d >= 60 && d % 30 === 0) {
+            const meses = d / 30;
+            return `${meses} meses (${d}d)`;
+        }
+        return `${d} ${d === 1 ? 'dia' : 'dias'}`;
+    }
+
     formatarExibicaoFinalizar(marca, descricao, unidade) {
         const m = (marca || '').trim();
         const d = (descricao || '').trim();
@@ -93,13 +149,15 @@ class MateriaisService {
             descricao: findKey(['Material/Serviço', 'Material', 'Serviço', 'material_servico', 'material/servico', 'descricao', 'nome', 'material', 'item'], 'Material/Serviço'),
             unidade: findKey(['Unidade de Medida', 'Unidade', 'unidade_de_medida', 'unidade', 'und', 'medida'], 'Unidade de Medida'),
             valor_unitario: findKey(['valor_unitario', 'ValorUnitario', 'valor_unit', 'Valor Unitário'], 'valor_unitario'),
-            valor_unitario_bdi: findKey(['valor_unitario_bdi', 'ValorUnitarioBdi', 'valor_bdi', 'Valor Unitário BDI'], 'valor_unitario_bdi')
+            valor_unitario_bdi: findKey(['valor_unitario_bdi', 'ValorUnitarioBdi', 'valor_bdi', 'Valor Unitário BDI'], 'valor_unitario_bdi'),
+            garantia_dias: findKey(['garantia_dias', 'Garantia (dias)', 'garantia', 'Garantia'], 'garantia_dias')
         };
 
         this.hasPriceColumns = {
             valor_unitario: keys.includes(this.columnMap.valor_unitario),
             valor_unitario_bdi: keys.includes(this.columnMap.valor_unitario_bdi)
         };
+        this.hasGarantiaColumn = keys.includes(this.columnMap.garantia_dias);
     }
 
     normalizarLinha(row, idx = 0) {
@@ -129,6 +187,9 @@ class MateriaisService {
         const valor_unitario_bdi = this.parsearNumeroBR(
             row[this.columnMap.valor_unitario_bdi] ?? row.valor_unitario_bdi ?? row.ValorUnitarioBdi ?? row.valor_bdi ?? 0
         );
+        const garantia_dias = this.parsearGarantiaDias(
+            row[this.columnMap.garantia_dias] ?? row.garantia_dias ?? null
+        );
 
         return {
             id,
@@ -137,6 +198,7 @@ class MateriaisService {
             unidade,
             valor_unitario,
             valor_unitario_bdi,
+            garantia_dias,
             exibicao: this.formatarExibicaoFinalizar(marca, descricao, unidade),
             _raw: row
         };
@@ -153,6 +215,9 @@ class MateriaisService {
         }
         if (this.hasPriceColumns.valor_unitario_bdi) {
             payload[this.columnMap.valor_unitario_bdi] = this.parsearNumeroBR(item.valor_unitario_bdi);
+        }
+        if (this.hasGarantiaColumn && item.garantia_dias !== undefined) {
+            payload[this.columnMap.garantia_dias] = this.parsearGarantiaDias(item.garantia_dias);
         }
         return payload;
     }
@@ -290,7 +355,7 @@ class MateriaisService {
      */
     exportarCSV(lista) {
         const itens = Array.isArray(lista) && lista.length > 0 ? lista : (this.cache || []);
-        const cabecalho = ['Marca', 'Material/Serviço', 'Unidade de Medida', 'Valor Unitário', 'Valor Unitário c/ BDI'];
+        const cabecalho = ['Marca', 'Material/Serviço', 'Unidade de Medida', 'Valor Unitário', 'Valor Unitário c/ BDI', 'Garantia (dias)'];
 
         const escapar = (val) => {
             const s = String(val ?? '').replace(/"/g, '""');
@@ -304,12 +369,14 @@ class MateriaisService {
 
         const linhas = [cabecalho.join(';')];
         for (const it of itens) {
+            const gDias = Number(it.garantia_dias) > 0 ? String(Math.floor(Number(it.garantia_dias))) : '';
             linhas.push([
                 escapar(it.marca),
                 escapar(it.descricao),
                 escapar(it.unidade),
                 formatarDecimalBR(it.valor_unitario),
-                formatarDecimalBR(it.valor_unitario_bdi)
+                formatarDecimalBR(it.valor_unitario_bdi),
+                gDias
             ].join(';'));
         }
 
@@ -395,6 +462,7 @@ class MateriaisService {
         const idxBdi = acharIndice(['bdi', 'valor unitario c/ bdi', 'valor_unitario_bdi', 'valor bdi']);
         // Valor unitário sem BDI (evita casar com a coluna de BDI)
         let idxUnit = headers.findIndex((h, i) => i !== idxBdi && (h === 'valor unitario' || h === 'valor_unitario' || h === 'valor unit' || h === 'preco' || (h.includes('valor') && !h.includes('bdi'))));
+        const idxGarantia = acharIndice(['garantia (dias)', 'garantia_dias', 'prazo garantia', 'dias garantia', 'garantia']);
 
         const resultado = [];
         for (let r = 1; r < linhasRaw.length; r++) {
@@ -406,13 +474,15 @@ class MateriaisService {
             const unidade = idxUnid >= 0 ? (cols[idxUnid] || '').trim() : 'UN';
             const valor_unitario = idxUnit >= 0 ? this.parsearNumeroBR(cols[idxUnit]) : 0;
             const valor_unitario_bdi = idxBdi >= 0 ? this.parsearNumeroBR(cols[idxBdi]) : 0;
+            const garantia_dias = idxGarantia >= 0 ? this.parsearGarantiaDias(cols[idxGarantia]) : undefined;
 
             resultado.push({
                 marca,
                 descricao,
                 unidade: unidade || 'UN',
                 valor_unitario,
-                valor_unitario_bdi
+                valor_unitario_bdi,
+                garantia_dias
             });
         }
 
@@ -493,6 +563,244 @@ class MateriaisService {
         await this.listarMateriais(true);
 
         return { inseridos, atualizados, ignorados, erros };
+    }
+
+    /**
+     * Limpa sufixos/prefixos de quantidade e unidade de um item material usado em OS
+     * (string ou objeto { qtd, nome, ... }), preservando maiúsculas e acentos para exibição.
+     */
+    limparNomeMaterialUsado(rawItem) {
+        if (rawItem === null || rawItem === undefined) return '';
+        let texto = '';
+        if (typeof rawItem === 'string') {
+            texto = rawItem;
+        } else if (typeof rawItem === 'object') {
+            texto = rawItem.nome || rawItem.descricao || rawItem.material || rawItem.item || rawItem.nome_material || rawItem.material_nome || '';
+        } else {
+            texto = String(rawItem);
+        }
+        texto = String(texto || '').trim();
+        if (!texto || texto === '[object Object]') return '';
+
+        for (let i = 0; i < 6; i++) {
+            const anterior = texto;
+            texto = texto
+                .replace(/\s*\((?:x\s*\d+|\d+\s*x?)\)\s*$/i, '')
+                .replace(/\s*\((?:UN|UND|UNID|M|MT|H|HR|HRS|M2|M²|M3|M³|CJ|JG|KG|PÇ|PC|L|CX|RL)\)\s*$/i, '')
+                .replace(/^\s*\d+\s*x\s+/i, '')
+                .trim();
+            if (texto === anterior) break;
+        }
+        return texto;
+    }
+
+    /**
+     * Constrói índice em memória para resolução rápida de componentes e prazos de garantia.
+     */
+    construirIndiceGarantia(listaMateriais = null) {
+        const itens = Array.isArray(listaMateriais) ? listaMateriais : (this.cache || []);
+        const byExibicaoNorm = new Map();
+        const byDescNorm = new Map();
+        const marcasSet = new Set();
+        let maxGarantiaDias = 0;
+
+        for (const item of itens) {
+            if (!item || typeof item !== 'object') continue;
+            const marca = String(item.marca || '').trim();
+            const marcaNorm = this.normalizarTexto(marca);
+            const descRaw = String(item.descricao || '').trim();
+            const descLimpa = this.limparNomeMaterialUsado(descRaw);
+            const descNorm = this.normalizarTexto(descLimpa);
+            if (!descNorm) continue;
+
+            const garantiaDias = this.parsearGarantiaDias(item.garantia_dias) || 0;
+            if (garantiaDias > maxGarantiaDias) maxGarantiaDias = garantiaDias;
+            if (marcaNorm) marcasSet.add(marcaNorm);
+
+            let descEntry = byDescNorm.get(descNorm);
+            if (!descEntry) {
+                descEntry = {
+                    descricaoCanon: descLimpa,
+                    descNorm,
+                    garantiaMaxDias: garantiaDias,
+                    porMarca: new Map()
+                };
+                byDescNorm.set(descNorm, descEntry);
+            } else if (garantiaDias > descEntry.garantiaMaxDias) {
+                descEntry.garantiaMaxDias = garantiaDias;
+            }
+            if (marcaNorm) {
+                const prevMarcaGar = descEntry.porMarca.get(marcaNorm) || 0;
+                if (garantiaDias > prevMarcaGar || !descEntry.porMarca.has(marcaNorm)) {
+                    descEntry.porMarca.set(marcaNorm, Math.max(prevMarcaGar, garantiaDias));
+                }
+            }
+
+            const upsertExib = (chave) => {
+                if (!chave) return;
+                const prev = byExibicaoNorm.get(chave);
+                if (!prev || garantiaDias > prev.garantiaDias) {
+                    byExibicaoNorm.set(chave, {
+                        id: item.id,
+                        marca,
+                        marcaNorm,
+                        descricao: descLimpa,
+                        descNorm,
+                        garantiaDias,
+                        garantiaMaxDias: garantiaDias
+                    });
+                }
+            };
+
+            const exibRaw = item.exibicao || this.formatarExibicaoFinalizar(marca, descRaw, item.unidade);
+            const exibNorm = this.normalizarTexto(this.limparNomeMaterialUsado(exibRaw));
+            upsertExib(exibNorm);
+            if (marcaNorm && descNorm) {
+                upsertExib(`${marcaNorm} - ${descNorm}`);
+            }
+        }
+
+        for (const entry of byExibicaoNorm.values()) {
+            entry.garantiaMaxDias = byDescNorm.get(entry.descNorm)?.garantiaMaxDias || 0;
+        }
+
+        const marcasOrdenadas = Array.from(marcasSet).sort((a, b) => b.length - a.length);
+        const descricoesOrdenadas = Array.from(byDescNorm.values()).sort((a, b) => b.descNorm.length - a.descNorm.length);
+
+        return {
+            byExibicaoNorm,
+            byDescNorm,
+            marcasOrdenadas,
+            descricoesOrdenadas,
+            maxGarantiaDias
+        };
+    }
+
+    /**
+     * Resolve um material usado na OS para sua descrição normalizada canônica (ignorando Marca),
+     * retornando prazos de garantia exato (quando há match de marca) e máximo por descrição.
+     */
+    resolverComponenteMaterial(rawItem, indice) {
+        if (!indice) return null;
+        const limpo = this.limparNomeMaterialUsado(rawItem);
+        const norm = this.normalizarTexto(limpo);
+        if (!norm) return null;
+
+        // Passo 1: Match exato em byExibicaoNorm
+        const hit = indice.byExibicaoNorm?.get(norm);
+        if (hit) {
+            return {
+                descNorm: hit.descNorm,
+                descricaoCanon: hit.descricao,
+                marcaNorm: hit.marcaNorm,
+                garantiaDiasExata: hit.garantiaDias > 0 ? hit.garantiaDias : null,
+                garantiaMaxDias: hit.garantiaMaxDias || 0,
+                nomeOriginal: limpo,
+                foraDoCatalogo: false
+            };
+        }
+
+        // Passo 2: Match exato em byDescNorm
+        const exactDesc = indice.byDescNorm?.get(norm);
+        if (exactDesc) {
+            return {
+                descNorm: exactDesc.descNorm,
+                descricaoCanon: exactDesc.descricaoCanon,
+                marcaNorm: '',
+                garantiaDiasExata: null,
+                garantiaMaxDias: exactDesc.garantiaMaxDias || 0,
+                nomeOriginal: limpo,
+                foraDoCatalogo: false
+            };
+        }
+
+        // Passo 3: Remoção segura de marca conhecida
+        if (Array.isArray(indice.marcasOrdenadas)) {
+            for (const m of indice.marcasOrdenadas) {
+                if (norm.startsWith(m + ' - ')) {
+                    const restante = norm.slice(m.length + 3).trim();
+                    const entry = indice.byDescNorm?.get(restante);
+                    if (entry) {
+                        const gExata = entry.porMarca?.get(m) || 0;
+                        return {
+                            descNorm: entry.descNorm,
+                            descricaoCanon: entry.descricaoCanon,
+                            marcaNorm: m,
+                            garantiaDiasExata: gExata > 0 ? gExata : null,
+                            garantiaMaxDias: entry.garantiaMaxDias || 0,
+                            nomeOriginal: limpo,
+                            foraDoCatalogo: false
+                        };
+                    }
+                }
+            }
+        }
+
+        // Passo 3b: Prefixo antes do primeiro ' - ' não conhecido como marca cadastrada
+        if (norm.includes(' - ')) {
+            const idxSep = norm.indexOf(' - ');
+            const prefixo = norm.slice(0, idxSep).trim();
+            const sufixo = norm.slice(idxSep + 3).trim();
+            const entry = indice.byDescNorm?.get(sufixo);
+            if (entry) {
+                const gExata = (prefixo && entry.porMarca) ? (entry.porMarca.get(prefixo) || 0) : 0;
+                return {
+                    descNorm: entry.descNorm,
+                    descricaoCanon: entry.descricaoCanon,
+                    marcaNorm: (prefixo && entry.porMarca?.has(prefixo)) ? prefixo : '',
+                    garantiaDiasExata: gExata > 0 ? gExata : null,
+                    garantiaMaxDias: entry.garantiaMaxDias || 0,
+                    nomeOriginal: limpo,
+                    foraDoCatalogo: false
+                };
+            }
+        }
+
+        // Passo 4: Fallback por inclusão de descrição (>= 10 caracteres)
+        if (Array.isArray(indice.descricoesOrdenadas)) {
+            for (const entry of indice.descricoesOrdenadas) {
+                if (!entry.descNorm || entry.descNorm.length < 10) continue;
+                const contemDesc = norm.includes(entry.descNorm);
+                const descContemNorm = norm.length >= 10 && entry.descNorm.includes(norm);
+                if (contemDesc || descContemNorm) {
+                    let marcaMatch = '';
+                    let gExata = null;
+                    if (contemDesc && entry.porMarca && entry.porMarca.size > 0) {
+                        const posDesc = norm.indexOf(entry.descNorm);
+                        const antes = norm.slice(0, posDesc);
+                        const marcasCandidatas = Array.from(entry.porMarca.entries())
+                            .sort((a, b) => b[0].length - a[0].length);
+                        for (const [m, gDias] of marcasCandidatas) {
+                            if (m && antes.includes(`${m} - `)) {
+                                marcaMatch = m;
+                                gExata = gDias > 0 ? gDias : null;
+                                break;
+                            }
+                        }
+                    }
+                    return {
+                        descNorm: entry.descNorm,
+                        descricaoCanon: entry.descricaoCanon,
+                        marcaNorm: marcaMatch,
+                        garantiaDiasExata: gExata,
+                        garantiaMaxDias: entry.garantiaMaxDias || 0,
+                        nomeOriginal: limpo,
+                        foraDoCatalogo: false
+                    };
+                }
+            }
+        }
+
+        // Passo 5: Fora do catálogo
+        return {
+            descNorm: norm,
+            descricaoCanon: limpo,
+            marcaNorm: '',
+            garantiaDiasExata: 0,
+            garantiaMaxDias: 0,
+            nomeOriginal: limpo,
+            foraDoCatalogo: true
+        };
     }
 }
 

@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="h-full">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Finalizar Ordem de Serviço - Luz Araraquara</title>
     <meta name="description" content="Interface de Finalização e Auditoria de Ordens de Serviço - Luz Araraquara." />
 
@@ -44,7 +44,7 @@
     <script src="js/services/PushNotificationService.js"></script>
 
     <!-- Domain Model & Map Service -->
-    <script src="js/domain/ChamadoModel.js?v=31"></script>
+    <script src="js/domain/ChamadoModel.js?v=32"></script>
     <script src="js/services/ConfiguracoesService.js?v=1"></script>
     <script src="js/services/MapService.js?v=73"></script>
 
@@ -153,41 +153,19 @@
     </script>
 
     <!-- Tailwind CSS -->
-    <link rel="stylesheet" href="css/tailwind.min.css" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
 
     <!-- Mapbox GL JS -->
     <link href="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css" rel="stylesheet" />
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
 
-    <!-- Leaflet Fallback -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
     <!-- Google Fonts & Material Symbols -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
     <style>
-      .material-symbols-outlined {
-        font-family: 'Material Symbols Outlined' !important;
-        font-weight: normal;
-        font-style: normal;
-        font-size: 24px;
-        line-height: 1;
-        letter-spacing: normal;
-        text-transform: none;
-        display: inline-block;
-        white-space: nowrap;
-        word-wrap: normal;
-        direction: ltr;
-        -webkit-font-feature-settings: 'liga';
-        -webkit-font-smoothing: antialiased;
-        font-feature-settings: 'liga';
-      }
-
       html.in-iframe, body.in-iframe {
         background-color: transparent !important;
       }
@@ -204,28 +182,14 @@
       body.in-iframe #btnInstalarPwaHeader {
         display: none !important;
       }
-      .custom-scrollbar::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-      }
-      .custom-scrollbar::-webkit-scrollbar-track {
-        background: #f1f5f9;
-      }
-      .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 9999px;
-      }
-      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-      }
       .dropdown-lista {
         display: none;
         position: absolute;
         top: 100%;
         left: 0;
         right: 0;
-        background: white;
-        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        border: 1px solid #c6c6cd;
         border-radius: 0.5rem;
         max-height: 200px;
         overflow-y: auto;
@@ -235,14 +199,14 @@
       .dropdown-item {
         padding: 0.625rem 0.875rem;
         cursor: pointer;
-        border-bottom: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f0edef;
         font-size: 0.875rem;
-        color: #1e293b;
+        color: #1b1b1d;
         transition: background-color 0.15s ease;
       }
       .dropdown-item:hover {
-        background-color: #eff6ff;
-        color: #2563eb;
+        background-color: #dbe1ff;
+        color: #0051d5;
       }
     </style>
 
@@ -259,19 +223,19 @@
 <script src="js/utils/systemDialog.js"></script>
 </head>
 
-<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-full p-3 sm:p-6 custom-scrollbar">
+<body class="bg-background text-on-surface font-body-md antialiased min-h-full p-3 sm:p-6 custom-scrollbar">
 
     <!-- CONTAINER PRINCIPAL DA APLICAÇÃO -->
     <div class="max-w-4xl mx-auto space-y-6">
 
         <!-- CABEÇALHO SUPERIOR DESIGN EXECUTIVE PRECISION -->
-        <header class="bg-white border border-slate-200 shadow-sm rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
+        <header class="bg-surface-container-lowest border border-outline-variant shadow-sm rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600/10 border border-blue-200 flex items-center justify-center text-blue-600 shadow-sm flex-shrink-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-secondary/10 border border-secondary/25 flex items-center justify-center text-secondary shadow-sm flex-shrink-0">
                     <span class="material-symbols-outlined text-xl">task_alt</span>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 truncate">
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-on-surface truncate">
                         Finalizar
                     </h1>
                 </div>
@@ -279,14 +243,14 @@
 
             <!-- PERFIL / AÇÕES DO USUÁRIO -->
             <div class="flex items-center gap-2 flex-shrink-0">
-                <div id="userInfoContainer" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
-                    <span class="material-symbols-outlined text-[16px] text-blue-600">account_circle</span>
+                <div id="userInfoContainer" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant text-xs font-medium text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[16px] text-secondary">account_circle</span>
                     <span id="userEmailLabel">Servidor Autenticado</span>
                 </div>
 
                 <button type="button" 
                         onclick="if(window.AuthGuard) window.AuthGuard.logout(); else window.location.href='Login.html';"
-                        class="px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors flex items-center gap-1 shadow-sm">
+                        class="px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-error hover:text-on-error-container bg-error-container/50 hover:bg-error-container border border-error/25 rounded-lg transition-colors flex items-center gap-1 shadow-sm">
                     <span class="material-symbols-outlined text-[16px]">logout</span>
                     <span>Sair</span>
                 </button>
@@ -294,7 +258,7 @@
                 <button type="button" 
                         id="btnFecharModalIframe"
                         onclick="fecharJanelaIframe()"
-                        class="hidden px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors items-center gap-1">
+                        class="hidden px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface bg-surface-container-low hover:bg-surface-container-high border border-outline-variant rounded-lg transition-colors items-center gap-1">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                     <span>Fechar</span>
                 </button>
@@ -302,25 +266,25 @@
         </header>
 
         <!-- BANNER PROMPT DE INSTALAÇÃO DO PWA (Apenas Mobile) -->
-        <div id="pwaInstallBanner" class="hidden md:hidden bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl p-4 shadow-lg border border-blue-500/30 flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all duration-300 animate-fade-in">
+        <div id="pwaInstallBanner" class="hidden md:hidden bg-gradient-to-r from-secondary to-primary-container text-on-secondary rounded-2xl p-4 shadow-lg border border-secondary/30 flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all duration-300 animate-fade-in">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white flex-shrink-0 border border-white/20">
+                <div class="w-10 h-10 rounded-xl bg-on-secondary/15 backdrop-blur-md flex items-center justify-center text-on-secondary flex-shrink-0 border border-on-secondary/20">
                     <span class="material-symbols-outlined text-2xl">install_mobile</span>
                 </div>
                 <div>
-                    <h3 class="font-bold text-sm leading-tight text-white">Instalar App Luz Araraquara</h3>
-                    <p class="text-xs text-blue-100/90 mt-0.5">Instale no celular ou computador para acesso rápido e modo offline.</p>
+                    <h3 class="font-bold text-sm leading-tight text-on-secondary">Instalar App Luz Araraquara</h3>
+                    <p class="text-xs text-on-secondary/90 mt-0.5">Instale no celular ou computador para acesso rápido e modo offline.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <button type="button" 
                         onclick="fecharBannerPWA()" 
-                        class="px-3 py-1.5 text-xs text-blue-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer">
+                        class="px-3 py-1.5 text-xs text-on-secondary/80 hover:text-on-secondary hover:bg-on-secondary/10 rounded-lg transition-colors cursor-pointer">
                     Agora não
                 </button>
                 <button type="button" 
                         onclick="dispararInstalacaoPWA()" 
-                        class="px-4 py-2 bg-white hover:bg-blue-50 text-blue-700 font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer active:scale-95">
+                        class="px-4 py-2 bg-surface-container-lowest hover:bg-secondary-fixed text-secondary font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer active:scale-95">
                     <span class="material-symbols-outlined text-[16px]">get_app</span>
                     <span>Instalar Agora</span>
                 </button>
@@ -328,18 +292,18 @@
         </div>
 
         <!-- SELETOR DE TIPO DE OS (VIÁRIA VS PRAÇA) -->
-        <div class="bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm flex gap-2">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-1.5 shadow-sm flex gap-2">
             <button type="button" 
                     id="tabBtnIluminacao"
                     onclick="alternarTipoOS('iluminacao')"
-                    class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm">
+                    class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-secondary text-on-secondary shadow-sm">
                 <span>💡 Viária</span>
             </button>
 
             <button type="button" 
                     id="tabBtnPraca"
                     onclick="alternarTipoOS('praca')"
-                    class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+                    class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-on-surface-variant hover:bg-surface-container-low">
                 <span>🌳 Praça</span>
             </button>
         </div>
@@ -364,17 +328,17 @@
         <div id="abaIluminacao" class="space-y-6">
 
             <!-- CARD PRINCIPAL: IDENTIFICAÇÃO E REPARO -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
-                <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-blue-600 text-[20px]">assignment</span>
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-5">
+                <h2 class="text-base font-bold text-on-surface border-b border-outline-variant/40 pb-3 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-secondary text-[20px]">assignment</span>
                     <span>Dados do Atendimento</span>
                 </h2>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- PROTOCOLO DA OS -->
                     <div class="md:col-span-1">
-                        <label for="protocolo" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Protocolo da OS <span class="text-red-500">*</span>
+                        <label for="protocolo" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            Protocolo da OS <span class="text-error">*</span>
                         </label>
                         <div class="flex gap-2">
                             <input type="text" 
@@ -384,14 +348,14 @@
                                    oninput="verificarEValidarProtocoloViaria()"
                                    onblur="verificarEValidarProtocoloViaria()"
                                    onkeypress="if(event.key==='Enter'){event.preventDefault();verificarEValidarProtocoloViaria(true);}"
-                                   class="flex-1 min-w-0 bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-900 uppercase transition-all" 
+                                   class="flex-1 min-w-0 bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-secondary rounded-lg px-3.5 py-2.5 text-sm font-semibold text-on-surface uppercase transition-all" 
                                    required />
                             <button type="button" 
                                     id="btnVerMapaProtocolo"
                                     disabled
                                     onclick="abrirMapaProtocoloViaria()"
                                     title="Ver localização no mapa (Insira um protocolo válido)"
-                                    class="px-3 py-2.5 bg-slate-100 border border-slate-200 text-slate-400 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-not-allowed opacity-60 flex-shrink-0">
+                                    class="px-3 py-2.5 bg-surface-container-low border border-outline-variant text-on-surface-variant/60 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-not-allowed opacity-60 flex-shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">location_on</span>
                                 <span class="hidden sm:inline">Mapa</span>
                             </button>
@@ -400,22 +364,22 @@
 
                     <!-- DATA DO REPARO -->
                     <div>
-                        <label for="dataReparo" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Data do Reparo <span class="text-red-500">*</span>
+                        <label for="dataReparo" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            Data do Reparo <span class="text-error">*</span>
                         </label>
                         <input type="text" 
                                id="dataReparo" 
                                placeholder="DD/MM/AAAA" 
                                maxlength="10" 
                                oninput="mascaraData(this)"
-                               class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-900 transition-all" 
+                               class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-secondary rounded-lg px-3.5 py-2.5 text-sm font-medium text-on-surface transition-all" 
                                required />
                     </div>
 
                     <!-- QUANTIDADE DE PONTOS -->
                     <div>
-                        <label for="quantidade" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Qtd. de Pontos <span class="text-red-500">*</span>
+                        <label for="quantidade" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            Qtd. de Pontos <span class="text-error">*</span>
                         </label>
                         <input type="number" 
                                id="quantidade" 
@@ -423,7 +387,7 @@
                                min="1" 
                                onchange="ajustarPontos()" 
                                oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(this.value && parseInt(this.value) >= 1) { ajustarPontos(); }"
-                               class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-bold text-blue-600 transition-all" />
+                               class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-secondary rounded-lg px-3.5 py-2.5 text-sm font-bold text-secondary transition-all" />
                     </div>
                 </div>
             </div>
@@ -432,16 +396,16 @@
             <div id="pontosContainer" class="space-y-6"></div>
 
             <!-- FOTOS COMPLEMENTARES DA OS VIÁRIA -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-outline-variant/40 pb-3">
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-blue-600 text-[18px]">collections</span>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-secondary text-[18px]">collections</span>
                             <span>Fotos Complementares</span>
                         </label>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Anexe quantas fotos complementares desejar (opcional)</p>
+                        <p class="text-[11px] text-on-surface-variant/80 mt-0.5">Anexe quantas fotos complementares desejar (opcional)</p>
                     </div>
-                    <span id="badgeCountFotosComplementaresViaria" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                    <span id="badgeCountFotosComplementaresViaria" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant">
                         0
                     </span>
                 </div>
@@ -451,8 +415,8 @@
                     <button type="button" 
                             id="btnAnexarFotoComplementarViaria"
                             onclick="abrirCameraComplementarViaria()"
-                            class="w-full py-3 px-4 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] border border-slate-300 border-dashed rounded-xl text-xs font-bold text-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                        <span class="material-symbols-outlined text-[20px] text-blue-600">add_a_photo</span>
+                            class="w-full py-3 px-4 bg-surface-container-low hover:bg-surface-container active:scale-[0.99] border border-outline-variant border-dashed rounded-xl text-xs font-bold text-on-surface-variant transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px] text-secondary">add_a_photo</span>
                         <span>Anexar Fotos Complementares</span>
                     </button>
                 </div>
@@ -463,15 +427,15 @@
             </div>
 
             <!-- CARD DE MATERIAIS UTILIZADOS -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-                <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-blue-600 text-[20px]">inventory_2</span>
-                    <span>Materiais Utilizados <span class="text-red-500 font-bold">*</span></span>
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-4">
+                <h2 class="text-base font-bold text-on-surface border-b border-outline-variant/40 pb-3 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-secondary text-[20px]">inventory_2</span>
+                    <span>Materiais Utilizados <span class="text-error font-bold">*</span></span>
                 </h2>
 
                 <div class="flex flex-col sm:flex-row gap-3 items-end">
                     <div class="flex-1 w-full relative custom-combobox">
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Material</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Material</label>
                         <input type="text" 
                                id="inputMaterial" 
                                placeholder="Digite para buscar material..." 
@@ -479,41 +443,41 @@
                                oninput="filtrarMateriais(); removerErroInputMaterial('inputMaterial');" 
                                onclick="mostrarTodosMateriais()"
                                onfocus="mostrarTodosMateriais()"
-                               class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-900 transition-all" />
+                               class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-secondary rounded-lg px-3.5 py-2.5 text-sm font-medium text-on-surface transition-all" />
                         <div id="dropdownMateriais" class="dropdown-lista"></div>
                     </div>
 
                     <div class="w-full sm:w-32">
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Quantidade</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Quantidade</label>
                         <input type="number" 
                                id="inputQtd" 
                                min="0.1" 
                                step="0.1" 
                                value="1"
-                               class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-bold text-slate-900 transition-all" />
+                               class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-secondary rounded-lg px-3.5 py-2.5 text-sm font-bold text-on-surface transition-all" />
                     </div>
 
                     <button type="button" 
                             onclick="adicionarMaterial()"
-                            class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm rounded-lg shadow-sm transition-all flex items-center justify-center gap-1.5">
+                            class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-on-success font-semibold text-sm rounded-lg shadow-sm transition-all flex items-center justify-center gap-1.5">
                         <span class="material-symbols-outlined text-[18px]">add</span>
                         <span>Adicionar</span>
                     </button>
                 </div>
 
                 <!-- TABELA DE MATERIAIS ADICIONADOS -->
-                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <div class="table-responsive-scroll overflow-x-auto border border-outline-variant rounded-xl">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-100 text-slate-600 font-semibold uppercase border-b border-slate-200">
+                        <thead class="bg-surface-container-low text-on-surface-variant font-semibold uppercase border-b border-outline-variant">
                             <tr>
                                 <th class="py-3 px-4 w-24">Qtd</th>
                                 <th class="py-3 px-4">Material / Item</th>
                                 <th class="py-3 px-4 w-20 text-center">Ação</th>
                             </tr>
                         </thead>
-                        <tbody id="tbodyMateriais" class="divide-y divide-slate-100 bg-white">
+                        <tbody id="tbodyMateriais" class="divide-y divide-outline-variant/40 bg-surface-container-lowest">
                             <tr>
-                                <td colspan="3" class="py-4 px-4 text-center text-slate-400 font-medium">Nenhum material adicionado ainda.</td>
+                                <td colspan="3" class="py-4 px-4 text-center text-on-surface-variant/70 font-medium">Nenhum material adicionado ainda.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -521,14 +485,14 @@
             </div>
 
             <!-- OBSERVAÇÕES GERAIS DA OS -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
-                <label for="descricao" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-3">
+                <label for="descricao" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
                     Observações (opcional)
                 </label>
                 <textarea id="descricao" 
                           rows="3" 
                           placeholder="Insira observações relevantes sobre o serviço realizado..."
-                          class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent rounded-lg p-3 text-sm text-slate-900 transition-all resize-none"></textarea>
+                          class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-secondary rounded-lg p-3 text-sm text-on-surface transition-all resize-none"></textarea>
             </div>
 
             <!-- BOTÃO DE FINALIZAÇÃO DA OS -->
@@ -536,7 +500,7 @@
                 <button type="button" 
                         id="btnSalvar" 
                         onclick="validarEEnviar()"
-                        class="w-full py-3.5 px-6 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-base rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        class="w-full py-3.5 px-6 bg-secondary hover:bg-secondary-container active:scale-[0.98] text-on-secondary font-bold text-base rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[22px]">check_circle</span>
                     <span id="btnSalvarTexto">Finalizar Ordem de Serviço</span>
                 </button>
@@ -551,16 +515,16 @@
         <div id="abaPraca" class="space-y-6 hidden">
 
             <!-- BUSCA E VALIDAÇÃO DE PROTOCOLO DA PRAÇA -->
-            <div class="bg-white border border-emerald-200 rounded-2xl p-6 shadow-sm space-y-4">
-                <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+            <div class="bg-surface-container-lowest border border-emerald-200 rounded-2xl p-6 shadow-sm space-y-4">
+                <h2 class="text-base font-bold text-on-surface border-b border-outline-variant/40 pb-3 flex items-center gap-2">
                     <span class="material-symbols-outlined text-emerald-600 text-[20px]">park</span>
                     <span>Localizar OS da Praça Pública</span>
                 </h2>
 
                 <div class="flex flex-col sm:flex-row gap-3">
                     <div class="flex-1">
-                        <label for="protocoloPraca" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Protocolo da OS da Praça <span class="text-red-500">*</span>
+                        <label for="protocoloPraca" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            Protocolo da OS da Praça <span class="text-error">*</span>
                         </label>
                         <div class="flex gap-2">
                             <input type="text" 
@@ -568,13 +532,13 @@
                                    placeholder="Digite o protocolo Ex: PC304KQ120826" 
                                    uppercase
                                    onkeypress="if(event.key==='Enter'){event.preventDefault();validarProtocoloPraca();}"
-                                   class="flex-1 min-w-0 bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-900 uppercase transition-all" />
+                                   class="flex-1 min-w-0 bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-semibold text-on-surface uppercase transition-all" />
                             <button type="button" 
                                     id="btnVerMapaProtocoloPraca"
                                     disabled
                                     onclick="abrirMapaProtocoloPraca()"
                                     title="Ver localização no mapa (Valide o protocolo primeiro)"
-                                    class="px-3 py-2.5 bg-slate-100 border border-slate-200 text-slate-400 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-not-allowed opacity-60 flex-shrink-0">
+                                    class="px-3 py-2.5 bg-surface-container-low border border-outline-variant text-on-surface-variant/60 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-not-allowed opacity-60 flex-shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">location_on</span>
                                 <span class="hidden sm:inline">Mapa</span>
                             </button>
@@ -585,7 +549,7 @@
                         <button type="button" 
                                 id="btnValidarPraca" 
                                 onclick="validarProtocoloPraca()"
-                                class="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm rounded-lg shadow-sm transition-all flex items-center justify-center gap-2">
+                                class="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-on-success font-bold text-sm rounded-lg shadow-sm transition-all flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-[18px]">search</span>
                             <span>Validar Protocolo</span>
                         </button>
@@ -604,7 +568,7 @@
                             Aberta
                         </span>
                     </div>
-                    <div id="infoPracaEndereco" class="text-xs text-slate-600 flex items-center gap-1">
+                    <div id="infoPracaEndereco" class="text-xs text-on-surface-variant flex items-center gap-1">
                         📍 Endereço da praça
                     </div>
                 </div>
@@ -614,52 +578,52 @@
             <div id="corpoFormPraca" class="space-y-6 hidden">
 
                 <!-- FOTO DE ENTRADA DO LOCAL + QTD ELETRICISTAS -->
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                     <div>
-                        <label id="labelFotoPraca" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                            1. Foto de Entrada da Sessão <span class="text-red-500 font-bold">* (Obrigatório para iniciar)</span>
+                        <label id="labelFotoPraca" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            1. Foto de Entrada da Sessão <span class="text-error font-bold">* (Obrigatório para iniciar)</span>
                         </label>
                         <div id="boxFotoEntradaPraca">
                             <input type="file" id="fotoEntradaPraca" accept="image/*" class="hidden" onchange="previewFotoEntradaPraca(event)">
                             <button type="button" 
                                     id="btnAnexarFotoPraca"
                                     onclick="abrirCameraEntradaPraca()"
-                                    class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                                <span class="material-symbols-outlined text-[18px] text-blue-600">photo_camera</span>
+                                    class="w-full py-2.5 px-4 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant rounded-lg text-xs font-bold text-on-surface-variant transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <span class="material-symbols-outlined text-[18px] text-secondary">photo_camera</span>
                                 <span>Anexar Foto de Entrada</span>
                             </button>
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
                             Qtd. de Eletricistas na Equipe
                         </label>
-                        <div class="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-slate-50">
-                            <button type="button" id="btnQtdMinusPraca" onclick="alterarQtdEletricista(-1)" class="w-10 h-10 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-lg flex items-center justify-center transition-colors">−</button>
-                            <input type="number" id="qtdEletricistaPraca" min="1" value="1" readonly class="w-full border-none bg-transparent text-center font-bold text-sm text-blue-600 focus:ring-0" />
-                            <button type="button" id="btnQtdPlusPraca" onclick="alterarQtdEletricista(1)" class="w-10 h-10 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-lg flex items-center justify-center transition-colors">+</button>
+                        <div class="flex items-center border border-outline-variant rounded-lg overflow-hidden bg-surface-container-low">
+                            <button type="button" id="btnQtdMinusPraca" onclick="alterarQtdEletricista(-1)" class="w-10 h-10 bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-bold text-lg flex items-center justify-center transition-colors">−</button>
+                            <input type="number" id="qtdEletricistaPraca" min="1" value="1" readonly class="w-full border-none bg-transparent text-center font-bold text-sm text-secondary focus:ring-0" />
+                            <button type="button" id="btnQtdPlusPraca" onclick="alterarQtdEletricista(1)" class="w-10 h-10 bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-bold text-lg flex items-center justify-center transition-colors">+</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- PREVIEW DA FOTO DE ENTRADA DA PRAÇA -->
-                <div id="previewEntradaPracaContainer" class="hidden bg-white border border-slate-200 rounded-2xl p-4 text-center">
-                    <img id="imgPreviewEntradaPraca" class="max-h-48 mx-auto rounded-lg border border-slate-200 shadow-sm" />
-                    <button type="button" onclick="removerFotoEntradaPraca()" class="mt-2 text-xs font-semibold text-red-600 hover:text-red-700 flex items-center justify-center gap-1 mx-auto">
+                <div id="previewEntradaPracaContainer" class="hidden bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 text-center">
+                    <img id="imgPreviewEntradaPraca" class="max-h-48 mx-auto rounded-lg border border-outline-variant shadow-sm" />
+                    <button type="button" onclick="removerFotoEntradaPraca()" class="mt-2 text-xs font-semibold text-error hover:text-on-error-container flex items-center justify-center gap-1 mx-auto">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
                         <span>Remover Foto</span>
                     </button>
                 </div>
 
                 <!-- FOTOS DO ANDAMENTO DA PRAÇA (REGISTRO EM CAMPO / PROGRESSO) -->
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-blue-600 text-[18px]">collections</span>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-outline-variant/40 pb-3">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-secondary text-[18px]">collections</span>
                             <span>Fotos do Andamento</span>
                         </label>
-                        <span id="badgeCountFotosAndamentoPraca" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                        <span id="badgeCountFotosAndamentoPraca" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant">
                             0
                         </span>
                     </div>
@@ -669,8 +633,8 @@
                         <button type="button" 
                                 id="btnAnexarFotoAndamentoPraca"
                                 onclick="abrirCameraAndamentoPraca()"
-                                class="w-full py-3 px-4 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] border border-slate-300 border-dashed rounded-xl text-xs font-bold text-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                            <span class="material-symbols-outlined text-[20px] text-blue-600">add_a_photo</span>
+                                class="w-full py-3 px-4 bg-surface-container-low hover:bg-surface-container active:scale-[0.99] border border-outline-variant border-dashed rounded-xl text-xs font-bold text-on-surface-variant transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <span class="material-symbols-outlined text-[20px] text-secondary">add_a_photo</span>
                             <span>Anexar Fotos do Andamento</span>
                         </button>
                     </div>
@@ -681,10 +645,10 @@
                 </div>
 
                 <!-- GPS E MAPA DE LOCALIZAÇÃO DO TÉCNICO NA PRAÇA -->
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-blue-600 text-[18px]">location_on</span>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between border-b border-outline-variant/40 pb-3">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-secondary text-[18px]">location_on</span>
                             <span>2. Sinal de GPS do Dispositivo</span>
                         </label>
                         <span id="gpsBadgePraca" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
@@ -692,21 +656,21 @@
                         </span>
                     </div>
 
-                    <div id="mapaCanvasPraca" class="w-full h-44 rounded-xl border border-slate-200 relative overflow-hidden bg-slate-100 z-0"></div>
-                    <div id="coordsTextPraca" class="text-xs text-center font-medium text-slate-500">Obtendo coordenadas GPS...</div>
+                    <div id="mapaCanvasPraca" class="w-full h-44 rounded-xl border border-outline-variant relative overflow-hidden bg-surface-container-low z-0"></div>
+                    <div id="coordsTextPraca" class="text-xs text-center font-medium text-on-surface-variant/80">Obtendo coordenadas GPS...</div>
                     <div id="gpsAvisoPraca" class="hidden text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1"></div>
                 </div>
 
                 <!-- MATERIAIS PRAÇA -->
-                <div id="blocoMateriaisPraca" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-                    <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                <div id="blocoMateriaisPraca" class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-4">
+                    <h2 class="text-base font-bold text-on-surface border-b border-outline-variant/40 pb-3 flex items-center gap-2">
                         <span class="material-symbols-outlined text-emerald-600 text-[20px]">inventory_2</span>
                         <span>Materiais Utilizados na Praça</span>
                     </h2>
 
                     <div class="flex flex-col sm:flex-row gap-3 items-end">
                         <div class="flex-1 w-full relative custom-combobox">
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Material</label>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Material</label>
                             <input type="text" 
                                    id="inputMaterialPraca" 
                                    placeholder="Digite para buscar material..." 
@@ -714,40 +678,40 @@
                                    oninput="filtrarMateriaisPraca(); removerErroInputMaterial('inputMaterialPraca');" 
                                    onclick="mostrarTodosMateriaisPraca()"
                                    onfocus="mostrarTodosMateriaisPraca()"
-                                   class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-900 transition-all" />
+                                   class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-medium text-on-surface transition-all" />
                             <div id="dropdownMateriaisPraca" class="dropdown-lista"></div>
                         </div>
 
                         <div class="w-full sm:w-32">
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Qtd</label>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">Qtd</label>
                             <input type="number" 
                                    id="inputQtdPraca" 
                                    min="0.1" 
                                    step="0.1" 
                                    value="1"
-                                   class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-bold text-slate-900 transition-all" />
+                                   class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg px-3.5 py-2.5 text-sm font-bold text-on-surface transition-all" />
                         </div>
 
                         <button type="button" 
                                 onclick="adicionarMaterialPraca()"
-                                class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm rounded-lg shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-on-success font-semibold text-sm rounded-lg shadow-sm transition-all flex items-center justify-center gap-1.5">
                             <span class="material-symbols-outlined text-[18px]">add</span>
                             <span>Adicionar</span>
                         </button>
                     </div>
 
-                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <div class="table-responsive-scroll overflow-x-auto border border-outline-variant rounded-xl">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-100 text-slate-600 font-semibold uppercase border-b border-slate-200">
+                            <thead class="bg-surface-container-low text-on-surface-variant font-semibold uppercase border-b border-outline-variant">
                                 <tr>
                                     <th class="py-3 px-4 w-24">Qtd</th>
                                     <th class="py-3 px-4">Material</th>
                                     <th class="py-3 px-4 w-20 text-center">Ação</th>
                                 </tr>
                             </thead>
-                            <tbody id="tbodyMateriaisPraca" class="divide-y divide-slate-100 bg-white">
+                            <tbody id="tbodyMateriaisPraca" class="divide-y divide-outline-variant/40 bg-surface-container-lowest">
                                 <tr>
-                                    <td colspan="3" class="py-4 px-4 text-center text-slate-400 font-medium">Nenhum material adicionado ainda.</td>
+                                    <td colspan="3" class="py-4 px-4 text-center text-on-surface-variant/70 font-medium">Nenhum material adicionado ainda.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -755,19 +719,19 @@
                 </div>
 
                 <!-- DESCRIÇÃO / RELATÓRIO DO SERVIÇO DA PRAÇA (OBRIGATÓRIO AO ENCERRAR A SESSÃO) -->
-                <div id="blocoDescricaoServicoPraca" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
-                    <label for="descricaoServicoPraca" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center justify-between">
+                <div id="blocoDescricaoServicoPraca" class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-3">
+                    <label for="descricaoServicoPraca" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant flex items-center justify-between">
                         <span class="flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-blue-600 text-[18px]">description</span>
+                            <span class="material-symbols-outlined text-secondary text-[18px]">description</span>
                             <span>Descrição do Serviço Realizado</span>
-                            <span id="asteriscoDescricaoPraca" class="text-red-500 font-bold hidden">* (Obrigatório)</span>
+                            <span id="asteriscoDescricaoPraca" class="text-error font-bold hidden">* (Obrigatório)</span>
                         </span>
-                        <span id="tagObrigatorioDescricaoPraca" class="text-[11px] font-semibold text-slate-400">Opcional no início</span>
+                        <span id="tagObrigatorioDescricaoPraca" class="text-[11px] font-semibold text-on-surface-variant/70">Opcional no início</span>
                     </label>
                     <textarea id="descricaoServicoPraca" 
                               rows="3" 
                               placeholder="Descreva detalhadamente o serviço executado nesta sessão de trabalho na praça..." 
-                              class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg p-3 text-sm text-slate-900 transition-all resize-none"></textarea>
+                              class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-emerald-600 focus:border-transparent rounded-lg p-3 text-sm text-on-surface transition-all resize-none"></textarea>
                 </div>
 
                 <!-- BOTÕES DE AÇÃO DINÂMICOS PARA PRAÇA -->
@@ -775,14 +739,14 @@
                     <button type="button" 
                             id="btnSessaoPraca" 
                             onclick="executarAcaoSessaoPraca()"
-                            class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                            class="flex-1 py-3 px-4 bg-secondary hover:bg-secondary-container text-on-secondary font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
                         <span>▶️ Iniciar Sessão</span>
                     </button>
 
                     <button type="button" 
                             id="btnConcluirPraca" 
                             onclick="executarConcluirPraca()"
-                            class="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                            class="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-on-success font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
                         <span>✅ Concluir OS Praça</span>
                     </button>
                 </div>
@@ -799,96 +763,96 @@
     <!-- ========================================================================= -->
 
     <!-- MODAL DE SUCESSO -->
-    <div id="modalSucesso" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center space-y-4 border border-slate-100 animate-fade-in">
+    <div id="modalSucesso" class="modal-mobile-sheet hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] flex items-center justify-center p-4">
+        <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center space-y-4 border border-outline-variant/60 animate-fade-in">
             <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl">
                 ✓
             </div>
-            <h3 class="text-lg font-bold text-slate-900">Ordem de Serviço Finalizada!</h3>
-            <p id="msgSucessoTexto" class="text-xs text-slate-600 leading-relaxed">Os dados foram gravados com sucesso no banco de dados.</p>
+            <h3 class="text-lg font-bold text-on-surface">Ordem de Serviço Finalizada!</h3>
+            <p id="msgSucessoTexto" class="text-xs text-on-surface-variant leading-relaxed">Os dados foram gravados com sucesso no banco de dados.</p>
             <button type="button" 
                     onclick="fecharSucesso()"
-                    class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all">
+                    class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-on-success font-bold text-sm rounded-xl shadow-sm transition-all">
                 OK, Entendido
             </button>
         </div>
     </div>
 
     <!-- MODAL OS JÁ CONCLUÍDA -->
-    <div id="modalOSConcluida" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center space-y-4 border border-slate-100">
+    <div id="modalOSConcluida" class="modal-mobile-sheet hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] flex items-center justify-center p-4">
+        <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center space-y-4 border border-outline-variant/60">
             <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-3xl">
                 ⚠️
             </div>
-            <h3 class="text-lg font-bold text-slate-900">OS Já Finalizada</h3>
-            <p id="msgAlertaOSConcluidaTexto" class="text-xs text-slate-600 leading-relaxed">Esta Ordem de Serviço já consta como concluída no sistema.</p>
+            <h3 class="text-lg font-bold text-on-surface">OS Já Finalizada</h3>
+            <p id="msgAlertaOSConcluidaTexto" class="text-xs text-on-surface-variant leading-relaxed">Esta Ordem de Serviço já consta como concluída no sistema.</p>
             <button type="button" 
                     onclick="fecharModalOSConcluida()"
-                    class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all">
+                    class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-on-warning font-bold text-sm rounded-xl shadow-sm transition-all">
                 Limpar Formulário
             </button>
         </div>
     </div>
 
     <!-- MODAL CONFIRMAR CONCLUSÃO PRAÇA -->
-    <div id="modalConcluirPraca" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full space-y-4 border border-slate-100">
-            <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+    <div id="modalConcluirPraca" class="modal-mobile-sheet hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] flex items-center justify-center p-4">
+        <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-2xl max-w-md w-full space-y-4 border border-outline-variant/60">
+            <div class="flex items-center gap-3 border-b border-outline-variant/40 pb-3">
                 <span class="material-symbols-outlined text-emerald-600 text-2xl">check_circle</span>
-                <h3 class="text-base font-bold text-slate-900">Concluir Ordem de Serviço da Praça</h3>
+                <h3 class="text-base font-bold text-on-surface">Concluir Ordem de Serviço da Praça</h3>
             </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
+            <p class="text-xs text-on-surface-variant leading-relaxed">
                 Deseja confirmar a conclusão do atendimento para esta praça? Você pode informar observações adicionais abaixo:
             </p>
             <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Observações da Conclusão (Opcional):</label>
-                <textarea id="obsModalConcluirPraca" rows="3" placeholder="Escreva observações adicionais..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none resize-none"></textarea>
+                <label class="block text-xs font-semibold text-on-surface-variant mb-1">Observações da Conclusão (Opcional):</label>
+                <textarea id="obsModalConcluirPraca" rows="3" placeholder="Escreva observações adicionais..." class="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2.5 text-xs text-on-surface focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none resize-none"></textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="fecharModalConcluirPraca()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">Cancelar</button>
-                <button type="button" onclick="confirmarConclusaoPracaNoModal()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors">Confirmar Conclusão</button>
+                <button type="button" onclick="fecharModalConcluirPraca()" class="px-4 py-2 bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant text-xs font-semibold rounded-lg transition-colors">Cancelar</button>
+                <button type="button" onclick="confirmarConclusaoPracaNoModal()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-on-success text-xs font-bold rounded-lg transition-colors">Confirmar Conclusão</button>
             </div>
         </div>
     </div>
 
     <!-- MODAL ALERTA DE VALIDAÇÃO -->
-    <div id="modalAlertaValidacaoPraca" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full text-center space-y-4 border border-slate-100">
-            <div class="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+    <div id="modalAlertaValidacaoPraca" class="modal-mobile-sheet hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] flex items-center justify-center p-4">
+        <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-2xl max-w-md w-full text-center space-y-4 border border-outline-variant/60">
+            <div class="w-14 h-14 bg-error-container text-error rounded-full flex items-center justify-center mx-auto text-2xl">
                 ⚠️
             </div>
-            <h3 id="modalAlertaTitulo" class="text-base font-bold text-slate-900">Atenção!</h3>
-            <p id="modalAlertaTexto" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line text-left bg-slate-50 p-3 rounded-lg border border-slate-200">Por favor, preencha os campos obrigatórios.</p>
-            <button type="button" onclick="fecharModalAlertaValidacao()" class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-xl transition-all shadow-sm">
+            <h3 id="modalAlertaTitulo" class="text-base font-bold text-on-surface">Atenção!</h3>
+            <p id="modalAlertaTexto" class="text-xs text-on-surface-variant leading-relaxed whitespace-pre-line text-left bg-surface-container-low p-3 rounded-lg border border-outline-variant">Por favor, preencha os campos obrigatórios.</p>
+            <button type="button" onclick="fecharModalAlertaValidacao()" class="w-full py-2.5 bg-error hover:bg-error/90 text-on-error font-bold text-sm rounded-xl transition-all shadow-sm">
                 Entendido
             </button>
         </div>
     </div>
 
     <!-- MODAL ALERTA MATERIAL DIGITADO NÃO ADICIONADO -->
-    <div id="modalMaterialPendente" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full text-center space-y-4 border border-slate-100">
+    <div id="modalMaterialPendente" class="modal-mobile-sheet hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] flex items-center justify-center p-4">
+        <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-2xl max-w-md w-full text-center space-y-4 border border-outline-variant/60">
             <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto">
                 <span class="material-symbols-outlined text-3xl">inventory_2</span>
             </div>
-            <h3 class="text-base font-bold text-slate-900">Item Não Adicionado</h3>
-            <div class="text-xs text-slate-600 leading-relaxed text-left bg-amber-50/80 p-3.5 rounded-xl border border-amber-200 space-y-2">
+            <h3 class="text-base font-bold text-on-surface">Item Não Adicionado</h3>
+            <div class="text-xs text-on-surface-variant leading-relaxed text-left bg-amber-50/80 p-3.5 rounded-xl border border-amber-200 space-y-2">
                 <p>
-                    Você digitou <strong id="txtNomeMaterialPendente" class="text-amber-900 font-bold">"XXX"</strong> no campo de material, mas <strong class="text-slate-900">não clicou em "Adicionar"</strong> para incluí-lo na lista.
+                    Você digitou <strong id="txtNomeMaterialPendente" class="text-amber-900 font-bold">"XXX"</strong> no campo de material, mas <strong class="text-on-surface">não clicou em "Adicionar"</strong> para incluí-lo na lista.
                 </p>
-                <p class="text-slate-500">
+                <p class="text-on-surface-variant/80">
                     Deseja voltar para adicionar o item ou prosseguir com a finalização sem ele?
                 </p>
             </div>
             <div class="flex flex-col sm:flex-row justify-end gap-2.5 pt-1">
                 <button type="button" 
                         onclick="fecharModalMaterialPendente(false)" 
-                        class="w-full sm:w-auto px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 text-xs font-semibold rounded-xl transition-all cursor-pointer">
+                        class="w-full sm:w-auto px-4 py-2.5 bg-surface-container-low hover:bg-surface-container-high active:scale-[0.98] text-on-surface-variant text-xs font-semibold rounded-xl transition-all cursor-pointer">
                     Voltar e Adicionar
                 </button>
                 <button type="button" 
                         onclick="fecharModalMaterialPendente(true)" 
-                        class="w-full sm:w-auto px-5 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer">
+                        class="w-full sm:w-auto px-5 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-on-warning text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer">
                     Prosseguir Sem Adicionar
                 </button>
             </div>
@@ -956,14 +920,14 @@
             var matStr = matParsed.length > 0 ? matParsed.join(', ') : 'Nenhum material informado';
 
             var card = document.createElement('div');
-            card.className = "bg-white border border-amber-200 rounded-xl p-3 text-xs space-y-1.5 shadow-sm";
+            card.className = "bg-surface-container-lowest border border-amber-200 rounded-xl p-3 text-xs space-y-1.5 shadow-sm";
             card.innerHTML = 
               '<div class="flex items-center justify-between font-bold text-amber-900">' +
                 '<span>Fechamento #' + numFech + ' (' + (f.ponto_referencia || 'Original') + ')</span>' +
-                '<span class="text-[11px] font-normal text-slate-500">📅 ' + dataStr + ' | 👤 ' + (f.operador || 'Técnico') + '</span>' +
+                '<span class="text-[11px] font-normal text-on-surface-variant/80">📅 ' + dataStr + ' | 👤 ' + (f.operador || 'Técnico') + '</span>' +
               '</div>' +
-              '<div class="text-slate-700"><strong>Materiais Utilizados:</strong> ' + matStr + '</div>' +
-              (f.relatorio_tecnico ? '<div class="text-slate-600 italic">" ' + f.relatorio_tecnico + ' "</div>' : '');
+              '<div class="text-on-surface-variant"><strong>Materiais Utilizados:</strong> ' + matStr + '</div>' +
+              (f.relatorio_tecnico ? '<div class="text-on-surface-variant italic">" ' + f.relatorio_tecnico + ' "</div>' : '');
             
             container.appendChild(card);
           });
@@ -1213,7 +1177,7 @@
                         containerEl.classList.remove('hidden');
                       }
                       if (boxEl) {
-                        boxEl.classList.remove('border-slate-200', 'bg-slate-50');
+                        boxEl.classList.remove('border-outline-variant', 'bg-surface-container-low');
                         boxEl.classList.add('border-emerald-400', 'bg-emerald-50/50');
                       }
                       restaurouAlgo = true;
@@ -1441,14 +1405,14 @@
           abaIlum.classList.remove('hidden');
           abaPraca.classList.add('hidden');
 
-          tabBtnIlum.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm";
-          tabBtnPraca.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
+          tabBtnIlum.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-secondary text-on-secondary shadow-sm";
+          tabBtnPraca.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-on-surface-variant hover:bg-surface-container-low";
         } else {
           abaIlum.classList.add('hidden');
           abaPraca.classList.remove('hidden');
 
-          tabBtnPraca.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm";
-          tabBtnIlum.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
+          tabBtnPraca.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-600 text-on-success shadow-sm";
+          tabBtnIlum.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-on-surface-variant hover:bg-surface-container-low";
         }
       }
 
@@ -1551,7 +1515,7 @@
                 containerEl.classList.remove('hidden');
               }
               if (boxEl) {
-                boxEl.classList.remove('border-slate-200', 'bg-slate-50');
+                boxEl.classList.remove('border-outline-variant', 'bg-surface-container-low');
                 boxEl.classList.add('border-emerald-400', 'bg-emerald-50/50');
               }
             }
@@ -1561,14 +1525,14 @@
 
       function gerarHTMLPonto(idx) {
         var num = idx + 1;
-        var html = '<div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4" id="ponto_' + idx + '">';
-        html += '  <div class="flex items-center justify-between border-b border-slate-100 pb-3">';
-        html += '    <h3 class="text-sm font-bold text-blue-600 flex items-center gap-1.5">';
+        var html = '<div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-sm space-y-4" id="ponto_' + idx + '">';
+        html += '  <div class="flex items-center justify-between border-b border-outline-variant/40 pb-3">';
+        html += '    <h3 class="text-sm font-bold text-secondary flex items-center gap-1.5">';
         html += '      <span class="material-symbols-outlined text-[18px]">location_on</span> Ponto #' + num;
         html += '    </h3>';
         if (idx > 0) {
-          html += '  <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">';
-          html += '    <input type="checkbox" onchange="copiarPontoUm(' + idx + ', this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"> Usar dados do Ponto 1';
+          html += '  <label class="flex items-center gap-2 text-xs font-semibold text-on-surface-variant cursor-pointer">';
+          html += '    <input type="checkbox" onchange="copiarPontoUm(' + idx + ', this.checked)" class="rounded border-outline-variant text-secondary focus:ring-secondary"> Usar dados do Ponto 1';
           html += '  </label>';
         }
         html += '  </div>';
@@ -1581,13 +1545,13 @@
 
         html += '  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
         html += '    <div>';
-        html += '      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Nº Plaqueta do Poste ' + (exigirPlaqueta ? '<span class="text-red-500 font-bold">*</span>' : '<span class="text-slate-400 font-normal lowercase">(opcional)</span>') + '</label>';
-        html += '      <input type="text" id="plaqueta_' + idx + '" placeholder="Ex: N0477" maxlength="5" pattern="[A-Za-z][0-9]{4}" title="Uma letra seguida de 4 números (ex: N0477)" oninput="mascaraPlaqueta(this)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800 uppercase focus:ring-2 focus:ring-blue-600 outline-none" />';
+        html += '      <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Nº Plaqueta do Poste ' + (exigirPlaqueta ? '<span class="text-error font-bold">*</span>' : '<span class="text-on-surface-variant/70 font-normal lowercase">(opcional)</span>') + '</label>';
+        html += '      <input type="text" id="plaqueta_' + idx + '" placeholder="Ex: N0477" maxlength="5" pattern="[A-Za-z][0-9]{4}" title="Uma letra seguida de 4 números (ex: N0477)" oninput="mascaraPlaqueta(this)" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-sm font-bold text-on-surface uppercase focus:ring-2 focus:ring-secondary focus:border-secondary outline-none" />';
         html += '    </div>';
 
         html += '    <div>';
-        html += '      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Tipo de Problema Encontrado</label>';
-        html += '      <select id="tipoProblema_' + idx + '" onchange="atualizarVisibilidadeFotosPonto(' + idx + ')" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:ring-2 focus:ring-blue-600 outline-none">';
+        html += '      <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Tipo de Problema Encontrado</label>';
+        html += '      <select id="tipoProblema_' + idx + '" onchange="atualizarVisibilidadeFotosPonto(' + idx + ')" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-secondary focus:border-secondary outline-none">';
         html += '        <option value="Lâmpada apagada">Lâmpada apagada</option>';
         html += '        <option value="Lâmpada intermitente">Lâmpada intermitente</option>';
         html += '        <option value="Lâmpada acesa dia">Lâmpada acesa dia</option>';
@@ -1599,15 +1563,15 @@
         html += '    </div>';
         html += '  </div>';
 
-        html += '  <div class="space-y-1.5 border-t border-slate-100 pt-3">';
+        html += '  <div class="space-y-1.5 border-t border-outline-variant/40 pt-3">';
         html += '    <div class="flex items-center justify-between">';
-        html += '      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Coordenadas de Reparo (GPS) ' + (exigirGps ? '<span class="text-red-500 font-bold">*</span>' : '<span class="text-slate-400 font-normal lowercase">(opcional)</span>') + '</label>';
+        html += '      <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Coordenadas de Reparo (GPS) ' + (exigirGps ? '<span class="text-error font-bold">*</span>' : '<span class="text-on-surface-variant/70 font-normal lowercase">(opcional)</span>') + '</label>';
         html += '      <span id="gpsBadgePonto_' + idx + '" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full"></span>';
         html += '    </div>';
         html += '    <div class="flex flex-col sm:flex-row gap-2 items-center">';
-        html += '      <input type="text" id="lat_' + idx + '" placeholder="Lat: -21.7..." oninput="mascaraCoord(this); atualizarMapaPonto(' + idx + ')" class="w-full sm:flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 outline-none" />';
-        html += '      <input type="text" id="lng_' + idx + '" placeholder="Lng: -48.1..." oninput="mascaraCoord(this); atualizarMapaPonto(' + idx + ')" class="w-full sm:flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 outline-none" />';
-        html += '      <button type="button" id="btnGpsPonto_' + idx + '" onclick="capturarLocalizacaoGPS(' + idx + ')" class="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer">';
+        html += '      <input type="text" id="lat_' + idx + '" placeholder="Lat: -21.7..." oninput="mascaraCoord(this); atualizarMapaPonto(' + idx + ')" class="w-full sm:flex-1 bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-sm font-medium text-on-surface focus:ring-2 focus:ring-secondary focus:border-secondary outline-none" />';
+        html += '      <input type="text" id="lng_' + idx + '" placeholder="Lng: -48.1..." oninput="mascaraCoord(this); atualizarMapaPonto(' + idx + ')" class="w-full sm:flex-1 bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-sm font-medium text-on-surface focus:ring-2 focus:ring-secondary focus:border-secondary outline-none" />';
+        html += '      <button type="button" id="btnGpsPonto_' + idx + '" onclick="capturarLocalizacaoGPS(' + idx + ')" class="w-full sm:w-auto px-4 py-2 bg-secondary hover:bg-secondary-container text-on-secondary font-bold text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer">';
         html += '        <span class="material-symbols-outlined text-[16px]">my_location</span>';
         html += '        <span>Puxar GPS</span>';
         html += '      </button>';
@@ -1616,20 +1580,20 @@
         
         // CONTAINER DO MAPA MAPBOX + SELEÇÃO DO POSTE
         html += '    <div id="mapaWrapperPonto_' + idx + '" class="hidden mt-3 space-y-2">';
-        html += '      <div class="flex items-center justify-between text-xs text-slate-600">';
-        html += '        <span class="font-bold flex items-center gap-1 text-slate-700"><span class="material-symbols-outlined text-[16px] text-blue-600">touch_app</span> Selecione o poste no mapa:</span>';
-        html += '        <span id="mapaStatusPostes_' + idx + '" class="text-[11px] text-slate-500 font-medium">Buscando postes próximos...</span>';
+        html += '      <div class="flex items-center justify-between text-xs text-on-surface-variant">';
+        html += '        <span class="font-bold flex items-center gap-1 text-on-surface-variant"><span class="material-symbols-outlined text-[16px] text-secondary">touch_app</span> Selecione o poste no mapa:</span>';
+        html += '        <span id="mapaStatusPostes_' + idx + '" class="text-[11px] text-on-surface-variant/80 font-medium">Buscando postes próximos...</span>';
         html += '      </div>';
-        html += '      <div id="mapaCanvasPonto_' + idx + '" class="w-full h-56 rounded-xl border border-slate-300 relative overflow-hidden bg-slate-100 z-0 shadow-inner"></div>';
+        html += '      <div id="mapaCanvasPonto_' + idx + '" class="w-full h-56 rounded-xl border border-outline-variant relative overflow-hidden bg-surface-container-low z-0 shadow-inner"></div>';
         
         // BARRA INFORMATIVA DO POSTE SELECIONADO & BOTÃO "POSTE NÃO ENCONTRADO"
-        html += '      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">';
-        html += '        <div id="infoPosteSelecionado_' + idx + '" class="text-xs font-medium text-slate-600 flex items-center gap-1.5">';
+        html += '      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant">';
+        html += '        <div id="infoPosteSelecionado_' + idx + '" class="text-xs font-medium text-on-surface-variant flex items-center gap-1.5">';
         html += '          <span class="material-symbols-outlined text-[18px] text-amber-500">info</span>';
         html += '          <span>Nenhum poste selecionado no mapa.</span>';
         html += '        </div>';
-        html += '        <button type="button" id="btnNaoEncontrado_' + idx + '" onclick="marcarPosteNaoEncontrado(' + idx + ')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-all flex items-center justify-center gap-1 shadow-2xs cursor-pointer">';
-        html += '          <span class="material-symbols-outlined text-[15px] text-slate-500">location_off</span>';
+        html += '        <button type="button" id="btnNaoEncontrado_' + idx + '" onclick="marcarPosteNaoEncontrado(' + idx + ')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant border border-outline-variant transition-all flex items-center justify-center gap-1 shadow-2xs cursor-pointer">';
+        html += '          <span class="material-symbols-outlined text-[15px] text-on-surface-variant/80">location_off</span>';
         html += '          <span>Poste não encontrado no mapa</span>';
         html += '        </button>';
         html += '      </div>';
@@ -1637,8 +1601,8 @@
         html += '  </div>';
 
         // UPLOAD DE FOTOS E EVIDÊNCIAS
-        html += '  <div class="border-t border-slate-100 pt-3">';
-        html += '    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Fotos de Evidência e Auditoria</label>';
+        html += '  <div class="border-t border-outline-variant/40 pt-3">';
+        html += '    <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-2">Fotos de Evidência e Auditoria</label>';
         html += '    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
 
         var estagios = [
@@ -1655,15 +1619,15 @@
           var idImg = 'img_' + idx + '_' + estagio.replace(/ /g, '_');
           var idBox = 'boxFoto_' + idx + '_' + estagio.replace(/ /g, '_');
 
-          html += '      <div id="' + idBox + '" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-2 transition-all">';
-          html += '        <span class="text-xs font-bold text-slate-700 block">' + estagio + ' ' + (isObrigatorio ? '<span class="text-red-500 font-bold">*</span>' : '<span class="text-slate-400 font-normal lowercase">(opcional)</span>') + '</span>';
+          html += '      <div id="' + idBox + '" class="bg-surface-container-low border border-outline-variant rounded-xl p-3 text-center space-y-2 transition-all">';
+          html += '        <span class="text-xs font-bold text-on-surface-variant block">' + estagio + ' ' + (isObrigatorio ? '<span class="text-error font-bold">*</span>' : '<span class="text-on-surface-variant/70 font-normal lowercase">(opcional)</span>') + '</span>';
           html += '        <div id="' + idPreview + '" class="hidden relative inline-block">';
-          html += '          <img id="' + idImg + '" class="h-24 w-auto rounded-lg border border-slate-300 mx-auto object-cover" />';
-          html += '          <button type="button" onclick="removerFotoEstagio(' + idx + ', \'' + estagio + '\')" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center font-bold shadow-md">✕</button>';
+          html += '          <img id="' + idImg + '" class="h-24 w-auto rounded-lg border border-outline-variant mx-auto object-cover" />';
+          html += '          <button type="button" onclick="removerFotoEstagio(' + idx + ', \'' + estagio + '\')" class="absolute -top-2 -right-2 bg-error text-on-error rounded-full w-5 h-5 text-xs flex items-center justify-center font-bold shadow-md">✕</button>';
           html += '        </div>';
           html += '        <input type="file" id="' + idFile + '" accept="image/*" class="hidden" onchange="processarFotoEstagio(' + idx + ', \'' + estagio + '\', event)" />';
-          html += '        <button type="button" onclick="abrirCameraEstagioPonto(' + idx + ', \'' + estagio + '\')" class="w-full py-1.5 px-3 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 shadow-sm flex items-center justify-center gap-1 cursor-pointer">';
-          html += '          <span class="material-symbols-outlined text-[16px] text-blue-600">photo_camera</span> Anexar Foto';
+          html += '        <button type="button" onclick="abrirCameraEstagioPonto(' + idx + ', \'' + estagio + '\')" class="w-full py-1.5 px-3 bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant rounded-lg text-xs font-semibold text-on-surface-variant shadow-sm flex items-center justify-center gap-1 cursor-pointer">';
+          html += '          <span class="material-symbols-outlined text-[16px] text-secondary">photo_camera</span> Anexar Foto';
           html += '        </button>';
           html += '      </div>';
         });
@@ -1744,7 +1708,7 @@
 
         var btnNaoEnc = document.getElementById('btnNaoEncontrado_' + idx);
         if (btnNaoEnc) {
-          btnNaoEnc.classList.remove('bg-white', 'text-slate-700');
+          btnNaoEnc.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant');
           btnNaoEnc.classList.add('bg-amber-100', 'text-amber-800', 'border-amber-300');
         }
 
@@ -1773,7 +1737,7 @@
           var msgHtml = '<span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>';
           msgHtml += '<span class="text-emerald-800 font-bold">Poste Selecionado</span>';
           if (distGps !== null) {
-            msgHtml += ' <span class="text-[11px] text-slate-500 font-medium">(' + distGps + 'm do seu GPS)</span>';
+            msgHtml += ' <span class="text-[11px] text-on-surface-variant/80 font-medium">(' + distGps + 'm do seu GPS)</span>';
           }
           infoEl.innerHTML = msgHtml;
         }
@@ -1781,7 +1745,7 @@
         var btnNaoEnc = document.getElementById('btnNaoEncontrado_' + idx);
         if (btnNaoEnc) {
           btnNaoEnc.classList.remove('bg-amber-100', 'text-amber-800', 'border-amber-300');
-          btnNaoEnc.classList.add('bg-white', 'text-slate-700');
+          btnNaoEnc.classList.add('bg-surface-container-lowest', 'text-on-surface-variant');
         }
 
         atualizarVisualMarcadoresPostes(idx, poste.id);
@@ -1797,11 +1761,11 @@
 
           // Operador cego: todos os postes são neutros (roxos). Apenas o selecionado fica verde esmeralda.
           if (isSel) {
-            iconEl.className = 'w-7 h-7 rounded-full bg-emerald-600 hover:bg-emerald-700 border-2 border-white shadow-xl flex items-center justify-center text-white text-[11px] font-bold ring-4 ring-emerald-300';
+            iconEl.className = 'w-7 h-7 rounded-full bg-emerald-600 hover:bg-emerald-700 border-2 border-on-primary shadow-xl flex items-center justify-center text-on-primary text-[11px] font-bold ring-4 ring-emerald-300';
             iconEl.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span>';
             if (item.element) item.element.style.zIndex = '30';
           } else {
-            iconEl.className = 'w-6 h-6 rounded-full bg-purple-600 hover:bg-purple-700 border-2 border-white shadow-md flex items-center justify-center text-white text-[10px] font-bold ring-2 ring-purple-300';
+            iconEl.className = 'w-6 h-6 rounded-full bg-purple-600 hover:bg-purple-700 border-2 border-on-primary shadow-md flex items-center justify-center text-on-primary text-[10px] font-bold ring-2 ring-purple-300';
             iconEl.innerHTML = '<span class="material-symbols-outlined text-[13px]">electric_bolt</span>';
             if (item.element) item.element.style.zIndex = '10';
           }
@@ -1886,11 +1850,11 @@
             elIcon.id = `poste_icon_${idx}_${poste.id}`;
 
             if (isSel) {
-              elIcon.className = 'w-7 h-7 rounded-full bg-emerald-600 hover:bg-emerald-700 border-2 border-white shadow-xl flex items-center justify-center text-white text-[11px] font-bold ring-4 ring-emerald-300';
+              elIcon.className = 'w-7 h-7 rounded-full bg-emerald-600 hover:bg-emerald-700 border-2 border-on-primary shadow-xl flex items-center justify-center text-on-primary text-[11px] font-bold ring-4 ring-emerald-300';
               elWrapper.title = `⚡ Poste Selecionado`;
               elIcon.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span>';
             } else {
-              elIcon.className = 'w-6 h-6 rounded-full bg-purple-600 hover:bg-purple-700 border-2 border-white shadow-md flex items-center justify-center text-white text-[10px] font-bold ring-2 ring-purple-300';
+              elIcon.className = 'w-6 h-6 rounded-full bg-purple-600 hover:bg-purple-700 border-2 border-on-primary shadow-md flex items-center justify-center text-on-primary text-[10px] font-bold ring-2 ring-purple-300';
               elWrapper.title = `⚡ Poste da Base Aérea`;
               elIcon.innerHTML = '<span class="material-symbols-outlined text-[13px]">electric_bolt</span>';
             }
@@ -1958,7 +1922,7 @@
 
               // Marcador do Operador (GPS) - Ponto Azul com pulso
               var elGps = document.createElement('div');
-              elGps.className = 'w-5 h-5 rounded-full bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center ring-4 ring-blue-300/60 animate-pulse';
+              elGps.className = 'w-5 h-5 rounded-full bg-secondary border-2 border-on-secondary shadow-lg flex items-center justify-center ring-4 ring-secondary-fixed-dim/60 animate-pulse';
               elGps.title = 'Sua localização atual via GPS';
 
               markersPontos[idx] = new mapboxgl.Marker({ element: elGps, anchor: 'center' })
@@ -1993,12 +1957,12 @@
         if (!badge || !aviso) return;
 
         if (erro) {
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-error-container text-on-error-container border border-error/25';
           badge.innerHTML = '<span class="inline-flex items-center gap-1">❌ Sem sinal GPS</span>';
           badge.classList.remove('hidden');
 
-          aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-red-50 text-red-700 border border-red-200';
-          aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-red-600">error</span><span>Não foi possível obter o sinal GPS. Verifique a permissão e o GPS do celular.</span>';
+          aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-error-container text-on-error-container border border-error/25';
+          aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-error">error</span><span>Não foi possível obter o sinal GPS. Verifique a permissão e o GPS do celular.</span>';
           aviso.classList.remove('hidden');
           return;
         }
@@ -2017,7 +1981,7 @@
           badge.innerHTML = '<span class="inline-flex items-center gap-1">🎯 Alta precisão (±' + acc + 'm)</span>';
           aviso.classList.add('hidden');
         } else if (acc <= 50) {
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/25';
           badge.innerHTML = '<span class="inline-flex items-center gap-1">📡 Sinal bom (±' + acc + 'm)</span>';
           aviso.classList.add('hidden');
         } else if (acc <= 100) {
@@ -2027,10 +1991,10 @@
           aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-amber-600">warning</span><span>A precisão do GPS está em ±' + acc + 'm. Se estiver sob árvores ou prédios, tente aproximar-se do poste.</span>';
           aviso.classList.remove('hidden');
         } else {
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-error-container text-on-error-container border border-error/25';
           badge.innerHTML = '<span class="inline-flex items-center gap-1">⚠️ Sinal fraco (±' + acc + 'm)</span>';
-          aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-rose-50 text-rose-800 border border-rose-200';
-          aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-rose-600">location_searching</span><span>Sinal GPS com baixa precisão (±' + acc + 'm). Recomenda-se clicar em "Puxar GPS" novamente em local aberto.</span>';
+          aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-error-container text-on-error-container border border-error/25';
+          aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-error">location_searching</span><span>Sinal GPS com baixa precisão (±' + acc + 'm). Recomenda-se clicar em "Puxar GPS" novamente em local aberto.</span>';
           aviso.classList.remove('hidden');
         }
       }
@@ -2043,7 +2007,7 @@
         if (msg) msg.innerHTML = "";
 
         if (!navigator.geolocation) {
-          if (msg) msg.innerHTML = '<span class="text-red-600 font-bold">GPS indisponível neste dispositivo.</span>';
+          if (msg) msg.innerHTML = '<span class="text-error font-bold">GPS indisponível neste dispositivo.</span>';
           renderizarStatusPrecisaoGpsPonto(idx, null, true);
           return;
         }
@@ -2058,7 +2022,7 @@
 
         var badge = document.getElementById('gpsBadgePonto_' + idx);
         if (badge) {
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant';
           badge.innerHTML = '<span class="inline-flex items-center gap-1">📡 Localizando satélites...</span>';
           badge.classList.remove('hidden');
         }
@@ -2095,7 +2059,7 @@
             if (latInput) latInput.value = "";
             if (lngInput) lngInput.value = "";
             renderizarStatusPrecisaoGpsPonto(idx, null, true);
-            if (msg) msg.innerHTML = '<span class="text-red-600 font-bold">Falha ao buscar GPS do Ponto ' + (idx + 1) + '. Certifique-se de que a localização está habilitada no celular.</span>';
+            if (msg) msg.innerHTML = '<span class="text-error font-bold">Falha ao buscar GPS do Ponto ' + (idx + 1) + '. Certifique-se de que a localização está habilitada no celular.</span>';
           }, 
           { enableHighAccuracy: true, timeout: 14000, maximumAge: 0 }
         );
@@ -2268,7 +2232,7 @@
           containerEl.classList.remove('hidden');
         }
         if (boxEl) {
-          boxEl.classList.remove('border-slate-200', 'bg-slate-50');
+          boxEl.classList.remove('border-outline-variant', 'bg-surface-container-low');
           boxEl.classList.add('border-emerald-400', 'bg-emerald-50/50');
         }
 
@@ -2734,12 +2698,12 @@
           if (!iconEl || !btnEl) return;
           if (this.torchAtivo) {
             iconEl.innerText = 'flash_on';
-            btnEl.classList.remove('bg-white/15', 'text-white');
-            btnEl.classList.add('bg-amber-400', 'text-black');
+            btnEl.classList.remove('bg-on-primary/15', 'text-inverse-on-surface');
+            btnEl.classList.add('bg-amber-400', 'text-primary');
           } else {
             iconEl.innerText = 'flash_off';
-            btnEl.classList.remove('bg-amber-400', 'text-black');
-            btnEl.classList.add('bg-white/15', 'text-white');
+            btnEl.classList.remove('bg-amber-400', 'text-primary');
+            btnEl.classList.add('bg-on-primary/15', 'text-inverse-on-surface');
           }
         },
 
@@ -2781,15 +2745,15 @@
           [1, 2, 3, 5, 7, 10, 12, 15].forEach(z => {
             var b = document.getElementById('btnZoom' + z + 'x');
             if (!b) return;
-            b.classList.remove('bg-white', 'text-black');
-            b.classList.add('text-white');
+            b.classList.remove('bg-on-primary', 'text-primary');
+            b.classList.add('text-inverse-on-surface');
           });
           // Se o valor for exato, destaca; se for entre números da pinça, destaca o mais próximo
           var intZoom = Math.round(valor);
           var btnAtivo = document.getElementById('btnZoom' + intZoom + 'x') || document.getElementById('btnZoom' + valor + 'x');
           if (btnAtivo) {
-            btnAtivo.classList.remove('text-white');
-            btnAtivo.classList.add('bg-white', 'text-black');
+            btnAtivo.classList.remove('text-inverse-on-surface');
+            btnAtivo.classList.add('bg-on-primary', 'text-primary');
           }
         },
 
@@ -2969,7 +2933,7 @@
         if (imgEl) imgEl.src = b64;
         if (containerEl) containerEl.classList.remove('hidden');
         if (boxEl) {
-          boxEl.classList.remove('border-slate-200', 'bg-slate-50');
+          boxEl.classList.remove('border-outline-variant', 'bg-surface-container-low');
           boxEl.classList.add('border-emerald-400', 'bg-emerald-50/50');
         }
 
@@ -2992,7 +2956,7 @@
         if (fileEl) fileEl.value = '';
         if (boxEl) {
           boxEl.classList.remove('border-emerald-400', 'bg-emerald-50/50');
-          boxEl.classList.add('border-slate-200', 'bg-slate-50');
+          boxEl.classList.add('border-outline-variant', 'bg-surface-container-low');
         }
         salvarRascunhoFinalizar();
       }
@@ -3073,8 +3037,8 @@
         if (badge) {
           badge.innerText = count.toString();
           badge.className = count > 0 
-            ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200'
-            : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+            ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/25'
+            : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant';
         }
 
         if (count === 0) {
@@ -3086,15 +3050,15 @@
         container.classList.remove('hidden');
         container.innerHTML = fotosComplementaresViariaBase64Arr.map(function(b64, idx) {
           return `
-            <div class="relative bg-slate-900 border border-slate-200 rounded-xl overflow-hidden shadow-2xs aspect-video">
+            <div class="relative bg-primary-container border border-outline-variant rounded-xl overflow-hidden shadow-2xs aspect-video">
               <img src="${b64}" class="w-full h-full object-cover" />
-              <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/60 text-white font-bold text-[10px] backdrop-blur-xs">
+              <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-primary/60 text-inverse-on-surface font-bold text-[10px] backdrop-blur-xs">
                 #${idx + 1}
               </span>
               <button type="button" 
                       onclick="removerFotoComplementarViaria(${idx})" 
                       title="Remover foto complementar"
-                      class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white shadow-md flex items-center justify-center transition-all cursor-pointer z-10">
+                      class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-error hover:bg-error/90 active:scale-95 text-on-error shadow-md flex items-center justify-center transition-all cursor-pointer z-10">
                 <span class="material-symbols-outlined text-[14px] font-bold">close</span>
               </button>
             </div>
@@ -3318,15 +3282,15 @@
       function aplicarErroInputMaterial(inputId) {
         var el = document.getElementById(inputId);
         if (!el) return;
-        el.classList.add('border-red-500', 'bg-red-50', 'ring-2', 'ring-red-500', 'text-red-900');
-        el.classList.remove('border-slate-300', 'bg-slate-50', 'focus:ring-blue-600', 'focus:ring-emerald-600');
+        el.classList.add('border-error', 'bg-error-container/50', 'ring-2', 'ring-error', 'text-on-error-container');
+        el.classList.remove('border-outline-variant', 'bg-surface-container-low', 'focus:ring-secondary', 'focus:ring-emerald-600');
       }
 
       function removerErroInputMaterial(inputId) {
         var el = document.getElementById(inputId);
         if (!el) return;
-        el.classList.remove('border-red-500', 'bg-red-50', 'ring-2', 'ring-red-500', 'text-red-900');
-        el.classList.add('border-slate-300', 'bg-slate-50');
+        el.classList.remove('border-error', 'bg-error-container/50', 'ring-2', 'ring-error', 'text-on-error-container');
+        el.classList.add('border-outline-variant', 'bg-surface-container-low');
       }
 
       var callbackProsseguirSemMaterialPendente = null;
@@ -3440,15 +3404,15 @@
         tbody.innerHTML = '';
 
         if (carrinhoMateriais.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="3" class="py-4 px-4 text-center text-slate-400 font-medium">Nenhum material adicionado ainda.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="3" class="py-4 px-4 text-center text-on-surface-variant/70 font-medium">Nenhum material adicionado ainda.</td></tr>';
           return;
         }
 
         carrinhoMateriais.forEach(function(m, idx) {
           var tr = document.createElement('tr');
-          tr.innerHTML = '<td class="py-2.5 px-4 font-bold text-blue-600">' + m.qtd + '</td>' +
-                         '<td class="py-2.5 px-4 font-medium text-slate-800">' + m.nome + '</td>' +
-                         '<td class="py-2.5 px-4 text-center"><button type="button" onclick="removerMaterial(' + idx + ')" class="text-red-600 hover:text-red-700 font-bold p-1 rounded">✕</button></td>';
+          tr.innerHTML = '<td class="py-2.5 px-4 font-bold text-secondary">' + m.qtd + '</td>' +
+                         '<td class="py-2.5 px-4 font-medium text-on-surface">' + m.nome + '</td>' +
+                         '<td class="py-2.5 px-4 text-center"><button type="button" onclick="removerMaterial(' + idx + ')" class="text-error hover:text-on-error-container font-bold p-1 rounded">✕</button></td>';
           tbody.appendChild(tr);
         });
       }
@@ -3494,15 +3458,15 @@
         tbody.innerHTML = '';
 
         if (carrinhoMateriaisPraca.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="3" class="py-4 px-4 text-center text-slate-400 font-medium">Nenhum material adicionado ainda.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="3" class="py-4 px-4 text-center text-on-surface-variant/70 font-medium">Nenhum material adicionado ainda.</td></tr>';
           return;
         }
 
         carrinhoMateriaisPraca.forEach(function(m, idx) {
           var tr = document.createElement('tr');
           tr.innerHTML = '<td class="py-2.5 px-4 font-bold text-emerald-600">' + m.qtd + '</td>' +
-                         '<td class="py-2.5 px-4 font-medium text-slate-800">' + m.nome + '</td>' +
-                         '<td class="py-2.5 px-4 text-center"><button type="button" onclick="removerMaterialPraca(' + idx + ')" class="text-red-600 hover:text-red-700 font-bold p-1 rounded">✕</button></td>';
+                         '<td class="py-2.5 px-4 font-medium text-on-surface">' + m.nome + '</td>' +
+                         '<td class="py-2.5 px-4 text-center"><button type="button" onclick="removerMaterialPraca(' + idx + ')" class="text-error hover:text-on-error-container font-bold p-1 rounded">✕</button></td>';
           tbody.appendChild(tr);
         });
       }
@@ -3540,14 +3504,14 @@
         var msg = document.getElementById('mensagem');
 
         if (!prot) {
-          msg.innerHTML = '<span class="text-red-600 font-bold">Por favor, informe o protocolo da Ordem de Serviço.</span>';
+          msg.innerHTML = '<span class="text-error font-bold">Por favor, informe o protocolo da Ordem de Serviço.</span>';
           protInput.focus();
           return;
         }
 
         if (!dataReparo || dataReparo.trim().length < 10) {
           exibirModalAlertaValidacao("Data do Reparo Obrigatória", "Para finalizar a Ordem de Serviço, é obrigatório preencher a Data do Reparo no formato DD/MM/AAAA.");
-          msg.innerHTML = '<span class="text-red-600 font-bold">⚠️ É obrigatório preencher a Data do Reparo.</span>';
+          msg.innerHTML = '<span class="text-error font-bold">⚠️ É obrigatório preencher a Data do Reparo.</span>';
           var dtElem = document.getElementById('dataReparo');
           if (dtElem) dtElem.focus();
           return;
@@ -3638,20 +3602,20 @@
           var mensagemErro = 'Para finalizar a Ordem de Serviço, cumpra os requisitos obrigatórios pendentes por ponto:\n\n' + detalheErros;
 
           exibirModalAlertaValidacao("Requisitos Operacionais Pendentes", mensagemErro);
-          msg.innerHTML = '<span class="text-red-600 font-bold">⚠️ Existem pendências obrigatórias para os pontos cadastrados.</span>';
+          msg.innerHTML = '<span class="text-error font-bold">⚠️ Existem pendências obrigatórias para os pontos cadastrados.</span>';
           return;
         }
 
         // Validação de Materiais Utilizados (Obrigatório ao menos 1 material para OS Viária)
         if (!carrinhoMateriais || carrinhoMateriais.length === 0) {
           exibirModalAlertaValidacao("Material Obrigatório", "Para finalizar a Ordem de Serviço, é obrigatório adicionar pelo menos um material utilizado no atendimento.");
-          msg.innerHTML = '<span class="text-red-600 font-bold">⚠️ É obrigatório adicionar pelo menos um material utilizado no atendimento.</span>';
+          msg.innerHTML = '<span class="text-error font-bold">⚠️ É obrigatório adicionar pelo menos um material utilizado no atendimento.</span>';
           return;
         }
 
         var client = obterSupabaseClient();
         if (!client) {
-          msg.innerHTML = '<span class="text-red-600 font-bold">Erro: Supabase Client não está disponível.</span>';
+          msg.innerHTML = '<span class="text-error font-bold">Erro: Supabase Client não está disponível.</span>';
           return;
         }
 
@@ -3696,14 +3660,14 @@
           if (searchErr && (!rows || rows.length === 0)) {
             btn.disabled = false;
             btnTexto.innerText = "Finalizar Ordem de Serviço";
-            msg.innerHTML = '<span class="text-red-600 font-bold">Erro ao pesquisar protocolo no banco de dados.</span>';
+            msg.innerHTML = '<span class="text-error font-bold">Erro ao pesquisar protocolo no banco de dados.</span>';
             return;
           }
 
           if (!rows || rows.length === 0) {
             btn.disabled = false;
             btnTexto.innerText = "Finalizar Ordem de Serviço";
-            msg.innerHTML = '<span class="text-red-600 font-bold">Protocolo "' + prot + '" não foi localizado no sistema.</span>';
+            msg.innerHTML = '<span class="text-error font-bold">Protocolo "' + prot + '" não foi localizado no sistema.</span>';
             return;
           }
 
@@ -4020,7 +3984,7 @@
               if (fallbackRes.error) {
                 btn.disabled = false;
                 btnTexto.innerText = "Finalizar Ordem de Serviço";
-                msg.innerHTML = '<span class="text-red-600 font-bold">Erro ao salvar no Supabase: ' + fallbackRes.error.message + '</span>';
+                msg.innerHTML = '<span class="text-error font-bold">Erro ao salvar no Supabase: ' + fallbackRes.error.message + '</span>';
                 return;
               }
             }
@@ -4045,7 +4009,7 @@
               if (fallbackRes.error) {
                 btn.disabled = false;
                 btnTexto.innerText = "Finalizar Ordem de Serviço";
-                msg.innerHTML = '<span class="text-red-600 font-bold">Erro ao atualizar no Supabase: ' + fallbackRes.error.message + '</span>';
+                msg.innerHTML = '<span class="text-error font-bold">Erro ao atualizar no Supabase: ' + fallbackRes.error.message + '</span>';
                 return;
               }
             }
@@ -4070,7 +4034,7 @@
           if (fechInsertRes.error) {
             btn.disabled = false;
             btnTexto.innerText = "Finalizar Ordem de Serviço";
-            msg.innerHTML = '<span class="text-red-600 font-bold">Erro ao gravar fechamento em fechamentos_os: ' + fechInsertRes.error.message + '</span>';
+            msg.innerHTML = '<span class="text-error font-bold">Erro ao gravar fechamento em fechamentos_os: ' + fechInsertRes.error.message + '</span>';
             return;
           }
           console.log('✅ Fechamento #' + proximoNum + ' gravado com sucesso na tabela fechamentos_os!');
@@ -4127,7 +4091,7 @@
           btn.disabled = false;
           btnTexto.innerText = "Finalizar Ordem de Serviço";
 
-          document.getElementById('msgSucessoTexto').innerHTML = "O protocolo <strong class='text-blue-600 font-bold'>" + protFinal + "</strong> (" + qtdAtual + " ponto/s) foi finalizado e enviado para auditoria com sucesso!";
+          document.getElementById('msgSucessoTexto').innerHTML = "O protocolo <strong class='text-secondary font-bold'>" + protFinal + "</strong> (" + qtdAtual + " ponto/s) foi finalizado e enviado para auditoria com sucesso!";
           document.getElementById('modalSucesso').classList.remove('hidden');
 
           if (window.parent && window.parent !== window) {
@@ -4165,7 +4129,7 @@
             } catch(e) {}
           }
 
-          msg.innerHTML = '<span class="text-red-600 font-bold">Falha ao salvar no servidor: ' + err.message + '</span>';
+          msg.innerHTML = '<span class="text-error font-bold">Falha ao salvar no servidor: ' + err.message + '</span>';
           console.error(err);
         }
       }
@@ -4233,13 +4197,13 @@
         var btn = document.getElementById('btnValidarPraca');
 
         if (!prot) {
-          msg.innerHTML = '<span class="text-red-600 font-bold">Digite o protocolo da praça.</span>';
+          msg.innerHTML = '<span class="text-error font-bold">Digite o protocolo da praça.</span>';
           return;
         }
 
         var client = obterSupabaseClient();
         if (!client) {
-          msg.innerHTML = '<span class="text-red-600 font-bold">Erro: Supabase Client não disponível.</span>';
+          msg.innerHTML = '<span class="text-error font-bold">Erro: Supabase Client não disponível.</span>';
           return;
         }
 
@@ -4289,7 +4253,7 @@
 
           if (error || !rows || rows.length === 0) {
             atualizarEstadoBotaoMapa('btnVerMapaProtocoloPraca', false, "Protocolo de Praça não localizado");
-            msg.innerHTML = '<span class="text-red-600 font-bold">Protocolo de Praça não encontrado no sistema.</span>';
+            msg.innerHTML = '<span class="text-error font-bold">Protocolo de Praça não encontrado no sistema.</span>';
             document.getElementById('boxInfoPraca').classList.add('hidden');
             document.getElementById('corpoFormPraca').classList.add('hidden');
             return;
@@ -4333,7 +4297,7 @@
         } catch(err) {
           btn.disabled = false;
           btn.innerText = "Validar Protocolo";
-          msg.innerHTML = '<span class="text-red-600 font-bold">Falha na consulta ao banco: ' + err.message + '</span>';
+          msg.innerHTML = '<span class="text-error font-bold">Falha na consulta ao banco: ' + err.message + '</span>';
         }
       }
 
@@ -4421,8 +4385,8 @@
         if (badge) {
           badge.innerText = count.toString();
           badge.className = count > 0 
-            ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200'
-            : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+            ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/25'
+            : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant';
         }
 
         if (count === 0) {
@@ -4434,15 +4398,15 @@
         container.classList.remove('hidden');
         container.innerHTML = fotosAndamentoPracaBase64Arr.map(function(b64, idx) {
           return `
-            <div class="relative bg-slate-900 border border-slate-200 rounded-xl overflow-hidden shadow-2xs aspect-video">
+            <div class="relative bg-primary-container border border-outline-variant rounded-xl overflow-hidden shadow-2xs aspect-video">
               <img src="${b64}" class="w-full h-full object-cover" />
-              <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/60 text-white font-bold text-[10px] backdrop-blur-xs">
+              <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-primary/60 text-inverse-on-surface font-bold text-[10px] backdrop-blur-xs">
                 #${idx + 1}
               </span>
               <button type="button" 
                       onclick="removerFotoAndamentoPraca(${idx})" 
                       title="Remover foto"
-                      class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white shadow-md flex items-center justify-center transition-all cursor-pointer z-10">
+                      class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-error hover:bg-error/90 active:scale-95 text-on-error shadow-md flex items-center justify-center transition-all cursor-pointer z-10">
                 <span class="material-symbols-outlined text-[14px] font-bold">close</span>
               </button>
             </div>
@@ -4494,7 +4458,7 @@
             badge.innerText = '🎯 ±' + acc + 'm';
             if (aviso) aviso.classList.add('hidden');
           } else if (acc <= 50) {
-            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200';
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/25';
             badge.innerText = '📡 ±' + acc + 'm';
             if (aviso) aviso.classList.add('hidden');
           } else if (acc <= 100) {
@@ -4506,18 +4470,19 @@
               aviso.classList.remove('hidden');
             }
           } else {
-            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200';
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-error-container text-on-error-container border border-error/25';
             badge.innerText = '⚠️ ±' + acc + 'm';
             if (aviso) {
-              aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-rose-50 text-rose-800 border border-rose-200';
-              aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-rose-600">location_searching</span><span>Sinal GPS fraco (±' + acc + 'm). Aproxime-se de área aberta para melhorar a precisão.</span>';
+              aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-error-container text-on-error-container border border-error/25';
+              aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-error">location_searching</span><span>Sinal GPS fraco (±' + acc + 'm). Aproxime-se de área aberta para melhorar a precisão.</span>';
               aviso.classList.remove('hidden');
             }
           }
         }
         if (coordsText) coordsText.innerText = 'Lat: ' + lat + ' | Lng: ' + lng;
 
-        if (typeof L !== 'undefined') {
+        if (window.mapboxgl) {
+          mapboxgl.accessToken = MAPBOX_TOKEN;
           var latNum = parseFloat(lat);
           var lngNum = parseFloat(lng);
           var containerPraca = document.getElementById('mapaCanvasPraca');
@@ -4531,18 +4496,29 @@
           }
 
           if (!mapPraca) {
-            mapPraca = L.map('mapaCanvasPraca').setView([latNum, lngNum], 17);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              maxZoom: 19,
-              attribution: '© OpenStreetMap'
-            }).addTo(mapPraca);
-            markerPraca = L.marker([latNum, lngNum]).addTo(mapPraca);
+            mapPraca = new mapboxgl.Map({
+              container: 'mapaCanvasPraca',
+              style: 'mapbox://styles/mapbox/streets-v12',
+              center: [lngNum, latNum],
+              zoom: 17,
+              attributionControl: false
+            });
+            var elGpsPraca = document.createElement('div');
+            elGpsPraca.className = 'w-5 h-5 rounded-full bg-secondary border-2 border-on-secondary shadow-lg flex items-center justify-center ring-4 ring-secondary-fixed-dim/60 animate-pulse';
+            elGpsPraca.title = 'Sua localização atual via GPS';
+            markerPraca = new mapboxgl.Marker({ element: elGpsPraca, anchor: 'center' })
+              .setLngLat([lngNum, latNum])
+              .addTo(mapPraca);
+            mapPraca.on('load', function() {
+              if (mapPraca) mapPraca.resize();
+            });
           } else {
-            mapPraca.setView([latNum, lngNum], 17);
-            if (markerPraca) markerPraca.setLatLng([latNum, lngNum]);
+            mapPraca.setCenter([lngNum, latNum]);
+            mapPraca.setZoom(17);
+            if (markerPraca) markerPraca.setLngLat([lngNum, latNum]);
           }
-          setTimeout(function() { if (mapPraca) mapPraca.invalidateSize(); }, 100);
-          setTimeout(function() { if (mapPraca) mapPraca.invalidateSize(); }, 400);
+          setTimeout(function() { if (mapPraca) mapPraca.resize(); }, 100);
+          setTimeout(function() { if (mapPraca) mapPraca.resize(); }, 400);
         }
       }
 
@@ -4593,29 +4569,29 @@
         var aviso = document.getElementById('gpsAvisoPraca');
 
         if (!navigator.geolocation) {
-          if (badge) { badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200'; badge.innerText = '❌ Indisponível'; }
+          if (badge) { badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-error-container text-on-error-container border border-error/25'; badge.innerText = '❌ Indisponível'; }
           if (coordsText) coordsText.innerText = 'GPS não suportado neste dispositivo.';
           if (aviso) {
-            aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-red-50 text-red-700 border border-red-200';
-            aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-red-600">error</span><span>GPS não suportado neste aparelho ou navegador.</span>';
+            aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-error-container text-on-error-container border border-error/25';
+            aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-error">error</span><span>GPS não suportado neste aparelho ou navegador.</span>';
             aviso.classList.remove('hidden');
           }
           return;
         }
 
         if (badge) {
-          badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200';
+          badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant border border-outline-variant';
           badge.innerText = '📡 Localizando...';
         }
 
         capturarGpsPracaTempoReal(12000).then(function(res) {
           if (!res && badge) {
-            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200';
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-error-container text-on-error-container border border-error/25';
             badge.innerText = '⚠️ Sem sinal';
             if (coordsText) coordsText.innerText = 'Ative a localização e permissão de GPS no seu aparelho.';
             if (aviso) {
-              aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-red-50 text-red-700 border border-red-200';
-              aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-red-600">error</span><span>Não foi possível obter a localização. Certifique-se de que o GPS está ativado.</span>';
+              aviso.className = 'text-xs rounded-lg p-2 font-medium flex items-center gap-1.5 mt-1 bg-error-container text-on-error-container border border-error/25';
+              aviso.innerHTML = '<span class="material-symbols-outlined text-[16px] text-error">error</span><span>Não foi possível obter a localização. Certifique-se de que o GPS está ativado.</span>';
               aviso.classList.remove('hidden');
             }
           }
@@ -4641,11 +4617,11 @@
         
         if (stLower.includes('andamento')) {
           btnSessao.innerHTML = '<span>⏸️ Encerrar Sessão</span>';
-          btnSessao.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+          btnSessao.classList.remove('bg-secondary', 'hover:bg-secondary-container');
           btnSessao.classList.add('bg-amber-600', 'hover:bg-amber-700');
 
           if (labelFotoPraca) {
-            labelFotoPraca.innerHTML = '1. Foto de Encerramento da Sessão <span class="text-red-500 font-bold">* (Obrigatório para encerrar)</span>';
+            labelFotoPraca.innerHTML = '1. Foto de Encerramento da Sessão <span class="text-error font-bold">* (Obrigatório para encerrar)</span>';
           }
           if (btnAnexarFotoPraca) {
             btnAnexarFotoPraca.innerHTML = '<span class="material-symbols-outlined text-[18px]">photo_camera</span> <span>Anexar Foto de Encerramento</span>';
@@ -4654,7 +4630,7 @@
           if (asteriscoDesc) asteriscoDesc.classList.remove('hidden');
           if (tagObrigDesc) {
             tagObrigDesc.innerText = 'Obrigatório para encerrar';
-            tagObrigDesc.className = 'text-[11px] font-bold text-red-600';
+            tagObrigDesc.className = 'text-[11px] font-bold text-error';
           }
 
           if (btnConcluir) {
@@ -4667,10 +4643,10 @@
         } else if (stLower.includes('iniciad')) {
           btnSessao.innerHTML = '<span>▶️ Continuar Sessão</span>';
           btnSessao.classList.remove('bg-amber-600', 'hover:bg-amber-700');
-          btnSessao.classList.add('bg-blue-600', 'hover:bg-blue-700');
+          btnSessao.classList.add('bg-secondary', 'hover:bg-secondary-container');
 
           if (labelFotoPraca) {
-            labelFotoPraca.innerHTML = '1. Foto de Entrada da Sessão <span class="text-red-500 font-bold">* (Obrigatório para iniciar)</span>';
+            labelFotoPraca.innerHTML = '1. Foto de Entrada da Sessão <span class="text-error font-bold">* (Obrigatório para iniciar)</span>';
           }
           if (btnAnexarFotoPraca) {
             btnAnexarFotoPraca.innerHTML = '<span class="material-symbols-outlined text-[18px]">photo_camera</span> <span>Anexar Foto de Entrada</span>';
@@ -4679,7 +4655,7 @@
           if (asteriscoDesc) asteriscoDesc.classList.add('hidden');
           if (tagObrigDesc) {
             tagObrigDesc.innerText = 'Opcional no início';
-            tagObrigDesc.className = 'text-[11px] font-semibold text-slate-400';
+            tagObrigDesc.className = 'text-[11px] font-semibold text-on-surface-variant/70';
           }
 
           if (btnConcluir) {
@@ -4692,10 +4668,10 @@
         } else {
           btnSessao.innerHTML = '<span>▶️ Iniciar Sessão</span>';
           btnSessao.classList.remove('bg-amber-600', 'hover:bg-amber-700');
-          btnSessao.classList.add('bg-blue-600', 'hover:bg-blue-700');
+          btnSessao.classList.add('bg-secondary', 'hover:bg-secondary-container');
 
           if (labelFotoPraca) {
-            labelFotoPraca.innerHTML = '1. Foto de Entrada da Sessão <span class="text-red-500 font-bold">* (Obrigatório para iniciar)</span>';
+            labelFotoPraca.innerHTML = '1. Foto de Entrada da Sessão <span class="text-error font-bold">* (Obrigatório para iniciar)</span>';
           }
           if (btnAnexarFotoPraca) {
             btnAnexarFotoPraca.innerHTML = '<span class="material-symbols-outlined text-[18px]">photo_camera</span> <span>Anexar Foto de Entrada</span>';
@@ -4704,7 +4680,7 @@
           if (asteriscoDesc) asteriscoDesc.classList.add('hidden');
           if (tagObrigDesc) {
             tagObrigDesc.innerText = 'Opcional no início';
-            tagObrigDesc.className = 'text-[11px] font-semibold text-slate-400';
+            tagObrigDesc.className = 'text-[11px] font-semibold text-on-surface-variant/70';
           }
 
           if (btnConcluir) {
@@ -4780,9 +4756,9 @@
             );
             if (inputDesc) {
               inputDesc.focus();
-              inputDesc.classList.add('ring-2', 'ring-red-500', 'border-red-500');
+              inputDesc.classList.add('ring-2', 'ring-error', 'border-error');
               setTimeout(function() {
-                inputDesc.classList.remove('ring-2', 'ring-red-500', 'border-red-500');
+                inputDesc.classList.remove('ring-2', 'ring-error', 'border-error');
               }, 4000);
             }
             return;
@@ -4839,7 +4815,7 @@
 
         var client = obterSupabaseClient();
         if (!client) {
-          msgPraca.innerHTML = '<span class="text-red-600 font-bold">Erro: Supabase Client indisponível.</span>';
+          msgPraca.innerHTML = '<span class="text-error font-bold">Erro: Supabase Client indisponível.</span>';
           return;
         }
 
@@ -5045,7 +5021,7 @@
             } else if (novoStatus === 'Iniciado') {
               // Se foi solicitado encerrar sessão (Iniciado), mas não há nenhuma sessão aberta no array
               console.error('❌ Tentativa de atualizar praça para "Iniciado" sem sessão aberta no histórico.');
-              msgPraca.innerHTML = '<span class="text-red-600 font-bold">Erro: Não há sessão em andamento aberta para ser encerrada.</span>';
+              msgPraca.innerHTML = '<span class="text-error font-bold">Erro: Não há sessão em andamento aberta para ser encerrada.</span>';
               btnSessao.disabled = false;
               btnConcluir.disabled = false;
               btnSessao.classList.remove('opacity-75', 'cursor-not-allowed');
@@ -5150,7 +5126,7 @@
           }
 
           if (resUpdate.error) {
-            msgPraca.innerHTML = '<span class="text-red-600 font-bold">Erro ao atualizar status: ' + resUpdate.error.message + '</span>';
+            msgPraca.innerHTML = '<span class="text-error font-bold">Erro ao atualizar status: ' + resUpdate.error.message + '</span>';
             return;
           }
 
@@ -5181,7 +5157,7 @@
               fotos: fotosFechamentoPraca
             }]);
             if (errFechPraca) {
-              msgPraca.innerHTML = '<span class="text-red-600 font-bold">Erro ao gravar fechamento em fechamentos_os: ' + errFechPraca.message + '</span>';
+              msgPraca.innerHTML = '<span class="text-error font-bold">Erro ao gravar fechamento em fechamentos_os: ' + errFechPraca.message + '</span>';
               return;
             }
             console.log('✅ Fechamento Praça #' + proximoNum + ' gravado na tabela fechamentos_os!');
@@ -5255,7 +5231,7 @@
             } catch(e) {}
           }
 
-          msgPraca.innerHTML = '<span class="text-red-600 font-bold">Falha ao processar requisição: ' + err.message + '</span>';
+          msgPraca.innerHTML = '<span class="text-error font-bold">Falha ao processar requisição: ' + err.message + '</span>';
         } finally {
           btnSessao.disabled = false;
           btnConcluir.disabled = false;
@@ -5278,14 +5254,14 @@
           btn.disabled = false;
           btn.title = titleText || "Ver localização no mapa";
           if (btnId === 'btnVerMapaProtocoloPraca') {
-            btn.className = "px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white border border-emerald-600 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs opacity-100 flex-shrink-0";
+            btn.className = "px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-on-success border border-emerald-600 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs opacity-100 flex-shrink-0";
           } else {
-            btn.className = "px-3 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white border border-blue-600 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs opacity-100 flex-shrink-0";
+            btn.className = "px-3 py-2.5 bg-secondary hover:bg-secondary-container active:scale-[0.98] text-on-secondary border border-secondary rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs opacity-100 flex-shrink-0";
           }
         } else {
           btn.disabled = true;
           btn.title = titleText || "Ver localização no mapa (Insira um protocolo válido)";
-          btn.className = "px-3 py-2.5 bg-slate-100 border border-slate-200 text-slate-400 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-not-allowed opacity-60 flex-shrink-0";
+          btn.className = "px-3 py-2.5 bg-surface-container-low border border-outline-variant text-on-surface-variant/60 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-not-allowed opacity-60 flex-shrink-0";
         }
       }
 
@@ -5446,16 +5422,16 @@
     </script>
 
     <!-- Modal de Visualização do Ponto no Mapbox -->
-    <div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-        <div id="modal-mapa-ponto-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
+    <div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="modal-mobile-fullscreen fixed inset-0 z-[70000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+        <div id="modal-mapa-ponto-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
             <!-- Header do Modal (Sólido, não transparente) -->
-            <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0 gap-2">
+            <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-outline-variant bg-surface-container-low flex-shrink-0 gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center flex-shrink-0">
                         <span class="material-symbols-outlined text-[20px] sm:text-[24px]">location_on</span>
                     </div>
                     <div class="min-w-0">
-                        <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-slate-900 truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
+                        <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-on-surface truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
                     </div>
                 </div>
 
@@ -5465,38 +5441,38 @@
                         <span class="material-symbols-outlined text-[16px]">lightbulb</span>
                         <span class="text-[11px] sm:text-xs">CPFL</span>
                     </button>
-                    <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 active:scale-95 transition-all cursor-pointer">
-                        <span class="material-symbols-outlined text-[16px] text-blue-600">map</span>
+                    <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-secondary-fixed text-on-secondary-fixed-variant hover:bg-secondary-fixed-dim/60 border border-secondary/25 active:scale-95 transition-all cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">map</span>
                         <span class="text-[11px] sm:text-xs">Maps</span>
                     </a>
                     <a id="modal-mapa-btn-waze" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('waze', event)" target="_blank" title="Navegar via Waze" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 active:scale-95 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[16px] text-cyan-600">navigation</span>
                         <span class="text-[11px] sm:text-xs">Waze</span>
                     </a>
-                    <button onclick="window.closeMapaPontoModal()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
+                    <button onclick="window.closeMapaPontoModal()" class="text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
                         <span class="material-symbols-outlined text-[20px] sm:text-[22px]">close</span>
                     </button>
                 </div>
             </div>
             
             <!-- Canvas do Mapa & Card Informativo Flutuante -->
-            <div class="flex-1 min-h-0 w-full relative bg-slate-100 overflow-hidden">
+            <div class="flex-1 min-h-0 w-full relative bg-surface-container-low overflow-hidden">
                 <div id="mapa-ponto-canvas" class="w-full h-full"></div>
 
                 <!-- Card Informativo Glassmorphism (Localização, Plaqueta, Problema) -->
-                <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur-md border border-slate-200 p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-slate-800">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                        <span class="font-bold text-slate-900 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[16px] text-blue-600">pin_drop</span>
+                <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-on-surface">
+                    <div class="flex items-center justify-between border-b border-outline-variant/40 pb-2">
+                        <span class="font-bold text-on-surface flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px] text-secondary">pin_drop</span>
                             <span>Detalhes da Localização</span>
                         </span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200" id="modal-mapa-card-tipo">Endereço</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/25" id="modal-mapa-card-tipo">Endereço</span>
                     </div>
                     <div class="space-y-1.5">
-                        <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-slate-700 font-medium">---</span></p>
-                        <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-slate-700 font-medium">---</span></p>
-                        <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-slate-700 font-medium">---</span></p>
-                        <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-blue-600 font-bold">---</span></p>
+                        <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-on-surface-variant font-medium">---</span></p>
+                        <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-on-surface-variant font-medium">---</span></p>
+                        <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-on-surface-variant font-medium">---</span></p>
+                        <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-secondary font-bold">---</span></p>
                     </div>
                 </div>
             </div>
@@ -5517,96 +5493,98 @@
     <!-- ========================================================================= -->
     <!-- MODAL DE CÂMERA INTEGRADA (PWA IN-APP CAMERA COM ZOOM, LANTERNA E BRILHO) -->
     <!-- ========================================================================= -->
-    <div id="modalCameraInterna" class="hidden fixed inset-0 z-[100000] bg-black flex flex-col select-none touch-none animate-fade-in font-sans">
+    <div id="modalCameraInterna" class="modal-mobile-fullscreen h-[100dvh] hidden fixed inset-0 z-[70000] bg-primary flex flex-col select-none touch-none font-sans">
+        <div class="w-full h-full flex flex-col overflow-hidden bg-primary" style="padding-bottom: 0;">
         <!-- Barra Superior: Título, Lanterna, Troca de Câmera e Fechar -->
-        <div class="flex items-center justify-between p-3.5 sm:p-4 text-white z-20 bg-gradient-to-b from-black/80 to-transparent">
+        <div class="flex items-center justify-between p-3.5 sm:p-4 text-inverse-on-surface z-20 bg-gradient-to-b from-primary/80 to-transparent" style="padding-top: max(0.875rem, env(safe-area-inset-top, 0px));">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span id="cameraModalTitulo" class="text-xs sm:text-sm font-bold tracking-wide">Câmera</span>
             </div>
             <div class="flex items-center gap-2">
                 <!-- Botão Lanterna/Torch -->
-                <button type="button" id="btnCameraLanterna" onclick="window.cameraInterna.alternarLanterna()" class="hidden w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer" title="Ligar/Desligar Lanterna">
+                <button type="button" id="btnCameraLanterna" onclick="window.cameraInterna.alternarLanterna()" class="hidden w-10 h-10 rounded-full bg-on-primary/15 hover:bg-on-primary/25 active:scale-95 text-inverse-on-surface flex items-center justify-center transition-all cursor-pointer" title="Ligar/Desligar Lanterna">
                     <span class="material-symbols-outlined text-[20px]" id="iconCameraLanterna">flash_off</span>
                 </button>
                 <!-- Botão Inverter Câmera (Traseira/Frontal) -->
-                <button type="button" id="btnCameraInverter" onclick="window.cameraInterna.inverterCamera()" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer" title="Inverter Câmera">
+                <button type="button" id="btnCameraInverter" onclick="window.cameraInterna.inverterCamera()" class="w-10 h-10 rounded-full bg-on-primary/15 hover:bg-on-primary/25 active:scale-95 text-inverse-on-surface flex items-center justify-center transition-all cursor-pointer" title="Inverter Câmera">
                     <span class="material-symbols-outlined text-[20px]">cameraswitch</span>
                 </button>
                 <!-- Botão Fechar -->
-                <button type="button" onclick="window.cameraInterna.fechar()" class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer ml-1" title="Fechar Câmera">
+                <button type="button" onclick="window.cameraInterna.fechar()" class="w-10 h-10 rounded-full bg-on-primary/20 hover:bg-on-primary/30 active:scale-95 text-inverse-on-surface flex items-center justify-center transition-all cursor-pointer ml-1" title="Fechar Câmera">
                     <span class="material-symbols-outlined text-[22px]">close</span>
                 </button>
             </div>
         </div>
 
         <!-- Área Central: Visor de Vídeo e Preview Congelado -->
-        <div class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden bg-black" id="cameraViewportBox">
+        <div class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden bg-primary" id="cameraViewportBox">
             <video id="cameraVideoFeed" autoplay playsinline muted class="w-full h-full object-cover"></video>
             <canvas id="cameraCanvasOutput" class="hidden"></canvas>
             <img id="cameraSnapshotPreview" class="hidden w-full h-full object-contain" alt="Preview da Foto" />
 
             <!-- Grade de Enquadramento Guia (útil para centralizar plaqueta) -->
-            <div id="cameraGridGuia" class="absolute inset-4 pointer-events-none border border-white/20 rounded-2xl grid grid-cols-3 grid-rows-3 transition-opacity duration-300">
-                <div class="border-r border-b border-white/15"></div>
-                <div class="border-r border-b border-white/15"></div>
-                <div class="border-b border-white/15"></div>
-                <div class="border-r border-b border-white/15"></div>
-                <div class="border-r border-b border-white/15 flex items-center justify-center">
-                    <div class="w-8 h-8 border border-white/30 rounded-full"></div>
+            <div id="cameraGridGuia" data-mobile-grid-ok="true" class="absolute inset-4 pointer-events-none border border-on-primary/20 rounded-2xl grid grid-cols-3 grid-rows-3 transition-opacity duration-300">
+                <div class="border-r border-b border-on-primary/15"></div>
+                <div class="border-r border-b border-on-primary/15"></div>
+                <div class="border-b border-on-primary/15"></div>
+                <div class="border-r border-b border-on-primary/15"></div>
+                <div class="border-r border-b border-on-primary/15 flex items-center justify-center">
+                    <div class="w-8 h-8 border border-on-primary/30 rounded-full"></div>
                 </div>
-                <div class="border-b border-white/15"></div>
-                <div class="border-r border-white/15"></div>
-                <div class="border-r border-white/15"></div>
+                <div class="border-b border-on-primary/15"></div>
+                <div class="border-r border-on-primary/15"></div>
+                <div class="border-r border-on-primary/15"></div>
                 <div></div>
             </div>
 
             <!-- Controle Lateral Flutuante: Compensação de Exposição/Brilho (Crucial para Plaqueta) -->
-            <div id="cameraExposureControl" class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-20 flex-col items-center gap-2 bg-black/50 backdrop-blur-md p-2 rounded-2xl border border-white/15 text-white">
+            <div id="cameraExposureControl" class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-20 flex-col items-center gap-2 bg-primary/50 backdrop-blur-md p-2 rounded-2xl border border-on-primary/15 text-inverse-on-surface">
                 <span class="material-symbols-outlined text-[18px] text-amber-300">wb_sunny</span>
-                <input type="range" id="cameraExposureSlider" min="-2" max="2" step="0.2" value="0" orient="vertical" oninput="window.cameraInterna.ajustarExposicao(this.value)" class="h-32 w-2 accent-amber-400 bg-white/20 rounded-lg cursor-pointer" style="writing-mode: bt-lr; -webkit-appearance: slider-vertical;" />
+                <input type="range" id="cameraExposureSlider" min="-2" max="2" step="0.2" value="0" orient="vertical" oninput="window.cameraInterna.ajustarExposicao(this.value)" class="h-32 w-2 accent-amber-400 bg-on-primary/20 rounded-lg cursor-pointer" style="writing-mode: bt-lr; -webkit-appearance: slider-vertical;" />
                 <!-- Botão de Reset sem texto -->
-                <button type="button" onclick="window.cameraInterna.resetarExposicao()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer" title="Redefinir Brilho">
+                <button type="button" onclick="window.cameraInterna.resetarExposicao()" class="w-7 h-7 rounded-full bg-on-primary/15 hover:bg-on-primary/25 active:scale-90 text-inverse-on-surface flex items-center justify-center transition-all cursor-pointer" title="Redefinir Brilho">
                     <span class="material-symbols-outlined text-[15px]">restart_alt</span>
                 </button>
             </div>
         </div>
 
         <!-- Barra Inferior: Controles de Zoom, Botão de Disparo / Confirmar -->
-        <div class="p-3 sm:p-5 bg-gradient-to-t from-black/95 via-black/80 to-transparent z-20 flex flex-col items-center gap-3">
+        <div class="p-3 sm:p-5 bg-gradient-to-t from-primary/95 via-primary/80 to-transparent z-20 flex flex-col items-center gap-3" style="padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));">
             <!-- Controles Rápidos de Zoom (1x, 2x, 3x, 5x, 7x, 10x, 12x, 15x) -->
-            <div id="cameraZoomControls" class="hidden max-w-full overflow-x-auto no-scrollbar items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(1)" id="btnZoom1x" class="px-2.5 py-1 text-xs font-bold rounded-full bg-white text-black transition-all flex-shrink-0">1x</button>
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(2)" id="btnZoom2x" class="px-2.5 py-1 text-xs font-bold rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0">2x</button>
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(3)" id="btnZoom3x" class="px-2.5 py-1 text-xs font-bold rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0">3x</button>
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(5)" id="btnZoom5x" class="px-2.5 py-1 text-xs font-bold rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0">5x</button>
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(7)" id="btnZoom7x" class="px-2.5 py-1 text-xs font-bold rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0">7x</button>
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(10)" id="btnZoom10x" class="px-2.5 py-1 text-xs font-bold rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0">10x</button>
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(12)" id="btnZoom12x" class="px-2.5 py-1 text-xs font-bold rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0">12x</button>
-                <button type="button" onclick="window.cameraInterna.ajustarZoom(15)" id="btnZoom15x" class="px-2.5 py-1 text-xs font-bold rounded-full text-white hover:bg-white/20 transition-all flex-shrink-0">15x</button>
+            <div id="cameraZoomControls" class="hidden max-w-full overflow-x-auto no-scrollbar items-center gap-1.5 bg-primary/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-on-primary/20">
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(1)" id="btnZoom1x" class="px-2.5 py-1 text-xs font-bold rounded-full bg-on-primary text-primary transition-all flex-shrink-0">1x</button>
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(2)" id="btnZoom2x" class="px-2.5 py-1 text-xs font-bold rounded-full text-inverse-on-surface hover:bg-on-primary/20 transition-all flex-shrink-0">2x</button>
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(3)" id="btnZoom3x" class="px-2.5 py-1 text-xs font-bold rounded-full text-inverse-on-surface hover:bg-on-primary/20 transition-all flex-shrink-0">3x</button>
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(5)" id="btnZoom5x" class="px-2.5 py-1 text-xs font-bold rounded-full text-inverse-on-surface hover:bg-on-primary/20 transition-all flex-shrink-0">5x</button>
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(7)" id="btnZoom7x" class="px-2.5 py-1 text-xs font-bold rounded-full text-inverse-on-surface hover:bg-on-primary/20 transition-all flex-shrink-0">7x</button>
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(10)" id="btnZoom10x" class="px-2.5 py-1 text-xs font-bold rounded-full text-inverse-on-surface hover:bg-on-primary/20 transition-all flex-shrink-0">10x</button>
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(12)" id="btnZoom12x" class="px-2.5 py-1 text-xs font-bold rounded-full text-inverse-on-surface hover:bg-on-primary/20 transition-all flex-shrink-0">12x</button>
+                <button type="button" onclick="window.cameraInterna.ajustarZoom(15)" id="btnZoom15x" class="px-2.5 py-1 text-xs font-bold rounded-full text-inverse-on-surface hover:bg-on-primary/20 transition-all flex-shrink-0">15x</button>
             </div>
 
             <!-- Botões de Ação: Disparo (ao vivo) ou Confirmar/Repetir (quando congelada) -->
             <div class="w-full flex items-center justify-around max-w-sm">
                 <!-- Modo Captura: Botão de Disparo Principal -->
                 <div id="cameraLiveControls" class="flex items-center justify-center w-full">
-                    <button type="button" onclick="window.cameraInterna.dispararFoto()" class="w-18 h-18 sm:w-20 sm:h-20 rounded-full border-4 border-white flex items-center justify-center bg-white/20 active:scale-90 transition-transform cursor-pointer shadow-2xl">
-                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white"></div>
+                    <button type="button" onclick="window.cameraInterna.dispararFoto()" class="w-18 h-18 sm:w-20 sm:h-20 rounded-full border-4 border-on-primary flex items-center justify-center bg-on-primary/20 active:scale-90 transition-transform cursor-pointer shadow-2xl">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-on-primary"></div>
                     </button>
                 </div>
 
                 <!-- Modo Foto Congelada: Repetir ou Confirmar -->
                 <div id="cameraReviewControls" class="hidden items-center justify-between w-full px-4 gap-4">
-                    <button type="button" onclick="window.cameraInterna.repetirFoto()" class="flex-1 py-3 px-4 bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-white/20 transition-all cursor-pointer">
+                    <button type="button" onclick="window.cameraInterna.repetirFoto()" class="flex-1 py-3 px-4 bg-on-primary/15 hover:bg-on-primary/25 active:scale-95 text-inverse-on-surface font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-on-primary/20 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">replay</span>
                         <span>Tirar Outra</span>
                     </button>
-                    <button type="button" onclick="window.cameraInterna.confirmarFoto()" class="flex-1 py-3 px-4 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30 transition-all cursor-pointer">
+                    <button type="button" onclick="window.cameraInterna.confirmarFoto()" class="flex-1 py-3 px-4 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-on-success font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">check</span>
                         <span>Usar Foto</span>
                     </button>
                 </div>
             </div>
+        </div>
         </div>
     </div>
 </body>

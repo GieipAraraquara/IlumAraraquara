@@ -9,30 +9,30 @@
 
         const wrapper = document.createElement('div');
         wrapper.innerHTML = `
-<div id="system-dialog-modal" class="fixed inset-0 z-[90000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-200">
-    <div id="system-dialog-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-6 text-slate-900 transform transition-all duration-200 scale-95 opacity-0">
+<div id="system-dialog-modal" class="modal-mobile-sheet fixed inset-0 z-[70000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-200">
+    <div id="system-dialog-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-md w-full p-6 text-on-surface transform transition-all duration-200 scale-95 opacity-0">
         <div class="flex items-start gap-4">
-            <div id="system-dialog-icon-bg" class="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-blue-100 text-blue-700">
+            <div id="system-dialog-icon-bg" class="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-secondary-fixed text-on-secondary-fixed-variant">
                 <span id="system-dialog-icon" class="material-symbols-outlined text-[24px]">info</span>
             </div>
             <div class="flex-1 min-w-0">
-                <h3 id="system-dialog-title" class="text-base font-bold text-slate-900 mb-1">Aviso</h3>
-                <p id="system-dialog-message" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words"></p>
-                <input type="text" id="system-dialog-input" class="hidden mt-3 w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-sm text-slate-900" />
+                <h3 id="system-dialog-title" class="text-base font-bold text-on-surface mb-1">Aviso</h3>
+                <p id="system-dialog-message" class="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line break-words"></p>
+                <input type="text" id="system-dialog-input" class="hidden mt-3 w-full px-3.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant focus:border-secondary focus:ring-1 focus:ring-secondary outline-none text-sm text-on-surface placeholder:text-on-surface-variant/60" />
                 <div id="system-dialog-justification-container" class="hidden mt-4">
-                    <label for="system-dialog-justification" class="block text-xs font-medium text-slate-600 mb-1.5">
+                    <label for="system-dialog-justification" class="block text-xs font-medium text-on-surface-variant mb-1.5">
                         Justificativa / Observação <span id="system-dialog-justification-badge" class="text-xs opacity-60 font-normal">(Opcional)</span>:
                     </label>
-                    <textarea id="system-dialog-justification" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-xs text-slate-900 placeholder:text-slate-400 resize-none" placeholder="Informe o motivo ou observação..."></textarea>
-                    <p id="system-dialog-justification-error" class="hidden text-[11px] text-rose-600 font-semibold mt-1">Por favor, informe a justificativa para prosseguir.</p>
+                    <textarea id="system-dialog-justification" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant focus:border-secondary focus:ring-1 focus:ring-secondary outline-none text-xs text-on-surface placeholder:text-on-surface-variant/60 resize-none" placeholder="Informe o motivo ou observação..."></textarea>
+                    <p id="system-dialog-justification-error" class="hidden text-[11px] text-error font-semibold mt-1">Por favor, informe a justificativa para prosseguir.</p>
                 </div>
             </div>
         </div>
-        <div class="mt-6 flex items-center justify-end gap-2.5">
-            <button type="button" id="system-dialog-cancel-btn" class="hidden px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+        <div class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+            <button type="button" id="system-dialog-cancel-btn" class="hidden w-full sm:w-auto min-h-[44px] sm:min-h-0 flex items-center justify-center px-4 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer">
                 Cancelar
             </button>
-            <button type="button" id="system-dialog-confirm-btn" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all shadow-sm cursor-pointer">
+            <button type="button" id="system-dialog-confirm-btn" class="w-full sm:w-auto min-h-[44px] sm:min-h-0 flex items-center justify-center px-5 py-2 rounded-xl text-sm font-semibold text-on-secondary bg-secondary hover:bg-secondary-container active:scale-95 transition-all shadow-sm cursor-pointer">
                 OK
             </button>
         </div>
@@ -63,33 +63,33 @@
 
         const themes = {
             success: {
-                bg: 'bg-emerald-100 text-emerald-700',
+                bg: 'bg-success-container text-on-success-container',
                 icon: 'check_circle',
-                btn: 'bg-emerald-600 hover:bg-emerald-700',
+                btn: 'bg-success hover:opacity-90 text-on-success',
                 title: 'Sucesso'
             },
             error: {
-                bg: 'bg-rose-100 text-rose-700',
+                bg: 'bg-error-container text-on-error-container',
                 icon: 'error',
-                btn: 'bg-rose-600 hover:bg-rose-700',
+                btn: 'bg-error hover:opacity-90 text-on-error',
                 title: 'Erro'
             },
             warning: {
-                bg: 'bg-amber-100 text-amber-700',
+                bg: 'bg-warning-container text-on-warning-container',
                 icon: 'warning',
-                btn: 'bg-amber-600 hover:bg-amber-700',
+                btn: 'bg-warning hover:opacity-90 text-on-warning',
                 title: 'Atenção'
             },
             danger: {
-                bg: 'bg-rose-100 text-rose-700',
+                bg: 'bg-error-container text-on-error-container',
                 icon: 'delete',
-                btn: 'bg-rose-600 hover:bg-rose-700',
+                btn: 'bg-error hover:opacity-90 text-on-error',
                 title: 'Confirmar Exclusão'
             },
             info: {
-                bg: 'bg-blue-100 text-blue-700',
+                bg: 'bg-secondary-fixed text-on-secondary-fixed-variant',
                 icon: isConfirm ? 'help' : 'info',
-                btn: 'bg-blue-600 hover:bg-blue-700',
+                btn: 'bg-secondary hover:bg-secondary-container text-on-secondary',
                 title: isConfirm ? 'Confirmação' : 'Aviso'
             }
         };
@@ -97,7 +97,7 @@
         const t = themes[type] || themes.info;
         iconBg.className = `w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${t.bg}`;
         icon.textContent = t.icon;
-        confirmBtn.className = `px-5 py-2 rounded-xl text-sm font-semibold text-white active:scale-95 transition-all shadow-sm cursor-pointer ${t.btn}`;
+        confirmBtn.className = `w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center px-5 py-2 rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-sm cursor-pointer ${t.btn}`;
         return t.title;
     }
 
@@ -122,10 +122,12 @@
 
     function handleKeydown(e) {
         if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            closeDialog(activeMode === 'confirm' ? false : (activeMode === 'prompt' ? null : undefined));
+            if (!window.ModalStackManager) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                closeDialog(activeMode === 'confirm' ? false : (activeMode === 'prompt' ? null : undefined));
+            }
         } else if (e.key === 'Enter') {
             if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
             e.preventDefault();
@@ -169,6 +171,7 @@
             activeMode = mode;
 
             const modal = document.getElementById('system-dialog-modal');
+            if (modal) modal.classList.add('modal-mobile-sheet');
             const box = document.getElementById('system-dialog-box');
             const iconBgEl = document.getElementById('system-dialog-icon-bg');
             const iconEl = document.getElementById('system-dialog-icon');
@@ -188,7 +191,7 @@
 
             if (icon && iconEl) iconEl.textContent = icon;
             if (iconBgClass && iconBgEl) iconBgEl.className = `w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${iconBgClass}`;
-            if (confirmBtnClass && confirmBtn) confirmBtn.className = `px-5 py-2 rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-sm cursor-pointer ${confirmBtnClass}`;
+            if (confirmBtnClass && confirmBtn) confirmBtn.className = `w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center px-5 py-2 rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-sm cursor-pointer ${confirmBtnClass}`;
 
             titleEl.textContent = title || defaultTitle;
             if (isHtml) {
@@ -211,15 +214,15 @@
                 if (showJustification) {
                     justContainer.classList.remove('hidden');
                     justInput.value = '';
-                    justInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
+                    justInput.classList.remove('border-error', 'ring-2', 'ring-error/30');
                     if (justError) justError.classList.add('hidden');
                     if (justBadge) {
                         justBadge.textContent = requireJustification ? '(Obrigatório)' : '(Opcional)';
-                        justBadge.className = requireJustification ? 'text-xs text-rose-600 font-bold' : 'text-xs opacity-60 font-normal';
+                        justBadge.className = requireJustification ? 'text-xs text-error font-bold' : 'text-xs opacity-60 font-normal';
                     }
                     justInput.oninput = () => {
                         if (justError) justError.classList.add('hidden');
-                        justInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
+                        justInput.classList.remove('border-error', 'ring-2', 'ring-error/30');
                     };
                 } else {
                     justContainer.classList.add('hidden');
@@ -241,7 +244,7 @@
                 if (showJustification && justInput) {
                     const justVal = justInput.value.trim();
                     if (requireJustification && !justVal) {
-                        justInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-300');
+                        justInput.classList.add('border-error', 'ring-2', 'ring-error/30');
                         if (justError) justError.classList.remove('hidden');
                         justInput.focus();
                         return;
@@ -260,6 +263,12 @@
             modal.onclick = (e) => {
                 if (e.target === modal) closeDialog(mode === 'confirm' ? false : (mode === 'prompt' ? null : undefined));
             };
+
+            if (window.ModalStackManager && typeof window.ModalStackManager.registerCloser === 'function') {
+                window.ModalStackManager.registerCloser('system-dialog-modal', () => {
+                    closeDialog(activeMode === 'confirm' ? false : (activeMode === 'prompt' ? null : undefined));
+                });
+            }
 
             document.addEventListener('keydown', handleKeydown);
 

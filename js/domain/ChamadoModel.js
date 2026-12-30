@@ -252,8 +252,8 @@ class ChamadoModel {
         const stopProp = options.stopPropagation ? 'event.stopPropagation(); ' : '';
         const isTable = Boolean(options.isTable);
         const btnClass = isTable
-            ? 'inline-flex items-center gap-1 font-mono font-bold text-[11px] text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-50 border border-blue-300 hover:border-blue-400 px-1.5 py-0.5 rounded shadow-2xs transition-all cursor-pointer select-none mx-0.5 active:scale-95'
-            : 'inline-flex items-center gap-1 font-mono font-bold text-xs text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-50 border border-blue-300 hover:border-blue-400 px-2 py-0.5 rounded shadow-2xs transition-all cursor-pointer align-middle select-none mx-0.5 active:scale-95';
+            ? 'inline-flex items-center gap-1 font-mono font-bold text-[11px] text-secondary hover:text-on-secondary-fixed-variant bg-surface-container-lowest hover:bg-secondary-fixed/60 border border-secondary/30 hover:border-secondary/50 px-1.5 py-0.5 rounded shadow-2xs transition-all cursor-pointer select-none mx-0.5 active:scale-95'
+            : 'inline-flex items-center gap-1 font-mono font-bold text-xs text-secondary hover:text-on-secondary-fixed-variant bg-surface-container-lowest hover:bg-secondary-fixed/60 border border-secondary/30 hover:border-secondary/50 px-2 py-0.5 rounded shadow-2xs transition-all cursor-pointer align-middle select-none mx-0.5 active:scale-95';
 
         const escapeHtml = (str) => String(str)
             .replace(/&/g, '&amp;')
@@ -280,7 +280,7 @@ class ChamadoModel {
             const cleanProt = String(rawProt).replace(/^#/, '').trim();
             const displayProt = '#' + cleanProt;
             const iconSize = isTable ? '12px' : '13px';
-            return `<button type="button" onclick="${stopProp}window.abrirDetalhesOSModal('${cleanProt}')" class="${btnClass}" title="Abrir Ordem de Serviço ${displayProt}"><span class="material-symbols-outlined text-[${iconSize}] text-blue-600 pointer-events-none">open_in_new</span><span>${displayProt}</span></button>`;
+            return `<button type="button" onclick="${stopProp}window.abrirDetalhesOSModal('${cleanProt}')" class="${btnClass}" title="Abrir Ordem de Serviço ${displayProt}"><span class="material-symbols-outlined text-[${iconSize}] text-secondary pointer-events-none">open_in_new</span><span>${displayProt}</span></button>`;
         });
 
         // Se options.currentProtocolo foi passado e não foi solicitado omitButton, anexa botão de comparar no mapa
@@ -391,15 +391,15 @@ class ChamadoModel {
 
         if (info.protocolos && info.protocolos.length > 0) {
             const btnBaseClass = 'inline-flex items-center justify-center gap-1.5 px-3 h-[30px] box-border rounded-lg text-xs font-semibold leading-none shadow-2xs transition-all cursor-pointer select-none active:scale-95';
-            const btnProtClass = `${btnBaseClass} bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border border-blue-300 hover:border-blue-400`;
-            const btnCompClass = `${btnBaseClass} bg-white hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
+            const btnProtClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-secondary-fixed/60 text-secondary hover:text-on-secondary-fixed-variant border border-secondary/30 hover:border-secondary/50`;
+            const btnCompClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
 
             const btnsProtocolos = info.protocolos.map(cleanProt => `
                 <button type="button" 
                         onclick="${stopProp}window.abrirDetalhesOSModal('${cleanProt}')" 
                         class="${btnProtClass}" 
                         title="Abrir Ordem de Serviço #${cleanProt}">
-                    <span class="material-symbols-outlined text-[15px] leading-none text-blue-600 pointer-events-none">open_in_new</span>
+                    <span class="material-symbols-outlined text-[15px] leading-none text-secondary pointer-events-none">open_in_new</span>
                     <span class="leading-none">#${cleanProt}</span>
                 </button>
             `.trim()).join('');
@@ -485,15 +485,15 @@ class ChamadoModel {
 
         if (info.protocolos && info.protocolos.length > 0) {
             const btnBaseClass = 'inline-flex items-center justify-center gap-1 px-2 h-[22px] box-border rounded text-[10.5px] font-semibold leading-none shadow-2xs transition-all cursor-pointer select-none active:scale-95';
-            const btnProtClass = `${btnBaseClass} bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border border-blue-300 hover:border-blue-400`;
-            const btnCompClass = `${btnBaseClass} bg-white hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
+            const btnProtClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-secondary-fixed/60 text-secondary hover:text-on-secondary-fixed-variant border border-secondary/30 hover:border-secondary/50`;
+            const btnCompClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
 
             const btnsProtocolos = info.protocolos.map(cleanProt => `
                 <button type="button" 
                         onclick="${stopProp}window.abrirDetalhesOSModal('${cleanProt}')" 
                         class="${btnProtClass}" 
                         title="Abrir Ordem de Serviço #${cleanProt}">
-                    <span class="material-symbols-outlined text-[12px] leading-none text-blue-600 pointer-events-none">open_in_new</span>
+                    <span class="material-symbols-outlined text-[12px] leading-none text-secondary pointer-events-none">open_in_new</span>
                     <span class="leading-none">#${cleanProt}</span>
                 </button>
             `.trim()).join('');
@@ -1923,16 +1923,21 @@ class ChamadoModel {
     }
 
     get isReincidencia30d() {
-        if (this.isDireto) return false;
+        if (this.isDireto || this.isPraca) return false;
         if (this._isReincidencia30d !== undefined) return Boolean(this._isReincidencia30d);
-        if (this.audit && this.audit.reincidencia_30d !== undefined && this.audit.reincidencia_30d !== null) {
-            return Boolean(this.audit.reincidencia_30d);
-        }
         return false;
     }
 
     get reincidencia30dInfo() {
         return this._reincidencia30dInfo || null;
+    }
+
+    get isReincidenciaGarantia() {
+        return this.isReincidencia30d;
+    }
+
+    get reincidenciaGarantiaInfo() {
+        return this.reincidencia30dInfo;
     }
 
     get isRejeitada() {
@@ -2177,7 +2182,7 @@ class ChamadoModel {
                 prazoTotalDias: 0,
                 statusSla: 'pausado',
                 label: stNormSla === 'bloqueada' ? 'SLA pausado' : 'Aguard. liberação',
-                badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200 font-medium'
+                badgeClass: 'bg-surface-container text-on-surface-variant border border-outline-variant font-medium'
             };
         }
 
@@ -2258,7 +2263,7 @@ class ChamadoModel {
                 ...metaBase,
                 statusSla: 'concluido',
                 label,
-                badgeClass: noPrazo ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
+                badgeClass: noPrazo ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-error-container text-on-error-container border border-error/25'
             };
         }
 
@@ -2270,7 +2275,7 @@ class ChamadoModel {
                 ...metaBase,
                 statusSla: 'atrasado',
                 label: strAtraso,
-                badgeClass: 'bg-red-100 text-red-800 border border-red-300 font-bold'
+                badgeClass: 'bg-error-container text-on-error-container border border-error/25 font-bold'
             };
         }
 
@@ -2280,7 +2285,7 @@ class ChamadoModel {
                 ...metaBase,
                 statusSla: 'critico',
                 label: `Vence em ${hRest}h`,
-                badgeClass: 'bg-red-50 text-red-700 border border-red-200 font-bold animate-pulse'
+                badgeClass: 'bg-error-container/70 text-error border border-error/25 font-bold animate-pulse'
             };
         }
 
@@ -2299,7 +2304,7 @@ class ChamadoModel {
             ...metaBase,
             statusSla: 'ok',
             label: `${diasRest}d restantes`,
-            badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200 font-normal'
+            badgeClass: 'bg-surface-container text-on-surface-variant border border-outline-variant font-normal'
         };
     }
 
@@ -3402,11 +3407,11 @@ class ChamadoModel {
         },
         {
             key: 'reincidencia30d',
-            label: 'Reincidência 30d?',
+            label: 'Reincidência / Garantia?',
             headerText1: 'Reincidência',
-            headerText2: '30d?',
+            headerText2: 'Garantia?',
             modelProperty: 'isReincidencia30d',
-            explicacao: 'Alguma das plaquetas informadas nos fechamentos desta OS já foi reparada nos 30 dias anteriores a este fechamento.'
+            explicacao: 'Algum componente com garantia configurada no catálogo foi trocado novamente na mesma plaqueta (OS Viária) dentro do prazo de garantia.'
         },
         {
             key: 'postePlaquetaDivergente',

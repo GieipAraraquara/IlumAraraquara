@@ -98,6 +98,7 @@ class OSController {
         if (typeof window.toggleSelecionarTodasRotaPainel === 'function') {
             window.toggleSelecionarTodasRotaPainel({ checked: true }, 'os');
         }
+        window.MobileTableCards?.syncAll?.();
     }
 
     isManutentorUser() {
@@ -534,6 +535,15 @@ class OSController {
         this.syncTermometroFilterButtons();
         this.renderTable();
 
+        if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+            const barEl = document.querySelector(`.term-spark-bar[data-spark-key="${dateKey}"]`);
+            if (barEl) {
+                this._showSparklineTooltip(barEl);
+                clearTimeout(this._sparkTouchTimer);
+                this._sparkTouchTimer = setTimeout(() => this._hideSparklineTooltip(), 2600);
+            }
+        }
+
         if (this.activeFilters.termometroFilter) {
             const tableEl = document.getElementById('os-table');
             if (tableEl && typeof tableEl.scrollIntoView === 'function') {
@@ -709,8 +719,8 @@ class OSController {
         if (criticoPorAtraso || criticoPorSla) {
             statusLevel = 'critico';
             statusLabel = 'Crítico';
-            badgeClasses = 'bg-red-50 text-red-700 border-red-200';
-            dotClass = 'bg-red-600 animate-pulse';
+            badgeClasses = 'bg-error-container/50 text-on-error-container border-error/25';
+            dotClass = 'bg-error animate-pulse';
             motivoStatus = criticoPorAtraso
                 ? `${slaCounts.atrasado} OS${slaCounts.atrasado === 1 ? '' : 's'} vencida${slaCounts.atrasado === 1 ? '' : 's'} (${pctAtrasadas}% da fila)`
                 : `SLA cumprido em ${pctSlaCumprido}% no período`;
@@ -754,11 +764,11 @@ class OSController {
         const saldoHint = document.getElementById('term-saldo-hint');
         if (saldoBox && saldoEl) {
             if (saldo > 0) {
-                saldoBox.className = 'rounded-lg bg-red-50 border border-red-200 px-2.5 py-2 text-center';
-                saldoEl.className = 'text-lg font-bold text-red-700 leading-tight mt-0.5';
+                saldoBox.className = 'rounded-lg bg-error-container/50 border border-error/25 px-2.5 py-2 text-center';
+                saldoEl.className = 'text-lg font-bold text-on-error-container leading-tight mt-0.5';
                 if (saldoHint) {
                     saldoHint.textContent = 'Fila aumentou';
-                    saldoHint.className = 'text-[10px] font-bold text-red-700';
+                    saldoHint.className = 'text-[10px] font-bold text-on-error-container';
                 }
             } else if (saldo < 0) {
                 saldoBox.className = 'rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-2 text-center';
@@ -768,11 +778,11 @@ class OSController {
                     saldoHint.className = 'text-[10px] font-bold text-emerald-700';
                 }
             } else {
-                saldoBox.className = 'rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2 text-center';
-                saldoEl.className = 'text-lg font-bold text-slate-700 leading-tight mt-0.5';
+                saldoBox.className = 'rounded-lg bg-surface-container-low border border-outline-variant px-2.5 py-2 text-center';
+                saldoEl.className = 'text-lg font-bold text-on-surface-variant leading-tight mt-0.5';
                 if (saldoHint) {
                     saldoHint.textContent = 'Fila estável';
-                    saldoHint.className = 'text-[10px] font-bold text-slate-600';
+                    saldoHint.className = 'text-[10px] font-bold text-on-surface-variant';
                 }
             }
         }
@@ -795,17 +805,17 @@ class OSController {
                 const hPct = b.fechadas === 0 ? 6 : Math.max(14, Math.round((b.fechadas / maxVal) * 100));
                 const openPct = b.abertas === 0 ? 0 : Math.min(98, Math.max(10, Math.round((b.abertas / maxVal) * 100)));
                 const barColor = b.fechadas === 0
-                    ? 'bg-slate-300 hover:bg-slate-400'
+                    ? 'bg-surface-container-high hover:bg-outline-variant'
                     : (b.isToday ? 'bg-secondary hover:opacity-90' : 'bg-emerald-500 hover:bg-emerald-600');
                 const tituloDia = b.isToday ? `${diaSem}, ${b.label} (Hoje)` : `${diaSem}, ${b.label}`;
                 const openMarkerHtml = b.abertas > 0
                     ? `<div class="pointer-events-none absolute left-0 right-0 flex items-center justify-center z-10" style="bottom: ${openPct}%; transform: translateY(50%);">
-                        <span class="w-full h-[2px] bg-slate-800 rounded-full ring-1 ring-white/80"></span>
-                        ${isCompact ? '' : '<span class="absolute w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-white"></span>'}
+                        <span class="w-full h-[2px] bg-on-surface rounded-full ring-1 ring-on-primary/80"></span>
+                        ${isCompact ? '' : '<span class="absolute w-1.5 h-1.5 rounded-full bg-on-surface ring-1 ring-on-primary"></span>'}
                     </div>`
                     : '';
                 return `<div class="term-spark-bar relative flex-1 h-full flex items-end cursor-pointer group px-[1px]" data-spark-idx="${idx}" data-spark-key="${b.key}" data-spark-label="${b.label}" data-spark-day="${tituloDia}" data-spark-closed="${b.fechadas}" data-spark-opened="${b.abertas}" onclick="window.osController?.toggleTermometroDiaFilter('${b.key}', '${b.label}', ${b.fechadas}, ${b.abertas})" onmouseenter="window.osController?._showSparklineTooltip(this)" onmouseleave="window.osController?._hideSparklineTooltip()">
-                    <div class="w-full ${barColor} rounded-t-sm transition-all duration-200 group-hover:ring-1 group-hover:ring-slate-900/20" style="height: ${hPct}%"></div>
+                    <div class="w-full ${barColor} rounded-t-sm transition-all duration-200 group-hover:ring-1 group-hover:ring-on-surface/20" style="height: ${hPct}%"></div>
                     ${openMarkerHtml}
                 </div>`;
             }).join('');
@@ -843,7 +853,7 @@ class OSController {
                 slaCumpridoEl.textContent = `${pctSlaCumprido}% (${concluidasNoPrazo}/${concluidasComSla})`;
                 slaCumpridoEl.className = pctSlaCumprido >= 85
                     ? 'font-bold text-emerald-700 tabular-nums'
-                    : (pctSlaCumprido >= 70 ? 'font-bold text-amber-700 tabular-nums' : 'font-bold text-red-700 tabular-nums');
+                    : (pctSlaCumprido >= 70 ? 'font-bold text-amber-700 tabular-nums' : 'font-bold text-on-error-container tabular-nums');
             }
         }
 
@@ -866,7 +876,7 @@ class OSController {
                 const diasInt = Math.floor(maisAntigaDias);
                 maisAntigaEl.textContent = diasInt <= 0 ? 'Menos de 1 dia' : `${diasInt} dia${diasInt === 1 ? '' : 's'}`;
                 maisAntigaEl.className = diasInt >= 10
-                    ? 'font-bold text-red-700 tabular-nums'
+                    ? 'font-bold text-on-error-container tabular-nums'
                     : (diasInt >= 6 ? 'font-bold text-amber-700 tabular-nums' : 'font-bold text-on-surface tabular-nums');
             }
         }
@@ -903,10 +913,10 @@ class OSController {
 
         const saldoDia = opened - closed;
         const saldoDiaHtml = saldoDia > 0
-            ? `<div class="text-red-300 font-semibold">Saldo: +${saldoDia} na fila</div>`
+            ? `<div class="text-error-container font-semibold">Saldo: +${saldoDia} na fila</div>`
             : (saldoDia < 0
                 ? `<div class="text-emerald-300 font-semibold">Saldo: ${saldoDia} na fila</div>`
-                : `<div class="text-slate-300">Saldo: 0 (estável)</div>`);
+                : `<div class="text-inverse-on-surface/80">Saldo: 0 (estável)</div>`);
 
         const hintAcao = (closed === 0 && opened > 0)
             ? 'Clique p/ filtrar abertas'
@@ -915,9 +925,9 @@ class OSController {
         tooltip.innerHTML = `
             <div class="font-bold text-white mb-0.5">${day}</div>
             <div class="flex items-center gap-1.5 text-emerald-300"><span class="w-2 h-2 rounded-[2px] bg-emerald-400"></span>${closed} concluída${closed === 1 ? '' : 's'}</div>
-            <div class="flex items-center gap-1.5 text-slate-200"><span class="w-2.5 h-[2px] rounded-full bg-white"></span>${opened} aberta${opened === 1 ? '' : 's'}</div>
+            <div class="flex items-center gap-1.5 text-inverse-on-surface"><span class="w-2.5 h-[2px] rounded-full bg-on-primary"></span>${opened} aberta${opened === 1 ? '' : 's'}</div>
             ${(closed > 0 || opened > 0) ? `<div class="mt-0.5">${saldoDiaHtml}</div>` : ''}
-            <div class="text-[9px] text-slate-400 mt-0.5 pt-0.5 border-t border-slate-700/80">${hintAcao}</div>
+            <div class="text-[9px] text-inverse-on-surface/70 mt-0.5 pt-0.5 border-t border-outline/40">${hintAcao}</div>
         `;
         tooltip.classList.remove('hidden');
 
@@ -1306,6 +1316,9 @@ class OSController {
         if (typeof window.atualizarContadorSelecaoRotaPainel === 'function') {
             window.atualizarContadorSelecaoRotaPainel();
         }
+
+        window.MobileTableCards?.enhanceAndSync?.('os-table');
+        window.MobileTableCards?.enhanceAndSync?.('pendentes-os-table');
     }
 
     /**
@@ -1399,11 +1412,11 @@ class OSController {
                 }
                 if (hasTermFilter) {
                     const termBadgeClass = termFilter.value === 'atrasado' || termFilter.value === '10plus'
-                        ? 'bg-red-50 text-red-800 border-red-200'
+                        ? 'bg-error-container/50 text-on-error-container border-error/25'
                         : (termFilter.value === 'alerta' || termFilter.value === '6-10'
                             ? 'bg-amber-50 text-amber-800 border-amber-200'
                             : (termFilter.value === 'entraram'
-                                ? 'bg-slate-100 text-slate-800 border-slate-300'
+                                ? 'bg-surface-container-low text-on-surface border-outline-variant'
                                 : 'bg-emerald-50 text-emerald-800 border-emerald-200'));
                     const termLabelSafe = engine ? engine.escapeHtml(termFilter.label || 'Termômetro') : (termFilter.label || 'Termômetro');
                     badgesHtml.push(`
@@ -1425,7 +1438,7 @@ class OSController {
                 const isDirectStatusLive = Boolean(intentLive && intentLive.detectedMode === 'status');
                 const showAllStatusToggle = filterRes.isSmartActive && !hasExplicitStatusChip && !isDirectStatusLive;
                 const allStatusToggleHtml = showAllStatusToggle ? `
-                    <button type="button" onclick="window.smartSearchBar?.toggleIncludeAllStatuses()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${filterRes.bypassColumnStatus ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'}" title="Clique para alternar entre incluir concluídas/canceladas ou respeitar apenas os status marcados na coluna">
+                    <button type="button" onclick="window.smartSearchBar?.toggleIncludeAllStatuses()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${filterRes.bypassColumnStatus ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high'}" title="Clique para alternar entre incluir concluídas/canceladas ou respeitar apenas os status marcados na coluna">
                         <span class="material-symbols-outlined text-[13px]">${filterRes.bypassColumnStatus ? 'lock_open' : 'lock'}</span>
                         <span>${filterRes.bypassColumnStatus ? 'Incluindo concluídas/canceladas' : 'Somente status da coluna'}</span>
                     </button>
@@ -1626,7 +1639,7 @@ class OSController {
                 : `Vencimento estimado: ${sla.dataLimite ? sla.dataLimite.toLocaleDateString('pt-BR') : '--'}`;
             tdData.innerHTML = `
                 <div class="flex flex-col gap-1 items-center">
-                    <span class="font-medium text-slate-700" title="${dataTitle}">${dataShortHtml}</span>
+                    <span class="font-medium text-on-surface-variant" title="${dataTitle}">${dataShortHtml}</span>
                     ${conclDateHintHtml}
                     <span class="px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 ${sla.badgeClass}" title="${slaTitle}">
                         <span class="material-symbols-outlined text-[11px]">${slaIcon}</span>
@@ -1723,10 +1736,10 @@ class OSController {
                 'lampada-quebrada': 'Lâmpada Quebrada',
                 'outro': 'Outro'
             };
-            let selectBgColor = 'bg-[#f3f4f6] text-[#374151]';
-            if (probVal === 'lampada-queimada') selectBgColor = 'bg-[#fef3c7] text-[#92400e]';
-            if (probVal === 'acesa-dia') selectBgColor = 'bg-[#dbeafe] text-[#1e40af]';
-            if (probVal === 'lampada-quebrada') selectBgColor = 'bg-[#ffedd5] text-[#9a3412]';
+            let selectBgColor = 'bg-surface-container-high text-on-surface-variant';
+            if (probVal === 'lampada-queimada') selectBgColor = 'bg-warning-container text-on-warning-container';
+            if (probVal === 'acesa-dia') selectBgColor = 'bg-secondary-fixed text-on-secondary-fixed-variant';
+            if (probVal === 'lampada-quebrada') selectBgColor = 'bg-orange-100 text-orange-800';
 
             const problemText = problemLabels[probVal] || item.problemaInicial || 'Outro';
             const probHighlightRing = (hlTerms.problema && hlTerms.problema.length > 0) ? 'ring-2 ring-amber-400/80' : '';
@@ -1739,10 +1752,10 @@ class OSController {
         } else {
             const selectDisabled = isConcluida ? 'disabled cursor-not-allowed pointer-events-none opacity-50' : 'cursor-pointer';
             
-            let selectBgColor = 'bg-[#f3f4f6] text-[#374151]';
-            if (probVal === 'lampada-queimada') selectBgColor = 'bg-[#fef3c7] text-[#92400e]';
-            if (probVal === 'acesa-dia') selectBgColor = 'bg-[#dbeafe] text-[#1e40af]';
-            if (probVal === 'lampada-quebrada') selectBgColor = 'bg-[#ffedd5] text-[#9a3412]';
+            let selectBgColor = 'bg-surface-container-high text-on-surface-variant';
+            if (probVal === 'lampada-queimada') selectBgColor = 'bg-warning-container text-on-warning-container';
+            if (probVal === 'acesa-dia') selectBgColor = 'bg-secondary-fixed text-on-secondary-fixed-variant';
+            if (probVal === 'lampada-quebrada') selectBgColor = 'bg-orange-100 text-orange-800';
             const probHighlightRing = (hlTerms.problema && hlTerms.problema.length > 0) ? 'ring-2 ring-amber-400/80 rounded-full' : '';
 
             tdProblema.innerHTML = `
@@ -1777,9 +1790,9 @@ class OSController {
             let badgeClass = 'bg-error-container text-on-error-container'; // Aberto
             if (isBloqueada) badgeClass = 'bg-amber-100 text-amber-900 border border-amber-300 font-bold';
             if (isEmAndamento) badgeClass = 'bg-amber-100 text-amber-800 border border-amber-300';
-            if (item.statusBadgeLabel === 'Iniciado') badgeClass = 'bg-blue-100 text-blue-800 border border-blue-300';
-            if (isConcluida) badgeClass = 'bg-[#dcfce7] text-[#166534]';
-            if (isCancelada) badgeClass = 'bg-slate-200 text-slate-700';
+            if (item.statusBadgeLabel === 'Iniciado') badgeClass = 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/40';
+            if (isConcluida) badgeClass = 'bg-success-container text-on-success-container';
+            if (isCancelada) badgeClass = 'bg-surface-container-high text-on-surface-variant';
             if (isRejeitada) badgeClass = 'bg-rose-100 text-rose-800 border border-rose-300';
             if (isPendente) badgeClass = 'bg-surface-container-high text-on-surface';
             const statusHighlightRing = (hlTerms.status && hlTerms.status.length > 0) ? 'ring-2 ring-emerald-400/80' : '';
@@ -1829,7 +1842,7 @@ class OSController {
         `;
 
         const approveButtonHtml = isManutentorView ? '' : `
-            <button class="btn-approve text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isPendente ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Aprovar (Em aberto)">
+            <button class="btn-approve text-success hover:bg-success-container p-1 rounded transition-all duration-200 active:scale-90 ${isPendente ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Aprovar (Em aberto)">
                 <span class="material-symbols-outlined text-[20px]">check</span>
             </button>
         `;
@@ -1841,7 +1854,7 @@ class OSController {
         `;
 
         const unblockButtonHtml = isManutentorView ? '' : `
-            <button class="btn-unblock text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isBloqueada ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Liberar OS (Retornar para Em aberto)">
+            <button class="btn-unblock text-success hover:bg-success-container p-1 rounded transition-all duration-200 active:scale-90 ${isBloqueada ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'aberto', event)" title="Liberar OS (Retornar para Em aberto)">
                 <span class="material-symbols-outlined text-[20px]">lock_open</span>
             </button>
         `;
@@ -1871,7 +1884,7 @@ class OSController {
                 ${blockButtonHtml}
                 ${prorrogarButtonHtml}
                 ${rejectButtonHtml}
-                <button class="btn-complete text-[#059669] hover:bg-[#dcfce7] p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'concluida', event)" title="Concluir / Finalizar OS">
+                <button class="btn-complete text-success hover:bg-success-container p-1 rounded transition-all duration-200 active:scale-90 ${isAberto || isEmAndamento ? '' : 'hidden'}" onclick="window.osController.handleStatusAction('${item.protocolo || item.id}', 'concluida', event)" title="Concluir / Finalizar OS">
                     <span class="material-symbols-outlined text-[20px]">task_alt</span>
                 </button>
                 ${corrigirPlaquetaButtonHtml}
@@ -1952,8 +1965,8 @@ class OSController {
         const stopProp = options.stopPropagation ? 'event.stopPropagation(); ' : '';
         const isTable = Boolean(options.isTable);
         const btnClass = isTable
-            ? 'inline-flex items-center gap-1 font-mono font-bold text-[11px] text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-50 border border-blue-300 hover:border-blue-400 px-1.5 py-0.5 rounded shadow-2xs transition-all cursor-pointer select-none mx-0.5 active:scale-95'
-            : 'inline-flex items-center gap-1 font-mono font-bold text-xs text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-50 border border-blue-300 hover:border-blue-400 px-2 py-0.5 rounded shadow-2xs transition-all cursor-pointer align-middle select-none mx-0.5 active:scale-95';
+            ? 'inline-flex items-center gap-1 font-mono font-bold text-[11px] text-secondary hover:text-on-secondary-fixed bg-surface-container-lowest hover:bg-secondary-fixed/60 border border-secondary/40 hover:border-secondary/60 px-1.5 py-0.5 rounded shadow-2xs transition-all cursor-pointer select-none mx-0.5 active:scale-95'
+            : 'inline-flex items-center gap-1 font-mono font-bold text-xs text-secondary hover:text-on-secondary-fixed bg-surface-container-lowest hover:bg-secondary-fixed/60 border border-secondary/40 hover:border-secondary/60 px-2 py-0.5 rounded shadow-2xs transition-all cursor-pointer align-middle select-none mx-0.5 active:scale-95';
 
         const escapeHtml = (str) => String(str)
             .replace(/&/g, '&amp;')
@@ -1977,7 +1990,7 @@ class OSController {
             const cleanProt = String(rawProt).replace(/^#/, '').trim();
             const displayProt = '#' + cleanProt;
             const iconSize = isTable ? '12px' : '13px';
-            return `<button type="button" onclick="${stopProp}window.abrirDetalhesOSModal('${cleanProt}')" class="${btnClass}" title="Abrir Ordem de Serviço ${displayProt}"><span class="material-symbols-outlined text-[${iconSize}] text-blue-600 pointer-events-none">open_in_new</span><span>${displayProt}</span></button>`;
+            return `<button type="button" onclick="${stopProp}window.abrirDetalhesOSModal('${cleanProt}')" class="${btnClass}" title="Abrir Ordem de Serviço ${displayProt}"><span class="material-symbols-outlined text-[${iconSize}] text-secondary pointer-events-none">open_in_new</span><span>${displayProt}</span></button>`;
         });
     }
 
@@ -2043,12 +2056,12 @@ class OSController {
         const info = this.extrairInfoMotivo(motivo);
         if (info.protocolos && info.protocolos.length > 0) {
             const btnBaseClass = 'inline-flex items-center justify-center gap-1 px-2 h-[22px] box-border rounded text-[10.5px] font-semibold leading-none shadow-2xs transition-all cursor-pointer select-none active:scale-95';
-            const btnProtClass = `${btnBaseClass} bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border border-blue-300 hover:border-blue-400`;
-            const btnCompClass = `${btnBaseClass} bg-white hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
+            const btnProtClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-secondary-fixed/60 text-secondary hover:text-on-secondary-fixed-variant border border-secondary/40 hover:border-secondary/60`;
+            const btnCompClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
 
             const btns = info.protocolos.map(cleanProt => `
                 <button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${cleanProt}')" class="${btnProtClass}" title="Abrir Ordem de Serviço #${cleanProt}">
-                    <span class="material-symbols-outlined text-[12px] leading-none text-blue-600 pointer-events-none">open_in_new</span>
+                    <span class="material-symbols-outlined text-[12px] leading-none text-secondary pointer-events-none">open_in_new</span>
                     <span class="leading-none">#${cleanProt}</span>
                 </button>
             `.trim()).join('');
@@ -2109,12 +2122,12 @@ class OSController {
         const info = this.extrairInfoMotivo(motivo);
         if (info.protocolos && info.protocolos.length > 0) {
             const btnBaseClass = 'inline-flex items-center justify-center gap-1.5 px-3 h-[30px] box-border rounded-lg text-xs font-semibold leading-none shadow-2xs transition-all cursor-pointer select-none active:scale-95';
-            const btnProtClass = `${btnBaseClass} bg-white hover:bg-blue-50 text-blue-700 hover:text-blue-800 border border-blue-300 hover:border-blue-400`;
-            const btnCompClass = `${btnBaseClass} bg-white hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
+            const btnProtClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-secondary-fixed/60 text-secondary hover:text-on-secondary-fixed-variant border border-secondary/40 hover:border-secondary/60`;
+            const btnCompClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
 
             const btns = info.protocolos.map(cleanProt => `
                 <button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${cleanProt}')" class="${btnProtClass}" title="Abrir Ordem de Serviço #${cleanProt}">
-                    <span class="material-symbols-outlined text-[15px] leading-none text-blue-600 pointer-events-none">open_in_new</span>
+                    <span class="material-symbols-outlined text-[15px] leading-none text-secondary pointer-events-none">open_in_new</span>
                     <span class="leading-none">#${cleanProt}</span>
                 </button>
             `.trim()).join('');
@@ -2452,7 +2465,7 @@ class OSController {
         let title = 'Alterar Status';
         let message = `Deseja prosseguir com a alteração?`;
         let icon = 'check';
-        let iconBgClass = 'bg-blue-100 text-blue-700';
+        let iconBgClass = 'bg-secondary-fixed text-secondary';
         let confirmBtnClass = 'bg-secondary text-white';
         let confirmText = 'Confirmar';
 
@@ -2475,8 +2488,8 @@ class OSController {
                 title = 'Reverter OS';
                 message = `Deseja reverter a ordem de serviço <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status voltará para <strong class="text-error font-semibold">Em aberto</strong>.`;
                 icon = 'undo';
-                iconBgClass = 'bg-blue-100 text-blue-700';
-                confirmBtnClass = 'bg-blue-600 hover:bg-blue-700 text-white';
+                iconBgClass = 'bg-secondary-fixed text-secondary';
+                confirmBtnClass = 'bg-secondary hover:bg-secondary-container text-on-secondary';
                 confirmText = 'Reverter';
             }
         } else if (targetUIStatus === 'bloqueada') {
@@ -2566,10 +2579,11 @@ class OSController {
             
             // Update select color style
             const val = selectElement.value;
-            selectElement.className = selectElement.className.replace(/bg-\[\#[a-f0-9]+\]/g, '').replace(/text-\[\#[a-f0-9]+\]/g, '');
-            if (val === 'lampada-queimada') selectElement.classList.add('bg-[#fef3c7]', 'text-[#92400e]');
-            else if (val === 'lampada-quebrada') selectElement.classList.add('bg-[#ffedd5]', 'text-[#9a3412]');
-            else selectElement.classList.add('bg-[#f3f4f6]', 'text-[#374151]');
+            selectElement.className = selectElement.className.replace(/bg-\[\#[a-f0-9]+\]|text-\[\#[a-f0-9]+\]|\bbg-(?:warning-container|secondary-fixed|surface-container-high|orange-100)\b|\btext-(?:on-warning-container|on-secondary-fixed-variant|on-surface-variant|orange-800)\b/g, '');
+            if (val === 'lampada-queimada') selectElement.classList.add('bg-warning-container', 'text-on-warning-container');
+            else if (val === 'acesa-dia') selectElement.classList.add('bg-secondary-fixed', 'text-on-secondary-fixed-variant');
+            else if (val === 'lampada-quebrada') selectElement.classList.add('bg-orange-100', 'text-orange-800');
+            else selectElement.classList.add('bg-surface-container-high', 'text-on-surface-variant');
 
         } catch (err) {
             console.error('Falha ao atualizar problema:', err);
@@ -2924,6 +2938,15 @@ class OSController {
                 }
             }
 
+            // Pré-carrega catálogo de materiais com prazos de garantia para o motor de reincidência
+            if (window.MateriaisService && typeof window.MateriaisService.listarMateriais === 'function') {
+                try {
+                    await window.MateriaisService.listarMateriais(false);
+                } catch (eMat) {
+                    console.warn('[OSController] Falha ao pré-carregar catálogo de materiais:', eMat);
+                }
+            }
+
             // Carrega tabela de pedidos de reavaliação (gestor) ou mapa de status (manutentor)
             if (window.prorrogacoesController) {
                 if (this.isManutentorUser()) {
@@ -2966,8 +2989,8 @@ class OSController {
             this.pracaServicesList = this.chamadosList.filter(item => item.isPraca && !item.isDireto);
             this.viariaConcludedList = this.concludedList.filter(item => item.normalizedStatus === 'concluida' && !item.isPraca && !item.isDireto);
 
-            // Calcula se cada plaqueta dos fechamentos foi reparada nos 30 dias anteriores
-            this.processarReincidencias30Dias(this.concludedList);
+            // Calcula reincidência dinâmica por componente dentro do prazo de garantia configurado no catálogo (OS Viária)
+            await this.processarReincidenciasGarantia(this.concludedList);
 
             // Ordenar Praças por data (ascendente)
             this.pracaServicesList.sort((a, b) => {
@@ -3010,16 +3033,53 @@ class OSController {
         }
     }
 
-    processarReincidencias30Dias(concludedList = []) {
+    async processarReincidencias30Dias(concludedList = [], opcoes = {}) {
+        return this.processarReincidenciasGarantia(concludedList, opcoes);
+    }
+
+    async processarReincidenciasGarantia(concludedList = [], opcoes = {}) {
         if (!Array.isArray(concludedList) || concludedList.length === 0) return;
 
-        // Garante lista de OSs únicas por id/protocolo para evitar duplicidades caso a lista tenha itens repetidos
+        // Passo 1: garantir catálogo carregado via window.MateriaisService
+        const matSvc = (typeof window !== 'undefined' && window.MateriaisService) ? window.MateriaisService : null;
+        if (!matSvc || typeof matSvc.listarMateriais !== 'function' || typeof matSvc.construirIndiceGarantia !== 'function' || typeof matSvc.resolverComponenteMaterial !== 'function') {
+            console.warn('⚠️ [OSController] MateriaisService indisponível ou incompleto. Zerando flags de reincidência.');
+            concludedList.forEach(c => {
+                if (c) {
+                    c._isReincidencia30d = false;
+                    c._reincidencia30dInfo = null;
+                }
+            });
+            return;
+        }
+
+        let catalogo = [];
+        try {
+            catalogo = await matSvc.listarMateriais(false);
+        } catch (eCat) {
+            console.warn('⚠️ [OSController] Falha ao carregar catálogo de materiais para reincidência:', eCat);
+            catalogo = [];
+        }
+
+        const indice = matSvc.construirIndiceGarantia(Array.isArray(catalogo) ? catalogo : []);
+
+        // Passo 2 (Decisão 1A): nenhum material possui garantia configurada (> 0)
+        if (!indice || !indice.maxGarantiaDias || indice.maxGarantiaDias <= 0) {
+            concludedList.forEach(c => {
+                if (c) {
+                    c._isReincidencia30d = false;
+                    c._reincidencia30dInfo = null;
+                }
+            });
+            return;
+        }
+
+        // Passo 3: deduplicar por protocolo || id mantendo a versão _isEnriched e isolar OSs Viárias
         const uniqueMap = new Map();
         concludedList.forEach(c => {
             if (!c) return;
             const key = String(c.protocolo || c.id || '').replace(/^#/, '').trim().toUpperCase();
             if (key) {
-                // Prefere manter a versão mais completa/enriquecida
                 if (!uniqueMap.has(key) || c._isEnriched) {
                     uniqueMap.set(key, c);
                 }
@@ -3027,47 +3087,23 @@ class OSController {
         });
         const osList = Array.from(uniqueMap.values());
 
+        osList.forEach(it => {
+            if (it.isPraca || it.isDireto || it.normalizedStatus === 'cancelada') {
+                it._isReincidencia30d = false;
+                it._reincidencia30dInfo = null;
+            }
+        });
+
+        const viariasList = osList.filter(it => !it.isPraca && !it.isDireto && it.normalizedStatus !== 'cancelada');
+        if (viariasList.length === 0) return;
+
+        // Passo 4: helpers internos
         const isPlaquetaValida = (val) => {
             if (!val || typeof val !== 'string') return false;
             const clean = val.trim().toUpperCase();
             if (!clean || clean === '---' || clean === 'NULL' || clean === 'UNDEFINED' || clean === 'NÃO INFORMADA' || clean === 'NAO INFORMADA') return false;
             if (clean.includes('FOTOS') || clean.includes('COMPLEMENTAR')) return false;
             return true;
-        };
-
-        const extrairPlaquetasReparadasOS = (item) => {
-            const plaquetas = new Set();
-
-            // 1. Plaquetas dos fechamentos (fechamentosList / fechamentos_os)
-            if (item.fechamentosList && Array.isArray(item.fechamentosList)) {
-                item.fechamentosList.forEach(f => {
-                    if (f.desconsiderado) return;
-                    const pts = f.pontos || f.fotos;
-                    if (Array.isArray(pts)) {
-                        pts.forEach(p => {
-                            if (p && typeof p === 'object') {
-                                const plq = p.plaqueta || p.plaqueta_final;
-                                if (isPlaquetaValida(plq)) plaquetas.add(String(plq).trim().toUpperCase());
-                            }
-                        });
-                    }
-                });
-            }
-
-            // 2. Plaquetas dos pontos finais detalhados (pontosDetalhados / rawPontosFinal)
-            if (item.pontosDetalhados && Array.isArray(item.pontosDetalhados)) {
-                item.pontosDetalhados.forEach(p => {
-                    const plq = p.plaquetaFinal;
-                    if (isPlaquetaValida(plq)) plaquetas.add(String(plq).trim().toUpperCase());
-                });
-            }
-
-            // 3. Fallback: plaquetaFinal da OS
-            if (isPlaquetaValida(item.plaquetaFinal)) {
-                plaquetas.add(String(item.plaquetaFinal).trim().toUpperCase());
-            }
-
-            return Array.from(plaquetas);
         };
 
         const getTimestampOS = (item) => {
@@ -3083,79 +3119,326 @@ class OSController {
             return 0;
         };
 
-        // Extrai todas as ocorrências de plaquetas reparadas com suas respectivas datas e referências de OS
-        const registrosPorPlaqueta = new Map();
-
-        osList.forEach(item => {
-            const ts = getTimestampOS(item);
-            if (!ts) return;
-
-            const plaquetas = extrairPlaquetasReparadasOS(item);
-            plaquetas.forEach(plq => {
-                if (!registrosPorPlaqueta.has(plq)) {
-                    registrosPorPlaqueta.set(plq, []);
+        const resolverListaMateriais = (rawMats) => {
+            if (!rawMats) return [];
+            let itens = [];
+            if (Array.isArray(rawMats)) {
+                itens = rawMats;
+            } else if (typeof rawMats === 'string') {
+                const trimmed = rawMats.trim();
+                if (!trimmed) return [];
+                let parsedJson = null;
+                if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+                    try {
+                        parsedJson = JSON.parse(trimmed);
+                    } catch (e) {
+                        parsedJson = null;
+                    }
                 }
-                const lista = registrosPorPlaqueta.get(plq);
-                const protLimpo = String(item.protocolo || item.id || '').replace(/^#/, '').trim().toUpperCase();
-                // Evita inserir a mesma OS mais de uma vez no histórico da mesma plaqueta
-                if (!lista.some(r => String(r.protocolo || '').replace(/^#/, '').trim().toUpperCase() === protLimpo)) {
-                    lista.push({
-                        timestamp: ts,
-                        protocolo: String(item.protocolo || item.id || '').trim(),
-                        dataStr: item.formattedDateConclusaoShort || (item.dataConclusao ? new Date(item.dataConclusao).toLocaleDateString('pt-BR') : ''),
-                        os: item
+                if (parsedJson !== null) {
+                    itens = Array.isArray(parsedJson) ? parsedJson : [parsedJson];
+                } else if (trimmed.includes('|')) {
+                    itens = trimmed.split('|').map(s => s.trim()).filter(Boolean);
+                } else if (typeof ChamadoModel !== 'undefined' && typeof ChamadoModel.parseMaterialsList === 'function') {
+                    itens = ChamadoModel.parseMaterialsList(trimmed);
+                } else {
+                    itens = trimmed.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+                }
+            } else if (typeof rawMats === 'object') {
+                itens = [rawMats];
+            }
+
+            const porDesc = new Map();
+            for (const m of itens) {
+                if (!m) continue;
+                const comp = matSvc.resolverComponenteMaterial(m, indice);
+                if (!comp || !comp.descNorm) continue;
+
+                const existente = porDesc.get(comp.descNorm);
+                const exataAtual = (typeof comp.garantiaDiasExata === 'number' && comp.garantiaDiasExata > 0) ? comp.garantiaDiasExata : 0;
+                const exataExistente = (existente && typeof existente.garantiaDiasExata === 'number' && existente.garantiaDiasExata > 0) ? existente.garantiaDiasExata : 0;
+                if (!existente || exataAtual > exataExistente) {
+                    porDesc.set(comp.descNorm, comp);
+                }
+            }
+            return Array.from(porDesc.values());
+        };
+
+        const coletarPlaquetasOSFallback = (item) => {
+            const set = new Set();
+            if (item.pontosDetalhados && Array.isArray(item.pontosDetalhados)) {
+                item.pontosDetalhados.forEach(p => {
+                    if (!p) return;
+                    const plq = p.plaquetaFinal || p.plaqueta_final || p.plaqueta;
+                    if (isPlaquetaValida(plq)) set.add(String(plq).trim().toUpperCase());
+                });
+            }
+            if (isPlaquetaValida(item.plaquetaFinal)) {
+                set.add(String(item.plaquetaFinal).trim().toUpperCase());
+            }
+            return Array.from(set);
+        };
+
+        const extrairReparosViariosOS = (item) => {
+            const eventos = [];
+            const protStr = String(item.protocolo || item.id || '').trim();
+            const tsFallback = getTimestampOS(item);
+            const dataFallback = item.formattedDateConclusaoShort || (tsFallback ? new Date(tsFallback).toLocaleDateString('pt-BR') : '');
+
+            const fechamentosAtivos = (item.fechamentosList && Array.isArray(item.fechamentosList))
+                ? item.fechamentosList.filter(f => f && !f.desconsiderado)
+                : [];
+
+            if (fechamentosAtivos.length > 0) {
+                const plaquetasFallbackOS = coletarPlaquetasOSFallback(item);
+                fechamentosAtivos.forEach(f => {
+                    const plqsFechamento = new Set();
+                    const ptsList = [];
+                    if (Array.isArray(f.fotos)) ptsList.push(...f.fotos);
+                    if (Array.isArray(f.pontos)) ptsList.push(...f.pontos);
+                    ptsList.forEach(p => {
+                        if (p && typeof p === 'object') {
+                            const plq = p.plaqueta || p.plaqueta_final || p.plaquetaFinal;
+                            if (isPlaquetaValida(plq)) plqsFechamento.add(String(plq).trim().toUpperCase());
+                        }
                     });
+
+                    let comps = resolverListaMateriais(f.materiais);
+                    if (comps.length === 0) {
+                        comps = resolverListaMateriais(item.materiaisConsolidados);
+                    }
+
+                    let plqsUsar = Array.from(plqsFechamento);
+                    if (plqsUsar.length === 0 && comps.length > 0) {
+                        plqsUsar = plaquetasFallbackOS;
+                    }
+
+                    const rawDtF = f.data_fechamento || f.dataFechamento;
+                    const dtF = rawDtF ? new Date(rawDtF) : null;
+                    const ts = (dtF && !isNaN(dtF.getTime())) ? dtF.getTime() : tsFallback;
+                    const dataStr = (dtF && !isNaN(dtF.getTime())) ? dtF.toLocaleDateString('pt-BR') : dataFallback;
+
+                    if (ts > 0 && plqsUsar.length > 0 && comps.length > 0) {
+                        plqsUsar.forEach(plq => {
+                            eventos.push({
+                                plaqueta: plq,
+                                timestamp: ts,
+                                protocolo: protStr,
+                                dataStr,
+                                componentes: comps
+                            });
+                        });
+                    }
+                });
+            } else {
+                const plqs = coletarPlaquetasOSFallback(item);
+                const comps = resolverListaMateriais(item.materiaisConsolidados);
+                if (tsFallback > 0 && plqs.length > 0 && comps.length > 0) {
+                    plqs.forEach(plq => {
+                        eventos.push({
+                            plaqueta: plq,
+                            timestamp: tsFallback,
+                            protocolo: protStr,
+                            dataStr: dataFallback,
+                            componentes: comps
+                        });
+                    });
+                }
+            }
+
+            return eventos;
+        };
+
+        // Passo 5: extrair reparos, coletar plaquetas com garantia e consultar RPC/cache
+        const reparosPorOS = new Map();
+        const plaquetasParaConsultar = new Set();
+        let minTsAtual = Infinity;
+
+        viariasList.forEach(item => {
+            const eventos = extrairReparosViariosOS(item);
+            reparosPorOS.set(item, eventos);
+            eventos.forEach(ev => {
+                if (!ev.plaqueta || !ev.timestamp) return;
+                if (ev.componentes.some(c => c.garantiaMaxDias > 0)) {
+                    plaquetasParaConsultar.add(ev.plaqueta);
+                    if (ev.timestamp < minTsAtual) {
+                        minTsAtual = ev.timestamp;
+                    }
                 }
             });
         });
 
-        // Ordena cada histórico por timestamp ascendente
+        if (plaquetasParaConsultar.size > 0) {
+            const dataCorteIso = (minTsAtual !== Infinity && minTsAtual > 0)
+                ? new Date(minTsAtual - (indice.maxGarantiaDias + 2) * 86400000).toISOString()
+                : null;
+
+            if (!this._historicoReincidenciaCache) {
+                this._historicoReincidenciaCache = new Map();
+            }
+            if (!opcoes.usarHistoricoEmCache) {
+                this._historicoReincidenciaCache.clear();
+                this._historicoReincidenciaDataCorte = dataCorteIso;
+            }
+
+            const prevCorteMs = this._historicoReincidenciaDataCorte ? new Date(this._historicoReincidenciaDataCorte).getTime() : Infinity;
+            const novoCorteMs = dataCorteIso ? new Date(dataCorteIso).getTime() : 0;
+            const corteMaisAntigo = !this._historicoReincidenciaDataCorte
+                || (dataCorteIso && novoCorteMs < prevCorteMs)
+                || (!dataCorteIso && Boolean(this._historicoReincidenciaDataCorte));
+
+            const plaquetasArr = Array.from(plaquetasParaConsultar);
+            const plaquetasBuscar = (opcoes.usarHistoricoEmCache && !corteMaisAntigo)
+                ? plaquetasArr.filter(plq => !this._historicoReincidenciaCache.has(plq))
+                : plaquetasArr;
+
+            if (plaquetasBuscar.length > 0 && this.service && typeof this.service.getHistoricoReincidenciaPlaquetas === 'function') {
+                try {
+                    const rowsRpc = await this.service.getHistoricoReincidenciaPlaquetas(plaquetasBuscar, dataCorteIso);
+                    plaquetasBuscar.forEach(plq => {
+                        if (corteMaisAntigo || !this._historicoReincidenciaCache.has(plq)) {
+                            this._historicoReincidenciaCache.set(plq, []);
+                        }
+                    });
+                    if (Array.isArray(rowsRpc)) {
+                        rowsRpc.forEach(row => {
+                            const plq = String(row?.plaqueta || '').trim().toUpperCase();
+                            if (!isPlaquetaValida(plq)) return;
+                            if (!this._historicoReincidenciaCache.has(plq)) {
+                                this._historicoReincidenciaCache.set(plq, []);
+                            }
+                            this._historicoReincidenciaCache.get(plq).push({
+                                protocolo: row.protocolo,
+                                data_fechamento: row.data_fechamento,
+                                plaqueta: plq,
+                                materiais: row.materiais
+                            });
+                        });
+                    }
+                    if (corteMaisAntigo || !this._historicoReincidenciaDataCorte) {
+                        this._historicoReincidenciaDataCorte = dataCorteIso;
+                    }
+                } catch (eRpc) {
+                    console.warn('⚠️ [OSController] Erro ao buscar histórico de reincidência via RPC:', eRpc);
+                }
+            }
+        }
+
+        // Passo 6: combinar registros da RPC com registros locais das OSs viárias
+        const registrosPorPlaqueta = new Map();
+        const vistosEvento = new Set();
+
+        const adicionarRegistro = (plq, prot, ts, dataStr, componentes) => {
+            if (!isPlaquetaValida(plq) || !ts || !Array.isArray(componentes) || componentes.length === 0) return;
+            const protStr = String(prot || '').trim();
+            const protLimpo = protStr.replace(/^#/, '').trim().toUpperCase();
+            if (!protLimpo) return;
+
+            const chaveEvento = `${plq}__${protLimpo}__${Math.floor(ts / 60000)}`;
+            if (vistosEvento.has(chaveEvento)) return;
+            vistosEvento.add(chaveEvento);
+
+            if (!registrosPorPlaqueta.has(plq)) {
+                registrosPorPlaqueta.set(plq, []);
+            }
+            registrosPorPlaqueta.get(plq).push({
+                protocolo: protStr,
+                protLimpo,
+                timestamp: ts,
+                dataStr: dataStr || new Date(ts).toLocaleDateString('pt-BR'),
+                componentes
+            });
+        };
+
+        viariasList.forEach(item => {
+            const eventos = reparosPorOS.get(item) || [];
+            eventos.forEach(ev => {
+                adicionarRegistro(ev.plaqueta, ev.protocolo, ev.timestamp, ev.dataStr, ev.componentes);
+            });
+        });
+
+        if (this._historicoReincidenciaCache) {
+            plaquetasParaConsultar.forEach(plq => {
+                const cachedRows = this._historicoReincidenciaCache.get(plq) || [];
+                cachedRows.forEach(r => {
+                    const dt = r.data_fechamento ? new Date(r.data_fechamento) : null;
+                    const ts = (dt && !isNaN(dt.getTime())) ? dt.getTime() : 0;
+                    if (!ts) return;
+                    const componentes = resolverListaMateriais(r.materiais);
+                    if (componentes.length === 0) return;
+                    adicionarRegistro(plq, r.protocolo, ts, dt.toLocaleDateString('pt-BR'), componentes);
+                });
+            });
+        }
+
         registrosPorPlaqueta.forEach(lista => {
             lista.sort((a, b) => a.timestamp - b.timestamp);
         });
 
-        const MS_30_DIAS = 30 * 24 * 60 * 60 * 1000;
-
-        // Para cada OS, verifica se alguma de suas plaquetas foi reparada em outra OS no intervalo de 30 dias anteriores
-        osList.forEach(item => {
-            const tsAtual = getTimestampOS(item);
-            const plaquetasItem = extrairPlaquetasReparadasOS(item);
+        // Passo 7: calcular reincidências por componente dentro do prazo de garantia
+        viariasList.forEach(item => {
             const meuProt = String(item.protocolo || item.id || '').replace(/^#/, '').trim().toUpperCase();
+            const eventos = reparosPorOS.get(item) || [];
+            const encontradasMap = new Map();
 
-            let reincidente = false;
-            const reincidenciasEncontradas = [];
-            const vistos = new Set();
+            for (const ev of eventos) {
+                if (!ev.timestamp || !ev.plaqueta) continue;
+                const historico = registrosPorPlaqueta.get(ev.plaqueta) || [];
+                if (historico.length === 0) continue;
 
-            if (tsAtual > 0 && plaquetasItem.length > 0) {
-                for (const plq of plaquetasItem) {
-                    const historico = registrosPorPlaqueta.get(plq) || [];
+                for (const compAtual of ev.componentes) {
+                    if (!compAtual || !(compAtual.garantiaMaxDias > 0)) continue;
+
                     for (const anterior of historico) {
-                        const protAnterior = String(anterior.protocolo || '').replace(/^#/, '').trim().toUpperCase();
-                        // Deve ser outra OS (protocolo diferente)
-                        if (protAnterior === meuProt) continue;
+                        if (anterior.protLimpo === meuProt) continue;
+                        const diffMs = ev.timestamp - anterior.timestamp;
+                        if (diffMs <= 0) continue;
 
-                        const chaveUnica = `${plq}_${protAnterior}`;
-                        if (vistos.has(chaveUnica)) continue;
+                        const compAnterior = anterior.componentes.find(ca => ca.descNorm === compAtual.descNorm);
+                        if (!compAnterior) continue;
 
-                        const diffMs = tsAtual - anterior.timestamp;
-                        // O reparo anterior ocorreu antes da OS atual (diffMs > 0) e em até 30 dias (<= 30 dias)
-                        if (diffMs > 0 && diffMs <= MS_30_DIAS) {
-                            vistos.add(chaveUnica);
-                            reincidente = true;
-                            const diasAtras = Math.max(1, Math.round(diffMs / (24 * 60 * 60 * 1000)));
-                            reincidenciasEncontradas.push({
-                                plaqueta: plq,
-                                protocoloAnterior: anterior.protocolo,
-                                dataAnterior: anterior.dataStr,
-                                diasAtras: diasAtras
-                            });
+                        const garantiaDias = (compAnterior.garantiaDiasExata > 0 ? compAnterior.garantiaDiasExata : null)
+                            ?? (compAtual.garantiaDiasExata > 0 ? compAtual.garantiaDiasExata : null)
+                            ?? Math.max(compAnterior.garantiaMaxDias || 0, compAtual.garantiaMaxDias || 0);
+
+                        if (garantiaDias > 0 && diffMs <= garantiaDias * 86400000) {
+                            const dedupKey = `${ev.plaqueta}__${compAtual.descNorm}__${anterior.protLimpo}`;
+                            const diasAtras = Math.max(1, Math.round(diffMs / 86400000));
+                            const existente = encontradasMap.get(dedupKey);
+                            if (!existente || diffMs < existente._diffMs) {
+                                encontradasMap.set(dedupKey, {
+                                    plaqueta: ev.plaqueta,
+                                    material: compAtual.descricaoCanon || compAtual.nomeOriginal,
+                                    materialAnterior: compAnterior.nomeOriginal || compAnterior.descricaoCanon,
+                                    garantiaDias: garantiaDias,
+                                    protocoloAnterior: anterior.protocolo,
+                                    dataAnterior: anterior.dataStr,
+                                    diasAtras: diasAtras,
+                                    _diffMs: diffMs
+                                });
+                            }
                         }
                     }
                 }
             }
 
-            item._isReincidencia30d = reincidente;
+            const reincidenciasEncontradas = Array.from(encontradasMap.values())
+                .sort((a, b) => a.diasAtras - b.diasAtras)
+                .map(({ _diffMs, ...rest }) => rest);
+
+            item._isReincidencia30d = reincidenciasEncontradas.length > 0;
             item._reincidencia30dInfo = reincidenciasEncontradas.length > 0 ? reincidenciasEncontradas : null;
+        });
+
+        // Propaga resultado caso concludedList contenha instâncias duplicadas do mesmo protocolo
+        concludedList.forEach(c => {
+            if (!c) return;
+            const key = String(c.protocolo || c.id || '').replace(/^#/, '').trim().toUpperCase();
+            const canon = uniqueMap.get(key);
+            if (canon && canon !== c) {
+                c._isReincidencia30d = canon._isReincidencia30d;
+                c._reincidencia30dInfo = canon._reincidencia30dInfo;
+            }
         });
     }
 
@@ -3212,6 +3495,8 @@ class OSController {
         if (typeof window.applyAuditColsVisibility === 'function') {
             window.applyAuditColsVisibility();
         }
+
+        window.MobileTableCards?.enhanceAndSync?.('os-table');
     }
 
     /**
@@ -3277,15 +3562,15 @@ class OSController {
 
             const makeCompareHtml = (iniLabel, iniVal, finLabel, finVal, extraNote = '') => `
                 <div class="flex flex-col gap-1.5 text-[11px] leading-tight">
-                    <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
-                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">${iniLabel}:</span>
+                    <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
+                        <span class="text-[10px] uppercase font-bold text-inverse-on-surface/70 block mb-0.5">${iniLabel}:</span>
                         <span class="font-medium text-amber-200 break-words">${esc(iniVal || 'Não informado')}</span>
                     </div>
-                    <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
-                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">${finLabel}:</span>
+                    <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
+                        <span class="text-[10px] uppercase font-bold text-inverse-on-surface/70 block mb-0.5">${finLabel}:</span>
                         <span class="font-medium text-emerald-300 break-words">${esc(finVal || 'Não informado')}</span>
                     </div>
-                    ${extraNote ? `<div class="text-[10.5px] text-slate-300 italic pt-0.5">${extraNote}</div>` : ''}
+                    ${extraNote ? `<div class="text-[10.5px] text-inverse-on-surface/85 italic pt-0.5">${extraNote}</div>` : ''}
                 </div>
             `;
 
@@ -3303,11 +3588,11 @@ class OSController {
                     const distTxt = distM !== null && !isNaN(distM) ? `${Math.round(distM)} metros` : (item.formattedDistancia || 'Distância superior a 100m');
                     return `
                         <div class="flex flex-col gap-1.5 text-[11px] leading-tight">
-                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                            <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
                                 <span class="text-[10px] uppercase font-bold text-rose-400 block mb-0.5">Distância Medida:</span>
                                 <span class="font-bold text-amber-300 text-xs">${esc(distTxt)}</span>
                             </div>
-                            <div class="p-1 rounded bg-slate-800/60 text-[10px] text-slate-300">
+                            <div class="p-1 rounded bg-inverse-surface/60 text-[10px] text-inverse-on-surface/85">
                                 Limite permitido: <strong>100 metros</strong> entre a abertura e a realização do serviço.
                             </div>
                         </div>
@@ -3316,9 +3601,9 @@ class OSController {
                 case 4: // Plaqueta Próxima
                     return `
                         <div class="flex flex-col gap-1 text-[11px] leading-tight">
-                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                            <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
                                 <span class="text-[10px] uppercase font-bold text-amber-400 block mb-0.5">Proximidade Detectada:</span>
-                                <span class="text-slate-200">Existe outra plaqueta cadastrada a <strong>menos de 20 metros</strong> desta localização.</span>
+                                <span class="text-inverse-on-surface">Existe outra plaqueta cadastrada a <strong>menos de 20 metros</strong> desta localização.</span>
                             </div>
                         </div>
                     `;
@@ -3326,9 +3611,9 @@ class OSController {
                 case 5: // Plaqueta Problemática
                     return `
                         <div class="flex flex-col gap-1 text-[11px] leading-tight">
-                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                            <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
                                 <span class="text-[10px] uppercase font-bold text-rose-400 block mb-0.5">Plaqueta: ${esc(item.plaquetaFinal || item.plaquetaInicial || 'Não informada')}</span>
-                                <span class="text-slate-200">Consta duplicada ou possui histórico recorrente recente na base.</span>
+                                <span class="text-inverse-on-surface">Consta duplicada ou possui histórico recorrente recente na base.</span>
                             </div>
                         </div>
                     `;
@@ -3340,9 +3625,9 @@ class OSController {
                 case 7: // Anexo Faltante
                     return `
                         <div class="flex flex-col gap-1 text-[11px] leading-tight">
-                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                            <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
                                 <span class="text-[10px] uppercase font-bold text-amber-400 block mb-0.5">Evidências Pendentes:</span>
-                                <span class="text-slate-200">Algum dos anexos obrigatórios (panorâmica, antes ou depois) não foi enviado.</span>
+                                <span class="text-inverse-on-surface">Algum dos anexos obrigatórios (panorâmica, antes ou depois) não foi enviado.</span>
                             </div>
                         </div>
                     `;
@@ -3375,13 +3660,13 @@ class OSController {
                         `;
                     } else if (isPraca) {
                         rodapeHtml = `
-                            <div class="p-1 rounded bg-slate-800/60 text-[10px] text-slate-300">
+                            <div class="p-1 rounded bg-inverse-surface/60 text-[10px] text-inverse-on-surface/85">
                                 Praça Pública: materiais e componentes autorizados conforme catálogo, sem limitação unitária por ponto.
                             </div>
                         `;
                     } else {
                         rodapeHtml = `
-                            <div class="p-1 rounded bg-slate-800/60 text-[10px] text-slate-300">
+                            <div class="p-1 rounded bg-inverse-surface/60 text-[10px] text-inverse-on-surface/85">
                                 Regra OS Viária: apenas materiais autorizados na Whitelist contratual e respeitando os tetos configurados para <strong>${numPtsReparados} ${numPtsReparados > 1 ? 'pontos' : 'ponto'}</strong>.
                             </div>
                         `;
@@ -3389,15 +3674,15 @@ class OSController {
 
                     return `
                         <div class="flex flex-col gap-1.5 text-[11px] leading-tight">
-                            <div class="p-2 rounded bg-slate-800/90 border border-slate-700/80 flex items-center justify-between">
-                                <span class="text-[10px] uppercase font-bold text-slate-400">Pontos Reparados:</span>
+                            <div class="p-2 rounded bg-inverse-surface/90 border border-outline/40 flex items-center justify-between">
+                                <span class="text-[10px] uppercase font-bold text-inverse-on-surface/70">Pontos Reparados:</span>
                                 <span class="px-2 py-0.5 rounded font-bold text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30">
                                     ${numPtsReparados} ${numPtsReparados > 1 ? 'pontos' : 'ponto'}
                                 </span>
                             </div>
 
-                            <div class="p-2 rounded bg-slate-800/90 border border-slate-700/80">
-                                <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Materiais Utilizados:</span>
+                            <div class="p-2 rounded bg-inverse-surface/90 border border-outline/40">
+                                <span class="text-[10px] uppercase font-bold text-inverse-on-surface/70 block mb-1">Materiais Utilizados:</span>
                                 <ul class="list-disc list-inside space-y-1 break-words">
                                     ${matItemsHtml}
                                 </ul>
@@ -3410,30 +3695,34 @@ class OSController {
                 case 9: // Problema Externo
                     return `
                         <div class="flex flex-col gap-1 text-[11px] leading-tight">
-                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
-                                <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Problema Encontrado:</span>
+                            <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
+                                <span class="text-[10px] uppercase font-bold text-inverse-on-surface/70 block mb-0.5">Problema Encontrado:</span>
                                 <span class="font-medium text-rose-300 break-words">${esc(item.problemaEncontrado || 'Não informado')}</span>
                             </div>
-                            <div class="text-[10px] text-slate-300">Necessita de intervenção da concessionária externa (CPFL).</div>
+                            <div class="text-[10px] text-inverse-on-surface/85">Necessita de intervenção da concessionária externa (CPFL).</div>
                         </div>
                     `;
 
-                case 10: // Reincidência 30d
+                case 10: // Reincidência dentro da Garantia
                     const infoList = item.reincidencia30dInfo || [];
+                    const fmtGarantia = (dias) => (window.MateriaisService && typeof window.MateriaisService.formatarGarantia === 'function')
+                        ? window.MateriaisService.formatarGarantia(dias)
+                        : `${dias}d`;
                     const itemsHtml = infoList.map(r => `
-                        <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80 mb-1 last:mb-0">
+                        <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40 mb-1 last:mb-0">
                             <div class="flex items-center justify-between gap-1 mb-0.5">
                                 <span class="text-[10px] uppercase font-bold text-rose-400">Plaqueta: ${esc(r.plaqueta)}</span>
-                                <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">${r.diasAtras}d atrás</span>
+                                <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">${r.diasAtras}d / Gar. ${esc(fmtGarantia(r.garantiaDias))}</span>
                             </div>
-                            <div class="text-slate-300 text-[10.5px]">OS Anterior: <strong>${esc(r.protocoloAnterior)}</strong> (${esc(r.dataAnterior || 'Data não informada')})</div>
+                            <div class="text-[10.5px] font-semibold text-amber-200 mb-0.5">${esc(r.material || 'Componente')}</div>
+                            <div class="text-inverse-on-surface/85 text-[10.5px]">OS Anterior: <strong>${esc(r.protocoloAnterior)}</strong> (${esc(r.dataAnterior || 'Data não informada')})</div>
                         </div>
                     `).join('');
 
                     return `
                         <div class="flex flex-col gap-1 text-[11px] leading-tight">
-                            <div class="text-[10px] uppercase font-bold text-amber-400 mb-0.5">Reincidência em Menos de 30 Dias:</div>
-                            ${itemsHtml || '<div class="p-1.5 rounded bg-slate-800/90 text-slate-300">Plaqueta reparada recentemente em outra OS.</div>'}
+                            <div class="text-[10px] uppercase font-bold text-amber-400 mb-0.5">Reincidência dentro da Garantia:</div>
+                            ${itemsHtml || '<div class="p-1.5 rounded bg-inverse-surface/90 text-inverse-on-surface/85">Componente trocado novamente dentro da garantia configurada.</div>'}
                         </div>
                     `;
 
@@ -3478,11 +3767,11 @@ class OSController {
                     ).trim() || 'Motivo não informado';
                     return `
                         <div class="flex flex-col gap-1 text-[11px] leading-tight">
-                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                            <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
                                 <span class="text-[10px] uppercase font-bold text-rose-400 block mb-0.5">Status: Rejeitada / Recusada</span>
-                                <span class="text-slate-200">Motivo: <strong>${esc(motivoRej)}</strong></span>
+                                <span class="text-inverse-on-surface">Motivo: <strong>${esc(motivoRej)}</strong></span>
                             </div>
-                            <div class="text-[10px] text-slate-300">Esta OS foi rejeitada e requer avaliação detalhada em auditoria.</div>
+                            <div class="text-[10px] text-inverse-on-surface/85">Esta OS foi rejeitada e requer avaliação detalhada em auditoria.</div>
                         </div>
                     `;
 
@@ -3491,7 +3780,7 @@ class OSController {
                     const sessoesDetalhesHtml = sessoesExcedentes.map(s => {
                         const durH = (s.duracao_minutos / 60).toFixed(1);
                         return `
-                            <div class="p-1 rounded bg-slate-800/80 border border-slate-700/60 flex items-center justify-between text-[10.5px]">
+                            <div class="p-1 rounded bg-inverse-surface/80 border border-outline/30 flex items-center justify-between text-[10.5px]">
                                 <span>Sessão #${s.numero || 1} (${s.inicioStr || 'Início'} às ${s.fimStr || 'Fim'})</span>
                                 <strong class="text-rose-400 font-bold">${durH}h (${s.duracao_minutos} min)</strong>
                             </div>
@@ -3499,9 +3788,9 @@ class OSController {
                     }).join('');
                     return `
                         <div class="flex flex-col gap-1 text-[11px] leading-tight">
-                            <div class="p-1.5 rounded bg-slate-800/90 border border-slate-700/80">
+                            <div class="p-1.5 rounded bg-inverse-surface/90 border border-outline/40">
                                 <span class="text-[10px] uppercase font-bold text-amber-400 block mb-0.5">Alerta de Duração de Sessão</span>
-                                <div class="text-slate-200">Esta praça possui <strong>${sessoesExcedentes.length} sessão(ões)</strong> com duração superior a 6 horas contínuas.</div>
+                                <div class="text-inverse-on-surface">Esta praça possui <strong>${sessoesExcedentes.length} sessão(ões)</strong> com duração superior a 6 horas contínuas.</div>
                             </div>
                             <div class="flex flex-col gap-1 mt-0.5">
                                 ${sessoesDetalhesHtml}
@@ -3615,7 +3904,7 @@ class OSController {
                                 <span class="material-symbols-outlined text-[18px]">edit_location_alt</span>
                             </button>
                             ${isCompleted ? `
-                            <button class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors btn-uncomplete cursor-pointer" onclick="desfazerAuditoria(this, event)" title="Desfazer Auditoria">
+                            <button class="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface transition-colors btn-uncomplete cursor-pointer" onclick="desfazerAuditoria(this, event)" title="Desfazer Auditoria">
                                 <span class="material-symbols-outlined text-[18px]">undo</span>
                             </button>
                             ` : `
@@ -3664,6 +3953,8 @@ class OSController {
         if (badge) {
             badge.textContent = `${listToUse.length} Registros`;
         }
+
+        window.MobileTableCards?.enhanceAndSync?.('praca-services-table');
     }
 
     /**
@@ -3872,6 +4163,8 @@ class OSController {
                 : listToUse.length;
             badge.textContent = `${count.toLocaleString('pt-BR')} Registros`;
         }
+
+        window.MobileTableCards?.enhanceAndSync?.('completed-services-table');
     }
 
     /**
@@ -3904,6 +4197,8 @@ class OSController {
         if (badge) {
             badge.textContent = `${listToUse.length} Registros`;
         }
+
+        window.MobileTableCards?.enhanceAndSync?.('emergencia-services-table');
     }
 
     /**
@@ -3940,8 +4235,8 @@ class OSController {
             const firstMat = materialsList[0];
             const extraCount = materialsList.length - 1;
             const extraMatsHtml = materialsList.slice(1).map(mat => `
-                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/60 w-full min-w-0" title="${mat}">
-                    <span class="material-symbols-outlined text-[13px] text-slate-400 flex-shrink-0">build</span>
+                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium bg-surface-container-low/90 text-on-surface-variant border border-outline-variant/50 w-full min-w-0" title="${mat}">
+                    <span class="material-symbols-outlined text-[13px] text-on-surface-variant/70 flex-shrink-0">build</span>
                     <span class="truncate">${mat}</span>
                 </div>
             `).join('');
@@ -3949,8 +4244,8 @@ class OSController {
             materialsDisplayHtml = `
                 <div class="flex flex-col gap-1 w-full text-left">
                     <div class="flex items-center gap-1.5 min-w-0 w-full">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="${firstMat}">
-                            <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-low/90 text-on-surface border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="${firstMat}">
+                            <span class="material-symbols-outlined text-[15px] text-on-surface-variant flex-shrink-0">inventory_2</span>
                             <span class="truncate">${firstMat}</span>
                         </span>
                         <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary/10 text-secondary hover:bg-secondary/20 transition-all flex-shrink-0 cursor-pointer active:scale-95 border border-secondary/20" onclick="toggleInlinePoints(this, ${extraCount}, event)" title="Expandir/Recolher materiais">
@@ -3966,8 +4261,8 @@ class OSController {
         } else if (materialsList.length === 1) {
             const singleMat = materialsList[0];
             materialsDisplayHtml = `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100/90 text-slate-800 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="${singleMat}">
-                    <span class="material-symbols-outlined text-[15px] text-slate-500 flex-shrink-0">inventory_2</span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-container-low/90 text-on-surface border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="${singleMat}">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant flex-shrink-0">inventory_2</span>
                     <span class="truncate">${singleMat}</span>
                 </span>
             `;
@@ -3989,15 +4284,15 @@ class OSController {
             : String(rawProblemText).trim();
         const probLower = problemText.toLowerCase();
 
-        let problemBgColor = 'bg-[#f3f4f6] text-[#374151]';
+        let problemBgColor = 'bg-surface-container-high text-on-surface-variant';
         if (probLower.includes('queimada') || probLower.includes('apagada') || probLower.includes('intermitente') || probLower.includes('sem luz')) {
-            problemBgColor = 'bg-[#fef3c7] text-[#92400e]';
+            problemBgColor = 'bg-warning-container text-on-warning-container';
         } else if (probLower.includes('acesa')) {
-            problemBgColor = 'bg-[#dbeafe] text-[#1e40af]';
+            problemBgColor = 'bg-secondary-fixed text-on-secondary-fixed-variant';
         } else if (probLower.includes('quebrada') || probLower.includes('braço') || probLower.includes('braco') || probLower.includes('danificada')) {
-            problemBgColor = 'bg-[#ffedd5] text-[#9a3412]';
+            problemBgColor = 'bg-orange-100 text-orange-800';
         } else if (probLower.includes('nenhum')) {
-            problemBgColor = 'bg-[#d1fae5] text-[#065f46]';
+            problemBgColor = 'bg-success-container text-on-success-container';
         }
 
         // Finalization Date (data_conclusao)
@@ -4022,7 +4317,7 @@ class OSController {
             const extraCoordCount = coordsList.length - 1;
 
             const extraCoordsHtml = coordsList.slice(1).map((c, idx) => `
-                <button onclick="window.abrirMapaPonto('${item.id}', ${c.index !== undefined ? c.index : idx + 1}, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100/90 text-slate-800 hover:text-secondary border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 w-full text-left" title="Abrir Ponto #${(c.index !== undefined ? c.index : idx + 1) + 1} no mapa Mapbox">
+                <button onclick="window.abrirMapaPonto('${item.id}', ${c.index !== undefined ? c.index : idx + 1}, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-surface-container-low/90 text-on-surface hover:text-secondary border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 w-full text-left" title="Abrir Ponto #${(c.index !== undefined ? c.index : idx + 1) + 1} no mapa Mapbox">
                     <span class="material-symbols-outlined text-[15px] text-secondary flex-shrink-0">location_on</span>
                     <span class="truncate font-semibold">${c.lat}, ${c.lng}</span>
                 </button>
@@ -4031,7 +4326,7 @@ class OSController {
             coordsDisplayHtml = `
                 <div class="flex flex-col gap-1 w-full text-left">
                     <div class="flex items-center gap-1.5 min-w-0 w-full">
-                        <button onclick="window.abrirMapaPonto('${item.id}', ${firstCoord.index || 0}, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100/90 text-slate-800 hover:text-secondary border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 flex-1 text-left" title="Clique para abrir no mapa Mapbox">
+                        <button onclick="window.abrirMapaPonto('${item.id}', ${firstCoord.index || 0}, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-surface-container-low/90 text-on-surface hover:text-secondary border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 flex-1 text-left" title="Clique para abrir no mapa Mapbox">
                             <span class="material-symbols-outlined text-[15px] text-secondary flex-shrink-0">location_on</span>
                             <span class="truncate font-semibold">${firstCoord.lat}, ${firstCoord.lng}</span>
                             ${distBadgeTable}
@@ -4048,7 +4343,7 @@ class OSController {
             `;
         } else {
             coordsDisplayHtml = `
-                <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100/90 text-slate-800 hover:text-secondary border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 max-w-full text-left" title="Clique para abrir no mapa Mapbox">
+                <button onclick="window.abrirMapaPonto('${item.id}', 0, event)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-surface-container-low/90 text-on-surface hover:text-secondary border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-secondary/40 transition-all cursor-pointer min-w-0 max-w-full text-left" title="Clique para abrir no mapa Mapbox">
                     <span class="material-symbols-outlined text-[15px] text-secondary flex-shrink-0">location_on</span>
                     <span class="truncate font-semibold">${lat}, ${lng}</span>
                     ${distBadgeTable}
@@ -4067,7 +4362,7 @@ class OSController {
             const extraPlqCount = plaquetasList.length - 1;
 
             const extraPlqsHtml = plaquetasList.slice(1).map(plq => `
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-slate-100/90 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] w-full min-w-0" title="${plq}">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-surface-container-low/90 border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] w-full min-w-0" title="${plq}">
                     <span class="material-symbols-outlined text-[15px] text-primary/70 flex-shrink-0">tag</span>
                     <span class="truncate">${plq}</span>
                 </div>
@@ -4077,7 +4372,7 @@ class OSController {
                 <td class="py-3 px-4 align-middle">
                     <div class="flex flex-col gap-1 w-full text-left">
                         <div class="flex items-center gap-1.5 min-w-0 w-full">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-slate-100/90 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="${firstPlq}">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-surface-container-low/90 border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] min-w-0 flex-1" title="${firstPlq}">
                                 <span class="material-symbols-outlined text-[15px] text-primary/70 flex-shrink-0">tag</span>
                                 <span class="truncate">${firstPlq}</span>
                             </span>
@@ -4104,7 +4399,7 @@ class OSController {
         } else {
             col2TdHtml = `
                 <td class="py-3 px-4 align-middle">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-slate-100/90 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="${col2Text}">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-primary bg-surface-container-low/90 border border-outline-variant/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] max-w-full" title="${col2Text}">
                         <span class="material-symbols-outlined text-[15px] text-primary/70 flex-shrink-0">tag</span>
                         <span class="truncate">${col2Text}</span>
                     </span>
@@ -4116,13 +4411,13 @@ class OSController {
         const protocolTdHtml = `<td class="py-3 px-4 font-medium text-on-surface whitespace-nowrap truncate align-middle">${item.protocolo}</td>`;
 
         // Status Badge for Praça Services
-        let statusBadgeClass = 'bg-slate-100 text-slate-700 border border-slate-300';
+        let statusBadgeClass = 'bg-surface-container-low text-on-surface-variant border border-outline-variant';
         if (item.normalizedStatus === 'aberto') statusBadgeClass = 'bg-sky-100 text-sky-800 border border-sky-300';
         if (item.normalizedStatus === 'bloqueada') statusBadgeClass = 'bg-amber-100 text-amber-900 border border-amber-300 font-bold';
         if (item.normalizedStatus === 'em_andamento') statusBadgeClass = 'bg-amber-100 text-amber-800 border border-amber-300';
-        if (item.statusBadgeLabel === 'Iniciado') statusBadgeClass = 'bg-blue-100 text-blue-800 border border-blue-300';
-        if (item.normalizedStatus === 'concluida') statusBadgeClass = 'bg-[#dcfce7] text-[#166534]';
-        if (item.normalizedStatus === 'cancelada') statusBadgeClass = 'bg-slate-200 text-slate-700';
+        if (item.statusBadgeLabel === 'Iniciado') statusBadgeClass = 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/40';
+        if (item.normalizedStatus === 'concluida') statusBadgeClass = 'bg-success-container text-on-success-container';
+        if (item.normalizedStatus === 'cancelada') statusBadgeClass = 'bg-surface-container-high text-on-surface-variant';
         if (item.normalizedStatus === 'rejeitada') statusBadgeClass = 'bg-rose-100 text-rose-800 border border-rose-300';
         if (item.normalizedStatus === 'pendente') statusBadgeClass = 'bg-purple-100 text-purple-800 border border-purple-300';
 
@@ -4207,7 +4502,7 @@ class OSController {
             item.dataConclusaoAuditoria = new Date();
         }
 
-        const targetId = (item && item.id) ? item.id : idOrProtocol;
+        const targetId = (item && item.protocolo) ? item.protocolo : ((item && item.id) ? item.id : idOrProtocol);
         return await this.service.changeAuditoriaStatus(targetId, 'Concluída');
     }
 
@@ -4228,7 +4523,7 @@ class OSController {
             item.dataConclusaoAuditoria = null;
         }
 
-        const targetId = (item && item.id) ? item.id : idOrProtocol;
+        const targetId = (item && item.protocolo) ? item.protocolo : ((item && item.id) ? item.id : idOrProtocol);
         return await this.service.changeAuditoriaStatus(targetId, 'Pendente');
     }
 
@@ -4293,10 +4588,10 @@ class OSController {
 
     async corrigirPlaquetaOS(protocolo, event) {
         if (event) event.stopPropagation();
-        if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function' || !window.__CORRIGIR_PLAQUETA_OS_V2__) {
+        if (typeof window.abrirModalCorrigirPlaquetaOS !== 'function' || !window.__CORRIGIR_PLAQUETA_OS_V3__) {
             await new Promise((resolve, reject) => {
                 const s = document.createElement('script');
-                s.src = 'js/utils/corrigirPlaquetaOS.js?v=7';
+                s.src = 'js/utils/corrigirPlaquetaOS.js?v=8';
                 s.onload = resolve;
                 s.onerror = reject;
                 document.head.appendChild(s);
@@ -4314,15 +4609,20 @@ class OSController {
     }
 
     setupGlobalAuditTooltip() {
+        const isTouchOrMobile = () => (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || window.innerWidth < 768;
+
         const getOrCreatePopover = () => {
             let popover = document.getElementById('audit-global-popover');
             if (!popover) {
                 popover = document.createElement('div');
                 popover.id = 'audit-global-popover';
-                popover.style.cssText = 'position: fixed; display: none; padding: 12px 16px; background-color: #0f172a; color: #ffffff; font-size: 11px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5); border: 1px solid #334155; max-width: 480px; width: max-content; z-index: 99999999; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; text-align: left;';
+                popover.style.cssText = 'position: fixed; display: none; padding: 12px 16px; background-color: #131b2e; color: #ffffff; font-size: 11px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5); border: 1px solid #45464d; max-width: 480px; width: max-content; z-index: 999999; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; text-align: left;'; // audit-global-popover
                 popover.innerHTML = `
-                    <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">Aponta SIM quando:</div>
-                    <div id="audit-global-popover-text" style="line-height: 1.45; font-size: 11.5px; font-weight: 400; color: #e2e8f0;"></div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                        <div data-audit-popover-title style="font-weight:700;color:#fbbf24;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;">Aponta SIM quando:</div>
+                        <button type="button" id="audit-global-popover-close" aria-label="Fechar detalhes" style="display:none;background:rgba(255,255,255,0.12);color:#ffffff;border:none;border-radius:6px;width:28px;height:28px;align-items:center;justify-content:center;cursor:pointer;font-size:16px;line-height:1;">×</button>
+                    </div>
+                    <div id="audit-global-popover-text" style="line-height:1.45;font-size:11.5px;font-weight:400;color:#f3f0f2;"></div>
                 `;
                 document.body.appendChild(popover);
             }
@@ -4336,7 +4636,7 @@ class OSController {
 
         let activeTarget = null;
 
-        const showTooltip = (target) => {
+        const showTooltip = (target, touchMode = false) => {
             let explicacao = target.getAttribute('data-audit-explicacao');
             const b64 = target.getAttribute('data-audit-html-b64');
             if (b64) {
@@ -4351,7 +4651,8 @@ class OSController {
             const customTitle = target.getAttribute('data-audit-title') || 'Aponta SIM quando:';
 
             const popover = getOrCreatePopover();
-            const popoverTitle = popover.querySelector('div:first-child');
+            const popoverTitle = popover.querySelector('[data-audit-popover-title]') || popover.querySelector('div:first-child');
+            const closeBtn = popover.querySelector('#audit-global-popover-close');
             const popoverText = popover.querySelector('#audit-global-popover-text');
             if (!popoverText) return;
 
@@ -4362,14 +4663,39 @@ class OSController {
             activeTarget = target;
             popoverText.innerHTML = explicacao;
 
+            if (touchMode) {
+                if (closeBtn) closeBtn.style.display = 'inline-flex';
+                popover.style.pointerEvents = 'auto';
+                popover.style.top = 'auto';
+                popover.style.bottom = 'calc(72px + env(safe-area-inset-bottom, 0px))';
+                popover.style.left = '12px';
+                popover.style.right = '12px';
+                popover.style.width = 'auto';
+                popover.style.minWidth = 'auto';
+                popover.style.maxWidth = 'calc(100vw - 24px)';
+                popover.style.maxHeight = '60dvh';
+                popover.style.overflowY = 'auto';
+                popover.style.display = 'block';
+                popover.style.opacity = '1';
+                return;
+            }
+
+            if (closeBtn) closeBtn.style.display = 'none';
+            popover.style.pointerEvents = 'none';
+            popover.style.bottom = 'auto';
+            popover.style.right = 'auto';
+            popover.style.width = 'max-content';
+            popover.style.maxHeight = 'none';
+            popover.style.overflowY = 'visible';
+
             // Se for material ou conteúdo rico com blocos, permite maior largura lateral (até 540px)
             const isMaterialOrRich = explicacao.includes('Materiais Utilizados') || customTitle.includes('Material');
             if (isMaterialOrRich) {
                 popover.style.maxWidth = 'min(540px, 92vw)';
-                popover.style.minWidth = '380px';
+                popover.style.minWidth = window.innerWidth < 640 ? 'auto' : '380px';
             } else if (explicacao.includes('<div')) {
                 popover.style.maxWidth = 'min(420px, 90vw)';
-                popover.style.minWidth = '300px';
+                popover.style.minWidth = window.innerWidth < 640 ? 'auto' : '300px';
             } else {
                 popover.style.maxWidth = 'min(320px, 85vw)';
                 popover.style.minWidth = 'auto';
@@ -4406,22 +4732,53 @@ class OSController {
         };
 
         document.addEventListener('mouseover', (e) => {
+            if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
             const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
             if (card) {
-                showTooltip(card);
+                showTooltip(card, false);
             } else if (activeTarget) {
                 hideTooltip();
             }
         });
 
         document.addEventListener('mouseout', (e) => {
+            if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
             const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
             if (card && e.relatedTarget && !card.contains(e.relatedTarget)) {
                 hideTooltip();
             }
         });
 
-        window.addEventListener('scroll', hideTooltip, true);
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('#audit-global-popover-close')) {
+                e.stopPropagation();
+                hideTooltip();
+                return;
+            }
+            if (isTouchOrMobile()) {
+                const card = e.target.closest('[data-audit-explicacao], [data-audit-html-b64]');
+                const inPopover = Boolean(e.target.closest('#audit-global-popover'));
+                if (card) {
+                    const interactive = e.target.closest('button, a, input, select, textarea');
+                    if (interactive && interactive !== card && !interactive.hasAttribute('data-audit-explicacao') && !interactive.hasAttribute('data-audit-html-b64')) {
+                        return;
+                    }
+                    e.stopPropagation();
+                    if (activeTarget === card) {
+                        hideTooltip();
+                    } else {
+                        showTooltip(card, true);
+                    }
+                } else if (!inPopover && activeTarget) {
+                    hideTooltip();
+                }
+            }
+        }, true);
+
+        window.addEventListener('scroll', (e) => {
+            if (e && e.target && e.target.closest && e.target.closest('#audit-global-popover')) return;
+            hideTooltip();
+        }, true);
     }
 
     /**
@@ -4473,16 +4830,16 @@ class OSController {
                         fullItem._isEnriched = true;
                         if (prevAudit && !fullItem.audit) fullItem.audit = prevAudit;
 
-                        // Preserva ou recalcula a auditoria de reincidência de 30 dias
+                        // Preserva ou recalcula a auditoria de reincidência por garantia (OS Viária)
                         if (prevReincidente !== undefined) {
                             fullItem._isReincidencia30d = prevReincidente;
                             fullItem._reincidencia30dInfo = prevReincidenteInfo;
                         }
-                        if (typeof this.processarReincidencias30Dias === 'function') {
+                        if (!fullItem.isDireto && !fullItem.isPraca && typeof this.processarReincidenciasGarantia === 'function') {
                             const sourceList = (this.concludedList && this.concludedList.length > 0)
                                 ? this.concludedList
                                 : ((this.chamadosList && this.chamadosList.length > 0) ? this.chamadosList : (window.chamadosListCache || []));
-                            this.processarReincidencias30Dias([fullItem, ...sourceList]);
+                            await this.processarReincidenciasGarantia([fullItem, ...sourceList], { usarHistoricoEmCache: true });
                         }
 
                         item = fullItem;
@@ -4513,13 +4870,11 @@ class OSController {
             }
         }
 
-        if (item && item._isReincidencia30d === undefined && typeof this.processarReincidencias30Dias === 'function') {
+        if (item && !item.isDireto && !item.isPraca && item._isReincidencia30d === undefined && typeof this.processarReincidenciasGarantia === 'function') {
             const sourceList = (this.concludedList && this.concludedList.length > 0)
                 ? this.concludedList
                 : ((this.chamadosList && this.chamadosList.length > 0) ? this.chamadosList : (window.chamadosListCache || []));
-            if (sourceList.length > 0) {
-                this.processarReincidencias30Dias([item, ...sourceList]);
-            }
+            await this.processarReincidenciasGarantia([item, ...sourceList], { usarHistoricoEmCache: true });
         }
         
         if (!item && !window.supabaseClient && window.ChamadoModel) {
@@ -4590,9 +4945,9 @@ class OSController {
             elStatusBadge.innerText = item.statusBadgeLabel;
             const stNorm = item.normalizedStatus;
             if (stNorm === 'concluida') {
-                elStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dcfce7] text-[#166534]';
+                elStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-container text-on-success-container';
             } else if (stNorm === 'cancelada') {
-                elStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700';
+                elStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant';
             } else if (stNorm === 'rejeitada') {
                 elStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-300';
             } else if (stNorm === 'bloqueada') {
@@ -4721,9 +5076,9 @@ class OSController {
                         </div>
                         <div class="text-on-surface font-semibold">${tipoLabel} — ${pr.motivo || 'Motivo não informado'}</div>
                         ${pr.justificativa ? `<div class="text-on-surface-variant bg-surface-container-low/70 p-2 rounded border border-outline-variant/30 leading-relaxed">${pr.justificativa}</div>` : ''}
-                        ${pr.observacao_gestor ? `<div class="text-[10.5px] p-2 rounded bg-slate-50 border border-slate-200/80 text-slate-700"><b>Decisão do Gestor:</b> ${pr.observacao_gestor}</div>` : ''}
+                        ${pr.observacao_gestor ? `<div class="text-[10.5px] p-2 rounded bg-surface-container-low border border-outline-variant/70 text-on-surface-variant"><b>Decisão do Gestor:</b> ${pr.observacao_gestor}</div>` : ''}
                         ${fotosHtml}
-                        <div class="flex items-center justify-between flex-wrap gap-1 text-[10px] text-on-surface-variant/80 pt-1 border-t border-slate-100">
+                        <div class="flex items-center justify-between flex-wrap gap-1 text-[10px] text-on-surface-variant/80 pt-1 border-t border-outline-variant/40">
                             <span>👤 <b>Solicitante:</b> ${nomeSolic}</span>
                             ${nomeAprov ? `<span>✅ <b>Gestor:</b> ${nomeAprov}${dataDecidido ? ` (${dataDecidido})` : ''}</span>` : ''}
                         </div>
@@ -4878,24 +5233,28 @@ class OSController {
             let tooltipAttr = `data-audit-explicacao="${r.explicacao}"`;
             if (r.key === 'reincidencia30d' && isActive && Array.isArray(item.reincidencia30dInfo) && item.reincidencia30dInfo.length > 0) {
                 const escReinc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const fmtGarantia = (dias) => (window.MateriaisService && typeof window.MateriaisService.formatarGarantia === 'function')
+                    ? window.MateriaisService.formatarGarantia(dias)
+                    : `${dias}d`;
                 const itemsHtml = item.reincidencia30dInfo.map(rc => `
                     <div style="padding:6px 8px;border-radius:6px;background:rgba(30,41,59,0.9);border:1px solid rgba(51,65,85,0.8);margin-bottom:4px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px;">
                             <span style="font-size:10px;text-transform:uppercase;font-weight:700;color:#fb7185;">Plaqueta: ${escReinc(rc.plaqueta)}</span>
-                            <span style="padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:700;background:rgba(244,63,94,0.2);color:#fda4af;border:1px solid rgba(244,63,94,0.3);">${rc.diasAtras}d atrás</span>
+                            <span style="padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:700;background:rgba(244,63,94,0.2);color:#fda4af;border:1px solid rgba(244,63,94,0.3);">${rc.diasAtras}d / Gar. ${escReinc(fmtGarantia(rc.garantiaDias))}</span>
                         </div>
+                        <div style="color:#fde68a;font-size:10.5px;font-weight:600;margin-bottom:2px;">${escReinc(rc.material || 'Componente')}</div>
                         <div style="color:#cbd5e1;font-size:10.5px;">OS Anterior: <strong>${escReinc(rc.protocoloAnterior)}</strong> (${escReinc(rc.dataAnterior || 'Data não informada')})</div>
                     </div>
                 `).join('');
                 try {
                     const b64 = btoa(unescape(encodeURIComponent(itemsHtml)));
-                    tooltipAttr = `data-audit-html-b64="${b64}" data-audit-title="Reincidência em Menos de 30 Dias:"`;
+                    tooltipAttr = `data-audit-html-b64="${b64}" data-audit-title="Reincidência dentro da Garantia:"`;
                 } catch (eB64) {}
             }
             return `
             <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-help ${isActive ? 'bg-rose-50 border-rose-200 text-rose-900 shadow-sm' : 'bg-surface-container-low border-outline-variant/40 text-on-surface-variant hover:bg-surface-container'}" ${tooltipAttr}>
                 <span class="text-[11px] font-bold leading-tight break-words pointer-events-none ${isActive ? 'text-rose-900' : 'text-on-surface'}">${r.label}</span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold flex-shrink-0 pointer-events-none ${isActive ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700'}">${isActive ? 'SIM' : 'NÃO'}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold flex-shrink-0 pointer-events-none ${isActive ? 'bg-rose-600 text-white' : 'bg-surface-container-high text-on-surface-variant'}">${isActive ? 'SIM' : 'NÃO'}</span>
             </div>
             `;
         }).join('');
@@ -4919,12 +5278,12 @@ class OSController {
         const opFinalizacao = getCleanOp(item.displayOperadorFinalizacao) || getCleanOp(item.operadorFinalizacao) || 'Pendente finalização';
 
         const historyBannerHtml = (this.modalHistory && this.modalHistory.length > 0) ? `
-            <div class="p-2.5 bg-blue-50/95 border border-blue-200 rounded-xl flex items-center justify-between text-xs text-blue-900 shadow-2xs mb-3">
+            <div class="p-2.5 bg-secondary-fixed/80 border border-secondary/30 rounded-xl flex items-center justify-between text-xs text-on-secondary-fixed shadow-2xs mb-3">
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[18px] text-blue-600 shrink-0">link</span>
-                    <span>Visualizando OS referenciada como duplicata <strong class="font-mono font-bold text-blue-800">#${item.protocolo}</strong></span>
+                    <span class="material-symbols-outlined text-[18px] text-secondary shrink-0">link</span>
+                    <span>Visualizando OS referenciada como duplicata <strong class="font-mono font-bold text-on-secondary-fixed-variant">#${item.protocolo}</strong></span>
                 </div>
-                <button type="button" onclick="window.osController.voltarModalOS()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 hover:bg-blue-100 hover:text-blue-900 border border-blue-300 hover:border-blue-400 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                <button type="button" onclick="window.osController.voltarModalOS()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container-lowest text-secondary hover:bg-secondary-fixed hover:text-on-secondary-fixed border border-secondary/40 hover:border-secondary/60 active:scale-95 transition-all shadow-2xs cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                     <span>Voltar para #${this.modalHistory[this.modalHistory.length - 1]}</span>
                 </button>
@@ -4943,7 +5302,7 @@ class OSController {
                 <div><b class="text-on-surface-variant font-medium">Munícipe:</b> <span class="font-medium text-on-surface">${item.municipeNome || 'Não informado'}</span></div>
                 ${(item.telefoneCelular || item.telefoneFixo || item.rawRow?.telefone_celular || item.rawRow?.telefone_fixo) ? `<div><b class="text-on-surface-variant font-medium">Telefone/Contato:</b> <span class="font-medium text-on-surface">${[item.telefoneCelular || item.rawRow?.telefone_celular, item.telefoneFixo || item.rawRow?.telefone_fixo].filter(Boolean).join(' / ')}</span></div>` : ''}
                 <div><b class="text-on-surface-variant font-medium">CPF Solicitante:</b> <span class="font-medium text-on-surface">${item.maskedCpfSolicitante || 'Não informado'}</span></div>
-                <div><b class="text-on-surface-variant font-medium">Cadastrado por (Abertura):</b> <span class="font-semibold text-blue-700">${opAbertura}</span></div>
+                <div><b class="text-on-surface-variant font-medium">Cadastrado por (Abertura):</b> <span class="font-semibold text-secondary">${opAbertura}</span></div>
                 <div><b class="text-on-surface-variant font-medium">Finalizado por (Conclusão):</b> <span class="font-semibold ${item.normalizedStatus === 'concluida' ? 'text-emerald-700' : 'text-on-surface-variant'}">${opFinalizacao}</span></div>
                 <div><b class="text-on-surface-variant font-medium">Prioridade:</b> <span class="font-medium text-on-surface">${item.prioridade || 'Normal'}</span></div>
                 ${(() => {
@@ -4958,7 +5317,7 @@ class OSController {
                         const horas = Math.floor((diffMin % 1440) / 60);
                         const mins = diffMin % 60;
                         const triagemTxt = dias > 0 ? `${dias}d ${horas}h` : (horas > 0 ? `${horas}h ${mins}min` : `${mins}min`);
-                        triagemHtml = ` <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[10px] font-semibold">Triagem: ${triagemTxt}</span>`;
+                        triagemHtml = ` <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-container-high/80 text-on-surface-variant text-[10px] font-semibold">Triagem: ${triagemTxt}</span>`;
                     }
                     return `
                         <div class="pt-1 mt-1 border-t border-outline-variant/25 space-y-0.5">
@@ -5010,7 +5369,7 @@ class OSController {
                         ` : ''}
 
                         ${((isAdminUser || isManutentorUser) && (hasFechamentoOuSessao || isConcluida || isJaRejeitada) && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
+                            <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_note</span>
                                 <span>Editar Materiais</span>
                             </button>
@@ -5079,7 +5438,7 @@ class OSController {
                             ) : ''}
 
                             ${((isConcluida || isJaCancelada || isJaRejeitada) && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.reabrirOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                            <button type="button" onclick="window.reabrirOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">undo</span>
                                 <span>${isJaCancelada ? 'Reabrir OS Cancelada' : (isConcluida ? 'Reabrir OS Concluída' : 'Reabrir OS Rejeitada')}</span>
                             </button>` : ''}
@@ -5090,7 +5449,7 @@ class OSController {
                                     <span class="material-symbols-outlined text-[16px]">block</span>
                                     <span>Cancelar OS</span>
                                 </button>` : `
-                                <button type="button" disabled class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-300 opacity-70 cursor-not-allowed">
+                                <button type="button" disabled class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-container-low text-on-surface-variant border border-outline-variant opacity-70 cursor-not-allowed">
                                     <span class="material-symbols-outlined text-[15px]">block</span>
                                     <span>OS Cancelada</span>
                                 </button>`
@@ -5098,7 +5457,7 @@ class OSController {
                         ` : ''}
 
                         ${(!isAdminUser && !isManutentorUser) ? `
-                            <div class="text-slate-500 italic text-xs py-1">Atendimento registrado no sistema. Sem ações pendentes.</div>
+                            <div class="text-on-surface-variant italic text-xs py-1">Atendimento registrado no sistema. Sem ações pendentes.</div>
                         ` : ''}
                     </div>
                 </div>
@@ -5177,7 +5536,7 @@ class OSController {
                 else if (stLower.includes('cancel')) labelJust = '🚫 Motivo do Cancelamento:';
                 else if (stLower.includes('rejeit')) labelJust = '❌ Motivo da Rejeição:';
                 else if (stLower.includes('bloq')) labelJust = '🔒 Motivo do Bloqueio:';
-                bodyObs += `<div class="${bodyObs ? 'mt-2 pt-2 border-t border-slate-200/60' : ''}"><b class="text-amber-800 font-semibold">${labelJust}</b> ${justStatus.replace(/\n/g, '<br/>')}</div>`;
+                bodyObs += `<div class="${bodyObs ? 'mt-2 pt-2 border-t border-outline-variant/50' : ''}"><b class="text-amber-800 font-semibold">${labelJust}</b> ${justStatus.replace(/\n/g, '<br/>')}</div>`;
             }
 
             if (showFotosReabertura) {
@@ -5197,16 +5556,16 @@ class OSController {
                     if (hasAnyComment) {
                         const safeComment = f.comentario ? escapeHtmlReab(f.comentario) : '';
                         return `
-                        <div onclick="window.abrirFotosReaberturaOS(decodeURIComponent('${safeProtEncoded}'), ${idx})" class="w-36 flex flex-col rounded-lg overflow-hidden border border-slate-200 bg-white shadow-2xs cursor-pointer hover:opacity-95 transition-opacity">
+                        <div onclick="window.abrirFotosReaberturaOS(decodeURIComponent('${safeProtEncoded}'), ${idx})" class="w-36 flex flex-col rounded-lg overflow-hidden border border-outline-variant bg-surface-container-lowest shadow-2xs cursor-pointer hover:opacity-95 transition-opacity">
                             <img src="${safeThumbUrl}" alt="${safeAlt}" loading="lazy" class="w-full h-20 object-cover" />
-                            ${safeComment ? `<div class="p-1.5 text-[10.5px] text-slate-700 leading-snug break-words border-t border-slate-100">${safeComment}</div>` : ''}
+                            ${safeComment ? `<div class="p-1.5 text-[10.5px] text-on-surface-variant leading-snug break-words border-t border-outline-variant/40">${safeComment}</div>` : ''}
                         </div>`;
                     }
                     return `<img src="${safeThumbUrl}" alt="${safeAlt}" loading="lazy" onclick="window.abrirFotosReaberturaOS(decodeURIComponent('${safeProtEncoded}'), ${idx})" class="w-16 h-16 object-cover rounded-lg border cursor-pointer hover:opacity-90" />`;
                 }).join('');
 
                 bodyObs += `
-                <div class="${hasJustStatusBlock ? 'mt-2' : (bodyObs ? 'mt-2 pt-2 border-t border-slate-200/60' : '')} not-italic">
+                <div class="${hasJustStatusBlock ? 'mt-2' : (bodyObs ? 'mt-2 pt-2 border-t border-outline-variant/50' : '')} not-italic">
                     <div class="text-[11px] font-semibold text-amber-900 mb-1.5 flex items-center gap-1">
                         <span class="material-symbols-outlined text-[14px] text-amber-700">photo_library</span>
                         <span>Provas da Reabertura (${fotosReaberturaList.length})</span>
@@ -5286,10 +5645,10 @@ class OSController {
 
                 <div class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60 shadow-2xs space-y-2.5">
                     <!-- Nome da Praça & Problemas Principais -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/40 pb-2">
                         <div>
-                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Logradouro / Espaço</span>
-                            <span class="text-sm font-bold text-slate-900 flex items-center gap-1.5 mt-0.5">
+                            <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block">Logradouro / Espaço</span>
+                            <span class="text-sm font-bold text-on-surface flex items-center gap-1.5 mt-0.5">
                                 <span class="material-symbols-outlined text-[16px] text-emerald-600">location_city</span>
                                 ${pracaNome}
                             </span>
@@ -5298,7 +5657,7 @@ class OSController {
 
                     <!-- Bloco de Problemas Relatados -->
                     <div class="space-y-1.5">
-                        <span class="text-[10.5px] font-bold text-slate-700 flex items-center gap-1">
+                        <span class="text-[10.5px] font-bold text-on-surface-variant flex items-center gap-1">
                             <span class="material-symbols-outlined text-[15px] text-amber-600">report_problem</span>
                             Problemas Relatados na Abertura:
                         </span>
@@ -5324,18 +5683,18 @@ class OSController {
                     </div>
 
                     <!-- Localização & Coordenadas -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 border-t border-slate-100 text-xs">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 border-t border-outline-variant/40 text-xs">
                         <div class="space-y-1">
-                            <div><b class="text-slate-600">Endereço:</b> <span class="font-medium text-slate-800">${enderecoPraca}</span></div>
-                            ${coordReparoPraca ? `<div><b class="text-slate-600">Coordenada Reparo:</b> <span class="font-mono text-emerald-800 text-[11px]">${coordReparoPraca}</span></div>` : ''}
+                            <div><b class="text-on-surface-variant">Endereço:</b> <span class="font-medium text-on-surface">${enderecoPraca}</span></div>
+                            ${coordReparoPraca ? `<div><b class="text-on-surface-variant">Coordenada Reparo:</b> <span class="font-mono text-emerald-800 text-[11px]">${coordReparoPraca}</span></div>` : ''}
                         </div>
 
                         ${(gmaps !== '#' || waze !== '#') ? `
                         <div class="flex flex-col justify-end items-start md:items-end gap-1 pt-1 md:pt-0">
-                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Navegação GPS:</span>
+                            <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Navegação GPS:</span>
                             <div class="flex items-center gap-1.5">
-                                <a href="${gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 active:scale-95 transition-all shadow-2xs cursor-pointer">
-                                    <span class="material-symbols-outlined text-[13px] text-blue-600">map</span>
+                                <a href="${gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-secondary-fixed/50 text-secondary hover:bg-secondary-fixed border border-secondary/30 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                                    <span class="material-symbols-outlined text-[13px] text-secondary">map</span>
                                     <span>Google Maps</span>
                                     <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
                                 </a>
@@ -5461,21 +5820,21 @@ class OSController {
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                             ${hasIni ? `
-                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1 text-xs flex flex-col justify-between h-full">
+                                <div class="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/70 space-y-1 text-xs flex flex-col justify-between h-full">
                                     <div class="space-y-1">
-                                        <div class="font-bold text-slate-700 text-xs border-b border-slate-200/60 pb-1">📌 Abertura (Inicial)</div>
-                                        <div><b class="text-slate-600">Plaqueta:</b> <span class="font-semibold text-slate-800">${(p.plaquetaInicial && p.plaquetaInicial !== 'Não informada') ? p.plaquetaInicial : (pIdx === 0 ? (item.plaquetaInicial || item.plaqueta || 'Não informada') : 'Não informada')}</span></div>
-                                        ${!isRealAddr(endIniVal) ? `<div><b class="text-slate-600">Coordenada:</b> <span class="font-medium text-slate-800">${(p.coordenadaInicial && p.coordenadaInicial !== 'Não informada') ? p.coordenadaInicial : (pIdx === 0 ? (item.coordenadaInicial || item.coordenada || 'Não informada') : 'Não informada')}</span></div>` : ''}
-                                        <div><b class="text-slate-600">Problema:</b> <span class="font-medium text-slate-800">${(p.problemaInicial && p.problemaInicial !== 'Não informado') ? p.problemaInicial : (pIdx === 0 ? (item.problemaInicial || item.problema || 'Não informado') : 'Não informado')}</span></div>
-                                        ${isRealAddr(endIniVal) ? `<div><b class="text-slate-600">Endereço:</b> <span class="font-medium text-slate-800">${endIniVal}</span></div>` : ''}
+                                        <div class="font-bold text-on-surface-variant text-xs border-b border-outline-variant/50 pb-1">📌 Abertura (Inicial)</div>
+                                        <div><b class="text-on-surface-variant">Plaqueta:</b> <span class="font-semibold text-on-surface">${(p.plaquetaInicial && p.plaquetaInicial !== 'Não informada') ? p.plaquetaInicial : (pIdx === 0 ? (item.plaquetaInicial || item.plaqueta || 'Não informada') : 'Não informada')}</span></div>
+                                        ${!isRealAddr(endIniVal) ? `<div><b class="text-on-surface-variant">Coordenada:</b> <span class="font-medium text-on-surface">${(p.coordenadaInicial && p.coordenadaInicial !== 'Não informada') ? p.coordenadaInicial : (pIdx === 0 ? (item.coordenadaInicial || item.coordenada || 'Não informada') : 'Não informada')}</span></div>` : ''}
+                                        <div><b class="text-on-surface-variant">Problema:</b> <span class="font-medium text-on-surface">${(p.problemaInicial && p.problemaInicial !== 'Não informado') ? p.problemaInicial : (pIdx === 0 ? (item.problemaInicial || item.problema || 'Não informado') : 'Não informado')}</span></div>
+                                        ${isRealAddr(endIniVal) ? `<div><b class="text-on-surface-variant">Endereço:</b> <span class="font-medium text-on-surface">${endIniVal}</span></div>` : ''}
                                     </div>
                                     ${navIni.hasNav ? `
-                                    <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-200/60 mt-1.5">
-                                        <span class="text-[10.5px] font-semibold text-slate-500 flex items-center gap-0.5">
+                                    <div class="flex items-center gap-1.5 pt-1.5 border-t border-outline-variant/50 mt-1.5">
+                                        <span class="text-[10.5px] font-semibold text-on-surface-variant flex items-center gap-0.5">
                                             <span class="material-symbols-outlined text-[13px]">explore</span> Navegar:
                                         </span>
-                                        <a href="${navIni.gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-blue-100/80 text-blue-700 hover:bg-blue-200 border border-blue-200/80 active:scale-95 transition-all cursor-pointer shadow-2xs">
-                                            <span class="material-symbols-outlined text-[12px] text-blue-600">map</span>
+                                        <a href="${navIni.gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-secondary-fixed/80 text-secondary hover:bg-secondary-fixed-dim border border-secondary/30 active:scale-95 transition-all cursor-pointer shadow-2xs">
+                                            <span class="material-symbols-outlined text-[12px] text-secondary">map</span>
                                             <span>Maps</span>
                                             <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
                                         </a>
@@ -5488,42 +5847,42 @@ class OSController {
                                     ` : ''}
                                 </div>
                             ` : (isAberturaCompartilhada ? `
-                                <div class="p-2.5 rounded-lg bg-slate-100/60 border border-dashed border-slate-300 text-xs flex flex-col justify-between h-full space-y-1">
+                                <div class="p-2.5 rounded-lg bg-surface-container-low/60 border border-dashed border-outline-variant text-xs flex flex-col justify-between h-full space-y-1">
                                     <div class="space-y-1">
-                                        <div class="font-bold text-slate-600 text-xs border-b border-slate-200/60 pb-1 flex items-center justify-between">
+                                        <div class="font-bold text-on-surface-variant text-xs border-b border-outline-variant/50 pb-1 flex items-center justify-between">
                                             <span>📌 Abertura Compartilhada</span>
-                                            <span class="text-[10px] font-normal text-slate-500">Ponto adicional</span>
+                                            <span class="text-[10px] font-normal text-on-surface-variant">Ponto adicional</span>
                                         </div>
-                                        <div><b class="text-slate-600">Endereço Base:</b> <span class="font-medium text-slate-700">${isRealAddr(endIniVal) ? endIniVal : (isRealAddr(item.endereco) ? item.endereco : 'Mesmo local da OS')}</span></div>
-                                        <div><b class="text-slate-600">Problema Solicitado:</b> <span class="font-medium text-slate-700">${item.problemaInicial || 'Não informado'}</span></div>
-                                        ${(!isRealAddr(endIniVal) && !isRealAddr(item.endereco)) ? `<div><b class="text-slate-600">Coord. Abertura:</b> <span class="font-mono text-[11px] text-slate-600">${item.coordenadaInicial || 'Não informada'}</span></div>` : ''}
+                                        <div><b class="text-on-surface-variant">Endereço Base:</b> <span class="font-medium text-on-surface-variant">${isRealAddr(endIniVal) ? endIniVal : (isRealAddr(item.endereco) ? item.endereco : 'Mesmo local da OS')}</span></div>
+                                        <div><b class="text-on-surface-variant">Problema Solicitado:</b> <span class="font-medium text-on-surface-variant">${item.problemaInicial || 'Não informado'}</span></div>
+                                        ${(!isRealAddr(endIniVal) && !isRealAddr(item.endereco)) ? `<div><b class="text-on-surface-variant">Coord. Abertura:</b> <span class="font-mono text-[11px] text-on-surface-variant">${item.coordenadaInicial || 'Não informada'}</span></div>` : ''}
                                     </div>
-                                    <div class="text-[10px] text-slate-500 italic pt-1 border-t border-slate-200/50">
+                                    <div class="text-[10px] text-on-surface-variant italic pt-1 border-t border-outline-variant/40">
                                         Ponto adicional atendido na mesma ordem de serviço.
                                     </div>
                                 </div>
                             ` : `
-                                <div class="p-2.5 rounded-lg bg-slate-50/70 border border-dashed border-slate-200 text-xs flex flex-col items-center justify-center text-center space-y-1 text-slate-400 italic h-full py-4">
-                                    <span class="material-symbols-outlined text-[20px] text-slate-300">location_off</span>
-                                    <span class="font-medium text-slate-500 text-xs">Sem dados de abertura</span>
-                                    <span class="text-[10px] text-slate-400">Ponto atendido no fechamento #${p.fechamento || p.numeroFechamento || 1}</span>
+                                <div class="p-2.5 rounded-lg bg-surface-container-low/70 border border-dashed border-outline-variant text-xs flex flex-col items-center justify-center text-center space-y-1 text-on-surface-variant/70 italic h-full py-4">
+                                    <span class="material-symbols-outlined text-[20px] text-on-surface-variant/50">location_off</span>
+                                    <span class="font-medium text-on-surface-variant text-xs">Sem dados de abertura</span>
+                                    <span class="text-[10px] text-on-surface-variant/70">Ponto atendido no fechamento #${p.fechamento || p.numeroFechamento || 1}</span>
                                 </div>
                             `)}
                             ${p.hasFinalData ? `
                                  <div class="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200/80 space-y-1 text-xs flex flex-col justify-between h-full">
                                     <div class="space-y-1">
                                         <div class="font-bold text-emerald-800 text-xs border-b border-emerald-200/60 pb-1">✅ Fechamento #${p.fechamento || p.numeroFechamento || 1}</div>
-                                        <div><b class="text-slate-600">Plaqueta:</b> <span class="font-semibold text-emerald-900">${(p.plaquetaFinal && p.plaquetaFinal !== 'Não informada') ? p.plaquetaFinal : (pIdx === 0 ? (item.plaquetaFinal || 'Não informada') : 'Não informada')}</span></div>
+                                        <div><b class="text-on-surface-variant">Plaqueta:</b> <span class="font-semibold text-emerald-900">${(p.plaquetaFinal && p.plaquetaFinal !== 'Não informada') ? p.plaquetaFinal : (pIdx === 0 ? (item.plaquetaFinal || 'Não informada') : 'Não informada')}</span></div>
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <div><b class="text-slate-600">Coordenada:</b> <span class="font-medium text-emerald-900">${(p.coordenadaFinal && p.coordenadaFinal !== 'Não informada') ? p.coordenadaFinal : (pIdx === 0 ? (item.coordenadaReparo || 'Não informada') : 'Não informada')}</span></div>
+                                            <div><b class="text-on-surface-variant">Coordenada:</b> <span class="font-medium text-emerald-900">${(p.coordenadaFinal && p.coordenadaFinal !== 'Não informada') ? p.coordenadaFinal : (pIdx === 0 ? (item.coordenadaReparo || 'Não informada') : 'Não informada')}</span></div>
                                             ${p.precisaoGpsMetros !== null && p.precisaoGpsMetros !== undefined ? `
-                                                <span class="inline-flex items-center gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded-full ${p.precisaoGpsMetros <= 20 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : (p.precisaoGpsMetros <= 50 ? 'bg-blue-100 text-blue-800 border border-blue-200' : (p.precisaoGpsMetros <= 100 ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-rose-100 text-rose-800 border border-rose-200'))}" title="Precisão do sinal GPS capturado pelo operador">
+                                                <span class="inline-flex items-center gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded-full ${p.precisaoGpsMetros <= 20 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : (p.precisaoGpsMetros <= 50 ? 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30' : (p.precisaoGpsMetros <= 100 ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-rose-100 text-rose-800 border border-rose-200'))}" title="Precisão do sinal GPS capturado pelo operador">
                                                     <span>🎯 ±${Math.round(p.precisaoGpsMetros)}m</span>
                                                 </span>
                                             ` : ''}
                                         </div>
-                                        <div><b class="text-slate-600">Problema:</b> <span class="font-medium text-emerald-900">${(p.problemaEncontrado && p.problemaEncontrado !== 'Não informado') ? p.problemaEncontrado : (pIdx === 0 ? (item.problemaEncontrado || 'Não informado') : 'Não informado')}</span></div>
-                                        ${isRealAddr(endFinVal) ? `<div><b class="text-slate-600">Endereço Reparo:</b> <span class="font-medium text-emerald-900">${endFinVal}</span></div>` : ''}
+                                        <div><b class="text-on-surface-variant">Problema:</b> <span class="font-medium text-emerald-900">${(p.problemaEncontrado && p.problemaEncontrado !== 'Não informado') ? p.problemaEncontrado : (pIdx === 0 ? (item.problemaEncontrado || 'Não informado') : 'Não informado')}</span></div>
+                                        ${isRealAddr(endFinVal) ? `<div><b class="text-on-surface-variant">Endereço Reparo:</b> <span class="font-medium text-emerald-900">${endFinVal}</span></div>` : ''}
                                         ${p.posteId ? `
                                         <div class="mt-1 px-2 py-1 rounded-md bg-purple-50/70 border border-purple-200/80 text-xs">
                                             <div class="flex items-center justify-between gap-1.5">
@@ -5540,7 +5899,7 @@ class OSController {
                                             ${(p.posteLat && p.posteLng) ? `
                                                 <div class="mt-1 pt-0.5 border-t border-purple-200/50 flex items-center justify-between gap-1 text-[10px] font-mono text-purple-900/80 leading-tight">
                                                     <span class="truncate" title="Coordenadas do poste">${Number(p.posteLat).toFixed(6)}, ${Number(p.posteLng).toFixed(6)}</span>
-                                                    <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.posteLat},${p.posteLng}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-sans font-semibold bg-white hover:bg-amber-50 text-amber-800 hover:text-amber-900 border border-amber-300 active:scale-95 transition-all cursor-pointer shrink-0 shadow-2xs leading-none" title="Ver Poste no Street View 360°">
+                                                    <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.posteLat},${p.posteLng}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-sans font-semibold bg-surface-container-lowest hover:bg-amber-50 text-amber-800 hover:text-amber-900 border border-amber-300 active:scale-95 transition-all cursor-pointer shrink-0 shadow-2xs leading-none" title="Ver Poste no Street View 360°">
                                                         <span class="material-symbols-outlined text-amber-600 select-none" style="font-size: 11px; line-height: 1;">streetview</span>
                                                         <span>Street View</span>
                                                     </a>
@@ -5571,11 +5930,11 @@ class OSController {
                                                 tags.push(`
                                                     <button type="button"
                                                         onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta?.('${safePlqDigitada}')"
-                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant active:scale-95 transition-all shadow-2xs cursor-pointer"
                                                         title="Ver histórico da plaqueta digitada pelo técnico (${plqDigitada})">
-                                                        <span class="material-symbols-outlined text-[13px] text-slate-600">history</span>
+                                                        <span class="material-symbols-outlined text-[13px] text-on-surface-variant">history</span>
                                                         <span>Histórico Digitada: ${plqDigitada}</span>
-                                                        <span class="material-symbols-outlined text-[11px] text-slate-600">open_in_new</span>
+                                                        <span class="material-symbols-outlined text-[11px] text-on-surface-variant">open_in_new</span>
                                                     </button>
                                                 `);
                                             }
@@ -5612,29 +5971,52 @@ class OSController {
                                         if (!plqVal || !Array.isArray(item.reincidencia30dInfo) || item.reincidencia30dInfo.length === 0) return '';
                                         const reincsPonto = item.reincidencia30dInfo.filter(r => String(r.plaqueta || '').trim().toUpperCase() === plqVal);
                                         if (reincsPonto.length === 0) return '';
-                                        const reincsUnicas = [];
-                                        const protVistos = new Set();
+
+                                        const escReinc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                                        const fmtGarantia = (dias) => (window.MateriaisService && typeof window.MateriaisService.formatarGarantia === 'function')
+                                            ? window.MateriaisService.formatarGarantia(dias)
+                                            : `${dias}d`;
+
+                                        const gruposMap = new Map();
                                         reincsPonto.forEach(r => {
                                             const protKey = String(r.protocoloAnterior || '').replace(/^#/, '').trim().toUpperCase();
-                                            if (protKey && !protVistos.has(protKey)) {
-                                                protVistos.add(protKey);
-                                                reincsUnicas.push(r);
+                                            if (!protKey) return;
+                                            if (!gruposMap.has(protKey)) {
+                                                gruposMap.set(protKey, {
+                                                    protocoloAnterior: r.protocoloAnterior,
+                                                    plaqueta: r.plaqueta,
+                                                    diasAtras: r.diasAtras,
+                                                    itens: []
+                                                });
                                             }
+                                            const grp = gruposMap.get(protKey);
+                                            if (r.diasAtras < grp.diasAtras) grp.diasAtras = r.diasAtras;
+                                            grp.itens.push({
+                                                material: r.material || 'Componente',
+                                                garantiaStr: fmtGarantia(r.garantiaDias)
+                                            });
                                         });
-                                        if (reincsUnicas.length === 0) return '';
+
+                                        const grupos = Array.from(gruposMap.values());
+                                        if (grupos.length === 0) return '';
                                         return `
                                             <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-rose-200/60 mt-1.5">
-                                                ${reincsUnicas.map(r => `
+                                                ${grupos.map(g => {
+                                                    const matsResumo = g.itens.map(it => `${it.material} (Gar. ${it.garantiaStr})`).join(', ');
+                                                    const matsBtn = g.itens.map(it => `${escReinc(it.material)} [${escReinc(it.garantiaStr)}]`).join(' • ');
+                                                    return `
                                                     <button type="button"
-                                                        onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${r.protocoloAnterior}')"
-                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
-                                                        title="Abrir OS #${r.protocoloAnterior} reparada há ${r.diasAtras} dias (Plaqueta: ${r.plaqueta})">
+                                                        onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${escReinc(g.protocoloAnterior)}')"
+                                                        class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer text-left"
+                                                        title="Abrir OS #${escReinc(g.protocoloAnterior)} reparada há ${g.diasAtras} dias (Plaqueta: ${escReinc(g.plaqueta)}) — ${escReinc(matsResumo)}">
                                                         <span class="material-symbols-outlined text-[13px] text-rose-700">warning</span>
-                                                        <span>Reincidente: OS #${r.protocoloAnterior}</span>
-                                                        <span class="text-[9.5px] font-bold text-rose-800 bg-white/90 px-1.5 py-0.2 rounded border border-rose-200">(${r.diasAtras}d atrás)</span>
+                                                        <span>Reincidente: OS #${escReinc(g.protocoloAnterior)}</span>
+                                                        <span class="text-[9.5px] font-semibold text-rose-900/90">— ${matsBtn}</span>
+                                                        <span class="text-[9.5px] font-bold text-rose-800 bg-white/90 px-1.5 py-0.2 rounded border border-rose-200">(${g.diasAtras}d atrás)</span>
                                                         <span class="material-symbols-outlined text-[11px] text-rose-700">open_in_new</span>
                                                     </button>
-                                                `).join('')}
+                                                `;
+                                                }).join('')}
                                             </div>
                                         `;
                                     })()}
@@ -5658,12 +6040,12 @@ class OSController {
         ${(isPracaOS || (item.sessoesList && item.sessoesList.length > 0)) ? `
         <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2">
             <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex items-center justify-between">
-                <span class="flex items-center gap-1.5 text-blue-700 font-bold">
+                <span class="flex items-center gap-1.5 text-secondary font-bold">
                     <span class="material-symbols-outlined text-[18px]">groups</span>
                     <span>Gestão de Sessões & Equipe</span>
                 </span>
                 ${item.tempoTotalFormatado ? `
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200 shadow-2xs">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30 shadow-2xs">
                     ⏱️ Tempo Total: ${item.tempoTotalFormatado}
                 </span>
                 ` : ''}
@@ -5700,10 +6082,10 @@ class OSController {
                     const tituloSessaoModal = `OS #${item.protocolo || item.id} — Sessão #${s.numero || 1}`.replace(/'/g, '&#39;').replace(/"/g, '&quot;');
 
                     return `
-                    <div class="p-3 rounded-xl ${isDesconsiderada ? 'bg-slate-100/70 border border-dashed border-rose-300 opacity-80' : 'bg-surface-container-lowest border border-outline-variant/40 shadow-2xs'} flex flex-col justify-between space-y-2">
-                        <div class="flex items-center justify-between gap-1 border-b ${isDesconsiderada ? 'border-rose-200' : 'border-slate-100'} pb-1.5 flex-wrap">
-                            <span class="font-bold text-[12px] ${isDesconsiderada ? 'text-slate-500 line-through' : 'text-slate-800'} flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[16px] ${isDesconsiderada ? 'text-rose-500' : 'text-blue-600'}">${iconStr}</span>
+                    <div class="p-3 rounded-xl ${isDesconsiderada ? 'bg-surface-container-low/70 border border-dashed border-rose-300 opacity-80' : 'bg-surface-container-lowest border border-outline-variant/40 shadow-2xs'} flex flex-col justify-between space-y-2">
+                        <div class="flex items-center justify-between gap-1 border-b ${isDesconsiderada ? 'border-rose-200' : 'border-outline-variant/40'} pb-1.5 flex-wrap">
+                            <span class="font-bold text-[12px] ${isDesconsiderada ? 'text-on-surface-variant line-through' : 'text-on-surface'} flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[16px] ${isDesconsiderada ? 'text-rose-500' : 'text-secondary'}">${iconStr}</span>
                                 Sessão #${s.numero || 1}
                             </span>
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -5711,12 +6093,12 @@ class OSController {
                                     ${isDesconsiderada ? 'DESCONSIDERADA' : (s.status || 'REGISTRADA')}
                                 </span>
                                 ${!item.travadaPagamento ? (isDesconsiderada ? (isAdminUser ? `
-                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar esta sessão para cálculos de medição">
+                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar esta sessão para cálculos de medição">
                                         <span class="material-symbols-outlined text-[12px]">undo</span>
                                         <span>Reconsiderar</span>
                                     </button>
                                 ` : '') : ((isAdminUser || isManutentorUser) ? `
-                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar esta sessão dos cálculos de medição">
+                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar esta sessão dos cálculos de medição">
                                         <span class="material-symbols-outlined text-[12px]">block</span>
                                         <span>Desconsiderar</span>
                                     </button>
@@ -5741,23 +6123,23 @@ class OSController {
                         </div>
                         ` : ''}
                         
-                        <div class="text-[11px] text-slate-600 space-y-1">
+                        <div class="text-[11px] text-on-surface-variant space-y-1">
                             <div class="flex items-center justify-between">
-                                <span><b class="text-slate-500 font-medium">Equipe:</b> <span class="font-semibold text-slate-800">${s.qtd_eletricistas || item.qtdEletricistas || 1} Eletricista(s)</span></span>
-                                ${s.tecnico ? `<span class="text-slate-500 text-[10px]"><b>Técnico:</b> ${s.tecnico}</span>` : ''}
+                                <span><b class="text-on-surface-variant font-medium">Equipe:</b> <span class="font-semibold text-on-surface">${s.qtd_eletricistas || item.qtdEletricistas || 1} Eletricista(s)</span></span>
+                                ${s.tecnico ? `<span class="text-on-surface-variant text-[10px]"><b>Técnico:</b> ${s.tecnico}</span>` : ''}
                             </div>
-                            <div class="bg-slate-50/80 p-1.5 rounded-lg border border-slate-200/60 space-y-0.5 text-[10.5px]">
-                                <div><b class="text-slate-500 font-medium">Início:</b> ${dataInc}</div>
-                                <div><b class="text-slate-500 font-medium">Fim:</b> ${dataFim}</div>
+                            <div class="bg-surface-container-low/80 p-1.5 rounded-lg border border-outline-variant/50 space-y-0.5 text-[10.5px]">
+                                <div><b class="text-on-surface-variant font-medium">Início:</b> ${dataInc}</div>
+                                <div><b class="text-on-surface-variant font-medium">Fim:</b> ${dataFim}</div>
                             </div>
-                            ${durStr ? `<div class="text-blue-700 font-bold text-[11px] pt-0.5">⏱️ Duração: ${durStr}</div>` : ''}
+                            ${durStr ? `<div class="text-secondary font-bold text-[11px] pt-0.5">⏱️ Duração: ${durStr}</div>` : ''}
                             ${s.descricao_servico ? `
                             <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80 text-[11px] text-emerald-950 space-y-0.5">
                                 <b class="text-emerald-800 flex items-center gap-1 font-bold text-[10px]">
                                     <span class="material-symbols-outlined text-[13px] text-emerald-700">description</span>
                                     Descrição do Serviço:
                                 </b>
-                                <p class="whitespace-pre-line text-[10.5px] leading-tight font-medium text-slate-800">${s.descricao_servico}</p>
+                                <p class="whitespace-pre-line text-[10.5px] leading-tight font-medium text-on-surface">${s.descricao_servico}</p>
                             </div>
                             ` : ''}
                             ${(s.coordenada_inicio || s.coordenada_fim) ? (() => {
@@ -5806,13 +6188,13 @@ class OSController {
                                 };
 
                                 return `
-                                <div class="text-[10px] text-slate-500 flex flex-col gap-1.5 pt-1.5 border-t border-slate-100/80">
+                                <div class="text-[10px] text-on-surface-variant flex flex-col gap-1.5 pt-1.5 border-t border-outline-variant/30">
                                     ${s.coordenada_inicio ? `
-                                        <div class="flex items-center justify-between gap-1.5 flex-wrap p-1.5 rounded-lg bg-slate-50 border border-slate-200/60">
+                                        <div class="flex items-center justify-between gap-1.5 flex-wrap p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/50">
                                             <div class="flex items-center gap-1.5 flex-wrap">
-                                                <div><b class="text-slate-700">📍 GPS Abertura:</b> <span class="font-mono text-[9.5px] text-slate-600">${s.coordenada_inicio}</span></div>
+                                                <div><b class="text-on-surface-variant">📍 GPS Abertura:</b> <span class="font-mono text-[9.5px] text-on-surface-variant">${s.coordenada_inicio}</span></div>
                                                 ${(s.precisao_gps_inicio !== null && s.precisao_gps_inicio !== undefined) ? `
-                                                    <span class="inline-flex items-center text-[9px] font-bold px-1 py-0.2 rounded-full ${s.precisao_gps_inicio <= 20 ? 'bg-emerald-100 text-emerald-800' : (s.precisao_gps_inicio <= 50 ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800')}" title="Precisão do GPS">±${Math.round(s.precisao_gps_inicio)}m</span>
+                                                    <span class="inline-flex items-center text-[9px] font-bold px-1 py-0.2 rounded-full ${s.precisao_gps_inicio <= 20 ? 'bg-emerald-100 text-emerald-800' : (s.precisao_gps_inicio <= 50 ? 'bg-secondary-fixed text-on-secondary-fixed-variant' : 'bg-amber-100 text-amber-800')}" title="Precisão do GPS">±${Math.round(s.precisao_gps_inicio)}m</span>
                                                 ` : ''}
                                                 ${renderDistBadge(distIni, 'abertura')}
                                             </div>
@@ -5831,11 +6213,11 @@ class OSController {
                                         </div>
                                     ` : ''}
                                     ${s.coordenada_fim ? `
-                                        <div class="flex items-center justify-between gap-1.5 flex-wrap p-1.5 rounded-lg bg-slate-50 border border-slate-200/60">
+                                        <div class="flex items-center justify-between gap-1.5 flex-wrap p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/50">
                                             <div class="flex items-center gap-1.5 flex-wrap">
-                                                <div><b class="text-slate-700">📍 GPS Fechamento:</b> <span class="font-mono text-[9.5px] text-slate-600">${s.coordenada_fim}</span></div>
+                                                <div><b class="text-on-surface-variant">📍 GPS Fechamento:</b> <span class="font-mono text-[9.5px] text-on-surface-variant">${s.coordenada_fim}</span></div>
                                                 ${(s.precisao_gps_fim !== null && s.precisao_gps_fim !== undefined) ? `
-                                                    <span class="inline-flex items-center text-[9px] font-bold px-1 py-0.2 rounded-full ${s.precisao_gps_fim <= 20 ? 'bg-emerald-100 text-emerald-800' : (s.precisao_gps_fim <= 50 ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800')}" title="Precisão do GPS">±${Math.round(s.precisao_gps_fim)}m</span>
+                                                    <span class="inline-flex items-center text-[9px] font-bold px-1 py-0.2 rounded-full ${s.precisao_gps_fim <= 20 ? 'bg-emerald-100 text-emerald-800' : (s.precisao_gps_fim <= 50 ? 'bg-secondary-fixed text-on-secondary-fixed-variant' : 'bg-amber-100 text-amber-800')}" title="Precisão do GPS">±${Math.round(s.precisao_gps_fim)}m</span>
                                                 ` : ''}
                                                 ${renderDistBadge(distFim, 'fechamento')}
                                             </div>
@@ -5857,27 +6239,27 @@ class OSController {
                                 `;
                             })() : ''}
                             ${(s.materiais && s.materiais.length > 0) ? `
-                            <div class="pt-1.5 border-t border-slate-100/80 text-[10px]">
-                                <b class="text-slate-600 flex items-center gap-1 font-semibold mb-1">
-                                    <span class="material-symbols-outlined text-[13px] text-slate-500">inventory_2</span>
+                            <div class="pt-1.5 border-t border-outline-variant/30 text-[10px]">
+                                <b class="text-on-surface-variant flex items-center gap-1 font-semibold mb-1">
+                                    <span class="material-symbols-outlined text-[13px] text-on-surface-variant">inventory_2</span>
                                     Materiais da Sessão:
                                 </b>
                                 <div class="flex flex-wrap gap-1">
-                                    ${(window.ChamadoModel ? window.ChamadoModel.parseMaterialsList(s.materiais) : (Array.isArray(s.materiais) ? s.materiais : [s.materiais])).map(mat => `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[9.5px] font-medium">${mat}</span>`).join('')}
+                                    ${(window.ChamadoModel ? window.ChamadoModel.parseMaterialsList(s.materiais) : (Array.isArray(s.materiais) ? s.materiais : [s.materiais])).map(mat => `<span class="px-1.5 py-0.5 rounded-md bg-secondary-fixed/50 text-on-secondary-fixed-variant border border-secondary/30 text-[9.5px] font-medium">${mat}</span>`).join('')}
                                 </div>
                             </div>
                             ` : ''}
                         </div>
 
                         ${(fotoEnt || fotoSai || (s.fotos_andamento && s.fotos_andamento.length > 0)) ? `
-                        <div class="pt-1.5 border-t border-slate-100 space-y-1.5">
+                        <div class="pt-1.5 border-t border-outline-variant/40 space-y-1.5">
                             ${fotoEnt ? `
-                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fEntIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fEntIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, 0, '${tituloSessaoModal}')`}">
-                                <div class="w-10 h-8 rounded-md overflow-hidden border border-slate-200 bg-slate-900 flex-shrink-0 relative">
+                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-surface-container-low/80 transition-colors" onclick="${fEntIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fEntIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, 0, '${tituloSessaoModal}')`}">
+                                <div class="w-10 h-8 rounded-md overflow-hidden border border-outline-variant bg-primary-container flex-shrink-0 relative">
                                     <img src="${fotoEnt}" alt="Foto Entrada Sessão #${s.numero}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                                 </div>
                                 <div class="flex flex-col">
-                                    <span class="text-[10.5px] font-semibold text-blue-700 group-hover:underline flex items-center gap-0.5">
+                                    <span class="text-[10.5px] font-semibold text-secondary group-hover:underline flex items-center gap-0.5">
                                         📷 Foto de Entrada
                                     </span>
                                 </div>
@@ -5888,12 +6270,12 @@ class OSController {
                                 const fAndIdx = item.fotosEvidencias ? item.fotosEvidencias.findIndex(f => f.url === fAnd) : -1;
                                 const sessaoAndIdx = fotosSessao.findIndex(f => f.url === fAnd);
                                 return `
-                                <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fAndIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fAndIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, ${sessaoAndIdx >= 0 ? sessaoAndIdx : 0}, '${tituloSessaoModal}')`}">
-                                    <div class="w-10 h-8 rounded-md overflow-hidden border border-slate-200 bg-slate-900 flex-shrink-0 relative">
+                                <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-surface-container-low/80 transition-colors" onclick="${fAndIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fAndIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, ${sessaoAndIdx >= 0 ? sessaoAndIdx : 0}, '${tituloSessaoModal}')`}">
+                                    <div class="w-10 h-8 rounded-md overflow-hidden border border-outline-variant bg-primary-container flex-shrink-0 relative">
                                         <img src="${fAnd}" alt="Foto Andamento #${faIdx + 1} Sessão #${s.numero}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                                     </div>
                                     <div class="flex flex-col">
-                                        <span class="text-[10.5px] font-semibold text-blue-700 group-hover:underline flex items-center gap-0.5">
+                                        <span class="text-[10.5px] font-semibold text-secondary group-hover:underline flex items-center gap-0.5">
                                             📷 Foto do Andamento #${faIdx + 1}
                                         </span>
                                     </div>
@@ -5902,12 +6284,12 @@ class OSController {
                             }).join('') : ''}
 
                             ${fotoSai ? `
-                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-slate-100/80 transition-colors" onclick="${fSaiIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fSaiIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, ${Math.max(0, fotosSessao.length - 1)}, '${tituloSessaoModal}')`}">
-                                <div class="w-10 h-8 rounded-md overflow-hidden border border-slate-200 bg-slate-900 flex-shrink-0 relative">
+                            <div class="flex items-center gap-2 cursor-pointer group p-1 rounded-lg hover:bg-surface-container-low/80 transition-colors" onclick="${fSaiIdx >= 0 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fSaiIdx})` : `window.abrirGaleriaFotosModal(${sessaoFotosPayload}, ${Math.max(0, fotosSessao.length - 1)}, '${tituloSessaoModal}')`}">
+                                <div class="w-10 h-8 rounded-md overflow-hidden border border-outline-variant bg-primary-container flex-shrink-0 relative">
                                     <img src="${fotoSai}" alt="Foto Encerramento Sessão #${s.numero}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                                 </div>
                                 <div class="flex flex-col">
-                                    <span class="text-[10.5px] font-semibold text-blue-700 group-hover:underline flex items-center gap-0.5">
+                                    <span class="text-[10.5px] font-semibold text-secondary group-hover:underline flex items-center gap-0.5">
                                         📷 Foto de Saída
                                     </span>
                                 </div>
@@ -5966,7 +6348,7 @@ class OSController {
                         const matsParsed = window.ChamadoModel ? window.ChamadoModel.parseMaterialsList(f.materiais) : [];
                         const fotosParsed = window.ChamadoModel ? window.ChamadoModel.parseClosurePhotos(f) : [];
 
-                        const borderCard = isDesconsiderado ? 'border-dashed border-rose-300 bg-rose-50/20 opacity-85' : 'border-amber-200/90 bg-white';
+                        const borderCard = isDesconsiderado ? 'border-dashed border-rose-300 bg-rose-50/20 opacity-85' : 'border-amber-200/90 bg-surface-container-lowest';
                         const badgeStatus = isDesconsiderado
                             ? '<span class="text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded border border-rose-200">DESCONSIDERADO</span>'
                             : '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">ATIVO</span>';
@@ -5974,22 +6356,22 @@ class OSController {
                         return `
                         <div class="p-3 rounded-xl ${borderCard} shadow-2xs space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-1.5 font-bold text-amber-950 border-b ${isDesconsiderado ? 'border-rose-100' : 'border-amber-100'} pb-1.5">
-                                <span class="flex items-center gap-1.5 text-[12.5px] ${isDesconsiderado ? 'line-through text-slate-500' : ''}">
+                                <span class="flex items-center gap-1.5 text-[12.5px] ${isDesconsiderado ? 'line-through text-on-surface-variant' : ''}">
                                     <span class="material-symbols-outlined text-[16px] ${isDesconsiderado ? 'text-rose-500' : 'text-amber-600'}">${isDesconsiderado ? 'block' : 'task_alt'}</span>
                                     <span>Fechamento #${numFech}</span>
                                 </span>
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[10.5px] font-medium text-slate-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+                                    <span class="text-[10.5px] font-medium text-on-surface-variant bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
                                         📅 ${dataStr} • 👤 ${f.operador || 'Técnico Responsável'}
                                     </span>
                                     ${badgeStatus}
                                     ${(f.id && !item.travadaPagamento) ? (isDesconsiderado ? (isAdminUser ? `
-                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar este fechamento para cálculos de medição">
+                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar este fechamento para cálculos de medição">
                                              <span class="material-symbols-outlined text-[12px]">undo</span>
                                              <span>Reconsiderar</span>
                                          </button>
                                         ` : '') : ((isAdminUser || isManutentorUser) ? `
-                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar este fechamento dos cálculos de medição">
+                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar este fechamento dos cálculos de medição">
                                              <span class="material-symbols-outlined text-[12px]">block</span>
                                              <span>Desconsiderar</span>
                                         </button>
@@ -6015,7 +6397,7 @@ class OSController {
                             ` : ''}
 
                             ${(f.relatorioTecnico || f.relatorio_tecnico || f.observacoes) ? `
-                            <div class="text-[11px] text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-200/60 italic leading-relaxed">
+                            <div class="text-[11px] text-on-surface-variant bg-surface-container-low p-2 rounded-lg border border-outline-variant/50 italic leading-relaxed">
                                 "${f.relatorioTecnico || f.relatorio_tecnico || f.observacoes}"
                             </div>` : ''}
 
@@ -6027,21 +6409,21 @@ class OSController {
                                 ${matsParsed.length > 0 ? `
                                     <div class="flex flex-wrap gap-1.5 pt-1">
                                         ${matsParsed.map(mat => `
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-amber-950 border border-amber-200 shadow-2xs">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-amber-950 border border-amber-200 shadow-2xs">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-600 flex-shrink-0"></span>
                                                 <span>${mat}</span>
                                             </span>
                                         `).join('')}
                                     </div>
                                 ` : `
-                                    <div class="text-[11px] text-slate-500 italic pt-0.5">Nenhum material cadastrado para este fechamento.</div>
+                                    <div class="text-[11px] text-on-surface-variant italic pt-0.5">Nenhum material cadastrado para este fechamento.</div>
                                 `}
                             </div>
 
-                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/60 space-y-1 text-xs">
-                                <div class="font-bold text-slate-700 text-[11px] flex items-center justify-between">
+                            <div class="p-2 rounded-lg bg-surface-container-low border border-outline-variant/50 space-y-1 text-xs">
+                                <div class="font-bold text-on-surface-variant text-[11px] flex items-center justify-between">
                                     <span class="flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-[14px] text-slate-600">photo_camera</span>
+                                        <span class="material-symbols-outlined text-[14px] text-on-surface-variant">photo_camera</span>
                                         <span>Fotos & Evidências (${fotosParsed.length}):</span>
                                     </span>
                                 </div>
@@ -6053,7 +6435,7 @@ class OSController {
                                                 ? `window.abrirGaleriaFotosModal('${item.protocolo}', ${fIdx})`
                                                 : `window.abrirGaleriaFotosModal ? window.abrirGaleriaFotosModal([{url:'${fotoObj.url}', titulo:'${fotoObj.titulo}'}], 0) : window.open('${fotoObj.url}', '_blank')`;
                                             return `
-                                            <div class="relative group rounded-lg overflow-hidden border border-slate-200 cursor-pointer shadow-2xs hover:shadow-md transition-all aspect-video bg-slate-900" onclick="${clickAction}">
+                                            <div class="relative group rounded-lg overflow-hidden border border-outline-variant cursor-pointer shadow-2xs hover:shadow-md transition-all aspect-video bg-primary-container" onclick="${clickAction}">
                                                 <img src="${fotoObj.url}" alt="${fotoObj.titulo}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
                                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-1.5">
                                                     <span class="text-[9.5px] font-semibold text-white truncate drop-shadow">${fotoObj.titulo}</span>
@@ -6066,7 +6448,7 @@ class OSController {
                                         }).join('')}
                                     </div>
                                 ` : `
-                                    <div class="text-[11px] text-slate-500 italic pt-0.5">Nenhuma foto anexada a este fechamento.</div>
+                                    <div class="text-[11px] text-on-surface-variant italic pt-0.5">Nenhuma foto anexada a este fechamento.</div>
                                 `}
                             </div>
                         </div>
@@ -6127,26 +6509,26 @@ class OSController {
                         const isAnistiada = Boolean(inf.anistiado);
                         const perc = Number(inf.percentualGlosa) || 0;
                         const badgePerc = isAnistiada 
-                            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700 line-through">-${perc}% (Anistiada)</span>`
+                            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-high text-on-surface-variant line-through">-${perc}% (Anistiada)</span>`
                             : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">-${perc}% TR</span>`;
 
                         return `
-                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-slate-200 opacity-75' : 'border-amber-200 shadow-2xs'} space-y-1.5 text-xs">
+                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-outline-variant opacity-75' : 'border-amber-200 shadow-2xs'} space-y-1.5 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
-                                    <span class="font-bold text-slate-800 text-[11.5px]">${inf.nome || 'Regra TR'}</span>
-                                    <span class="text-[9.5px] px-1.5 py-0.2 rounded font-extrabold uppercase tracking-wide bg-blue-100 text-blue-800 border border-blue-200">Automática TR</span>
-                                    ${inf.artigoTR ? `<span class="text-[10px] text-slate-500 font-medium">(${inf.artigoTR})</span>` : ''}
+                                    <span class="font-bold text-on-surface text-[11.5px]">${inf.nome || 'Regra TR'}</span>
+                                    <span class="text-[9.5px] px-1.5 py-0.2 rounded font-extrabold uppercase tracking-wide bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30">Automática TR</span>
+                                    ${inf.artigoTR ? `<span class="text-[10px] text-on-surface-variant font-medium">(${inf.artigoTR})</span>` : ''}
                                 </div>
                                 <div>${badgePerc}</div>
                             </div>
 
-                            <div class="text-[11px] text-slate-600 leading-relaxed bg-slate-50/60 p-2 rounded-lg border border-slate-100">
+                            <div class="text-[11px] text-on-surface-variant leading-relaxed bg-surface-container-low/60 p-2 rounded-lg border border-outline-variant/40">
                                 <div><b>Detalhamento:</b> ${inf.detalhe || 'Infração identificada pelas regras do contrato.'}</div>
                                 ${isAnistiada && inf.justificativa ? `<div class="text-emerald-800 mt-1"><b>Justificativa da Anistia:</b> ${inf.justificativa}</div>` : ''}
                             </div>
 
-                            <div class="flex items-center justify-between pt-1 text-[10px] text-slate-500 border-t border-slate-100">
+                            <div class="flex items-center justify-between pt-1 text-[10px] text-on-surface-variant border-t border-outline-variant/40">
                                 <span>⚙️ <b>Avaliado automaticamente pelo sistema com base no TR</b></span>
                                 ${(isAdminUser && !item.travadaPagamento) ? `
                                 <div class="flex items-center gap-1.5">
@@ -6175,28 +6557,28 @@ class OSController {
                         const isAnistiada = Boolean(g.anistiado);
                         const perc = Number(g.percentual) || 0;
                         const badgePerc = isAnistiada 
-                            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700 line-through">-${perc}% (Anistiada)</span>`
+                            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-high text-on-surface-variant line-through">-${perc}% (Anistiada)</span>`
                             : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">-${perc}% Glosa</span>`;
 
                         const dtStr = g.data_aplicacao ? new Date(g.data_aplicacao).toLocaleString('pt-BR') : '';
 
                         return `
-                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-slate-200 opacity-75' : 'border-rose-200 shadow-2xs'} space-y-1.5 text-xs">
+                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-outline-variant opacity-75' : 'border-rose-200 shadow-2xs'} space-y-1.5 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
-                                    <span class="font-bold text-slate-800 text-[11.5px]">${g.nome || g.regra || 'Glosa Administrativa'}</span>
+                                    <span class="font-bold text-on-surface text-[11.5px]">${g.nome || g.regra || 'Glosa Administrativa'}</span>
                                     <span class="text-[9.5px] px-1.5 py-0.2 rounded font-extrabold uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200">Manual</span>
-                                    ${g.artigoTR ? `<span class="text-[10px] text-slate-500 font-medium">(${g.artigoTR})</span>` : ''}
+                                    ${g.artigoTR ? `<span class="text-[10px] text-on-surface-variant font-medium">(${g.artigoTR})</span>` : ''}
                                 </div>
                                 <div>${badgePerc}</div>
                             </div>
 
-                            <div class="text-[11px] text-slate-600 leading-relaxed bg-slate-50/60 p-2 rounded-lg border border-slate-100">
+                            <div class="text-[11px] text-on-surface-variant leading-relaxed bg-surface-container-low/60 p-2 rounded-lg border border-outline-variant/40">
                                 <div><b>Motivo:</b> ${g.motivo || 'Motivo não informado.'}</div>
                                 ${isAnistiada && g.justificativa_anistia ? `<div class="text-emerald-800 mt-1"><b>Justificativa da Anistia:</b> ${g.justificativa_anistia}</div>` : ''}
                             </div>
 
-                            <div class="flex items-center justify-between pt-1 text-[10px] text-slate-500 border-t border-slate-100">
+                            <div class="flex items-center justify-between pt-1 text-[10px] text-on-surface-variant border-t border-outline-variant/40">
                                 <span>👤 <b>Aplicado por:</b> ${g.aplicado_por || 'Administrador'} ${dtStr ? `• ${dtStr}` : ''}</span>
                                 ${(isAdminUser && !item.travadaPagamento) ? `
                                 <div class="flex items-center gap-1.5">
@@ -6398,25 +6780,24 @@ class OSController {
         // Cria o elemento modal com z-index elevado
         modalEl = document.createElement('div');
         modalEl.id = 'modalEditarMateriaisAdmin';
-        modalEl.className = 'fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/75 backdrop-blur-xs transition-opacity animate-fade-in-up';
-        modalEl.style.zIndex = '999999';
+        modalEl.className = 'fixed inset-0 z-[70000] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-md transition-opacity';
 
         // Renderiza o corpo do modal
         const renderModalContent = () => {
             modalEl.innerHTML = `
-            <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="bg-surface-container-lowest border border-outline-variant text-on-surface rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh] animate-fade-in-up">
                 <!-- Header -->
-                <div class="px-5 py-4 border-b border-outline-variant/60 bg-slate-50 flex justify-between items-center flex-shrink-0">
+                <div class="px-5 py-4 border-b border-outline-variant/60 bg-surface-container-low flex justify-between items-center flex-shrink-0">
                     <div class="flex items-center gap-3">
-                        <div class="p-2 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                        <div class="p-2 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center">
                             <span class="material-symbols-outlined text-[22px]">inventory_2</span>
                         </div>
                         <div>
                             <h3 class="font-bold text-base text-on-surface">Editar Materiais da OS</h3>
-                            <p class="text-xs text-on-surface-variant font-medium">Protocolo: <span class="text-indigo-600 font-bold">#${item.protocolo || item.id}</span> ${isPracaOS ? '<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Praça Pública</span>' : ''}</p>
+                            <p class="text-xs text-on-surface-variant font-medium">Protocolo: <span class="text-secondary font-bold">#${item.protocolo || item.id}</span> ${isPracaOS ? '<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-container text-on-warning-container border border-warning/30">Praça Pública</span>' : ''}</p>
                         </div>
                     </div>
-                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer">
+                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="p-1.5 text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 rounded-lg transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-[20px]">close</span>
                     </button>
                 </div>
@@ -6424,14 +6805,14 @@ class OSController {
                 <!-- Body (Scrollable) -->
                 <div class="p-5 space-y-5 overflow-y-auto custom-scrollbar flex-1">
                     ${fechamentosState.map((fState, fIdx) => `
-                    <div class="bg-white border ${fState.desconsiderada ? 'border-dashed border-rose-300 bg-rose-50/20' : 'border-slate-200'} rounded-2xl p-4 space-y-3.5 shadow-2xs">
-                        <div class="flex items-center justify-between border-b ${fState.desconsiderada ? 'border-rose-100' : 'border-slate-100'} pb-2 flex-wrap gap-2">
-                            <div class="flex items-center gap-2 font-bold text-slate-800 text-xs sm:text-sm">
-                                <span class="material-symbols-outlined text-[18px] ${fState.desconsiderada ? 'text-rose-500' : 'text-amber-600'}">${fState.desconsiderada ? 'block' : 'task_alt'}</span>
+                    <div class="bg-surface-container-lowest border ${fState.desconsiderada ? 'border-dashed border-error/40 bg-error-container/20' : 'border-outline-variant'} rounded-2xl p-4 space-y-3.5 shadow-2xs">
+                        <div class="flex items-center justify-between border-b ${fState.desconsiderada ? 'border-error/25' : 'border-outline-variant/40'} pb-2 flex-wrap gap-2">
+                            <div class="flex items-center gap-2 font-bold text-on-surface text-xs sm:text-sm">
+                                <span class="material-symbols-outlined text-[18px] ${fState.desconsiderada ? 'text-error' : 'text-warning'}">${fState.desconsiderada ? 'block' : 'task_alt'}</span>
                                 <span>${fState.isSessao ? `Sessão de Trabalho #${fState.numero}` : (fechamentosList.length > 0 ? `Fechamento #${fState.numero}` : 'Materiais Utilizados da OS')}</span>
-                                ${fState.desconsiderada ? '<span class="text-[10px] px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200 font-bold">DESCONSIDERADA</span>' : ''}
+                                ${fState.desconsiderada ? '<span class="text-[10px] px-2 py-0.5 rounded-md bg-error-container text-on-error-container border border-error/25 font-bold">DESCONSIDERADA</span>' : ''}
                             </div>
-                            <span class="text-[10.5px] font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
+                            <span class="text-[10.5px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-0.5 rounded-full border border-outline-variant">
                                 👤 ${fState.operador} ${fState.dataStr ? `• 📅 ${fState.dataStr}` : ''}
                             </span>
                         </div>
@@ -6439,7 +6820,7 @@ class OSController {
                         <!-- Formulário de Adição com Autocompletar -->
                         <div class="flex flex-col sm:flex-row gap-2.5 items-end pt-1">
                             <div class="flex-1 w-full relative custom-combobox">
-                                <label for="inputMat_${fIdx}" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                                <label for="inputMat_${fIdx}" class="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1">
                                     Material do Catálogo Supabase
                                 </label>
                                 <input type="text" 
@@ -6449,41 +6830,41 @@ class OSController {
                                        oninput="window.filtrarMateriaisAdmin(${fIdx})"
                                        onclick="window.mostrarMateriaisAdmin(${fIdx})"
                                        onfocus="window.mostrarMateriaisAdmin(${fIdx})"
-                                       class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent rounded-lg px-3 py-2 text-xs font-medium text-slate-900 transition-all" />
+                                       class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-transparent rounded-lg px-3 py-2 text-xs font-medium text-on-surface transition-all" />
                                 
                                 <!-- Dropdown Autocompletar -->
-                                <div id="dropdownMat_${fIdx}" class="hidden max-h-48 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-2xl absolute z-50 left-0 right-0 top-full mt-1 border-t border-indigo-100 divide-y divide-slate-100"></div>
+                                <div id="dropdownMat_${fIdx}" class="hidden max-h-48 overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl absolute z-50 left-0 right-0 top-full mt-1 border-t border-secondary/20 divide-y divide-outline-variant/40"></div>
                             </div>
 
                             <div class="w-full sm:w-24">
-                                <label for="inputQtd_${fIdx}" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Qtd</label>
+                                <label for="inputQtd_${fIdx}" class="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1">Qtd</label>
                                 <input type="number" 
                                        id="inputQtd_${fIdx}" 
                                        min="0.1" 
                                        step="0.1" 
                                        value="1" 
-                                       class="w-full bg-slate-50 border border-slate-300 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent rounded-lg px-3 py-2 text-xs font-bold text-slate-900 transition-all text-center" />
+                                       class="w-full bg-surface-container-low border border-outline-variant focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary focus:border-transparent rounded-lg px-3 py-2 text-xs font-bold text-on-surface transition-all text-center" />
                             </div>
 
                             <button type="button" 
                                     onclick="window.adicionarMaterialModalAdmin(${fIdx})" 
-                                    class="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs rounded-lg shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                    class="w-full sm:w-auto px-4 py-2 bg-success hover:opacity-90 active:scale-95 text-on-success font-bold text-xs rounded-lg shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">add</span>
                                 <span>Adicionar</span>
                             </button>
                         </div>
 
                         <!-- Tabela de Materiais Adicionados -->
-                        <div class="overflow-x-auto border border-slate-200 rounded-xl mt-2">
+                        <div class="overflow-x-auto border border-outline-variant rounded-xl mt-2">
                             <table class="w-full text-left text-xs">
-                                <thead class="bg-slate-100 text-slate-600 font-semibold uppercase border-b border-slate-200">
+                                <thead class="bg-surface-container-low text-on-surface-variant font-semibold uppercase border-b border-outline-variant">
                                     <tr>
                                         <th class="py-2 px-3 w-16 text-center">Qtd</th>
                                         <th class="py-2 px-3">Material / Item</th>
                                         <th class="py-2 px-3 w-16 text-center">Ação</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 bg-white">
+                                <tbody class="divide-y divide-outline-variant/40 bg-surface-container-lowest">
                                     ${fState.materiais.length > 0 ? fState.materiais.map((matItem, mIdx) => {
                                         let displayQtd = '1';
                                         let displayNome = '';
@@ -6502,15 +6883,15 @@ class OSController {
                                         }
 
                                         return `
-                                        <tr class="hover:bg-slate-50/80 transition-colors">
-                                            <td class="py-2 px-3 font-bold text-slate-800 text-center">
-                                                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold inline-block">${displayQtd}</span>
+                                        <tr class="hover:bg-surface-container-low/80 transition-colors">
+                                            <td class="py-2 px-3 font-bold text-on-surface text-center">
+                                                <span class="px-2 py-0.5 rounded-md bg-secondary-fixed/50 text-on-secondary-fixed-variant border border-secondary/30 text-[11px] font-bold inline-block">${displayQtd}</span>
                                             </td>
-                                            <td class="py-2 px-3 font-medium text-slate-800 text-[11.5px]">${displayNome}</td>
+                                            <td class="py-2 px-3 font-medium text-on-surface text-[11.5px]">${displayNome}</td>
                                             <td class="py-2 px-3 text-center">
                                                 <button type="button" 
                                                         onclick="window.removerMaterialModalAdmin(${fIdx}, ${mIdx})" 
-                                                        class="p-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer" 
+                                                        class="p-1 text-error hover:text-on-error-container hover:bg-error-container/50 rounded-lg transition-colors cursor-pointer" 
                                                         title="Remover Material">
                                                     <span class="material-symbols-outlined text-[18px]">delete</span>
                                                 </button>
@@ -6519,7 +6900,7 @@ class OSController {
                                         `;
                                     }).join('') : `
                                         <tr>
-                                            <td colspan="3" class="py-4 px-4 text-center text-slate-400 font-medium italic text-[11px]">
+                                            <td colspan="3" class="py-4 px-4 text-center text-on-surface-variant/70 font-medium italic text-[11px]">
                                                 ${fState.isSessao ? 'Nenhum material cadastrado para esta sessão.' : 'Nenhum material cadastrado para este fechamento.'}
                                             </td>
                                         </tr>
@@ -6533,11 +6914,11 @@ class OSController {
                 </div>
 
                 <!-- Footer -->
-                <div class="px-5 py-3.5 border-t border-outline-variant/60 bg-slate-50 flex justify-end items-center gap-3 flex-shrink-0">
-                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer">
+                <div class="px-5 py-3.5 border-t border-outline-variant/60 bg-surface-container-low flex justify-end items-center gap-3 flex-shrink-0">
+                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="px-4 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 rounded-xl transition-colors cursor-pointer">
                         Cancelar
                     </button>
-                    <button type="button" id="btnSalvarMateriaisAdmin" onclick="window.salvarMateriaisAdmin('${item.protocolo || item.id}')" class="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all rounded-xl shadow-md cursor-pointer flex items-center gap-1.5">
+                    <button type="button" id="btnSalvarMateriaisAdmin" onclick="window.salvarMateriaisAdmin('${item.protocolo || item.id}')" class="px-5 py-2 text-xs font-bold text-on-secondary bg-secondary hover:bg-secondary-container active:scale-95 transition-all rounded-xl shadow-md cursor-pointer flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px]">save</span>
                         <span>Salvar Materiais</span>
                     </button>
@@ -6558,8 +6939,8 @@ class OSController {
             const drop = document.getElementById(`dropdownMat_${fIdx}`);
             if (!inp || !drop) return;
 
-            inp.classList.remove('border-red-500', 'bg-red-50', 'text-red-900', 'ring-2', 'ring-red-500');
-            inp.classList.add('border-slate-300', 'bg-slate-50');
+            inp.classList.remove('border-error', 'bg-error-container/50', 'text-on-error-container', 'ring-2', 'ring-error');
+            inp.classList.add('border-outline-variant', 'bg-surface-container-low');
 
             const val = (forcedVal !== undefined ? forcedVal : inp.value).trim().toLowerCase();
             const catalog = window.opcoesMateriaisContrato || [];
@@ -6569,7 +6950,7 @@ class OSController {
                 : catalog;
 
             if (filtered.length === 0) {
-                drop.innerHTML = `<div class="p-3 text-xs text-rose-600 font-semibold italic text-center">Nenhum material correspondente no catálogo.</div>`;
+                drop.innerHTML = `<div class="p-3 text-xs text-error font-semibold italic text-center">Nenhum material correspondente no catálogo.</div>`;
                 drop.style.display = 'block';
                 return;
             }
@@ -6580,17 +6961,17 @@ class OSController {
                 let unidadeHTML = "";
                 let baseStr = mat;
                 if (matchUnidade) {
-                    unidadeHTML = ` <b class="font-bold text-blue-600">(${matchUnidade[1]})</b>`;
+                    unidadeHTML = ` <b class="font-bold text-secondary">(${matchUnidade[1]})</b>`;
                     baseStr = mat.replace(/\s*\(([^)]+)\)$/, '');
                 }
                 const partes = baseStr.split(" - ");
                 if (partes.length >= 2) {
-                    htmlContent = `<b class="font-bold text-slate-900">${partes[0].trim()}</b> - ${partes.slice(1).join(" - ").trim()}${unidadeHTML}`;
+                    htmlContent = `<b class="font-bold text-on-surface">${partes[0].trim()}</b> - ${partes.slice(1).join(" - ").trim()}${unidadeHTML}`;
                 } else {
                     htmlContent = baseStr + unidadeHTML;
                 }
 
-                return `<div class="px-3.5 py-2 text-xs text-slate-800 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer transition-colors" onclick="window.selecionarMaterialDropdownAdmin(${fIdx}, '${mat.replace(/'/g, "\\'")}')">${htmlContent}</div>`;
+                return `<div class="px-3.5 py-2 text-xs text-on-surface hover:bg-secondary-fixed/50 hover:text-secondary cursor-pointer transition-colors" onclick="window.selecionarMaterialDropdownAdmin(${fIdx}, '${mat.replace(/'/g, "\\'")}')">${htmlContent}</div>`;
             }).join('');
 
             drop.style.display = 'block';
@@ -6601,8 +6982,8 @@ class OSController {
             const drop = document.getElementById(`dropdownMat_${fIdx}`);
             if (inp) {
                 inp.value = matNome;
-                inp.classList.remove('border-red-500', 'bg-red-50', 'text-red-900', 'ring-2', 'ring-red-500');
-                inp.classList.add('border-slate-300', 'bg-slate-50');
+                inp.classList.remove('border-error', 'bg-error-container/50', 'text-on-error-container', 'ring-2', 'ring-error');
+                inp.classList.add('border-outline-variant', 'bg-surface-container-low');
             }
             if (drop) drop.style.display = 'none';
         };
@@ -6620,7 +7001,7 @@ class OSController {
             const qtd = inpQtd ? parseFloat(inpQtd.value) || 1 : 1;
 
             if (!rawVal) {
-                inpMat.classList.add('border-red-500', 'bg-red-50', 'text-red-900', 'ring-2', 'ring-red-500');
+                inpMat.classList.add('border-error', 'bg-error-container/50', 'text-on-error-container', 'ring-2', 'ring-error');
                 inpMat.focus();
                 window.mostrarMateriaisAdmin(fIdx);
                 return;
@@ -6631,7 +7012,7 @@ class OSController {
             const matchedCatalogItem = catalog.find(c => c.trim().toLowerCase() === rawVal.toLowerCase());
 
             if (!matchedCatalogItem) {
-                inpMat.classList.add('border-red-500', 'bg-red-50', 'text-red-900', 'ring-2', 'ring-red-500');
+                inpMat.classList.add('border-error', 'bg-error-container/50', 'text-on-error-container', 'ring-2', 'ring-error');
                 inpMat.focus();
                 window.mostrarMateriaisAdmin(fIdx);
                 return;
@@ -6819,7 +7200,7 @@ class OSController {
                 let auditoriaRevertida = false;
                 if (shouldReativarAuditoria) {
                     try {
-                        const targetId = (item && item.id) ? item.id : prot;
+                        const targetId = (item && item.protocolo) ? item.protocolo : ((item && item.id) ? item.id : prot);
                         if (this.service && typeof this.service.changeAuditoriaStatus === 'function') {
                             await this.service.changeAuditoriaStatus(targetId, 'Pendente');
                         }
@@ -6910,22 +7291,22 @@ class OSController {
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'modalAplicarGlosaAdmin';
-            modal.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm';
+            modal.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md';
             modal.innerHTML = `
                 <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden text-on-surface">
                     <div class="flex items-center justify-between px-5 py-4 border-b border-outline-variant bg-surface-container-low">
                         <div class="flex items-center gap-2">
-                            <span class="material-symbols-outlined text-rose-600 text-[22px]">gavel</span>
-                            <h3 class="font-bold text-sm text-slate-800" id="modalGlosaTitulo">Aplicar Glosa Contratual</h3>
+                            <span class="material-symbols-outlined text-error text-[22px]">gavel</span>
+                            <h3 class="font-bold text-sm text-on-surface" id="modalGlosaTitulo">Aplicar Glosa Contratual</h3>
                         </div>
-                        <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                        <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="text-on-surface-variant/70 hover:text-on-surface p-1 rounded-lg">
                             <span class="material-symbols-outlined text-xl">close</span>
                         </button>
                     </div>
                     <form id="formAplicarGlosaAdmin" class="p-5 space-y-4 text-xs" onsubmit="event.preventDefault(); window.osController.confirmarAplicacaoGlosa();">
                         <input type="hidden" id="glosa_form_protocolo" value="" />
                         <div>
-                            <label class="font-bold text-slate-700 block mb-1">Regra / Infração Contratual:</label>
+                            <label class="font-bold text-on-surface-variant block mb-1">Regra / Infração Contratual:</label>
                             <select id="glosa_form_regra" class="w-full text-xs border border-outline-variant rounded-lg p-2.5 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none" onchange="window.osController.onSelectRegraGlosa(this.value)">
                                 <option value="sem_plaqueta" data-art="Item 7.6.3" data-perc="20">Ausência / Ilegibilidade de Plaqueta (-20%) - Item 7.6.3</option>
                                 <option value="foto_inadequada" data-art="Item 8.3.1.1" data-perc="20">Foto sem Derredores / Detalhes Incompletos (-20%) - Item 8.3.1.1</option>
@@ -6937,26 +7318,26 @@ class OSController {
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="font-bold text-slate-700 block mb-1">Artigo / Referência TR:</label>
+                                <label class="font-bold text-on-surface-variant block mb-1">Artigo / Referência TR:</label>
                                 <input type="text" id="glosa_form_artigo" value="Item 7.6.3" class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest" required />
                             </div>
                             <div>
-                                <label class="font-bold text-slate-700 block mb-1">% Glosa (Desconto):</label>
+                                <label class="font-bold text-on-surface-variant block mb-1">% Glosa (Desconto):</label>
                                 <div class="flex items-center gap-1">
                                     <input type="number" step="0.5" min="1" max="100" id="glosa_form_perc" value="20" class="w-full text-xs font-bold border border-outline-variant rounded-lg p-2 bg-surface-container-lowest" required />
-                                    <span class="font-bold text-slate-500">%</span>
+                                    <span class="font-bold text-on-surface-variant">%</span>
                                 </div>
                             </div>
                         </div>
                         <div>
-                            <label class="font-bold text-slate-700 block mb-1">Motivo / Descrição da Não Conformidade:</label>
+                            <label class="font-bold text-on-surface-variant block mb-1">Motivo / Descrição da Não Conformidade:</label>
                             <textarea id="glosa_form_motivo" rows="3" class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none" placeholder="Informe detalhadamente o motivo da penalidade ou evidência encontrada..." required></textarea>
                         </div>
-                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                            <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/40">
+                            <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high transition-colors">
                                 Cancelar
                             </button>
-                            <button type="submit" id="btnConfirmarGlosaAdmin" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-2xs transition-colors flex items-center gap-1.5">
+                            <button type="submit" id="btnConfirmarGlosaAdmin" class="px-4 py-2 rounded-xl text-xs font-bold text-on-error bg-error hover:opacity-90 shadow-2xs transition-colors flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-[16px]">gavel</span>
                                 <span>Salvar e Aplicar Glosa</span>
                             </button>
@@ -7086,7 +7467,7 @@ class OSController {
 
             this.exibirModalSucessoHTML(
                 'Glosa Aplicada com Sucesso',
-                `A glosa de <strong class="text-rose-700 font-bold">-${perc}%</strong> foi aplicada e registrada com sucesso ao protocolo <strong class="text-slate-900 font-bold">#${prot}</strong>.`
+                `A glosa de <strong class="text-rose-700 font-bold">-${perc}%</strong> foi aplicada e registrada com sucesso ao protocolo <strong class="text-on-surface font-bold">#${prot}</strong>.`
             );
         } catch (err) {
             console.error('❌ Erro ao salvar glosa:', err);
@@ -7183,7 +7564,7 @@ class OSController {
             window.showConfirmModal({
                 title: anistiar ? 'Anistiar / Relevar Glosa' : 'Reativar Glosa',
                 message: anistiar 
-                    ? `Deseja anistiar a glosa <strong class="text-slate-900">${glosa.nome || 'selecionada'} (-${glosa.percentual || 0}%)</strong> do protocolo <strong>#${prot}</strong>?`
+                    ? `Deseja anistiar a glosa <strong class="text-on-surface">${glosa.nome || 'selecionada'} (-${glosa.percentual || 0}%)</strong> do protocolo <strong>#${prot}</strong>?`
                     : `Deseja reativar o desconto de <strong class="text-rose-700">-${glosa.percentual || 0}%</strong> desta glosa?`,
                 icon: anistiar ? 'verified' : 'gavel',
                 iconBgClass: anistiar ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700',
@@ -7292,7 +7673,7 @@ class OSController {
             window.showConfirmModal({
                 title: anistiar ? 'Anistiar Glosa Automática do TR' : 'Reativar Glosa do TR',
                 message: anistiar 
-                    ? `Deseja anistiar a infração do TR <strong class="text-slate-900">${nomeRegra} (-${perc}%)</strong> para o protocolo <strong>#${prot}</strong>?`
+                    ? `Deseja anistiar a infração do TR <strong class="text-on-surface">${nomeRegra} (-${perc}%)</strong> para o protocolo <strong>#${prot}</strong>?`
                     : `Deseja reativar a penalidade de <strong class="text-amber-700">-${perc}%</strong> desta infração do TR?`,
                 icon: anistiar ? 'verified' : 'gavel',
                 iconBgClass: anistiar ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700',
@@ -7491,19 +7872,18 @@ class OSController {
         if (m) m.remove();
         m = document.createElement('div');
         m.id = 'modalSucessoPainelHTML';
-        m.className = 'fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-xs transition-opacity animate-fade-in-up';
-        m.style.zIndex = '999999';
+        m.className = 'fixed inset-0 z-[70000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity';
         m.innerHTML = `
-            <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4 text-center">
-                <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto flex-shrink-0">
+            <div class="bg-surface-container-lowest border border-outline-variant text-on-surface rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4 text-center animate-fade-in-up">
+                <div class="w-12 h-12 rounded-full bg-success-container text-on-success-container flex items-center justify-center mx-auto flex-shrink-0">
                     <span class="material-symbols-outlined text-[28px]">check_circle</span>
                 </div>
                 <div class="space-y-1">
-                    <h3 class="font-bold text-base text-slate-900">${titulo}</h3>
-                    <p class="text-xs font-medium text-slate-600 leading-relaxed">${mensagem}</p>
+                    <h3 class="font-bold text-base text-on-surface">${titulo}</h3>
+                    <p class="text-xs font-medium text-on-surface-variant leading-relaxed">${mensagem}</p>
                 </div>
                 <div class="pt-2">
-                    <button type="button" onclick="document.getElementById('modalSucessoPainelHTML').remove()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer">
+                    <button type="button" onclick="document.getElementById('modalSucessoPainelHTML').remove()" class="w-full py-2 bg-success hover:opacity-90 active:scale-95 text-on-success text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer">
                         Entendido
                     </button>
                 </div>
@@ -7532,19 +7912,18 @@ class OSController {
         if (m) m.remove();
         m = document.createElement('div');
         m.id = 'modalErroPainelHTML';
-        m.className = 'fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-xs transition-opacity animate-fade-in-up';
-        m.style.zIndex = '999999';
+        m.className = 'fixed inset-0 z-[70000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity';
         m.innerHTML = `
-            <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4 text-center">
-                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto flex-shrink-0">
+            <div class="bg-surface-container-lowest border border-outline-variant text-on-surface rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4 text-center animate-fade-in-up">
+                <div class="w-12 h-12 rounded-full bg-error-container text-on-error-container flex items-center justify-center mx-auto flex-shrink-0">
                     <span class="material-symbols-outlined text-[28px]">error</span>
                 </div>
                 <div class="space-y-1">
-                    <h3 class="font-bold text-base text-slate-900">${titulo}</h3>
-                    <p class="text-xs font-medium text-slate-600 leading-relaxed">${mensagem}</p>
+                    <h3 class="font-bold text-base text-on-surface">${titulo}</h3>
+                    <p class="text-xs font-medium text-on-surface-variant leading-relaxed">${mensagem}</p>
                 </div>
                 <div class="pt-2">
-                    <button type="button" onclick="document.getElementById('modalErroPainelHTML').remove()" class="w-full py-2 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer">
+                    <button type="button" onclick="document.getElementById('modalErroPainelHTML').remove()" class="w-full py-2 bg-error hover:opacity-90 active:scale-95 text-on-error text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer">
                         Fechar
                     </button>
                 </div>
@@ -7590,22 +7969,21 @@ class OSController {
 
         const modalEl = document.createElement('div');
         modalEl.id = 'modalAdicionarObservacaoOS';
-        modalEl.className = 'fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs transition-opacity animate-fade-in-up';
-        modalEl.style.zIndex = '999999';
+        modalEl.className = 'fixed inset-0 z-[70000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity';
 
         const endTexto = item ? (item.endereco || 'Endereço da OS') : '';
 
         modalEl.innerHTML = `
-            <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col text-on-surface">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col text-on-surface animate-fade-in-up">
                 <!-- Header -->
                 <div class="px-5 py-4 border-b border-outline-variant/60 bg-surface-container-low flex justify-between items-center">
                     <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0">
+                        <div class="w-9 h-9 rounded-xl bg-warning-container text-on-warning-container flex items-center justify-center flex-shrink-0">
                             <span class="material-symbols-outlined text-[20px]">add_comment</span>
                         </div>
                         <div>
                             <h3 class="font-bold text-sm text-on-surface">Nova Observação / Apontamento</h3>
-                            <p class="text-[11px] text-on-surface-variant font-medium">Protocolo: <span class="font-mono font-bold text-amber-700">#${protocol}</span> ${endTexto ? `• ${endTexto}` : ''}</p>
+                            <p class="text-[11px] text-on-surface-variant font-medium">Protocolo: <span class="font-mono font-bold text-warning">#${protocol}</span> ${endTexto ? `• ${endTexto}` : ''}</p>
                         </div>
                     </div>
                     <button type="button" onclick="document.getElementById('modalAdicionarObservacaoOS').remove()" class="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
@@ -7617,10 +7995,10 @@ class OSController {
                 <div class="p-5 space-y-3.5">
                     <div>
                         <label class="block text-xs font-bold text-secondary mb-1.5 flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-[15px] text-amber-600">edit_note</span>
+                            <span class="material-symbols-outlined text-[15px] text-warning">edit_note</span>
                             <span>Descrição da Observação:</span>
                         </label>
-                        <textarea id="txtNovaObservacaoOS" rows="4" placeholder="Digite as informações, anotações técnicas, histórico ou parecer sobre esta OS..." class="w-full text-xs p-3 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface focus:outline-hidden focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all resize-y placeholder:text-on-surface-variant/50"></textarea>
+                        <textarea id="txtNovaObservacaoOS" rows="4" placeholder="Digite as informações, anotações técnicas, histórico ou parecer sobre esta OS..." class="w-full text-xs p-3 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface focus:outline-hidden focus:ring-2 focus:ring-warning focus:border-warning transition-all resize-y placeholder:text-on-surface-variant/50"></textarea>
                         <p class="text-[10.5px] text-on-surface-variant mt-1.5 flex items-center gap-1">
                             <span class="material-symbols-outlined text-[13px] text-secondary">info</span>
                             <span>Esta observação será registrada permanentemente no histórico cronológico do protocolo.</span>
@@ -7633,7 +8011,7 @@ class OSController {
                     <button type="button" onclick="document.getElementById('modalAdicionarObservacaoOS').remove()" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
                         Cancelar
                     </button>
-                    <button type="button" id="btnSalvarObservacaoOS" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 active:scale-95 text-white transition-all shadow-xs cursor-pointer">
+                    <button type="button" id="btnSalvarObservacaoOS" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-warning hover:opacity-90 active:scale-95 text-on-warning transition-all shadow-xs cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">save</span>
                         <span>Salvar Observação</span>
                     </button>
@@ -7682,7 +8060,7 @@ class OSController {
 
                     // Toast de confirmação
                     const toast = document.createElement('div');
-                    toast.className = 'fixed bottom-5 right-5 z-[999999] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 border border-slate-700 animate-fade-in-up';
+                    toast.className = 'fixed bottom-5 right-5 z-[999999] px-4 py-2.5 rounded-xl bg-primary-container text-on-primary text-xs font-semibold shadow-2xl flex items-center gap-2 border border-outline/40 animate-fade-in-up';
                     toast.innerHTML = `<span class="material-symbols-outlined text-[18px] text-emerald-400">check_circle</span><span>Observação adicionada com sucesso!</span>`;
                     document.body.appendChild(toast);
                     setTimeout(() => toast.remove(), 3500);
@@ -8074,8 +8452,8 @@ window.reabrirOSAdmin = async function(osId) {
             title: actionTitle,
             message: `Deseja realmente reabrir a Ordem de Serviço <strong class="text-on-surface font-bold">#${protocol}</strong>?<br>Seu status voltará para <strong class="text-emerald-700 font-bold">Em aberto</strong>.`,
             icon: 'undo',
-            iconBgClass: 'bg-blue-100 text-blue-700',
-            confirmBtnClass: 'bg-blue-600 hover:bg-blue-700 text-white',
+            iconBgClass: 'bg-secondary-fixed text-secondary',
+            confirmBtnClass: 'bg-secondary hover:bg-secondary-container text-on-secondary',
             confirmText: 'Reabrir OS',
             showJustification: true,
             requireJustification: true,
@@ -8415,7 +8793,7 @@ window.alternarDesconsiderarSessao = async function(osId, numeroSessao, desconsi
                 window.osController.showSuccessToast(msgSucesso);
             } else {
                 const toast = document.createElement('div');
-                toast.className = 'fixed bottom-5 right-5 z-[99999] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 border border-slate-700 animate-bounce';
+                toast.className = 'fixed bottom-5 right-5 z-[99999] px-4 py-2.5 rounded-xl bg-primary-container text-on-primary text-xs font-semibold shadow-2xl flex items-center gap-2 border border-outline/40 animate-bounce';
                 toast.innerHTML = `<span class="material-symbols-outlined text-[18px] text-emerald-400">check_circle</span><span>${msgSucesso}</span>`;
                 document.body.appendChild(toast);
                 setTimeout(() => toast.remove(), 3000);
@@ -8586,7 +8964,7 @@ window.alternarDesconsiderarFechamento = async function(fechamentoId, osId, nume
                 window.osController.showSuccessToast(msgSucesso);
             } else {
                 const toast = document.createElement('div');
-                toast.className = 'fixed bottom-5 right-5 z-[99999] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 border border-slate-700 animate-bounce';
+                toast.className = 'fixed bottom-5 right-5 z-[99999] px-4 py-2.5 rounded-xl bg-primary-container text-on-primary text-xs font-semibold shadow-2xl flex items-center gap-2 border border-outline/40 animate-bounce';
                 toast.innerHTML = `<span class="material-symbols-outlined text-[18px] text-emerald-400">check_circle</span><span>${msgSucesso}</span>`;
                 document.body.appendChild(toast);
                 setTimeout(() => toast.remove(), 3000);

@@ -24,10 +24,11 @@ O Sistema OS adota defesa em profundidade no PostgreSQL/Supabase:
 
 ### 2º Mandamento: Nunca criar políticas `TO public` nem `USING (true)` / `WITH CHECK (true)` permissivas
 - **Proibido:** `CREATE POLICY ... ON ... TO public ...` ou `USING (true)` / `WITH CHECK (true)` para escrita (`INSERT`, `UPDATE`, `DELETE`) ou leitura de dados sensíveis/operacionais.
-- **Obrigatório:** usar sempre `TO authenticated` combinado com as funções canônicas de papel:
-  - `public.fn_is_admin()`
-  - `public.fn_has_role(...)`
-  - `public.fn_is_active_user()`
+- **Obrigatório:** usar sempre `TO authenticated` combinado com as funções canônicas de papel **envolvidas em subconsulta escalar `(SELECT ...)`** para gerar `InitPlan` no PostgreSQL (evitando avaliação linha-a-linha em tabelas grandes):
+  - `(SELECT public.fn_is_admin())`
+  - `(SELECT public.fn_has_role(...))`
+  - `(SELECT public.fn_is_active_user())`
+  - `(SELECT public.fn_current_user_role())` e `(SELECT auth.uid())`
 
 ### 3º Mandamento: Revogação estrita de privilégios de `anon`
 - Toda tabela nova em `public` deve revogar acesso da role `anon`:

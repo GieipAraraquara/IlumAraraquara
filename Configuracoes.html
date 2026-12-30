@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <title>Configurações do Sistema - Luz Araraquara</title>
     
     <!-- Favicon & PWA Icons -->
@@ -19,7 +19,7 @@
     <script src="js/services/MedicaoService.js?v=11"></script>
     <script src="js/services/PerimetrosBloqueadosService.js?v=1"></script>
     <script src="js/services/PracasService.js?v=2"></script>
-    <script src="js/services/MateriaisService.js?v=1"></script>
+    <script src="js/services/MateriaisService.js?v=2"></script>
     
     <!-- Mapbox GL JS & Mapbox GL Draw -->
     
@@ -88,7 +88,7 @@
     <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.js"></script>
     <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.css" type="text/css" />
     
-    <link rel="stylesheet" href="css/tailwind.min.css" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=5"></script>
     
@@ -96,13 +96,9 @@
     <link rel="stylesheet" href="fonts/material-symbols.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <style>
-        .material-symbols-outlined {
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-        }
         html, body {
             overflow-x: hidden !important;
             max-width: 100vw !important;
@@ -110,13 +106,6 @@
         #main-content {
             overflow-x: hidden !important;
         }
-        /* Sidebar collapse mechanics idêntico ao Painel e Auditoria */
-        .sidebar-collapsed #sidebar { width: 80px; }
-        .sidebar-collapsed #top-header { width: calc(100% - 80px); left: 80px; margin-left: 0; }
-        .sidebar-collapsed #main-content { margin-left: 80px; width: calc(100% - 80px); }
-        .sidebar-collapsed .sidebar-text { display: none; }
-        .sidebar-collapsed .sidebar-px { padding-left: 0.75rem; padding-right: 0.75rem; justify-content: center; }
-        .sidebar-collapsed .sidebar-profile-info { display: none; }
 
         .tab-btn.active {
             color: #0051d5;
@@ -322,7 +311,7 @@
         }
     </style>
 </head>
-<body class="bg-background font-body-md text-on-surface antialiased min-h-screen sidebar-collapsed">
+<body class="bg-background font-body-md text-on-surface antialiased overflow-hidden relative sidebar-collapsed">
 
     <!-- Componente Menu Lateral -->
     <app-sidebar active="configuracoes"></app-sidebar>
@@ -331,7 +320,7 @@
     <app-header hide-search="true"></app-header>
 
     <!-- Conteúdo Principal com espaçamentos sincronizados com o header e sidebar -->
-    <main class="ml-[260px] mt-16 p-container-padding min-h-[calc(100vh-64px)] w-[calc(100%-260px)] transition-all duration-300 relative z-0 pb-28 box-border" id="main-content">
+    <main class="ml-[260px] mt-16 p-container-padding h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden w-[calc(100%-260px)] transition-all duration-300 relative z-0 pb-28 box-border" id="main-content">
         
         <div class="w-full max-w-[1440px] mx-auto px-2 sm:px-4">
             <!-- Header da Página -->
@@ -353,7 +342,7 @@
                         <span class="material-symbols-outlined text-lg">restart_alt</span>
                         Restaurar Padrões
                     </button>
-                    <button type="button" id="btn-salvar" onclick="salvarConfiguracoesForm()" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-secondary text-white font-semibold text-sm hover:bg-blue-700 transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95">
+                    <button type="button" id="btn-salvar" onclick="salvarConfiguracoesForm()" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-secondary text-on-secondary font-semibold text-sm hover:bg-secondary-container transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95">
                         <span class="material-symbols-outlined text-lg" id="icon-salvar">save</span>
                         <span id="label-salvar">Salvar Alterações</span>
                     </button>
@@ -370,7 +359,7 @@
             </div>
 
             <!-- Abas de Navegação -->
-            <div class="flex border-b border-outline-variant overflow-x-auto gap-2 mb-6">
+            <div class="flex border-b border-outline-variant overflow-x-auto no-scrollbar gap-2 mb-6">
                 <button class="tab-btn active px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('sla', this)">
                     <span class="material-symbols-outlined text-lg">schedule</span>
                     SLA & Prazos
@@ -393,9 +382,9 @@
                     Usuários
                 </button>
                 <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('perimetros', this)">
-                    <span class="material-symbols-outlined text-lg text-rose-600">fence</span>
-                    <span class="font-semibold text-rose-600">Perímetros</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700" id="badge-total-perimetros">0</span>
+                    <span class="material-symbols-outlined text-lg text-error">fence</span>
+                    <span class="font-semibold text-error">Perímetros</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-error-container text-on-error-container" id="badge-total-perimetros">0</span>
                 </button>
                 <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('pracas', this)">
                     <span class="material-symbols-outlined text-lg text-emerald-600">park</span>
@@ -427,11 +416,11 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                             <!-- 7.1.2 Serviços Corretivos -->
-                            <div class="bg-blue-50/40 p-4 rounded-xl border border-blue-200/80 flex flex-col justify-between">
+                            <div class="bg-secondary-fixed/40 p-4 rounded-xl border border-secondary/30 flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between gap-2 mb-1">
-                                        <label for="prazo_corretivo_dias" class="text-xs font-bold uppercase tracking-wider text-blue-900">7.1.2 • Serviços Corretivos</label>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">Padrão</span>
+                                        <label for="prazo_corretivo_dias" class="text-xs font-bold uppercase tracking-wider text-on-secondary-fixed">7.1.2 • Serviços Corretivos</label>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-secondary-fixed text-on-secondary-fixed-variant">Padrão</span>
                                     </div>
                                     <span class="text-xs text-on-surface-variant block mb-3">Aplica-se a todas as OSs corretivas (Viário e Praça). Para prazo maior em Praças, solicitar prorrogação.</span>
                                 </div>
@@ -445,11 +434,11 @@
                             </div>
 
                             <!-- 7.1.3 Serviços de Emergência -->
-                            <div class="bg-red-50/40 p-4 rounded-xl border border-red-200/80 flex flex-col justify-between">
+                            <div class="bg-error-container/35 p-4 rounded-xl border border-error/30 flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between gap-2 mb-1">
-                                        <label for="prazo_emergencia_dias" class="text-xs font-bold uppercase tracking-wider text-red-900">7.1.3 • Serviços de Emergência</label>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Urgente / Emergência</span>
+                                        <label for="prazo_emergencia_dias" class="text-xs font-bold uppercase tracking-wider text-on-error-container">7.1.3 • Serviços de Emergência</label>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-error-container text-on-error-container">Urgente / Emergência</span>
                                     </div>
                                     <span class="text-xs text-on-surface-variant block mb-3">Aplica-se a atendimentos urgentes, prioritários ou situações de risco em vias e praças.</span>
                                 </div>
@@ -467,7 +456,7 @@
                                 <div>
                                     <div class="flex items-center justify-between gap-2 mb-1">
                                         <label for="prazo_rotina_dias" class="text-xs font-bold uppercase tracking-wider text-on-surface">7.1.1 • Serviços de Rotina</label>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Prioridade Baixa</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-container-high text-on-surface-variant">Prioridade Baixa</span>
                                     </div>
                                     <span class="text-xs text-on-surface-variant block mb-3">Reservado para serviços de rotina / preventivos (aplicado quando a OS tiver prioridade Baixa ou categoria Rotina).</span>
                                 </div>
@@ -513,8 +502,8 @@
                                 </div>
                             </div>
 
-                            <div class="p-4 rounded-xl border border-red-200/70 bg-red-50/30">
-                                <label for="alerta_critico_horas" class="block text-xs font-semibold uppercase tracking-wider text-red-900 mb-1">Alerta Crítico (Horas Finais)</label>
+                            <div class="p-4 rounded-xl border border-error/30 bg-error-container/30">
+                                <label for="alerta_critico_horas" class="block text-xs font-semibold uppercase tracking-wider text-on-error-container mb-1">Alerta Crítico (Horas Finais)</label>
                                 <span class="text-xs text-on-surface-variant block mb-3">Ex.: 6 horas antes do vencimento definitivo</span>
                                 <div class="flex items-center gap-2">
                                     <input type="number" min="0" id="alerta_critico_horas" name="alerta_critico_horas" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm font-semibold" required />
@@ -591,7 +580,7 @@
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" id="exigir_foto_antes" name="exigir_foto_antes" class="sr-only peer">
-                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-outline-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
                                 </label>
                             </div>
 
@@ -602,7 +591,7 @@
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" id="exigir_foto_depois" name="exigir_foto_depois" class="sr-only peer">
-                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-outline-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
                                 </label>
                             </div>
 
@@ -613,7 +602,7 @@
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" id="exigir_geolocalizacao_conclusao" name="exigir_geolocalizacao_conclusao" class="sr-only peer">
-                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-outline-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
                                 </label>
                             </div>
 
@@ -624,7 +613,7 @@
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" id="permitir_conclusao_sem_plaqueta" name="permitir_conclusao_sem_plaqueta" class="sr-only peer">
-                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+                                    <div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-outline-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
                                 </label>
                             </div>
                         </div>
@@ -633,14 +622,14 @@
                     <!-- Card de Operadores Permitidos em Protocolos Emergenciais Diretos -->
                     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
                         <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-red-500">emergency</span>
+                            <span class="material-symbols-outlined text-error">emergency</span>
                             Protocolo Emergencial Direto
                         </h2>
                         <p class="text-xs text-on-surface-variant mb-4">Defina os operadores autorizados a gerar atendimento emergencial direto pelo campo de protocolo na tela Finalizar.</p>
 
                         <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
                             <label for="nomes_operadores_emergencia" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1 flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[16px] text-red-500">badge</span>
+                                <span class="material-symbols-outlined text-[16px] text-error">badge</span>
                                 Operadores Permitidos
                             </label>
                             <span class="text-xs text-on-surface-variant block mb-3">Nomes de operadores aceitos (ex: IGOR, FERNANDO, CARLOS, ANA, ERNESTO, VALTER). Separe por vírgula.</span>
@@ -661,7 +650,7 @@
                                 </h2>
                                 <p class="text-xs text-on-surface-variant">Define os dias de corte utilizados tanto na tela de Medição quanto no Relatório de Medição do sistema.</p>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30">
                                 <span class="material-symbols-outlined text-sm">sync</span> Compartilhado (Medição & Relatório)
                             </span>
                         </div>
@@ -696,7 +685,7 @@
                         </div>
 
                         <!-- Prévia Visual do Período -->
-                        <div class="mt-4 p-3.5 bg-neutral-50 rounded-xl border border-dashed border-outline-variant flex items-center justify-between text-xs text-on-surface-variant">
+                        <div class="mt-4 p-3.5 bg-surface-container-low rounded-xl border border-dashed border-outline-variant flex items-center justify-between text-xs text-on-surface-variant">
                             <div class="flex items-center gap-2">
                                 <span class="material-symbols-outlined text-secondary text-base">info</span>
                                 <span>Exemplo com a competência atual:</span>
@@ -755,7 +744,7 @@
                     <!-- SUB-ABA 1: CATÁLOGO DO CONTRATO (materiais_contrato) -->
                     <div id="panel-materiais-catalogo" class="space-y-5">
                         <!-- KPIs Rápidos -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
                                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0">
                                     <span class="material-symbols-outlined text-xl">inventory_2</span>
@@ -766,7 +755,7 @@
                                 </div>
                             </div>
                             <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
-                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-secondary flex items-center justify-center flex-shrink-0">
+                                <div class="w-10 h-10 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center flex-shrink-0">
                                     <span class="material-symbols-outlined text-xl">sell</span>
                                 </div>
                                 <div>
@@ -781,6 +770,15 @@
                                 <div>
                                     <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant block">Itens c/ Preço BDI</span>
                                     <strong id="kpi-mat-bdi" class="text-xl font-bold text-on-surface">0</strong>
+                                </div>
+                            </div>
+                            <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-xl">verified_user</span>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant block">Itens c/ Garantia</span>
+                                    <strong id="kpi-mat-garantia" class="text-xl font-bold text-on-surface">0</strong>
                                 </div>
                             </div>
                         </div>
@@ -841,7 +839,7 @@
                             </div>
 
                             <!-- Tabela do Catálogo -->
-                            <div class="overflow-x-auto rounded-xl border border-outline-variant/60 max-h-[540px] overflow-y-auto">
+                            <div class="overflow-x-auto table-responsive-scroll rounded-xl border border-outline-variant/60 max-h-[540px] overflow-y-auto">
                                 <table class="w-full text-left text-xs" id="tabela-catalogo-materiais">
                                     <thead class="bg-surface-container-high/90 backdrop-blur text-on-surface-variant font-semibold border-b border-outline-variant/40 uppercase tracking-wider text-[11px] sticky top-0 z-10">
                                         <tr>
@@ -850,12 +848,13 @@
                                             <th class="py-3 px-3 text-center">Unid.</th>
                                             <th class="py-3 px-3 text-right whitespace-nowrap">Valor Unit.</th>
                                             <th class="py-3 px-3 text-right whitespace-nowrap">Valor c/ BDI</th>
+                                            <th class="py-3 px-3 text-center whitespace-nowrap">Garantia</th>
                                             <th class="py-3 px-4 text-right">Ações</th>
                                         </tr>
                                     </thead>
                                     <tbody id="tabela-catalogo-materiais-corpo" class="divide-y divide-outline-variant/30 bg-surface-container-lowest">
                                         <tr>
-                                            <td colspan="6" class="py-10 text-center text-on-surface-variant">
+                                            <td colspan="7" class="py-10 text-center text-on-surface-variant">
                                                 <span class="material-symbols-outlined text-2xl animate-spin text-amber-600 block mb-1">progress_activity</span>
                                                 Carregando catálogo de materiais...
                                             </td>
@@ -901,18 +900,28 @@
                                 </div>
                             </div>
 
-                            <!-- Busca rápida na Whitelist -->
-                            <div class="relative max-w-md">
-                                <span class="material-symbols-outlined text-on-surface-variant text-lg absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-                                <input type="text" id="filtro-whitelist-busca" oninput="renderizarTabelaWhitelist()" onkeydown="if(event.key==='Enter'){event.preventDefault();}" placeholder="Filtrar regras da whitelist..." class="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant/70 rounded-xl text-xs font-medium text-on-surface focus:bg-surface-container-lowest focus:border-amber-600 focus:ring-1 focus:ring-amber-600" />
-                            </div>
-
-                            <!-- Tabela de Itens da Whitelist -->
-                            <div class="overflow-x-auto rounded-xl border border-outline-variant/60">
+                            <!-- Tabela de Itens da Whitelist (com filtro embutido no <th>) -->
+                            <div class="overflow-x-auto table-responsive-scroll overflow-y-visible rounded-xl border border-outline-variant/60 min-h-[220px]">
                                 <table class="w-full text-left text-xs" id="tabela-whitelist-materiais">
                                     <thead class="bg-surface-container-high/60 text-on-surface-variant font-semibold border-b border-outline-variant/40 uppercase tracking-wider text-[11px]">
                                         <tr>
-                                            <th class="py-3 px-4">Descrição Amigável</th>
+                                            <th class="py-3 px-4 relative overflow-visible">
+                                                <div class="relative inline-block text-left">
+                                                    <button type="button" onclick="toggleHeaderFilter('filter-dropdown-whitelist')" class="flex items-center gap-1.5 px-1.5 py-1 rounded hover:bg-surface-container-high transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Filtrar regras da whitelist">
+                                                        <span>Descrição Amigável</span>
+                                                        <span class="material-symbols-outlined text-[15px]">search</span>
+                                                        <span class="w-2 h-2 rounded-full bg-secondary hidden" id="indicator-filtro-whitelist"></span>
+                                                    </button>
+                                                    <div id="filter-dropdown-whitelist" class="filtro-header-dropdown absolute left-0 mt-1.5 w-72 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-[100] p-3 hidden normal-case text-on-surface">
+                                                        <span class="text-[11px] text-on-surface-variant font-semibold uppercase block mb-1.5">Filtrar Whitelist</span>
+                                                        <div class="relative mb-2">
+                                                            <input type="text" id="filtro-whitelist-busca" oninput="renderizarTabelaWhitelist()" onkeydown="if(event.key==='Enter'){event.preventDefault();}" placeholder="Filtrar regras da whitelist..." class="w-full text-xs border border-outline-variant rounded-lg px-2.5 py-1.5 pl-7 focus:ring-1 focus:ring-secondary focus:border-secondary outline-none bg-surface-container-low text-on-surface" />
+                                                            <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[14px] text-on-surface-variant/60">search</span>
+                                                        </div>
+                                                        <button type="button" onclick="const inp=document.getElementById('filtro-whitelist-busca');if(inp){inp.value='';}renderizarTabelaWhitelist();document.querySelectorAll('.filtro-header-dropdown').forEach(d=>d.classList.add('hidden'));" class="text-xs text-error hover:underline cursor-pointer block text-left font-medium">Limpar Filtro</button>
+                                                    </div>
+                                                </div>
+                                            </th>
                                             <th class="py-3 px-4">Termo / Palavra-Chave (Validador)</th>
                                             <th class="py-3 px-4 text-center">Qtd Máx / Ponto</th>
                                             <th class="py-3 px-4 text-right">Ações</th>
@@ -934,7 +943,7 @@
                                     <span class="material-symbols-outlined text-secondary">verified</span>
                                     Marcas Autorizadas de Ativos (Plaquetas & Postes)
                                 </h2>
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-secondary border border-secondary/20 w-fit">Vínculo Automático na Baixa</span>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-secondary-fixed text-secondary border border-secondary/20 w-fit">Vínculo Automático na Baixa</span>
                             </div>
                             <p class="text-xs text-on-surface-variant mb-6">Defina quais marcas prefixadas disparam o registro de troca de luminária e relé no controle de postes. Separe por vírgula se houver mais de uma.</p>
 
@@ -950,7 +959,7 @@
 
                                 <div class="p-4 rounded-xl border border-outline-variant/40 bg-surface-container-low">
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1 flex items-center gap-1.5">
-                                        <span class="material-symbols-outlined text-[16px] text-blue-500">power</span>
+                                        <span class="material-symbols-outlined text-[16px] text-secondary">power</span>
                                         Marcas de Relé Fotoelétrico Padrão
                                     </label>
                                     <span class="text-xs text-on-surface-variant block mb-3">Apenas materiais com estes prefixos atualizam a data da última troca de relé (ex: EXATRON).</span>
@@ -981,7 +990,7 @@
                         </div>
 
                         <!-- Tabela de Usuários com Filtros no Cabeçalho -->
-                        <div class="rounded-xl border border-outline-variant/40 min-h-[360px] pb-12 overflow-x-auto overflow-y-visible">
+                        <div class="rounded-xl border border-outline-variant/40 min-h-[360px] pb-12 overflow-x-auto table-responsive-scroll overflow-y-visible">
                             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                 <thead>
                                     <tr class="bg-surface-container-low border-b border-outline-variant/40 text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider relative z-10">
@@ -1000,7 +1009,7 @@
                                                         <input type="text" id="filtro-usuarios-busca" placeholder="Nome ou e-mail..." oninput="aplicarFiltrosUsuariosHeader()" class="w-full text-xs border border-outline-variant rounded-lg px-2.5 py-1.5 pl-7 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-low text-on-surface" />
                                                         <span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[14px] text-on-surface-variant/60">search</span>
                                                     </div>
-                                                    <button type="button" onclick="limparFiltroHeader('busca')" class="text-xs text-red-600 hover:underline cursor-pointer block text-left font-medium">Limpar Busca</button>
+                                                    <button type="button" onclick="limparFiltroHeader('busca')" class="text-xs text-error hover:underline cursor-pointer block text-left font-medium">Limpar Busca</button>
                                                 </div>
                                             </div>
                                         </th>
@@ -1130,7 +1139,7 @@
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-4 border-b border-outline-variant/40">
                             <div>
                                 <h2 class="text-lg font-bold text-on-surface mb-0.5 flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-rose-600">fence</span>
+                                    <span class="material-symbols-outlined text-error">fence</span>
                                     Perímetros Proibidos para Abertura de OS
                                 </h2>
                                 <p class="text-xs text-on-surface-variant">
@@ -1142,11 +1151,11 @@
                                     <span class="material-symbols-outlined text-base">refresh</span>
                                     Recarregar
                                 </button>
-                                <button type="button" onclick="abrirModalSelecionarCondominioBase()" class="px-3.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-secondary text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                <button type="button" onclick="abrirModalSelecionarCondominioBase()" class="px-3.5 py-1.5 rounded-xl bg-secondary-fixed border border-secondary/30 hover:bg-secondary-fixed-dim/50 text-secondary text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
                                     <span class="material-symbols-outlined text-base">layers</span>
                                     Importar do QGIS (384)
                                 </button>
-                                <button type="button" onclick="iniciarNovoPerimetroUI()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                <button type="button" onclick="iniciarNovoPerimetroUI()" class="px-4 py-2 rounded-xl bg-error hover:bg-error/90 text-on-error text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
                                     <span class="material-symbols-outlined text-base">draw</span>
                                     Desenhar Manual
                                 </button>
@@ -1165,7 +1174,7 @@
                                             <span class="material-symbols-outlined text-sm text-secondary">explore</span>
                                             Ferramentas:
                                         </span>
-                                        <button type="button" onclick="ativarDesenhoPoligono()" class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition flex items-center gap-1 cursor-pointer font-medium">
+                                        <button type="button" onclick="ativarDesenhoPoligono()" class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-error-container hover:text-on-error-container hover:border-error/30 transition flex items-center gap-1 cursor-pointer font-medium">
                                             <span class="material-symbols-outlined text-sm">pentagon</span>
                                             Demarcar Área
                                         </button>
@@ -1175,17 +1184,17 @@
                                         </button>
                                     </div>
                                     <div class="flex items-center gap-2 text-on-surface-variant text-[11px]">
-                                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-error/80"></span>
                                         <span>Clique nos cantos do condomínio para fechar o perímetro</span>
                                     </div>
                                 </div>
 
                                 <!-- Container do Mapa -->
-                                <div class="relative w-full h-[520px] rounded-xl overflow-hidden border border-outline-variant/60 shadow-inner bg-slate-100">
+                                <div class="relative w-full h-[520px] rounded-xl overflow-hidden border border-outline-variant/60 shadow-inner bg-surface-container-low">
                                     <div id="mapaPerimetrosConfig" class="w-full h-full"></div>
                                     
                                     <!-- Overlay de Instrução no Mapa quando estiver desenhando -->
-                                    <div id="badge-instrucao-desenho" class="hidden absolute top-3 left-3 z-10 bg-rose-600/90 text-white backdrop-blur-md px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg flex items-center gap-2">
+                                    <div id="badge-instrucao-desenho" class="hidden absolute top-3 left-3 z-10 bg-error/90 text-on-error backdrop-blur-md px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg flex items-center gap-2">
                                         <span class="material-symbols-outlined text-base animate-pulse">edit_location</span>
                                         <span>Modo de Desenho: Clique no mapa para marcar os pontos do condomínio.</span>
                                     </div>
@@ -1199,7 +1208,7 @@
                                 <div id="card-form-perimetro" class="bg-surface-container-low border border-outline-variant/60 rounded-xl p-4 space-y-3">
                                     <div class="flex items-center justify-between pb-2 border-b border-outline-variant/40">
                                         <span class="text-xs font-bold uppercase tracking-wider text-on-surface flex items-center gap-1.5" id="form-perimetro-titulo">
-                                            <span class="material-symbols-outlined text-base text-rose-600">bookmark_add</span>
+                                            <span class="material-symbols-outlined text-base text-error">bookmark_add</span>
                                             Dados do Perímetro
                                         </span>
                                         <span class="text-[11px] text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200" id="badge-status-desenho">
@@ -1211,12 +1220,12 @@
 
                                     <div>
                                         <label class="block text-xs font-semibold text-on-surface mb-1">Nome do Condomínio / Área *</label>
-                                        <input type="text" id="perimetro-nome-input" placeholder="Ex: Condomínio Damha I" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-medium focus:border-rose-600 focus:ring-1 focus:ring-rose-600" />
+                                        <input type="text" id="perimetro-nome-input" placeholder="Ex: Condomínio Damha I" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-medium focus:border-error focus:ring-1 focus:ring-error" />
                                     </div>
 
                                     <div>
                                         <label class="block text-xs font-semibold text-on-surface mb-1">Justificativa do Bloqueio *</label>
-                                        <textarea id="perimetro-justificativa-input" rows="3" placeholder="Ex: Condomínio particular fechado. Iluminação interna sob responsabilidade da administração do condomínio." class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-medium focus:border-rose-600 focus:ring-1 focus:ring-rose-600 leading-relaxed"></textarea>
+                                        <textarea id="perimetro-justificativa-input" rows="3" placeholder="Ex: Condomínio particular fechado. Iluminação interna sob responsabilidade da administração do condomínio." class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-medium focus:border-error focus:ring-1 focus:ring-error leading-relaxed"></textarea>
                                         <span class="text-[10px] text-on-surface-variant block mt-0.5">Esta mensagem será mostrada ao operador/cidadão ao tentar abrir uma OS neste local.</span>
                                     </div>
 
@@ -1224,12 +1233,12 @@
                                         <label class="text-xs font-semibold text-on-surface">Bloqueio Ativo:</label>
                                         <label class="relative inline-flex items-center cursor-pointer">
                                             <input type="checkbox" id="perimetro-ativo-input" checked class="sr-only peer">
-                                            <div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-600"></div>
+                                            <div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-outline-variant after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-error"></div>
                                         </label>
                                     </div>
 
                                     <div class="pt-2 flex items-center gap-2">
-                                        <button type="button" id="btn-salvar-perimetro" onclick="salvarPerimetroUI()" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <button type="button" id="btn-salvar-perimetro" onclick="salvarPerimetroUI()" class="flex-1 py-2 rounded-xl bg-error hover:bg-error/90 text-on-error font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                             <span class="material-symbols-outlined text-base">save</span>
                                             <span>Salvar Perímetro</span>
                                         </button>
@@ -1298,7 +1307,7 @@
                                     <span class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant block">Total Cadastradas</span>
                                     <span class="text-xl font-bold text-on-surface" id="metric-total-pracas">0</span>
                                 </div>
-                                <span class="material-symbols-outlined text-2xl text-slate-400">dataset</span>
+                                <span class="material-symbols-outlined text-2xl text-on-surface-variant/60">dataset</span>
                             </div>
                             <div class="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between">
                                 <div>
@@ -1314,7 +1323,7 @@
                                 </div>
                                 <span class="material-symbols-outlined text-2xl text-amber-600">visibility_off</span>
                             </div>
-                            <div class="p-3 bg-blue-50/70 rounded-xl border border-blue-200 flex items-center justify-between">
+                            <div class="p-3 bg-secondary-fixed/70 rounded-xl border border-secondary/30 flex items-center justify-between">
                                 <div>
                                     <span class="text-[11px] font-semibold uppercase tracking-wider text-secondary block">Coordenadas Válidas</span>
                                     <span class="text-xl font-bold text-secondary" id="metric-mapa-pracas">0</span>
@@ -1328,7 +1337,7 @@
                             <div class="flex-1 relative">
                                 <span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-base">search</span>
                                 <input type="text" id="busca-praca-input" oninput="filtrarPracasUI()" placeholder="Buscar por nome da praça, logradouro ou endereço..." class="w-full bg-surface-container-lowest border border-outline-variant rounded-xl pl-9 pr-8 py-2 text-xs font-semibold focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" />
-                                <button type="button" id="btn-limpar-busca-praca" onclick="limparBuscaPracaUI()" class="hidden absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600">
+                                <button type="button" id="btn-limpar-busca-praca" onclick="limparBuscaPracaUI()" class="hidden absolute right-2.5 top-2.5 text-on-surface-variant/60 hover:text-on-surface-variant">
                                     <span class="material-symbols-outlined text-base">close</span>
                                 </button>
                             </div>
@@ -1392,7 +1401,7 @@
 
                                 <!-- Estado Vazio de Busca -->
                                 <div id="empty-state-pracas" class="hidden h-[640px] border border-outline-variant/40 rounded-xl p-8 flex flex-col items-center justify-center text-center">
-                                    <div class="w-14 h-14 rounded-2xl bg-surface-container-high flex items-center justify-center text-slate-400 mb-3">
+                                    <div class="w-14 h-14 rounded-2xl bg-surface-container-high flex items-center justify-center text-on-surface-variant/60 mb-3">
                                         <span class="material-symbols-outlined text-3xl">park</span>
                                     </div>
                                     <h4 class="text-sm font-bold text-on-surface mb-1">Nenhuma praça encontrada</h4>
@@ -1414,7 +1423,7 @@
                                     
 
                                     <!-- Mapa Interativo Mapbox -->
-                                    <div class="relative w-full h-[320px] rounded-xl overflow-hidden border border-outline-variant/60 shadow-inner bg-slate-100">
+                                    <div class="relative w-full h-[320px] rounded-xl overflow-hidden border border-outline-variant/60 shadow-inner bg-surface-container-low">
                                         <div id="mapaPracasConfig" class="w-full h-full"></div>
                                         
                                         <!-- Banner informativo de captura -->
@@ -1431,7 +1440,7 @@
 
                                     <!-- Legenda de Cores -->
                                     <div class="p-2.5 bg-surface-container-low rounded-xl border border-outline-variant/40 text-[11px] text-on-surface-variant flex items-center justify-between flex-wrap gap-2">
-                                        <span class="font-semibold text-slate-700">Legenda de Cores:</span>
+                                        <span class="font-semibold text-on-surface-variant">Legenda de Cores:</span>
                                         <div class="flex items-center gap-2 flex-wrap" id="legenda-cores-pracas">
                                             <!-- Preenchido dinamicamente -->
                                         </div>
@@ -1478,7 +1487,7 @@
                                             </label>
                                             <div class="relative">
                                                 <input type="text" id="form-praca-endereco" autocomplete="off" placeholder="Digite rua, avenida ou bairro para sugestões..." oninput="buscarSugestoesEnderecoPraca(); atualizarPreviaPracaModal();" onfocus="if(this.value.trim().length >= 3) buscarSugestoesEnderecoPraca();" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 pr-8 text-xs font-medium focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" />
-                                                <span id="icone-loading-endereco-praca" class="material-symbols-outlined text-sm text-slate-400 absolute right-2.5 top-2.5 hidden animate-spin">sync</span>
+                                                <span id="icone-loading-endereco-praca" class="material-symbols-outlined text-sm text-on-surface-variant/60 absolute right-2.5 top-2.5 hidden animate-spin">sync</span>
                                             </div>
 
                                             <!-- Dropdown com sugestões de endereço -->
@@ -1518,7 +1527,7 @@
                                             <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1.5">
                                                 Cor do Marcador no Mapa
                                             </label>
-                                            <div id="grid-cores-praca" class="grid grid-cols-4 gap-1.5">
+                                            <div id="grid-cores-praca" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                                                 <!-- Gerado dinamicamente -->
                                             </div>
                                         </div>
@@ -1531,7 +1540,7 @@
                                             </div>
                                             <label class="relative inline-flex items-center cursor-pointer">
                                                 <input type="checkbox" id="checkbox-praca-status" checked onchange="setStatusPracaCheckbox(this.checked)" class="sr-only peer">
-                                                <div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                                                <div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-outline-variant after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                                             </label>
                                         </div>
 
@@ -1543,8 +1552,8 @@
                                             <div class="flex items-start gap-2 bg-surface-container-low/60 p-2 rounded-lg border border-outline-variant/40">
                                                 <span id="previa-ponto-cor" class="w-3 h-3 rounded-full mt-0.5 flex-shrink-0" style="background-color: #137333;"></span>
                                                 <div class="flex-1 min-w-0">
-                                                    <div class="text-xs font-bold text-slate-800 uppercase truncate" id="previa-praca-nome">NOME DA PRAÇA</div>
-                                                    <div class="text-[11px] text-slate-500 break-words mt-0.5" id="previa-praca-end">📍 Endereço da praça</div>
+                                                    <div class="text-xs font-bold text-on-surface uppercase truncate" id="previa-praca-nome">NOME DA PRAÇA</div>
+                                                    <div class="text-[11px] text-on-surface-variant break-words mt-0.5" id="previa-praca-end">📍 Endereço da praça</div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1573,7 +1582,7 @@
     </main>
 
     <!-- Modal de Cadastro / Edição de Material do Contrato -->
-    <div id="modal-material-contrato" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+    <div id="modal-material-contrato" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 modal-mobile-sheet">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-material-contrato-card">
             
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
@@ -1624,7 +1633,7 @@
 
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1">
-                        Descrição do Material / Serviço <span class="text-rose-600">*</span>
+                        Descrição do Material / Serviço <span class="text-error">*</span>
                     </label>
                     <textarea id="material-descricao-input" rows="2" placeholder="Ex: Luminária Pública LED Retangular 100W..." class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs font-medium focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-on-surface resize-none" required></textarea>
                 </div>
@@ -1654,6 +1663,34 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="material-garantia-dias-input" class="text-[11px] font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-base text-indigo-600">verified_user</span>
+                            Garantia do Componente (Gatilho de Reincidência)
+                        </label>
+                        <span id="material-garantia-preview" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-surface-container-lowest text-indigo-700 border border-indigo-200">Sem garantia</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <input type="number" min="0" step="1" id="material-garantia-dias-input" oninput="atualizarPreviewGarantiaModal()" placeholder="0 (sem garantia)" class="w-full bg-surface-container-lowest border border-indigo-300 rounded-lg pl-3 pr-12 py-1.5 text-xs font-bold text-indigo-950 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600" />
+                            <span class="text-[11px] font-bold text-indigo-700 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">dias</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="definirGarantiaModal(0)" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-surface-container-lowest hover:bg-indigo-100 text-on-surface-variant border border-indigo-200 transition cursor-pointer">Sem garantia</button>
+                        <button type="button" onclick="definirGarantiaModal(30)" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-surface-container-lowest hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer">30d</button>
+                        <button type="button" onclick="definirGarantiaModal(90)" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-surface-container-lowest hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer">90d</button>
+                        <button type="button" onclick="definirGarantiaModal(180)" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-surface-container-lowest hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer">180d (6m)</button>
+                        <button type="button" onclick="definirGarantiaModal(365)" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-surface-container-lowest hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer">365d (1 ano)</button>
+                        <button type="button" onclick="definirGarantiaModal(1095)" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-surface-container-lowest hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer">3 anos</button>
+                        <button type="button" onclick="definirGarantiaModal(1825)" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-surface-container-lowest hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer">5 anos</button>
+                    </div>
+                    <p class="text-[11px] text-indigo-900/80 leading-relaxed">
+                        Se o mesmo material (mesma descrição, independente da marca) for trocado novamente na mesma plaqueta em OS Viária dentro desse prazo, dispara a coluna <strong>Reincidência / Garantia?</strong> na Auditoria. Deixe vazio ou 0 para nunca disparar.
+                    </p>
+                </div>
             </div>
 
             <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
@@ -1669,12 +1706,12 @@
     </div>
 
     <!-- Modal de Importação CSV do Catálogo de Materiais -->
-    <div id="modal-importar-materiais-csv" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+    <div id="modal-importar-materiais-csv" class="fixed inset-0 z-[70000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-200 modal-mobile-fullscreen">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-importar-materiais-csv-card">
             
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-secondary flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center">
                         <span class="material-symbols-outlined text-xl">upload_file</span>
                     </div>
                     <div>
@@ -1688,16 +1725,16 @@
             </div>
 
             <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-                <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-900 space-y-1">
+                <div class="p-3.5 rounded-xl bg-secondary-fixed/60 border border-secondary/30 text-xs text-on-secondary-fixed space-y-1">
                     <div><strong>Formato esperado:</strong> Arquivo <code>.csv</code> separado por ponto-e-vírgula (<code>;</code>) ou vírgula (<code>,</code>) com colunas:</div>
-                    <div class="font-mono text-[11px] text-blue-800">Marca ; Material/Serviço ; Unidade de Medida ; Valor Unitário ; Valor Unitário c/ BDI</div>
-                    <div class="text-[11px] text-blue-700 pt-0.5">Dica: Clique em <strong>Exportar CSV</strong> antes para baixar o modelo já preenchido com os itens atuais.</div>
+                    <div class="font-mono text-[11px] text-on-secondary-fixed-variant">Marca ; Material/Serviço ; Unidade de Medida ; Valor Unitário ; Valor Unitário c/ BDI ; Garantia (dias)</div>
+                    <div class="text-[11px] text-secondary pt-0.5">A coluna <strong>Garantia (dias)</strong> é opcional — planilhas antigas sem essa coluna preservam as garantias já cadastradas no modo <strong>Mesclar</strong>. Clique em <strong>Exportar CSV</strong> antes para baixar o modelo completo.</div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1.5">Selecione o arquivo CSV</label>
-                        <input type="file" id="input-arquivo-materiais-csv" accept=".csv,text/csv" onchange="aoSelecionarArquivoMateriaisCSV(event)" class="w-full text-xs text-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-secondary file:text-white hover:file:bg-blue-700 cursor-pointer border border-outline-variant rounded-xl p-1.5 bg-surface-container-low" />
+                        <input type="file" id="input-arquivo-materiais-csv" accept=".csv,text/csv" onchange="aoSelecionarArquivoMateriaisCSV(event)" class="w-full text-xs text-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-secondary file:text-on-secondary hover:file:bg-secondary-container cursor-pointer border border-outline-variant rounded-xl p-1.5 bg-surface-container-low" />
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-on-surface mb-1.5">Modo de Importação</label>
@@ -1714,7 +1751,7 @@
                         <span id="preview-importacao-csv-resumo" class="text-xs font-bold text-emerald-700"></span>
                         <span class="text-[11px] text-on-surface-variant">Exibindo até 10 primeiros itens</span>
                     </div>
-                    <div class="overflow-x-auto rounded-xl border border-outline-variant/60 max-h-56 overflow-y-auto">
+                    <div class="overflow-x-auto table-responsive-scroll rounded-xl border border-outline-variant/60 max-h-56 overflow-y-auto">
                         <table class="w-full text-left text-[11px]">
                             <thead class="bg-surface-container-high/80 text-on-surface-variant font-semibold uppercase sticky top-0">
                                 <tr>
@@ -1723,6 +1760,7 @@
                                     <th class="py-2 px-2 text-center">Unid.</th>
                                     <th class="py-2 px-2 text-right">Unit.</th>
                                     <th class="py-2 px-3 text-right">c/ BDI</th>
+                                    <th class="py-2 px-3 text-center">Garantia</th>
                                 </tr>
                             </thead>
                             <tbody id="preview-importacao-csv-corpo" class="divide-y divide-outline-variant/30"></tbody>
@@ -1735,7 +1773,7 @@
                 <button type="button" onclick="fecharModalImportarMateriaisCSV()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
                     Cancelar
                 </button>
-                <button type="button" id="btn-confirmar-importacao-csv" onclick="executarImportacaoMateriaisCSV()" disabled class="px-5 py-2 rounded-xl bg-secondary text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
+                <button type="button" id="btn-confirmar-importacao-csv" onclick="executarImportacaoMateriaisCSV()" disabled class="px-5 py-2 rounded-xl bg-secondary text-on-secondary text-xs font-bold hover:bg-secondary-container disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
                     <span class="material-symbols-outlined text-base">cloud_upload</span>
                     <span>Confirmar Importação</span>
                 </button>
@@ -1744,7 +1782,7 @@
     </div>
 
     <!-- Modal para Adicionar Item do Catálogo à Whitelist -->
-    <div id="modal-whitelist-catalogo" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+    <div id="modal-whitelist-catalogo" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 modal-mobile-fullscreen">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-whitelist-catalogo-card">
             
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
@@ -1770,7 +1808,7 @@
                     </div>
                     <div class="flex items-center gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-1.5">
                         <label class="text-[11px] font-bold text-amber-900 whitespace-nowrap">Máx / ponto:</label>
-                        <input type="number" min="0" max="100" id="whitelist-catalogo-max-padrao" value="1" class="w-16 bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-center text-amber-900" title="0 = Ilimitado" />
+                        <input type="number" min="0" max="100" id="whitelist-catalogo-max-padrao" value="1" class="w-16 bg-surface-container-lowest border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-center text-amber-900" title="0 = Ilimitado" />
                     </div>
                 </div>
 
@@ -1788,7 +1826,7 @@
     </div>
 
     <!-- Modal de Item da Whitelist (Adicionar / Editar) -->
-    <div id="modal-whitelist-item" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+    <div id="modal-whitelist-item" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 modal-mobile-sheet">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-whitelist-item-card">
             
             <!-- Header do Modal -->
@@ -1854,13 +1892,13 @@
     </div>
 
     <!-- Modal de Redefinição de Senha -->
-    <div id="modal-reset-senha" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+    <div id="modal-reset-senha" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 modal-mobile-sheet">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-reset-senha-card">
             
             <!-- Header do Modal -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-secondary flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center">
                         <span class="material-symbols-outlined text-xl">lock_reset</span>
                     </div>
                     <div>
@@ -1920,7 +1958,7 @@
                 <button type="button" onclick="fecharModalResetSenha()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-sm font-semibold hover:bg-surface-container-high transition">
                     Cancelar
                 </button>
-                <button type="button" id="btn-confirmar-reset" onclick="confirmarRedefinicaoSenha()" class="px-5 py-2 rounded-xl bg-secondary text-white text-sm font-semibold hover:bg-blue-700 transition flex items-center gap-2 active:scale-95 shadow-sm">
+                <button type="button" id="btn-confirmar-reset" onclick="confirmarRedefinicaoSenha()" class="px-5 py-2 rounded-xl bg-secondary text-on-secondary text-sm font-semibold hover:bg-secondary-container transition flex items-center gap-2 active:scale-95 shadow-sm">
                     <span class="material-symbols-outlined text-lg" id="icon-confirmar-reset">check</span>
                     <span id="label-confirmar-reset">Salvar Senha</span>
                 </button>
@@ -1929,7 +1967,7 @@
     </div>
 
     <!-- Modal Padrão de Confirmação HTML -->
-    <div id="modal-confirmacao" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+    <div id="modal-confirmacao" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 modal-mobile-sheet">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-confirmacao-card">
             <div class="p-6">
                 <div class="flex items-start gap-4">
@@ -1955,12 +1993,12 @@
     </div>
 
     <!-- Modal de Seleção de Condomínio da Base QGIS -->
-    <div id="modal-selecionar-condominio-base" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200">
+    <div id="modal-selecionar-condominio-base" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 modal-mobile-fullscreen">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-condominio-base-card">
             
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40 bg-surface-container-low/50">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-secondary flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center">
                         <span class="material-symbols-outlined text-xl">holiday_village</span>
                     </div>
                     <div>
@@ -2001,7 +2039,7 @@
 
 
     <!-- Toast de Notificação -->
-    <div id="toast-notificacao" class="fixed bottom-6 right-6 z-50 bg-neutral-900 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-300">
+    <div id="toast-notificacao" class="fixed bottom-6 right-6 z-50 bg-inverse-surface text-inverse-on-surface px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-300">
         <span class="material-symbols-outlined text-emerald-400" id="toast-icon">check_circle</span>
         <span class="text-sm font-medium" id="toast-msg">Configurações salvas com sucesso!</span>
     </div>
@@ -2096,7 +2134,7 @@
                 if (tbody) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="6" class="py-8 text-center text-rose-600 font-medium">
+                            <td colspan="7" class="py-8 text-center text-error font-medium">
                                 <span class="material-symbols-outlined text-2xl block mb-1">warning</span>
                                 Erro ao carregar tabela <code>materiais_contrato</code>: ${escapeHtml(err.message || 'Verifique sua conexão')}
                             </td>
@@ -2112,16 +2150,19 @@
             const total = catalogoMateriaisCache.length;
             const marcasUnicas = new Set(catalogoMateriaisCache.map(m => (m.marca || '').trim().toUpperCase()).filter(Boolean));
             const comBdi = catalogoMateriaisCache.filter(m => Number(m.valor_unitario_bdi) > 0).length;
+            const comGarantia = catalogoMateriaisCache.filter(m => Number(m.garantia_dias) > 0).length;
 
             const elTotal = document.getElementById('kpi-mat-total');
             const elMarcas = document.getElementById('kpi-mat-marcas');
             const elBdi = document.getElementById('kpi-mat-bdi');
+            const elGarantia = document.getElementById('kpi-mat-garantia');
             const badgeSub = document.getElementById('badge-sub-catalogo');
             const badgeMain = document.getElementById('badge-total-whitelist');
 
             if (elTotal) elTotal.textContent = total;
             if (elMarcas) elMarcas.textContent = marcasUnicas.size;
             if (elBdi) elBdi.textContent = comBdi;
+            if (elGarantia) elGarantia.textContent = comGarantia;
             if (badgeSub) badgeSub.textContent = total;
             if (badgeMain && total > 0) badgeMain.textContent = total;
         }
@@ -2206,7 +2247,7 @@
             if (!lista || lista.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="6" class="py-10 text-center text-on-surface-variant">
+                        <td colspan="7" class="py-10 text-center text-on-surface-variant">
                             <span class="material-symbols-outlined text-3xl text-outline-variant block mb-1">inventory_2</span>
                             Nenhum material encontrado com os filtros aplicados.
                         </td>
@@ -2216,14 +2257,15 @@
             }
 
             const fmtMoeda = (v) => window.MateriaisService ? window.MateriaisService.formatarMoeda(v) : `R$ ${Number(v || 0).toFixed(2)}`;
+            const fmtGarantia = (d) => window.MateriaisService ? window.MateriaisService.formatarGarantia(d) : `${d} dias`;
 
             tbody.innerHTML = lista.map(item => {
                 const safeId = escapeHtml(String(item.id));
                 const marcaHtml = item.marca
-                    ? `<span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap">${escapeHtml(item.marca)}</span>`
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-surface-container-low text-on-surface border border-outline-variant whitespace-nowrap">${escapeHtml(item.marca)}</span>`
                     : `<span class="text-on-surface-variant/50 italic text-[11px]">—</span>`;
                 const unidHtml = item.unidade
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-50 text-secondary border border-blue-200">${escapeHtml(item.unidade)}</span>`
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-secondary-fixed text-secondary border border-secondary/30">${escapeHtml(item.unidade)}</span>`
                     : `<span class="text-on-surface-variant/50">—</span>`;
                 const unitHtml = Number(item.valor_unitario) > 0
                     ? `<span class="font-mono font-medium text-on-surface">${fmtMoeda(item.valor_unitario)}</span>`
@@ -2231,6 +2273,9 @@
                 const bdiHtml = Number(item.valor_unitario_bdi) > 0
                     ? `<span class="font-mono font-bold text-emerald-700">${fmtMoeda(item.valor_unitario_bdi)}</span>`
                     : `<span class="text-on-surface-variant/50 font-mono">R$ 0,00</span>`;
+                const garantiaHtml = Number(item.garantia_dias) > 0
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">${escapeHtml(fmtGarantia(item.garantia_dias))}</span>`
+                    : `<span class="text-on-surface-variant/50 text-[11px]">—</span>`;
 
                 return `
                     <tr class="hover:bg-surface-container-high/40 transition">
@@ -2241,15 +2286,16 @@
                         <td class="py-2.5 px-3 align-middle text-center whitespace-nowrap">${unidHtml}</td>
                         <td class="py-2.5 px-3 align-middle text-right whitespace-nowrap">${unitHtml}</td>
                         <td class="py-2.5 px-3 align-middle text-right whitespace-nowrap">${bdiHtml}</td>
+                        <td class="py-2.5 px-3 align-middle text-center whitespace-nowrap">${garantiaHtml}</td>
                         <td class="py-2.5 px-4 align-middle text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-1">
                                 <button type="button" onclick="editarMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-amber-700 hover:bg-amber-100 transition cursor-pointer" title="Editar material">
                                     <span class="material-symbols-outlined text-[18px]">edit</span>
                                 </button>
-                                <button type="button" onclick="duplicarMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-secondary hover:bg-blue-50 transition cursor-pointer" title="Duplicar material (criar variação)">
+                                <button type="button" onclick="duplicarMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-secondary hover:bg-secondary-fixed transition cursor-pointer" title="Duplicar material (criar variação)">
                                     <span class="material-symbols-outlined text-[18px]">content_copy</span>
                                 </button>
-                                <button type="button" onclick="excluirMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer" title="Excluir material">
+                                <button type="button" onclick="excluirMaterialContrato('${safeId}')" class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-error-container hover:bg-error-container transition cursor-pointer" title="Excluir material">
                                     <span class="material-symbols-outlined text-[18px]">delete</span>
                                 </button>
                             </div>
@@ -2286,6 +2332,31 @@
             return n.toFixed(2).replace('.', ',');
         }
 
+        function definirGarantiaModal(dias) {
+            const input = document.getElementById('material-garantia-dias-input');
+            if (!input) return;
+            input.value = Number(dias) > 0 ? String(Math.floor(Number(dias))) : '';
+            atualizarPreviewGarantiaModal();
+        }
+
+        function atualizarPreviewGarantiaModal() {
+            const input = document.getElementById('material-garantia-dias-input');
+            const preview = document.getElementById('material-garantia-preview');
+            if (!input || !preview) return;
+            const raw = input.value.trim();
+            const dias = raw !== '' && Number(raw) > 0 && Number.isFinite(Number(raw))
+                ? (window.MateriaisService ? window.MateriaisService.parsearGarantiaDias(raw) : Math.floor(Number(raw)))
+                : null;
+            if (!dias || dias <= 0) {
+                preview.textContent = 'Sem garantia';
+                preview.className = 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-surface-container-lowest text-on-surface-variant border border-outline-variant';
+                return;
+            }
+            const label = window.MateriaisService ? window.MateriaisService.formatarGarantia(dias) : `${dias} dias`;
+            preview.textContent = label;
+            preview.className = 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300';
+        }
+
         function abrirModalNovoMaterial() {
             document.getElementById('modal-material-titulo').textContent = 'Novo Material do Contrato';
             document.getElementById('material-contrato-id').value = '';
@@ -2294,6 +2365,8 @@
             document.getElementById('material-descricao-input').value = '';
             document.getElementById('material-valor-unit-input').value = '0,00';
             document.getElementById('material-valor-bdi-input').value = '0,00';
+            document.getElementById('material-garantia-dias-input').value = '';
+            atualizarPreviewGarantiaModal();
             abrirModalMaterialContratoAnimado();
         }
 
@@ -2307,6 +2380,8 @@
             document.getElementById('material-descricao-input').value = item.descricao || '';
             document.getElementById('material-valor-unit-input').value = formatarInputDecimalBR(item.valor_unitario);
             document.getElementById('material-valor-bdi-input').value = formatarInputDecimalBR(item.valor_unitario_bdi);
+            document.getElementById('material-garantia-dias-input').value = Number(item.garantia_dias) > 0 ? String(item.garantia_dias) : '';
+            atualizarPreviewGarantiaModal();
             abrirModalMaterialContratoAnimado();
         }
 
@@ -2320,6 +2395,8 @@
             document.getElementById('material-descricao-input').value = item.descricao || '';
             document.getElementById('material-valor-unit-input').value = formatarInputDecimalBR(item.valor_unitario);
             document.getElementById('material-valor-bdi-input').value = formatarInputDecimalBR(item.valor_unitario_bdi);
+            document.getElementById('material-garantia-dias-input').value = Number(item.garantia_dias) > 0 ? String(item.garantia_dias) : '';
+            atualizarPreviewGarantiaModal();
             abrirModalMaterialContratoAnimado();
         }
 
@@ -2346,9 +2423,15 @@
             const descricao = document.getElementById('material-descricao-input').value.trim();
             const valorUnit = document.getElementById('material-valor-unit-input').value.trim();
             const valorBdi = document.getElementById('material-valor-bdi-input').value.trim();
+            const garantiaRaw = (document.getElementById('material-garantia-dias-input')?.value || '').trim();
 
             if (!descricao) {
                 mostrarToast('A descrição do Material/Serviço é obrigatória.', false);
+                return;
+            }
+
+            if (garantiaRaw !== '' && Number(garantiaRaw) < 0) {
+                mostrarToast('O prazo de garantia não pode ser negativo.', false);
                 return;
             }
 
@@ -2372,7 +2455,8 @@
                     descricao,
                     unidade: unidade || 'UN',
                     valor_unitario: valorUnit,
-                    valor_unitario_bdi: valorBdi
+                    valor_unitario_bdi: valorBdi,
+                    garantia_dias: garantiaRaw === '' ? null : window.MateriaisService.parsearGarantiaDias(garantiaRaw)
                 });
 
                 catalogoMateriaisCache = window.MateriaisService.cache || [];
@@ -2401,9 +2485,9 @@
                 titulo: 'Excluir Material do Contrato',
                 mensagem: `Deseja realmente excluir "${item.exibicao}" da tabela materiais_contrato? Esta ação não afeta OS já finalizadas, mas removerá o item das opções futuras.`,
                 icone: 'delete',
-                iconeCor: 'bg-rose-100 text-rose-700',
+                iconeCor: 'bg-error-container text-on-error-container',
                 btnTexto: 'Excluir',
-                btnCor: 'bg-rose-600 hover:bg-rose-700',
+                btnCor: 'bg-error hover:bg-error/90',
                 onConfirm: async () => {
                     try {
                         const parsedId = /^\d+$/.test(String(item.id)) ? Number(item.id) : item.id;
@@ -2498,15 +2582,24 @@
 
                 if (resumo) resumo.textContent = `${parsed.length} itens prontos para importação`;
                 if (tbody) {
-                    tbody.innerHTML = parsed.slice(0, 10).map(it => `
+                    tbody.innerHTML = parsed.slice(0, 10).map(it => {
+                        const garantiaTexto = it.garantia_dias === undefined
+                            ? 'Manter'
+                            : (it.garantia_dias > 0 ? window.MateriaisService.formatarGarantia(it.garantia_dias) : 'Sem garantia');
+                        const garantiaBadgeClass = it.garantia_dias === undefined
+                            ? 'bg-surface-container-low text-on-surface-variant border-outline-variant'
+                            : (it.garantia_dias > 0 ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-background text-on-surface-variant border-outline-variant');
+                        return `
                         <tr>
                             <td class="py-1.5 px-3 font-semibold">${escapeHtml(it.marca || '—')}</td>
                             <td class="py-1.5 px-3">${escapeHtml(it.descricao)}</td>
                             <td class="py-1.5 px-2 text-center">${escapeHtml(it.unidade)}</td>
                             <td class="py-1.5 px-2 text-right font-mono">${window.MateriaisService.formatarMoeda(it.valor_unitario)}</td>
                             <td class="py-1.5 px-3 text-right font-mono text-emerald-700 font-semibold">${window.MateriaisService.formatarMoeda(it.valor_unitario_bdi)}</td>
+                            <td class="py-1.5 px-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${garantiaBadgeClass}">${escapeHtml(garantiaTexto)}</span></td>
                         </tr>
-                    `).join('');
+                    `;
+                    }).join('');
                 }
                 if (previewBox) previewBox.classList.remove('hidden');
                 if (btnConf) btnConf.disabled = false;
@@ -2609,7 +2702,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="text-xs font-semibold text-on-surface truncate">${escapeHtml(item.descricao)}</div>
                             <div class="text-[11px] text-on-surface-variant flex items-center gap-2 mt-0.5">
-                                ${item.marca ? `<span class="font-bold text-slate-700">${escapeHtml(item.marca)}</span>` : ''}
+                                ${item.marca ? `<span class="font-bold text-on-surface">${escapeHtml(item.marca)}</span>` : ''}
                                 ${item.unidade ? `<span class="text-secondary font-semibold">(${escapeHtml(item.unidade)})</span>` : ''}
                             </div>
                         </div>
@@ -2684,6 +2777,10 @@
 
             const norm = window.MateriaisService ? window.MateriaisService.normalizarTexto.bind(window.MateriaisService) : (s => String(s || '').toLowerCase());
             const busca = norm(document.getElementById('filtro-whitelist-busca')?.value || '');
+            const indWhitelist = document.getElementById('indicator-filtro-whitelist');
+            if (indWhitelist) {
+                indWhitelist.classList.toggle('hidden', !busca);
+            }
 
             const filtrados = whitelistMateriaisCache
                 .map((item, index) => ({ item, index }))
@@ -2706,7 +2803,7 @@
             tbody.innerHTML = filtrados.map(({ item, index }) => {
                 const maxVal = Number(item.max_por_ponto) || 0;
                 const maxBadge = maxVal === 0
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 min-w-[96px] inline-block text-center">Ilimitado</span>`
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30 min-w-[96px] inline-block text-center">Ilimitado</span>`
                     : `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 min-w-[96px] inline-block text-center">${maxVal} un / ponto</span>`;
 
                 return `
@@ -2729,7 +2826,7 @@
                                 <button type="button" onclick="editarItemWhitelistModal(${index})" class="p-1 rounded-lg text-on-surface-variant hover:text-amber-700 hover:bg-amber-100 transition cursor-pointer" title="Editar">
                                     <span class="material-symbols-outlined text-[18px]">edit</span>
                                 </button>
-                                <button type="button" onclick="removerItemWhitelist(${index})" class="p-1 rounded-lg text-on-surface-variant hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer" title="Remover">
+                                <button type="button" onclick="removerItemWhitelist(${index})" class="p-1 rounded-lg text-on-surface-variant hover:text-on-error-container hover:bg-error-container transition cursor-pointer" title="Remover">
                                     <span class="material-symbols-outlined text-[18px]">delete</span>
                                 </button>
                             </div>
@@ -2819,9 +2916,9 @@
                 titulo: 'Remover Material da Whitelist',
                 mensagem: `Deseja realmente remover o material "${item.descricao || item.termo}" da lista autorizada?`,
                 icone: 'delete',
-                iconeCor: 'bg-rose-100 text-rose-700',
+                iconeCor: 'bg-error-container text-on-error-container',
                 btnTexto: 'Remover',
-                btnCor: 'bg-rose-600 hover:bg-rose-700',
+                btnCor: 'bg-error hover:bg-error/90',
                 onConfirm: () => {
                     whitelistMateriaisCache.splice(index, 1);
                     renderizarTabelaWhitelist();
@@ -2889,7 +2986,7 @@
                 console.error('❌ Erro ao listar usuários de profiles:', err);
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="6" class="py-6 text-center text-red-500 font-medium">
+                        <td colspan="6" class="py-6 text-center text-error font-medium">
                             <span class="material-symbols-outlined text-2xl block mb-1">warning</span>
                             Erro ao carregar usuários: ${err.message || 'Falha na conexão com a base de dados'}
                         </td>
@@ -2907,13 +3004,13 @@
             } else if (r.includes('fiscal')) {
                 return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200">Fiscal</span>';
             } else if (r.includes('ouvidor')) {
-                return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">Ouvidoria</span>';
+                return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30">Ouvidoria</span>';
             } else if (r.includes('manutentor')) {
                 return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">Manutentor</span>';
             } else if (r.includes('campo') || r.includes('operador') || r.includes('tecnico')) {
                 return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">Operador</span>';
             }
-            return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">${role || 'Padrão'}</span>`;
+            return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-container-low text-on-surface-variant border border-outline-variant">${role || 'Padrão'}</span>`;
         }
 
         function identificarOrigemUsuario(u) {
@@ -2928,13 +3025,13 @@
             if (isGovBr) {
                 return {
                     tipo: 'govbr',
-                    badge: '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#1351B4] border border-blue-200" title="Usuário Cidadão autenticado via gov.br"><span class="w-1.5 h-1.5 rounded-full bg-[#1351B4]"></span> gov.br</span>'
+                    badge: '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30" title="Usuário Cidadão autenticado via gov.br"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> gov.br</span>'
                 };
             }
 
             return {
                 tipo: 'servidor',
-                badge: '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300" title="Servidor Público / Colaborador Operacional"><span class="material-symbols-outlined text-[13px] text-slate-600">badge</span> Servidor</span>'
+                badge: '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-container-low text-on-surface border border-outline-variant" title="Servidor Público / Colaborador Operacional"><span class="material-symbols-outlined text-[13px] text-on-surface-variant">badge</span> Servidor</span>'
             };
         }
 
@@ -2964,7 +3061,7 @@
 
                 // Botão de alternar status (Autorizar / Bloquear)
                 const toggleStatusBtn = isAtivo
-                    ? `<button type="button" onclick="alternarStatusUsuario('${u.id}', false)" class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs transition inline-flex items-center gap-1 active:scale-95 cursor-pointer" title="Bloquear acesso deste usuário">
+                    ? `<button type="button" onclick="alternarStatusUsuario('${u.id}', false)" class="px-2.5 py-1.5 rounded-lg border border-error/30 bg-error-container/60 hover:bg-error-container text-on-error-container font-semibold text-xs transition inline-flex items-center gap-1 active:scale-95 cursor-pointer" title="Bloquear acesso deste usuário">
                            <span class="material-symbols-outlined text-sm">block</span>
                            Bloquear
                        </button>`
@@ -3047,6 +3144,9 @@
                 // Se for o de busca, foca automaticamente
                 if (dropdownId === 'filter-dropdown-nome') {
                     const input = document.getElementById('filtro-usuarios-busca');
+                    if (input) setTimeout(() => input.focus(), 50);
+                } else if (dropdownId === 'filter-dropdown-whitelist') {
+                    const input = document.getElementById('filtro-whitelist-busca');
                     if (input) setTimeout(() => input.focus(), 50);
                 }
             }
@@ -3224,9 +3324,9 @@
                 titulo: novoStatusAtivo ? 'Liberar Acesso' : 'Bloquear Acesso',
                 mensagem: `Deseja realmente ${acaoNome} <strong>"${nomeEscapado}"</strong>?`,
                 icone: novoStatusAtivo ? 'lock_open' : 'block',
-                iconeCor: novoStatusAtivo ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600',
+                iconeCor: novoStatusAtivo ? 'bg-emerald-100 text-emerald-700' : 'bg-error-container text-on-error-container',
                 btnTexto: novoStatusAtivo ? 'Liberar Acesso' : 'Bloquear Usuário',
-                btnCor: novoStatusAtivo ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700',
+                btnCor: novoStatusAtivo ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-error hover:bg-error/90',
                 onConfirm: async () => {
                     await executarAlternarStatusUsuario(userId, novoStatusAtivo, nomeUsuario);
                 }
@@ -3479,7 +3579,7 @@
 
             toastMsg.textContent = mensagem;
             toastIcon.textContent = sucesso ? 'check_circle' : 'error';
-            toastIcon.className = sucesso ? 'material-symbols-outlined text-emerald-400' : 'material-symbols-outlined text-red-400';
+            toastIcon.className = sucesso ? 'material-symbols-outlined text-emerald-400' : 'material-symbols-outlined text-error-container';
 
             toast.classList.remove('translate-y-24', 'opacity-0');
             setTimeout(() => {
@@ -3967,14 +4067,14 @@
                     <div class="p-3 hover:bg-surface-container-high transition flex items-center justify-between gap-3 text-xs">
                         <div class="min-w-0 flex-1">
                             <div class="font-bold text-on-surface truncate flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-sm ${jaCadastrado ? 'text-rose-600' : 'text-secondary'}">domain</span>
+                                <span class="material-symbols-outlined text-sm ${jaCadastrado ? 'text-error' : 'text-secondary'}">domain</span>
                                 <span>${nome}</span>
                             </div>
                             <span class="text-[10px] text-on-surface-variant block mt-0.5">
                                 ${jaCadastrado ? '⚠️ Já possui regra de bloqueio ativa' : 'Pronto para importação de delimitação'}
                             </span>
                         </div>
-                        <button type="button" onclick="selecionarCondominioDaBase('${encodeURIComponent(nome)}')" class="px-3 py-1.5 rounded-lg ${jaCadastrado ? 'bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-rose-50' : 'bg-secondary hover:bg-blue-700 text-white font-semibold'} transition cursor-pointer active:scale-95 flex items-center gap-1 flex-shrink-0">
+                        <button type="button" onclick="selecionarCondominioDaBase('${encodeURIComponent(nome)}')" class="px-3 py-1.5 rounded-lg ${jaCadastrado ? 'bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-error-container' : 'bg-secondary hover:bg-secondary-container text-on-secondary font-semibold'} transition cursor-pointer active:scale-95 flex items-center gap-1 flex-shrink-0">
                             <span class="material-symbols-outlined text-xs">check</span>
                             <span>${jaCadastrado ? 'Carregar' : 'Selecionar'}</span>
                         </button>
@@ -4171,7 +4271,7 @@
             mapboxDrawInstance.changeMode('draw_polygon');
             document.getElementById('badge-instrucao-desenho').classList.remove('hidden');
             document.getElementById('badge-status-desenho').textContent = 'Desenhando no mapa...';
-            document.getElementById('badge-status-desenho').className = 'text-[11px] text-rose-700 font-semibold bg-rose-50 px-2 py-0.5 rounded border border-rose-200 animate-pulse';
+            document.getElementById('badge-status-desenho').className = 'text-[11px] text-on-error-container font-semibold bg-error-container px-2 py-0.5 rounded border border-error/30 animate-pulse';
         }
 
         function cancelarDesenhoOuEdicao() {
@@ -4198,7 +4298,7 @@
             document.getElementById('perimetro-justificativa-input').value = '';
             document.getElementById('perimetro-ativo-input').checked = true;
             document.getElementById('form-perimetro-titulo').innerHTML = `
-                <span class="material-symbols-outlined text-base text-rose-600">bookmark_add</span>
+                <span class="material-symbols-outlined text-base text-error">bookmark_add</span>
                 Dados do Perímetro
             `;
             cancelarDesenhoOuEdicao();
@@ -4223,7 +4323,7 @@
                 if (total === 0) {
                     container.innerHTML = `
                         <div class="text-center py-6 text-on-surface-variant text-xs space-y-1">
-                            <span class="material-symbols-outlined text-3xl text-rose-300 block mx-auto">fence</span>
+                            <span class="material-symbols-outlined text-3xl text-error/40 block mx-auto">fence</span>
                             <span class="font-medium text-on-surface block">Nenhum perímetro restrito cadastrado</span>
                             <span>Clique em "Desenhar Novo Perímetro" para demarcar um condomínio proibido.</span>
                         </div>
@@ -4234,13 +4334,13 @@
                 container.innerHTML = perimetrosCarregados.map(peri => {
                     const isAtivo = peri.ativo !== false;
                     return `
-                        <div class="p-3 bg-surface-container-low rounded-xl border ${isAtivo ? 'border-outline-variant/50' : 'border-neutral-300 opacity-60'} hover:border-rose-400 transition flex flex-col gap-2">
+                        <div class="p-3 bg-surface-container-low rounded-xl border ${isAtivo ? 'border-outline-variant/50' : 'border-outline-variant opacity-60'} hover:border-error/50 transition flex flex-col gap-2">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-1.5 min-w-0">
-                                    <span class="material-symbols-outlined text-base ${isAtivo ? 'text-rose-600' : 'text-neutral-400'} flex-shrink-0">domain</span>
+                                    <span class="material-symbols-outlined text-base ${isAtivo ? 'text-error' : 'text-on-surface-variant/60'} flex-shrink-0">domain</span>
                                     <h4 class="text-xs font-bold text-on-surface truncate" title="${peri.nome}">${peri.nome}</h4>
                                 </div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${isAtivo ? 'bg-rose-100 text-rose-800' : 'bg-neutral-200 text-neutral-600'}">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${isAtivo ? 'bg-error-container text-on-error-container' : 'bg-surface-container-high text-on-surface-variant'}">
                                     ${isAtivo ? 'Bloqueio Ativo' : 'Inativo'}
                                 </span>
                             </div>
@@ -4258,7 +4358,7 @@
                                     <button type="button" onclick="editarPerimetroUI(${peri.id})" title="Editar Perímetro" class="p-1 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-secondary transition cursor-pointer">
                                         <span class="material-symbols-outlined text-base">edit</span>
                                     </button>
-                                    <button type="button" onclick="excluirPerimetroUI(${peri.id}, '${peri.nome.replace(/'/g, "\\'")}')" title="Excluir Perímetro" class="p-1 hover:bg-rose-100 rounded text-on-surface-variant hover:text-rose-600 transition cursor-pointer">
+                                    <button type="button" onclick="excluirPerimetroUI(${peri.id}, '${peri.nome.replace(/'/g, "\\'")}')" title="Excluir Perímetro" class="p-1 hover:bg-error-container rounded text-on-surface-variant hover:text-error transition cursor-pointer">
                                         <span class="material-symbols-outlined text-base">delete</span>
                                     </button>
                                 </div>
@@ -4270,7 +4370,7 @@
             } catch (err) {
                 console.error('Erro ao listar perímetros:', err);
                 container.innerHTML = `
-                    <div class="p-3 text-center text-xs text-rose-600">
+                    <div class="p-3 text-center text-xs text-error">
                         Erro ao carregar perímetros do banco de dados.
                     </div>
                 `;
@@ -4462,7 +4562,7 @@
             document.getElementById('perimetro-ativo-input').checked = peri.ativo !== false;
 
             document.getElementById('form-perimetro-titulo').innerHTML = `
-                <span class="material-symbols-outlined text-base text-rose-600">edit_square</span>
+                <span class="material-symbols-outlined text-base text-error">edit_square</span>
                 Editar: ${peri.nome}
             `;
 
@@ -4502,7 +4602,7 @@
                     }
 
                     document.getElementById('badge-status-desenho').textContent = `${coordsFechadas.length - 1} pontos carregados (Editando) ✓`;
-                    document.getElementById('badge-status-desenho').className = 'text-[11px] text-blue-700 font-semibold bg-blue-50 px-2 py-0.5 rounded border border-blue-200';
+                    document.getElementById('badge-status-desenho').className = 'text-[11px] text-on-secondary-fixed-variant font-semibold bg-secondary-fixed px-2 py-0.5 rounded border border-secondary/30';
                 }
             }
 
@@ -4582,7 +4682,7 @@
                 document.getElementById('perimetro-justificativa-input').value = '';
                 document.getElementById('perimetro-ativo-input').checked = true;
                 document.getElementById('form-perimetro-titulo').innerHTML = `
-                    <span class="material-symbols-outlined text-base text-rose-600">bookmark_add</span>
+                    <span class="material-symbols-outlined text-base text-error">bookmark_add</span>
                     Dados do Perímetro
                 `;
                 coordenadasPoligonoAtual = null;
@@ -4609,9 +4709,9 @@
                 titulo: 'Excluir Perímetro Bloqueado',
                 mensagem: `Deseja realmente remover o perímetro "${nome}"? A partir da remoção, a abertura de OS nessa área voltará a ser permitida.`,
                 icone: 'delete_forever',
-                iconeCor: 'bg-rose-100 text-rose-700',
+                iconeCor: 'bg-error-container text-on-error-container',
                 btnTexto: 'Excluir Perímetro',
-                btnCor: 'bg-rose-600 hover:bg-rose-700',
+                btnCor: 'bg-error hover:bg-error/90',
                 onConfirm: async () => {
                     try {
                         if (document.getElementById('perimetro-id-edicao').value == id) {
@@ -4748,10 +4848,10 @@
                 mostrarToast('Erro ao carregar catálogo de praças: ' + err.message, false);
                 if (container) {
                     container.innerHTML = `
-                        <div class="p-6 text-center text-xs text-rose-600 flex flex-col items-center justify-center gap-2">
+                        <div class="p-6 text-center text-xs text-error flex flex-col items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-3xl">error</span>
                             <span>Não foi possível carregar as praças.</span>
-                            <button type="button" onclick="carregarListaPracasUI(true)" class="px-3 py-1 bg-surface-container-lowest border border-rose-300 rounded-lg text-rose-700 font-semibold hover:bg-rose-50">Tentar Novamente</button>
+                            <button type="button" onclick="carregarListaPracasUI(true)" class="px-3 py-1 bg-surface-container-lowest border border-error/30 rounded-lg text-on-error-container font-semibold hover:bg-error-container">Tentar Novamente</button>
                         </div>
                     `;
                 }
@@ -4793,7 +4893,7 @@
                 const qtd = contagem[c.nome] || 0;
                 if (qtd === 0) return '';
                 const isClaro = c.hex === '#ffffff' || c.nome === 'Branco';
-                const border = isClaro ? 'border border-slate-400' : '';
+                const border = isClaro ? 'border border-outline' : '';
                 return `
                     <span class="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-0.5 rounded-md border border-outline-variant/60 text-[11px] font-medium">
                         <span class="w-2 h-2 rounded-full ${border}" style="background-color: ${c.hex};"></span>
@@ -4940,11 +5040,11 @@
             container.innerHTML = pracas.map(p => {
                 const corHex = p.corHex || '#137333';
                 const isClaro = corHex === '#ffffff' || (p.cor && p.cor.toLowerCase() === 'branco');
-                const borderDot = isClaro ? 'border border-slate-400' : 'border border-white';
+                const borderDot = isClaro ? 'border border-outline' : 'border border-on-primary';
                 const isSelecionada = (p.id === idEdicaoAtual);
                 const bgCard = isSelecionada 
                     ? 'bg-emerald-50/90 border-emerald-400 ring-1 ring-emerald-400' 
-                    : (p.ativo ? 'bg-surface-container-lowest border-outline-variant/60 hover:border-emerald-300' : 'bg-slate-50/80 border-slate-200 opacity-75');
+                    : (p.ativo ? 'bg-surface-container-lowest border-outline-variant/60 hover:border-emerald-300' : 'bg-surface-container-low/80 border-outline-variant opacity-75');
 
                 const temCoords = p.lat && p.lng && !isNaN(p.lat) && !isNaN(p.lng) && p.lat !== 0;
 
@@ -4956,24 +5056,24 @@
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="text-xs font-bold text-on-surface uppercase truncate">${p.nome}</span>
                                     ${!p.ativo ? '<span class="text-[9px] uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">Oculta</span>' : ''}
-                                    ${!temCoords ? '<span class="text-[9px] uppercase px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 font-bold">Sem GPS</span>' : ''}
+                                    ${!temCoords ? '<span class="text-[9px] uppercase px-1.5 py-0.2 rounded bg-error-container text-on-error-container font-bold">Sem GPS</span>' : ''}
                                 </div>
                                 <div class="text-[11px] text-on-surface-variant truncate mt-0.5">
-                                    ${p.endereco ? '📍 ' + p.endereco : '<span class="italic text-slate-400">Endereço não informado</span>'}
+                                    ${p.endereco ? '📍 ' + p.endereco : '<span class="italic text-on-surface-variant/60">Endereço não informado</span>'}
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-1 flex-shrink-0">
                             ${temCoords ? `
-                                <button type="button" onclick="focarPracaNoMapa(${p.id})" class="p-1 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition cursor-pointer" title="Ver no mapa">
+                                <button type="button" onclick="focarPracaNoMapa(${p.id})" class="p-1 rounded-lg text-on-surface-variant hover:text-emerald-700 hover:bg-emerald-50 transition cursor-pointer" title="Ver no mapa">
                                     <span class="material-symbols-outlined text-base">my_location</span>
                                 </button>
                             ` : ''}
-                            <button type="button" onclick="carregarPracaNoFormularioLateral(${p.id})" class="p-1 rounded-lg text-slate-500 hover:text-secondary hover:bg-blue-50 transition cursor-pointer" title="Editar">
+                            <button type="button" onclick="carregarPracaNoFormularioLateral(${p.id})" class="p-1 rounded-lg text-on-surface-variant hover:text-secondary hover:bg-secondary-fixed transition cursor-pointer" title="Editar">
                                 <span class="material-symbols-outlined text-base">edit</span>
                             </button>
-                            <button type="button" onclick="confirmarExclusaoPraca(${p.id}, '${p.nome.replace(/'/g, "\\'")}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir">
+                            <button type="button" onclick="confirmarExclusaoPraca(${p.id}, '${p.nome.replace(/'/g, "\\'")}')" class="p-1 rounded-lg text-on-surface-variant/60 hover:text-error hover:bg-error-container/60 transition cursor-pointer" title="Excluir">
                                 <span class="material-symbols-outlined text-base">delete</span>
                             </button>
                         </div>
@@ -5083,7 +5183,7 @@
             const badge = document.getElementById('badge-status-praca-form');
             if (badge) {
                 badge.textContent = 'Editando ID #' + p.id;
-                badge.className = 'text-[11px] text-blue-800 font-semibold bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200';
+                badge.className = 'text-[11px] text-on-secondary-fixed-variant font-semibold bg-secondary-fixed px-2 py-0.5 rounded-md border border-secondary/30';
             }
 
             const icon = document.getElementById('card-form-praca-icon');
@@ -5115,7 +5215,7 @@
             MAPBOX_CORES_PRACAS.forEach(c => {
                 const selecionada = (c.nome.toLowerCase() === corAtual.toLowerCase());
                 const isClaro = c.hex === '#ffffff' || c.nome === 'Branco';
-                const borderDot = isClaro ? 'border border-slate-400' : 'border border-white';
+                const borderDot = isClaro ? 'border border-outline' : 'border border-on-primary';
                 const classes = selecionada
                     ? 'border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold shadow-xs'
                     : 'border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-high';
@@ -5230,8 +5330,8 @@
                 el.style.width = '24px';
                 el.style.height = '24px';
                 el.innerHTML = `
-                    <div class="marker-circle w-6 h-6 rounded-full border-2 border-white shadow-2xl flex items-center justify-center transition-transform hover:scale-110" style="background-color: ${corHex};">
-                        <span class="w-2 h-2 rounded-full bg-white inline-block"></span>
+                    <div class="marker-circle w-6 h-6 rounded-full border-2 border-on-primary shadow-2xl flex items-center justify-center transition-transform hover:scale-110" style="background-color: ${corHex};">
+                        <span class="w-2 h-2 rounded-full bg-on-primary inline-block"></span>
                     </div>
                 `;
 
@@ -5436,7 +5536,7 @@
                     const data = await res.json();
 
                     if (!data.features || data.features.length === 0) {
-                        box.innerHTML = '<div class="p-3 text-slate-400 text-center text-xs">Nenhum endereço encontrado para esta busca.</div>';
+                        box.innerHTML = '<div class="p-3 text-on-surface-variant/60 text-center text-xs">Nenhum endereço encontrado para esta busca.</div>';
                         box.classList.remove('hidden');
                         return;
                     }
@@ -5452,8 +5552,8 @@
                             <div onclick="selecionarSugestaoEnderecoPraca(${idx})" class="p-2.5 hover:bg-emerald-50 cursor-pointer transition flex items-start gap-2">
                                 <span class="material-symbols-outlined text-emerald-600 text-base mt-0.5">location_on</span>
                                 <div class="flex-1 min-w-0">
-                                    <div class="font-bold text-slate-800 text-xs truncate">${principal}</div>
-                                    <div class="text-[11px] text-slate-500 truncate">${secundario || 'Araraquara - SP'}</div>
+                                    <div class="font-bold text-on-surface text-xs truncate">${principal}</div>
+                                    <div class="text-[11px] text-on-surface-variant truncate">${secundario || 'Araraquara - SP'}</div>
                                 </div>
                             </div>
                         `;

@@ -158,7 +158,7 @@
             for (const tabela of tabelas) {
                 const { data, error } = await client
                     .from(tabela)
-                    .select('id, protocolo, glosas, travada_pagamento')
+                    .select('id, protocolo, glosas, travada_pagamento, status_auditoria')
                     .ilike('protocolo', cleanProt)
                     .limit(1);
 
@@ -179,6 +179,30 @@
                 .update({ glosas })
                 .eq('id', id)
                 .select()
+                .single();
+
+            if (error) throw error;
+
+            if (window.chamadosRepository && typeof window.chamadosRepository.clearCache === 'function') {
+                window.chamadosRepository.clearCache();
+            }
+
+            return data;
+        }
+
+        /**
+         * Reseta status_auditoria para 'Pendente' e limpa data_conclusao_auditoria na OS.
+         */
+        async resetarStatusAuditoriaOS(tabela, id) {
+            const client = this.getClient();
+            const { data, error } = await client
+                .from(tabela)
+                .update({
+                    status_auditoria: 'Pendente',
+                    data_conclusao_auditoria: null
+                })
+                .eq('id', id)
+                .select('id, protocolo, status_auditoria')
                 .single();
 
             if (error) throw error;

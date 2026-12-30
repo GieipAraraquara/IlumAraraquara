@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <title>Medição & Descontos Contratuais - OS Manager</title>
     
     <!-- Favicon & PWA Icons -->
@@ -16,28 +16,28 @@
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=32"></script>
     <script src="js/services/ConfiguracoesService.js?v=4"></script>
-    <script src="js/domain/ChamadoModel.js?v=62"></script>
-    <script src="js/repositories/ChamadosRepository.js?v=39"></script>
+    <script src="js/domain/ChamadoModel.js?v=63"></script>
+    <script src="js/repositories/ChamadosRepository.js?v=40"></script>
     <script src="js/repositories/LogsRepository.js?v=33"></script>
-    <script src="js/services/ChamadosService.js?v=32"></script>
+    <script src="js/services/ChamadosService.js?v=33"></script>
     <script src="js/services/MedicaoService.js?v=11"></script>
     <script src="js/services/MapService.js?v=32"></script>
-    <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
-    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css" rel="stylesheet" />
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
     <script src="js/utils/confirmModal.js?v=2"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
-    <script src="js/repositories/ProrrogacoesRepository.js?v=4"></script>
-    <script src="js/services/ProrrogacoesService.js?v=5"></script>
-    <script src="js/controllers/ProrrogacoesController.js?v=7"></script>
-    <script src="js/controllers/OSController.js?v=1"></script>
+    <script src="js/repositories/ProrrogacoesRepository.js?v=5"></script>
+    <script src="js/services/ProrrogacoesService.js?v=6"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=8"></script>
+    <script src="js/controllers/OSController.js?v=2"></script>
     <!-- ExcelJS para geração avançada de relatórios XLSX com comentários/notas em células -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script src="js/controllers/MedicaoController.js?v=38"></script>
-    <script src="js/utils/SmartSearchEngine.js?v=6"></script>
-    <script src="js/components/SmartSearchBar.js?v=6"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css" />
+    <script src="js/utils/SmartSearchEngine.js?v=7"></script>
+    <script src="js/components/SmartSearchBar.js?v=7"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=5"></script>
     
@@ -45,28 +45,9 @@
     <link rel="stylesheet" href="fonts/material-symbols.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     
     <style>
-        .material-symbols-outlined {
-            font-family: 'Material Symbols Outlined' !important;
-            font-weight: normal;
-            font-style: normal;
-            font-size: 24px;
-            line-height: 1;
-            letter-spacing: normal;
-            text-transform: none;
-            display: inline-block;
-            white-space: nowrap;
-            word-wrap: normal;
-            direction: ltr;
-            -webkit-font-feature-settings: 'liga' 1;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            font-feature-settings: 'liga' 1;
-            text-rendering: optimizeLegibility;
-        }
         html, body {
             overflow-x: hidden !important;
             max-width: 100vw !important;
@@ -74,13 +55,6 @@
         #main-content {
             overflow-x: hidden !important;
         }
-        /* Sidebar collapse mechanics */
-        .sidebar-collapsed #sidebar { width: 80px; }
-        .sidebar-collapsed #top-header { width: calc(100% - 80px); left: 80px; margin-left: 0; }
-        .sidebar-collapsed #main-content { margin-left: 80px; width: calc(100% - 80px); }
-        .sidebar-collapsed .sidebar-text { display: none; }
-        .sidebar-collapsed .sidebar-px { padding-left: 0.75rem; padding-right: 0.75rem; justify-content: center; }
-        .sidebar-collapsed .sidebar-profile-info { display: none; }
 
         .dropdown-lista {
             display: none;
@@ -89,7 +63,7 @@
             left: 0;
             right: 0;
             background: white;
-            border: 1px solid #cbd5e1;
+            border: 1px solid #c6c6cd;
             border-radius: 0.5rem;
             max-height: 220px;
             overflow-y: auto;
@@ -99,48 +73,17 @@
         .dropdown-item {
             padding: 0.625rem 0.875rem;
             cursor: pointer;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid #f0edef;
             font-size: 0.8125rem;
-            color: #1e293b;
+            color: #1b1b1d;
             transition: background-color 0.15s ease;
         }
         .dropdown-item:hover {
             background-color: #f3e8ff;
-            color: #6b21a8;
+            color: #6d28d9;
             font-weight: 600;
         }
 
-        /* Fixed Resizer CSS */
-        .resizer {
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 12px; /* Área clicável maior */
-            cursor: col-resize;
-            user-select: none;
-            height: 100%;
-            z-index: 10;
-            transform: translateX(50%); /* Centraliza o puxador em cima da borda */
-            display: flex;
-            justify-content: center;
-        }
-        
-        /* Pseudo-elemento para desenhar a linha azul sem afetar o layout com borders */
-        .resizer::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            width: 2px;
-            height: 100%;
-            background-color: transparent;
-            transition: background-color 0.2s ease;
-        }
-
-        .resizer:hover::after,
-        .resizer.resizing::after {
-            background-color: #0051d5; /* Azul Secundário */
-        }
-    
         body {
             background-color: #fcf8fa;
             background-image: radial-gradient(at 0% 0%, #ffffff 0%, transparent 70%), radial-gradient(at 100% 100%, #f1edf0 0%, transparent 70%);
@@ -165,27 +108,27 @@
             <div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-secondary text-2xl">price_check</span>
-                    <h1 class="text-xl sm:text-2xl font-bold text-on-surface">Medição & Materiais do Contrato</h1>
+                    <h1 class="page-title">Medição & Materiais do Contrato</h1>
                 </div>
-                <p class="text-xs sm:text-sm text-on-surface-variant mt-1">
+                <p class="page-subtitle mt-1">
                     Apuração mensal de materiais, mão de obra e aplicação de regras de medição e glosas contratuais.
                 </p>
             </div>
 
             <!-- Seletor Global de Mês e Período (Válido para todas as abas) -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-surface-container-low/80 p-1.5 rounded-xl border border-outline-variant/70 shadow-2xs">
-                <div class="flex items-center gap-1.5 bg-surface-container-lowest border border-outline-variant/80 rounded-lg p-1 shadow-2xs">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-surface-container-low/80 p-1.5 rounded-xl border border-outline-variant/70 shadow-2xs w-full lg:w-auto">
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-surface-container-lowest border border-outline-variant/80 rounded-lg p-1 shadow-2xs w-full sm:w-auto">
                     <label for="selectMesMedicao" class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider flex items-center gap-1 pl-1">
                         <span class="material-symbols-outlined text-[16px] text-secondary">calendar_month</span>
                         <span class="hidden sm:inline">Mês:</span>
                     </label>
-                    <span id="medicao-periodo-badge" class="text-[11px] font-bold text-secondary bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md whitespace-nowrap">Período: --/--/---- a --/--/----</span>
+                    <span id="medicao-periodo-badge" class="text-[11px] font-bold text-on-secondary-fixed-variant bg-secondary-fixed/60 border border-secondary/30 px-2 py-0.5 rounded-md whitespace-nowrap">Período: --/--/---- a --/--/----</span>
                     
                     <button type="button" id="btn-medicao-global-prev" onclick="window.medicaoController.alterarMes(-1)" class="h-9 bg-surface-container hover:bg-surface-container-high text-on-surface px-2.5 rounded-lg border border-outline-variant/80 font-bold text-xs flex items-center justify-center transition-all cursor-pointer shadow-xs" title="Mês Anterior">
                         <span class="material-symbols-outlined text-[16px]">chevron_left</span>
                     </button>
                     
-                    <select id="selectMesMedicao" class="h-9 w-full sm:w-auto text-xs font-bold border border-outline-variant/80 rounded-lg px-3 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface cursor-pointer shadow-xs">
+                    <select id="selectMesMedicao" class="h-9 flex-1 min-w-0 sm:w-auto text-xs font-bold border border-outline-variant/80 rounded-lg px-3 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface cursor-pointer shadow-xs">
                         <!-- Preenchido dinamicamente via JS -->
                     </select>
                     
@@ -206,7 +149,7 @@
 
         <!-- Abas Principais de Navegação Unificada + Ações Compactas (Gestão TR & Exportar) -->
         <div class="relative z-30 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface-container-lowest/80 backdrop-blur-sm rounded-xl px-2 py-1.5 shadow-sm">
-            <div class="flex items-center gap-1 overflow-x-auto min-w-0">
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 w-full md:w-auto">
                 <button id="btn-tab-materiais" type="button" onclick="window.medicaoController.switchTab('materiais')" class="py-2.5 px-3.5 border-b-2 border-secondary font-bold text-secondary text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap" title="Consolidado por Material">
                     <span class="material-symbols-outlined text-[18px]">table_chart</span>
                     <span>Materiais</span>
@@ -222,7 +165,7 @@
                 <button id="btn-tab-ocorrencias" type="button" onclick="window.medicaoController.switchTab('ocorrencias')" class="py-2.5 px-3.5 border-b-2 border-transparent font-medium text-on-surface-variant hover:text-on-surface text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap" title="Ocorrências da Medição (Glosas, Anistias e Desconsiderações)">
                     <span class="material-symbols-outlined text-[18px]">assignment_late</span>
                     <span>Ocorrências</span>
-                    <span id="badge-tab-ocorrencias" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">0</span>
+                    <span id="badge-tab-ocorrencias" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-error-container text-on-error-container border border-error/25">0</span>
                 </button>
             </div>
 
@@ -233,7 +176,7 @@
                     <button type="button" id="btn-gestao-tr-dropdown" onclick="window.medicaoController.toggleGestaoTRDropdown(event)" class="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant/80 hover:border-secondary text-on-surface font-semibold text-xs transition-all shadow-xs active:scale-95 cursor-pointer whitespace-nowrap" title="Configurações, Reuniões Semanais e Travamento da Medição">
                         <span class="material-symbols-outlined text-[18px] text-secondary">tune</span>
                         <span>Gestão TR</span>
-                        <span id="badge-gestao-tr-alerta" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">0</span>
+                        <span id="badge-gestao-tr-alerta" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-error-container text-on-error-container border border-error/25">0</span>
                         <span id="icon-gestao-tr-chevron" class="material-symbols-outlined text-[16px] text-on-surface-variant transition-transform duration-200">expand_more</span>
                     </button>
 
@@ -254,7 +197,7 @@
                                     <div class="text-[10.5px] text-on-surface-variant truncate">Item 8.7 · Controle de faltas</div>
                                 </div>
                             </div>
-                            <span id="badge-reunioes-faltosas" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 shrink-0">0</span>
+                            <span id="badge-reunioes-faltosas" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-error-container text-on-error-container border border-error/25 shrink-0">0</span>
                         </button>
 
                         <!-- Parâmetros TR -->
@@ -270,20 +213,20 @@
 
                         <!-- Separador + Travar OSs -->
                         <div id="divider-travar-medicao" class="hidden border-t border-outline-variant/50 my-1"></div>
-                        <button type="button" id="btn-travar-medicao-periodo" onclick="window.medicaoController.fecharGestaoTRDropdown(); window.medicaoController.abrirModalTravarMedicao()" class="w-full hidden items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-rose-50 text-left transition-colors cursor-pointer group">
-                            <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                        <button type="button" id="btn-travar-medicao-periodo" onclick="window.medicaoController.fecharGestaoTRDropdown(); window.medicaoController.abrirModalTravarMedicao()" class="w-full hidden items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-error-container/50 text-left transition-colors cursor-pointer group">
+                            <span class="w-8 h-8 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">lock</span>
                             </span>
                             <div class="min-w-0">
-                                <div class="text-xs font-bold text-rose-700 truncate">Travar OSs do Período</div>
-                                <div class="text-[10.5px] text-rose-600/80 truncate">Bloqueio definitivo pós-pagamento</div>
+                                <div class="text-xs font-bold text-error truncate">Travar OSs do Período</div>
+                                <div class="text-[10.5px] text-error/80 truncate">Bloqueio definitivo pós-pagamento</div>
                             </div>
                         </button>
                     </div>
                 </div>
 
                 <!-- Botão Unificado de Exportação de Medição -->
-                <button id="btn-exportar-medicao" type="button" onclick="window.medicaoController.abrirModalExportar()" class="h-9 bg-secondary hover:bg-secondary/90 text-white px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-md transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0" title="Exportar dados da medição (CSV sem glosas, CSV com glosas do TR, Excel XLSX)">
+                <button id="btn-exportar-medicao" type="button" onclick="window.medicaoController.abrirModalExportar()" class="h-9 bg-secondary hover:bg-secondary-container text-on-secondary px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-md transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0" title="Exportar dados da medição (CSV sem glosas, CSV com glosas do TR, Excel XLSX)">
                     <span class="material-symbols-outlined text-[18px]">download</span>
                     <span id="txt-btn-exportar-medicao">Exportar</span>
                 </button>
@@ -311,13 +254,13 @@
                 </div>
                 <div class="col-span-12 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-sm">
                     <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider text-[11px]">OSs no Período</div>
-                    <div class="font-headline-lg text-headline-lg text-[#059669] overflow-visible text-2xl font-bold" id="kpi-medicao-oss">---</div>
-                    <div class="flex items-center gap-1 mt-1 text-[#059669]"><span class="material-symbols-outlined text-[15px]">task_alt</span><span class="text-[11px] font-semibold">OSs c/ insumos</span></div>
+                    <div class="font-headline-lg text-headline-lg text-success overflow-visible text-2xl font-bold" id="kpi-medicao-oss">---</div>
+                    <div class="flex items-center gap-1 mt-1 text-success"><span class="material-symbols-outlined text-[15px]">task_alt</span><span class="text-[11px] font-semibold">OSs c/ insumos</span></div>
                 </div>
                 <div class="col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-sm">
                     <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider text-[11px]">Total Bruto (c/ BDI)</div>
-                    <div class="font-headline-lg text-headline-lg text-slate-800 overflow-visible text-2xl font-bold font-mono" id="kpi-medicao-valor-bdi">R$ 0,00</div>
-                    <div class="flex items-center justify-between gap-1 mt-1 text-slate-600 text-[11px]">
+                    <div class="font-headline-lg text-headline-lg text-on-surface overflow-visible text-2xl font-bold font-mono" id="kpi-medicao-valor-bdi">R$ 0,00</div>
+                    <div class="flex items-center justify-between gap-1 mt-1 text-on-surface-variant text-[11px]">
                         <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">payments</span>Sem BDI:</span>
                         <span id="kpi-medicao-valor-sem-bdi" class="font-bold font-mono">R$ 0,00</span>
                     </div>
@@ -325,12 +268,12 @@
                 <div class="col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
                     <div class="flex items-center justify-between mb-1">
                         <span class="font-label-md text-label-md text-emerald-900 font-bold uppercase tracking-wider text-[11px]">Total Líquido (TR)</span>
-                        <span id="kpi-medicao-tag-glosa" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 hidden font-mono">- R$ 0,00</span>
+                        <span id="kpi-medicao-tag-glosa" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error-container text-on-error-container hidden font-mono">- R$ 0,00</span>
                     </div>
                     <div class="font-headline-lg text-headline-lg text-emerald-700 overflow-visible text-2xl font-bold font-mono" id="kpi-medicao-valor-liquido">R$ 0,00</div>
                     <div class="flex items-center justify-between gap-1 mt-1 text-emerald-800 text-[11px]">
                         <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">gavel</span>Dedução Glosas:</span>
-                        <span id="kpi-medicao-valor-glosa" class="font-bold font-mono text-rose-600">R$ 0,00</span>
+                        <span id="kpi-medicao-valor-glosa" class="font-bold font-mono text-error">R$ 0,00</span>
                     </div>
                 </div>
             </div>
@@ -349,30 +292,30 @@
                             </div>
 
                             <!-- Chave Seletora (Toggle "Ver Bruto / Ver com Glosas") -->
-                            <div class="flex items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                                 <div class="hidden sm:flex items-center text-[11px] text-on-surface-variant">
-                                    <span class="material-symbols-outlined text-[16px] text-slate-400 mr-1">info</span>
+                                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant/70 mr-1">info</span>
                                     <span id="txt-legenda-modo-glosa">Exibindo valores brutos contratuais.</span>
                                 </div>
 
-                                <div class="inline-flex p-1 bg-surface-container-low rounded-xl border border-outline-variant/80 shadow-2xs">
+                                <div class="inline-flex flex-wrap sm:flex-nowrap max-w-full p-1 bg-surface-container-low rounded-xl border border-outline-variant/80 shadow-2xs">
                                     <button type="button" id="btn-toggle-modo-bruto" onclick="window.medicaoController.setModoGlosa(false)" class="px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer bg-surface-container-lowest text-on-surface shadow-xs">
-                                        <span class="material-symbols-outlined text-[16px] text-slate-500">payments</span>
+                                        <span class="material-symbols-outlined text-[16px] text-on-surface-variant">payments</span>
                                         <span>Valor Bruto Integral</span>
                                     </button>
                                     <button type="button" id="btn-toggle-modo-glosas" onclick="window.medicaoController.setModoGlosa(true)" class="px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer text-on-surface-variant hover:text-on-surface">
-                                        <span class="material-symbols-outlined text-[16px] text-rose-600">gavel</span>
+                                        <span class="material-symbols-outlined text-[16px] text-error">gavel</span>
                                         <span>Aplicar Glosas do TR</span>
-                                        <span id="badge-contador-glosas-materiais" class="hidden px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-700 font-bold ml-0.5">0</span>
+                                        <span id="badge-contador-glosas-materiais" class="hidden px-1.5 py-0.2 rounded-full text-[10px] bg-error-container text-on-error-container font-bold ml-0.5">0</span>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="w-full overflow-x-auto border border-outline-variant/60 rounded-xl">
-                            <table class="w-full text-left border-collapse text-xs table-fixed max-w-full" id="medicao-materiais-table">
+                        <div class="w-full table-responsive-scroll overflow-x-auto border border-outline-variant/60 rounded-xl" data-mobile-view="cards">
+                            <table class="w-full text-left border-collapse text-xs table-fixed max-w-full table-sticky-first" id="medicao-materiais-table">
                                 <thead>
-                                <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant text-on-surface-variant font-label-md uppercase tracking-wider relative z-20">
+                                <tr class="bg-surface-container-low/80 border-b border-outline-variant text-on-surface-variant font-label-md uppercase tracking-wider relative z-20">
                                     <th class="py-3 px-4 relative align-middle" style="width: 320px; min-width: 320px;" data-col="0">
                                         <button type="button" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" id="medicao-mat-desc-filter-trigger" onclick="window.medicaoController.toggleMedicaoMatDescFilterDropdown(event)" title="Filtrar por Item ou Material">
                                             <span class="font-label-md uppercase tracking-wider">Item de Contrato / Material Utilizado</span>
@@ -393,11 +336,11 @@
                                         <span>Unit. (c/ BDI)</span>
                                         <div class="resizer"></div>
                                     </th>
-                                    <th class="py-3 px-3 text-right align-middle text-slate-800 font-bold relative" style="width: 140px; min-width: 140px;" id="th-col-total-bruto" data-col="4">
+                                    <th class="py-3 px-3 text-right align-middle text-on-surface font-bold relative" style="width: 140px; min-width: 140px;" id="th-col-total-bruto" data-col="4">
                                         <span>Total Bruto</span>
                                         <div class="resizer"></div>
                                     </th>
-                                    <th class="py-3 px-3 text-right align-middle text-rose-700 font-bold col-glosa-consolidado hidden relative" style="width: 130px; min-width: 130px;" id="th-col-glosa" data-col="5">
+                                    <th class="py-3 px-3 text-right align-middle text-error font-bold col-glosa-consolidado hidden relative" style="width: 130px; min-width: 130px;" id="th-col-glosa" data-col="5">
                                         <span>Glosa (TR)</span>
                                         <div class="resizer"></div>
                                     </th>
@@ -421,7 +364,7 @@
                             <tbody id="medicao-tbody" class="divide-y divide-outline-variant/40 bg-surface-container-lowest font-data-tabular">
                                 <!-- Linhas de materiais e horas injetadas pelo MedicaoController.js -->
                             </tbody>
-                            <tfoot id="medicao-tfoot" class="bg-slate-100/90 border-t-2 border-slate-300 font-bold text-xs">
+                            <tfoot id="medicao-tfoot" class="bg-surface-container-low/90 border-t-2 border-outline-variant font-bold text-xs">
                                 <!-- Linha totalizadora injetada dinamicamente -->
                             </tfoot>
                         </table>
@@ -435,10 +378,10 @@
                 </div>
 
                     <!-- 2. VISÃO DETALHADA POR PROTOCOLO -->
-                    <div id="container-medicao-por-protocolo" class="hidden w-full overflow-x-auto border border-outline-variant/60 rounded-xl">
-                        <table class="w-full text-left border-collapse text-xs">
+                    <div id="container-medicao-por-protocolo" class="hidden w-full table-responsive-scroll overflow-x-auto border border-outline-variant/60 rounded-xl" data-mobile-view="cards">
+                        <table id="medicao-protocolos-table" class="w-full text-left border-collapse text-xs table-sticky-first">
                             <thead>
-                                <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant text-on-surface-variant font-label-md uppercase tracking-wider">
+                                <tr class="bg-surface-container-low/80 border-b border-outline-variant text-on-surface-variant font-label-md uppercase tracking-wider">
                                     <th class="py-3 px-3 w-32 whitespace-nowrap relative align-middle" data-col="0">
                                         <button type="button" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" id="medicao-protocolo-col-filter-trigger" onclick="window.medicaoController.toggleMedicaoProtocoloFilterDropdown(event)" title="Filtrar por Protocolo">
                                             <span class="font-label-md uppercase tracking-wider">Protocolo</span>
@@ -466,7 +409,7 @@
                                             <span class="w-2 h-2 rounded-full bg-purple-600 hidden" id="medicao-mat-filter-indicator"></span>
                                         </button>
                                     </th>
-                                    <th class="py-3 px-3 w-36 text-right whitespace-nowrap align-middle text-slate-800 font-bold" data-col="5" title="Passe o mouse sobre o valor para ver a composição detalhada da OS">
+                                    <th class="py-3 px-3 w-36 text-right whitespace-nowrap align-middle text-on-surface font-bold" data-col="5" title="Passe o mouse sobre o valor para ver a composição detalhada da OS">
                                         <span>Valor da OS</span>
                                     </th>
                                 </tr>
@@ -474,7 +417,7 @@
                             <tbody id="medicao-protocolos-tbody" class="divide-y divide-outline-variant/40 bg-surface-container-lowest font-data-tabular">
                                 <!-- Linhas de protocolos injetadas dinamicamente -->
                             </tbody>
-                            <tfoot id="medicao-protocolos-tfoot" class="bg-slate-100/90 border-t-2 border-slate-300 font-bold text-xs">
+                            <tfoot id="medicao-protocolos-tfoot" class="bg-surface-container-low/90 border-t-2 border-outline-variant font-bold text-xs">
                                 <!-- Linha totalizadora injetada dinamicamente -->
                             </tfoot>
                         </table>
@@ -527,17 +470,17 @@
             <!-- Taxa de Conformidade -->
             <div class="col-span-12 sm:col-span-6 lg:col-span-2-4 xl:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-sm">
                 <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider text-[11px]">Índice de Conformidade</div>
-                <div class="font-headline-lg text-headline-lg text-[#059669] overflow-visible text-2xl font-bold" id="kpiTaxaConformidade">100%</div>
-                <div class="flex items-center gap-1 mt-1 text-[#059669]"><span class="material-symbols-outlined text-[15px]">verified</span><span class="text-[11px] font-semibold">OSs sem glosa</span></div>
+                <div class="font-headline-lg text-headline-lg text-success overflow-visible text-2xl font-bold" id="kpiTaxaConformidade">100%</div>
+                <div class="flex items-center gap-1 mt-1 text-success"><span class="material-symbols-outlined text-[15px]">verified</span><span class="text-[11px] font-semibold">OSs sem glosa</span></div>
             </div>
         </div>
 
         <!-- Tabela Analítica de Medição -->
         <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden flex flex-col">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
+            <div class="table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                <table id="tabela-glosas-os" class="w-full text-left border-collapse text-xs table-sticky-first">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">
                             <!-- Coluna 1: OS / Tipo com Filtro de Protocolo / Tipo -->
                             <th class="py-3 px-3 relative align-middle">
                                 <button type="button" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" id="medicao-protocolo-col-filter-trigger" onclick="window.medicaoController.toggleMedicaoProtocoloFilterDropdown(event)" title="Filtrar por Protocolo / Tipo">
@@ -580,7 +523,7 @@
                             </th>
 
                             <th class="py-3 px-3 text-right align-middle">Valor Bruto</th>
-                            <th class="py-3 px-3 text-right align-middle text-rose-800">Glosa</th>
+                            <th class="py-3 px-3 text-right align-middle text-error">Glosa</th>
                             <th class="py-3 px-3 text-right align-middle text-emerald-800 font-bold">Líquido</th>
                         </tr>
                     </thead>
@@ -615,7 +558,7 @@
                 <button type="button" id="kpi-card-ocorr-glosa" onclick="window.medicaoController.setFiltroTipoOcorrencia('glosa_ativa')" class="text-left col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-error/30 bg-error/5 p-4 shadow-sm hover:shadow-md transition-all cursor-pointer">
                     <div class="flex items-center justify-between mb-1">
                         <span class="font-label-md text-label-md text-error font-bold uppercase tracking-wider text-[11px]">Com Glosa Ativa</span>
-                        <span id="kpi-ocorr-glosas-valor" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 font-mono">- R$ 0,00</span>
+                        <span id="kpi-ocorr-glosas-valor" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error-container text-on-error-container font-mono">- R$ 0,00</span>
                     </div>
                     <div class="font-headline-lg text-headline-lg text-error overflow-visible text-2xl font-bold" id="kpi-ocorr-glosas">0</div>
                     <div class="flex items-center gap-1 mt-1 text-error"><span class="material-symbols-outlined text-[15px]">gavel</span><span class="text-[11px] font-semibold">TR automáticas e manuais</span></div>
@@ -640,7 +583,7 @@
                     <div class="flex items-center gap-2 text-xs text-on-surface-variant">
                         <span class="material-symbols-outlined text-[16px] text-secondary">filter_list</span>
                         <span id="ocorr-resumo-contagem" class="font-semibold text-on-surface">0 ocorrência(s) exibida(s)</span>
-                        <button type="button" id="btn-limpar-filtros-ocorrencias" onclick="window.medicaoController.limparTodosFiltrosOcorrencias()" class="hidden items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition-colors cursor-pointer">
+                        <button type="button" id="btn-limpar-filtros-ocorrencias" onclick="window.medicaoController.limparTodosFiltrosOcorrencias()" class="hidden items-center gap-1 px-2 py-0.5 rounded-md bg-error-container/60 hover:bg-error-container text-on-error-container border border-error/25 text-[11px] font-bold transition-colors cursor-pointer">
                             <span class="material-symbols-outlined text-[13px]">close</span>
                             <span>Limpar filtros</span>
                         </button>
@@ -651,10 +594,10 @@
                     </button>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
+                <div class="table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
+                    <table id="tabela-ocorrencias-medicao" class="w-full text-left border-collapse text-xs table-sticky-first">
                         <thead>
-                            <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">
+                            <tr class="bg-surface-container-low/80 border-b border-outline-variant text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">
                                 <!-- Coluna 1: OS / Tipo -->
                                 <th class="py-3 px-3 relative align-middle whitespace-nowrap">
                                     <button type="button" id="ocorr-prot-filter-trigger" onclick="window.medicaoController.toggleOcorrProtFilterDropdown(event)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" title="Filtrar por Protocolo ou Tipo (Praça / Viária)">
@@ -730,24 +673,24 @@
 </main>
 
     <!-- Modal Detalhes OS Auditoria/Painel -->
-    <div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+    <div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="modal-mobile-fullscreen fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
         <div id="modalDetalhesOSBox" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface transform transition-all duration-300 scale-95 opacity-0">
             <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
-                <div class="flex items-center gap-3">
+            <div class="flex items-center justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
                     <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center flex-shrink-0">
                         <span class="material-symbols-outlined text-[24px]">assignment</span>
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="detalheModalProtocolo">Protocolo #---</h3>
-                            <span id="detalheModalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Concluída</span>
-                            <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Auditoria Pendente</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface truncate" id="detalheModalProtocolo">Protocolo #---</h3>
+                            <span id="detalheModalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-container text-on-success-container">Concluída</span>
+                            <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant">Auditoria Pendente</span>
                         </div>
                         <p class="font-label-sm text-label-sm text-on-surface-variant truncate max-w-md mt-0.5" id="detalheModalDataSub">Abertura: --/--/---- | Conclusão: --/--/----</p>
                     </div>
                 </div>
-                <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
+                <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 min-w-[40px] min-h-[40px] flex-shrink-0 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
                     <span class="material-symbols-outlined text-[22px]">close</span>
                 </button>
             </div>
@@ -787,19 +730,16 @@
 
         // abrirGaleriaFotosModal / fecharGaleriaFotosModal / navegarGaleriaFotos carregados via js/utils/galeriaFotosModal.js
 
+        document.getElementById('btn-tab-ocorrencias')?.addEventListener('click', () => {
+            setTimeout(() => {
+                window.MobileTableCards?.enhanceAndSync?.('tabela-ocorrencias-medicao');
+            }, 80);
+        });
+
         document.addEventListener('keydown', (e) => {
-            const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
-            const modalDetalhes = document.getElementById('modalDetalhesOSAuditoria');
-            if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && (modalGaleria ? modalGaleria.classList.contains('hidden') : true)) {
-                if (e.key === 'Escape') window.fecharDetalhesOSModal();
-            }
             const modalExportar = document.getElementById('modalExportarMedicao');
             if (modalExportar && !modalExportar.classList.contains('hidden')) {
-                if (e.key === 'Escape') {
-                    if (window.medicaoController && window.medicaoController.fecharModalExportar) {
-                        window.medicaoController.fecharModalExportar();
-                    }
-                } else if (e.key === 'Enter') {
+                if (e.key === 'Enter') {
                     if (window.medicaoController && window.medicaoController.confirmarExportacao) {
                         window.medicaoController.confirmarExportacao();
                     }
@@ -809,7 +749,7 @@
     </script>
 
     <!-- MODAL DE AUDITORIA / JUSTIFICATIVA DA GLOSA DA OS -->
-    <div id="modalAuditarGlosa" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70000] hidden items-center justify-center p-4 flex">
+    <div id="modalAuditarGlosa" class="modal-mobile-fullscreen fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] hidden items-center justify-center p-4 flex">
         <div class="bg-surface-container-lowest rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-outline-variant flex flex-col max-h-[90vh] overflow-hidden animate-fade-in-up">
             <div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
                 <div class="flex items-center gap-2">
@@ -832,7 +772,7 @@
                 <button type="button" onclick="window.medicaoController.fecharModalAuditarGlosa()" class="px-4 py-2 rounded-xl border border-outline-variant text-on-surface font-semibold text-xs hover:bg-surface-container-high transition-colors">
                     Cancelar
                 </button>
-                <button type="button" onclick="window.medicaoController.salvarAuditoriaGlosa()" class="px-4 py-2 rounded-xl bg-secondary text-white font-bold text-xs hover:bg-secondary-container transition-colors shadow-sm">
+                <button type="button" onclick="window.medicaoController.salvarAuditoriaGlosa()" class="px-4 py-2 rounded-xl bg-secondary text-on-secondary font-bold text-xs hover:bg-secondary-container transition-colors shadow-sm">
                     Salvar Justificativas & Recalcular
                 </button>
             </div>
@@ -840,7 +780,7 @@
     </div>
 
     <!-- MODAL DE CONFIGURAÇÃO DE REGRAS DO TERMO DE REFERÊNCIA -->
-    <div id="modalConfigRegras" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70000] hidden items-center justify-center p-4 flex">
+    <div id="modalConfigRegras" class="modal-mobile-fullscreen fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] hidden items-center justify-center p-4 flex">
         <div class="bg-surface-container-lowest rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-outline-variant flex flex-col max-h-[90vh] overflow-hidden animate-fade-in-up">
             <div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
                 <div class="flex items-center gap-2">
@@ -860,11 +800,11 @@
 
             <!-- Abas internas do Modal: Automáticas (TR) vs Manuais (Protocolos) -->
             <div class="flex items-center justify-between gap-2 pt-3 pb-1 border-b border-outline-variant/50">
-                <div class="flex items-center gap-1.5" id="modal-tr-tabs-nav">
-                    <button type="button" id="tab-tr-auto" onclick="window.medicaoController.alternarAbaModalTR('auto')" class="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-blue-50 text-blue-800 border border-blue-200">
-                        <span class="material-symbols-outlined text-[16px] text-blue-600">smart_toy</span>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full" id="modal-tr-tabs-nav">
+                    <button type="button" id="tab-tr-auto" onclick="window.medicaoController.alternarAbaModalTR('auto')" class="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">smart_toy</span>
                         <span>Regras Automáticas (TR)</span>
-                        <span id="badge-count-regras-auto" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-blue-200 text-blue-900">5</span>
+                        <span id="badge-count-regras-auto" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-secondary/15 text-on-secondary-fixed-variant">5</span>
                     </button>
                     <button type="button" id="tab-tr-manual" onclick="window.medicaoController.alternarAbaModalTR('manual')" class="px-3 py-1.5 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-transparent">
                         <span class="material-symbols-outlined text-[16px] text-purple-600">edit_note</span>
@@ -888,7 +828,7 @@
                     <button type="button" onclick="window.medicaoController.fecharModalConfigRegras()" class="px-4 py-2 rounded-xl border border-outline-variant text-on-surface font-semibold text-xs hover:bg-surface-container-high transition-colors">
                         Cancelar
                     </button>
-                    <button type="button" onclick="window.medicaoController.salvarConfiguracaoRegras()" class="px-4 py-2 rounded-xl bg-secondary text-white font-bold text-xs hover:bg-secondary-container transition-colors shadow-sm">
+                    <button type="button" onclick="window.medicaoController.salvarConfiguracaoRegras()" class="px-4 py-2 rounded-xl bg-secondary text-on-secondary font-bold text-xs hover:bg-secondary-container transition-colors shadow-sm">
                         Salvar & Aplicar Regras
                     </button>
                 </div>
@@ -897,7 +837,7 @@
     </div>
 
     <!-- MODAL DE CONTROLE DE REUNIÕES SEMANAIS DO ENGENHEIRO (ITEM 8.7 DO TR) -->
-    <div id="modalReunioesSemanais" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70000] hidden items-center justify-center p-4 flex">
+    <div id="modalReunioesSemanais" class="modal-mobile-fullscreen fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] hidden items-center justify-center p-4 flex">
         <div class="bg-surface-container-lowest rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-outline-variant flex flex-col max-h-[92vh] overflow-hidden animate-fade-in-up">
             <!-- Header do Modal -->
             <div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
@@ -957,7 +897,7 @@
         <!-- ========================================================================= -->
     <!-- MODAL UNIFICADO DE EXPORTAÇÃO DA MEDIÇÃO                                 -->
     <!-- ========================================================================= -->
-    <div id="modalExportarMedicao" onclick="if (event.target === this) window.medicaoController.fecharModalExportar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70000] hidden items-center justify-center p-3 sm:p-4 flex">
+    <div id="modalExportarMedicao" onclick="if (event.target === this) window.medicaoController.fecharModalExportar()" class="modal-mobile-sheet fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70000] hidden items-center justify-center p-3 sm:p-4 flex">
         <div class="bg-surface-container-lowest border border-outline-variant/70 rounded-2xl shadow-2xl max-w-xl w-full flex flex-col max-h-[92vh] overflow-hidden text-on-surface transform transition-all duration-300 animate-fade-in-up">
             <!-- Header do Modal com background suave e padding estruturado do sistema -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70 shrink-0">
@@ -1063,7 +1003,7 @@
                     <button type="button" onclick="window.medicaoController.fecharModalExportar()" class="px-5 py-2 rounded-xl text-xs font-semibold border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
                         Cancelar
                     </button>
-                    <button id="btn-confirmar-exportacao" type="button" onclick="window.medicaoController.confirmarExportacao()" class="px-5 py-2 rounded-xl bg-secondary hover:bg-secondary-container text-white font-bold text-xs transition-all shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5">
+                    <button id="btn-confirmar-exportacao" type="button" onclick="window.medicaoController.confirmarExportacao()" class="px-5 py-2 rounded-xl bg-secondary hover:bg-secondary-container text-on-secondary font-bold text-xs transition-all shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[18px]">download</span>
                         <span id="btn-confirmar-exportacao-label">Exportar</span>
                     </button>
@@ -1074,19 +1014,19 @@
 
     <!-- Modal de Detalhamento & Substituição de Item em Lote na Medição -->
     <!-- Modal Confirmar Travamento Irreversível da Medição -->
-    <div id="modalTravarMedicao" onclick="if (event.target === this) window.medicaoController.fecharModalTravarMedicao()" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-[55000] hidden items-center justify-center p-4 flex">
-        <div class="bg-surface-container-lowest border border-rose-300/80 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in-up">
-            <div class="px-6 py-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
+    <div id="modalTravarMedicao" onclick="if (event.target === this) window.medicaoController.fecharModalTravarMedicao()" class="modal-mobile-sheet fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[55000] hidden items-center justify-center p-4 flex">
+        <div class="bg-surface-container-lowest border border-error/30 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in-up">
+            <div class="px-6 py-4 bg-error-container/60 border-b border-error/25 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div class="w-10 h-10 rounded-xl bg-error text-on-error flex items-center justify-center shrink-0 shadow-xs">
                         <span class="material-symbols-outlined text-[22px]">lock</span>
                     </div>
                     <div>
-                        <h3 class="font-bold text-base text-rose-950">Travar permanentemente OSs</h3>
-                        <p id="modal-travar-periodo-label" class="text-xs font-semibold text-rose-800">Competência: ---</p>
+                        <h3 class="font-bold text-base text-on-error-container">Travar permanentemente OSs</h3>
+                        <p id="modal-travar-periodo-label" class="text-xs font-semibold text-error">Competência: ---</p>
                     </div>
                 </div>
-                <button type="button" onclick="window.medicaoController.fecharModalTravarMedicao()" class="p-1.5 rounded-lg text-rose-700 hover:bg-rose-200/60 transition-colors cursor-pointer">
+                <button type="button" onclick="window.medicaoController.fecharModalTravarMedicao()" class="p-1.5 rounded-lg text-on-error-container hover:bg-error-container transition-colors cursor-pointer">
                     <span class="material-symbols-outlined text-[20px]">close</span>
                 </button>
             </div>
@@ -1097,25 +1037,25 @@
                         <div class="text-[10px] font-bold uppercase text-emerald-800">Serão Travadas</div>
                         <div id="modal-travar-qtd-novas" class="text-xl font-extrabold text-emerald-700 font-mono mt-0.5">0</div>
                     </button>
-                    <button type="button" id="card-travar-ja" onclick="window.medicaoController.selecionarAbaListaTrava('ja')" class="p-3 rounded-xl bg-slate-100 border border-slate-200 cursor-pointer transition-all hover:bg-slate-200/70 text-center">
-                        <div class="text-[10px] font-bold uppercase text-slate-600">Já Travadas</div>
-                        <div id="modal-travar-qtd-ja" class="text-xl font-extrabold text-slate-700 font-mono mt-0.5">0</div>
+                    <button type="button" id="card-travar-ja" onclick="window.medicaoController.selecionarAbaListaTrava('ja')" class="p-3 rounded-xl bg-surface-container-low border border-outline-variant cursor-pointer transition-all hover:bg-surface-container-high text-center">
+                        <div class="text-[10px] font-bold uppercase text-on-surface-variant">Já Travadas</div>
+                        <div id="modal-travar-qtd-ja" class="text-xl font-extrabold text-on-surface font-mono mt-0.5">0</div>
                     </button>
                 </div>
 
                 <!-- Lista Dinâmica de OSs da Categoria Selecionada -->
                 <div class="border border-outline-variant/70 rounded-xl overflow-hidden bg-surface-container-lowest">
-                    <div class="px-3 py-2 bg-slate-50 border-b border-outline-variant/60 flex items-center justify-between gap-2">
-                        <span id="modal-travar-lista-titulo" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">OSs que serão travadas (0)</span>
-                        <span class="text-[10px] text-slate-500">Clique no protocolo para ver detalhes</span>
+                    <div class="px-3 py-2 bg-surface-container-low border-b border-outline-variant/60 flex items-center justify-between gap-2">
+                        <span id="modal-travar-lista-titulo" class="text-[11px] font-bold uppercase tracking-wider text-on-surface">OSs que serão travadas (0)</span>
+                        <span class="text-[10px] text-on-surface-variant">Clique no protocolo para ver detalhes</span>
                     </div>
                     <div id="modal-travar-lista-os" class="max-h-48 overflow-y-auto divide-y divide-outline-variant/40 text-xs">
                         <!-- Preenchido dinamicamente via JS -->
                     </div>
                 </div>
 
-                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1.5 leading-relaxed">
-                    <div class="font-bold flex items-center gap-1.5 text-rose-800">
+                <div class="p-3.5 rounded-xl bg-error-container/60 border border-error/25 text-on-error-container space-y-1.5 leading-relaxed">
+                    <div class="font-bold flex items-center gap-1.5 text-error">
                         <span class="material-symbols-outlined text-[18px]">warning</span>
                         <span>Ação 100% Irreversível</span>
                     </div>
@@ -1125,10 +1065,10 @@
                 </div>
 
                 <div id="modal-travar-input-container" class="space-y-1.5">
-                    <label for="input-confirmar-trava-medicao" class="block font-bold text-slate-700">
-                        Digite <span class="font-mono px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">TRAVAR</span> para confirmar:
+                    <label for="input-confirmar-trava-medicao" class="block font-bold text-on-surface">
+                        Digite <span class="font-mono px-1.5 py-0.5 rounded bg-error-container text-on-error-container border border-error/25">TRAVAR</span> para confirmar:
                     </label>
-                    <input type="text" id="input-confirmar-trava-medicao" autocomplete="off" oninput="window.medicaoController.validarInputConfirmacaoTrava()" placeholder="Digite TRAVAR" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:ring-2 focus:ring-rose-500 focus:border-transparent outline-none bg-white" />
+                    <input type="text" id="input-confirmar-trava-medicao" autocomplete="off" oninput="window.medicaoController.validarInputConfirmacaoTrava()" placeholder="Digite TRAVAR" class="w-full border border-outline-variant rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:ring-2 focus:ring-error/20 focus:border-error outline-none bg-surface-container-lowest text-on-surface" />
                 </div>
             </div>
 
@@ -1136,7 +1076,7 @@
                 <button type="button" onclick="window.medicaoController.fecharModalTravarMedicao()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
                     Cancelar
                 </button>
-                <button type="button" id="btn-confirmar-trava-medicao" disabled onclick="window.medicaoController.confirmarTravarMedicaoPeriodo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                <button type="button" id="btn-confirmar-trava-medicao" disabled onclick="window.medicaoController.confirmarTravarMedicaoPeriodo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-error hover:bg-error/90 disabled:bg-surface-container-high disabled:text-on-surface-variant/60 disabled:cursor-not-allowed text-on-error flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">lock</span>
                     <span>Confirmar Travamento</span>
                 </button>
@@ -1144,23 +1084,23 @@
         </div>
     </div>
 
-    <div id="modal-detalhes-medicao" onclick="if (event.target === this) window.medicaoController.fecharModalDetalhesMedicao()" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden transition-opacity duration-300">
+    <div id="modal-detalhes-medicao" onclick="if (event.target === this) window.medicaoController.fecharModalDetalhesMedicao()" class="modal-mobile-fullscreen fixed inset-0 z-[70000] flex items-center justify-center bg-slate-900/60 backdrop-blur-md hidden transition-opacity duration-300">
         <div class="bg-surface-container-lowest border border-outline-variant/80 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden m-4 animate-fade-in-up">
             <!-- Header do Modal -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/90 shrink-0" style="padding: 1.125rem 1.5rem;">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant bg-surface-container-low/90 shrink-0" style="padding: 1.125rem 1.5rem;">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold shrink-0">
                         <span class="material-symbols-outlined text-[24px]">published_with_changes</span>
                     </div>
                     <div>
-                        <h3 class="font-headline-sm text-base font-bold text-slate-900 flex items-center gap-2">
+                        <h3 class="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
                             <span>Gerenciar & Substituir Item em Lote</span>
                             <span id="badge-item-categoria" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200"></span>
                         </h3>
-                        <p class="text-xs text-slate-500">Substitua este material em múltiplos protocolos simultaneamente ou edite OSs individualmente</p>
+                        <p class="text-xs text-on-surface-variant">Substitua este material em múltiplos protocolos simultaneamente ou edite OSs individualmente</p>
                     </div>
                 </div>
-                <button type="button" onclick="window.medicaoController.fecharModalDetalhesMedicao()" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition-colors cursor-pointer">
+                <button type="button" onclick="window.medicaoController.fecharModalDetalhesMedicao()" class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
                     <span class="material-symbols-outlined text-[22px]">close</span>
                 </button>
             </div>
@@ -1169,15 +1109,15 @@
             <div class="p-6 overflow-y-auto space-y-6 flex-1 bg-surface-container-lowest" style="padding: 1.5rem;">
                 
                 <!-- Card Informativo do Item Selecionado -->
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 flex items-center justify-between gap-4 shadow-xs" style="padding: 1.25rem;">
+                <div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex items-center justify-between gap-4 shadow-xs" style="padding: 1.25rem;">
                     <div class="space-y-1.5 min-w-0 flex-1">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-[15px] text-secondary">inventory_2</span>
                             <span>Item Selecionado para Medição</span>
                         </div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <span id="info-modal-marca" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-100 text-purple-800 border border-purple-200 uppercase tracking-wider shadow-2xs">---</span>
-                            <span id="info-modal-descricao" class="font-bold text-base text-slate-900 leading-tight">---</span>
+                            <span id="info-modal-descricao" class="font-bold text-base text-on-surface leading-tight">---</span>
                         </div>
                     </div>
                 </div>
@@ -1195,35 +1135,35 @@
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                         <!-- Escolha do Novo Material -->
                         <div class="md:col-span-6 flex flex-col gap-1.5 relative">
-                            <label class="text-xs font-bold text-slate-800 flex items-center justify-between">
+                            <label class="text-xs font-bold text-on-surface flex items-center justify-between">
                                 <span>Substituir por Novo Material / Item:</span>
-                                <span class="text-[11px] text-slate-500 font-normal">Selecione ou digite para buscar</span>
+                                <span class="text-[11px] text-on-surface-variant font-normal">Selecione ou digite para buscar</span>
                             </label>
                             <div class="relative w-full">
-                                <input type="text" id="input-novo-material-lote" placeholder="Digite para buscar material no catálogo (ex: LUMINARIA LED 50W)..." autocomplete="off" oninput="window.medicaoController.filtrarMateriaisLote();" onclick="window.medicaoController.mostrarTodosMateriaisLote();" onfocus="window.medicaoController.mostrarTodosMateriaisLote();" class="w-full text-xs font-semibold border border-slate-300 rounded-lg px-3.5 py-2.5 focus:ring-2 focus:ring-purple-600 focus:border-transparent outline-none bg-white text-slate-900 shadow-2xs transition-all" />
+                                <input type="text" id="input-novo-material-lote" placeholder="Digite para buscar material no catálogo (ex: LUMINARIA LED 50W)..." autocomplete="off" oninput="window.medicaoController.filtrarMateriaisLote();" onclick="window.medicaoController.mostrarTodosMateriaisLote();" onfocus="window.medicaoController.mostrarTodosMateriaisLote();" class="w-full text-xs font-semibold border border-outline-variant rounded-lg px-3.5 py-2.5 focus:ring-2 focus:ring-purple-600 focus:border-transparent outline-none bg-surface-container-lowest text-on-surface shadow-2xs transition-all" />
                                 <div id="dropdown-materiais-lote" class="dropdown-lista"></div>
                             </div>
                         </div>
 
                         <!-- Fator de Quantidade: De X para Y -->
                         <div class="md:col-span-4 flex flex-col gap-1.5">
-                            <label class="text-xs font-bold text-slate-800">Modo de Quantidade:</label>
+                            <label class="text-xs font-bold text-on-surface">Modo de Quantidade:</label>
                             <div class="flex items-center gap-1.5">
-                                <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus-within:ring-2 focus-within:ring-purple-600 shadow-2xs w-full">
-                                    <span class="text-[11px] font-bold text-slate-500 uppercase flex-shrink-0">De:</span>
-                                    <input type="number" id="input-qtd-de-lote" min="1" value="1" class="w-full text-xs font-bold text-slate-900 outline-none bg-transparent" placeholder="1" />
+                                <div class="flex items-center gap-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-2 focus-within:ring-2 focus-within:ring-purple-600 shadow-2xs w-full">
+                                    <span class="text-[11px] font-bold text-on-surface-variant uppercase flex-shrink-0">De:</span>
+                                    <input type="number" id="input-qtd-de-lote" min="1" value="1" class="w-full text-xs font-bold text-on-surface outline-none bg-transparent" placeholder="1" />
                                 </div>
                                 <span class="material-symbols-outlined text-[16px] text-purple-600 flex-shrink-0">arrow_forward</span>
-                                <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus-within:ring-2 focus-within:ring-purple-600 shadow-2xs w-full">
-                                    <span class="text-[11px] font-bold text-slate-500 uppercase flex-shrink-0">Para:</span>
-                                    <input type="number" id="input-qtd-para-lote" min="1" value="1" class="w-full text-xs font-bold text-slate-900 outline-none bg-transparent" placeholder="1" />
+                                <div class="flex items-center gap-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-2 focus-within:ring-2 focus-within:ring-purple-600 shadow-2xs w-full">
+                                    <span class="text-[11px] font-bold text-on-surface-variant uppercase flex-shrink-0">Para:</span>
+                                    <input type="number" id="input-qtd-para-lote" min="1" value="1" class="w-full text-xs font-bold text-on-surface outline-none bg-transparent" placeholder="1" />
                                 </div>
                             </div>
                         </div>
 
                         <!-- Botão de Ação Batch -->
                         <div class="md:col-span-2">
-                            <button type="button" id="btn-executar-substituicao-lote" onclick="window.medicaoController.executarSubstituicaoLote()" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs py-2.5 px-3.5 rounded-lg shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <button type="button" id="btn-executar-substituicao-lote" onclick="window.medicaoController.executarSubstituicaoLote()" class="w-full bg-purple-700 hover:bg-purple-800 text-on-primary font-bold text-xs py-2.5 px-3.5 rounded-lg shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
                                 <span class="material-symbols-outlined text-[18px]">transform</span>
                                 <span>Mudar em Lote</span>
                             </button>
@@ -1234,47 +1174,49 @@
                 <!-- Tabela de Protocolos Envolvidos -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-on-surface flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-[18px] text-secondary">format_list_bulleted</span>
                             <span>Protocolos com Este Item Aplicado</span>
                         </h4>
                         <div class="flex items-center gap-3 text-xs">
-                            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer select-none">
+                            <label class="flex items-center gap-2 font-bold text-on-surface-variant cursor-pointer select-none">
                                 <input type="checkbox" id="chk-selecionar-todos-protocolos" checked onchange="window.medicaoController.toggleSelecionarTodosProtocolos(this.checked)" class="rounded text-purple-700 focus:ring-purple-600 cursor-pointer w-4 h-4" />
                                 <span>Selecionar Todos para Lote</span>
                             </label>
                         </div>
                     </div>
 
-                    <div class="border border-slate-200 rounded-xl overflow-hidden shadow-2xs bg-white">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold uppercase text-[11px] tracking-wider">
-                                <tr>
-                                    <th class="py-3 px-3.5 w-10 text-center">
-                                        <span class="sr-only">Seleção</span>
-                                    </th>
-                                    <th class="py-3 px-3.5">Protocolo</th>
-                                    <th class="py-3 px-3.5">Tipo / Status</th>
-                                    <th class="py-3 px-3.5">Problema Encontrado</th>
-                                    <th class="py-3 px-3.5">Endereço / Local</th>
-                                    <th class="py-3 px-3 text-center">Qtd. Item</th>
-                                    <th class="py-3 px-3 text-right text-rose-700">Glosa TR</th>
-                                    <th class="py-3 px-3 text-right text-emerald-800">Líquido Medido</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody-protocolos-item" class="divide-y divide-slate-100 bg-white font-data-tabular">
-                                <!-- Preenchido via JS -->
-                            </tbody>
-                        </table>
+                    <div class="border border-outline-variant rounded-xl overflow-hidden shadow-2xs bg-surface-container-lowest">
+                        <div class="table-responsive-scroll overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant font-bold uppercase text-[11px] tracking-wider">
+                                    <tr>
+                                        <th class="py-3 px-3.5 w-10 text-center">
+                                            <span class="sr-only">Seleção</span>
+                                        </th>
+                                        <th class="py-3 px-3.5">Protocolo</th>
+                                        <th class="py-3 px-3.5">Tipo / Status</th>
+                                        <th class="py-3 px-3.5">Problema Encontrado</th>
+                                        <th class="py-3 px-3.5">Endereço / Local</th>
+                                        <th class="py-3 px-3 text-center">Qtd. Item</th>
+                                        <th class="py-3 px-3 text-right text-error">Glosa TR</th>
+                                        <th class="py-3 px-3 text-right text-emerald-800">Líquido Medido</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-protocolos-item" class="divide-y divide-outline-variant/40 bg-surface-container-lowest font-data-tabular">
+                                    <!-- Preenchido via JS -->
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
             </div>
 
             <!-- Footer do Modal -->
-            <div class="flex items-center justify-between px-6 py-4 border-t border-slate-200 bg-slate-50/90 shrink-0" style="padding: 1rem 1.5rem;">
-                <span class="text-xs text-slate-500">Qualquer alteração será auditada com seu usuário e data/hora.</span>
-                <button type="button" onclick="window.medicaoController.fecharModalDetalhesMedicao()" class="px-5 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-200/60 transition-all cursor-pointer">
+            <div class="flex items-center justify-between px-6 py-4 border-t border-outline-variant bg-surface-container-low/90 shrink-0" style="padding: 1rem 1.5rem;">
+                <span class="text-xs text-on-surface-variant">Qualquer alteração será auditada com seu usuário e data/hora.</span>
+                <button type="button" onclick="window.medicaoController.fecharModalDetalhesMedicao()" class="px-5 py-2 rounded-xl text-xs font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-high transition-all cursor-pointer">
                     Fechar
                 </button>
             </div>
@@ -1282,53 +1224,53 @@
     </div>
 
     <!-- Modal de Visualização do Ponto no Mapbox -->
-    <div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-        <div id="modal-mapa-ponto-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
+    <div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="modal-mobile-fullscreen fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+        <div id="modal-mapa-ponto-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
             <!-- Header do Modal -->
-            <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0 gap-2">
+            <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-outline-variant bg-surface-container-low flex-shrink-0 gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center flex-shrink-0">
                         <span class="material-symbols-outlined text-[20px] sm:text-[24px]">location_on</span>
                     </div>
                     <div class="min-w-0">
-                        <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-slate-900 truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
+                        <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-on-surface truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
                     </div>
                 </div>
 
                 <!-- Ações do Cabeçalho: Botões Waze / Google Maps e Fechar -->
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                    <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 active:scale-95 transition-all cursor-pointer">
-                        <span class="material-symbols-outlined text-[16px] text-blue-600">map</span>
+                    <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-secondary-fixed/60 text-on-secondary-fixed-variant hover:bg-secondary-fixed border border-secondary/30 active:scale-95 transition-all cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">map</span>
                         <span class="text-[11px] sm:text-xs">Maps</span>
                     </a>
                     <a id="modal-mapa-btn-waze" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('waze', event)" target="_blank" title="Navegar via Waze" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 active:scale-95 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[16px] text-cyan-600">navigation</span>
                         <span class="text-[11px] sm:text-xs">Waze</span>
                     </a>
-                    <button onclick="window.closeMapaPontoModal()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
+                    <button onclick="window.closeMapaPontoModal()" class="text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
                         <span class="material-symbols-outlined text-[20px] sm:text-[22px]">close</span>
                     </button>
                 </div>
             </div>
             
             <!-- Canvas do Mapa & Card Informativo Flutuante -->
-            <div class="flex-1 min-h-0 w-full relative bg-slate-100 overflow-hidden">
+            <div class="flex-1 min-h-0 w-full relative bg-surface-container-low overflow-hidden">
                 <div id="mapa-ponto-canvas" class="w-full h-full"></div>
 
                 <!-- Card Informativo Glassmorphism -->
-                <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur-md border border-slate-200 p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-slate-800">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                        <span class="font-bold text-slate-900 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[16px] text-blue-600">pin_drop</span>
+                <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-on-surface">
+                    <div class="flex items-center justify-between border-b border-outline-variant/60 pb-2">
+                        <span class="font-bold text-on-surface flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px] text-secondary">pin_drop</span>
                             <span>Detalhes da Localização</span>
                         </span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200" id="modal-mapa-card-tipo">Endereço</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-secondary-fixed/60 text-on-secondary-fixed-variant border border-secondary/30" id="modal-mapa-card-tipo">Endereço</span>
                     </div>
                     <div class="space-y-1.5">
-                        <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-slate-700 font-medium">---</span></p>
-                        <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-slate-700 font-medium">---</span></p>
-                        <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-slate-700 font-medium">---</span></p>
-                        <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-blue-600 font-bold">---</span></p>
+                        <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-on-surface-variant font-medium">---</span></p>
+                        <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-on-surface-variant font-medium">---</span></p>
+                        <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-on-surface-variant font-medium">---</span></p>
+                        <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-secondary font-bold">---</span></p>
                     </div>
                 </div>
             </div>
@@ -1340,7 +1282,7 @@
         <div class="flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Filtrar por Tipo / Protocolo</span>
-                <button type="button" onclick="window.medicaoController.toggleMedicaoProtocoloFilterDropdown(event)" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.toggleMedicaoProtocoloFilterDropdown(event)" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1367,7 +1309,7 @@
         <div class="flex flex-col gap-1.5 font-normal normal-case text-on-surface text-body-md">
             <div class="flex items-center justify-between px-1 mb-1">
                 <span class="text-label-sm text-on-surface-variant font-semibold uppercase">Filtrar por Status</span>
-                <button type="button" onclick="window.medicaoController.toggleMedicaoStatusFilterDropdown(event)" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.toggleMedicaoStatusFilterDropdown(event)" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1407,7 +1349,7 @@
         <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Filtrar por Insumo / Material</span>
-                <button type="button" onclick="window.medicaoController.toggleMaterialFilterDropdown(event)" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.toggleMaterialFilterDropdown(event)" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1424,7 +1366,7 @@
         <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Filtrar por Descrição / Material</span>
-                <button type="button" onclick="window.medicaoController.toggleMedicaoMatDescFilterDropdown(event)" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.toggleMedicaoMatDescFilterDropdown(event)" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1441,7 +1383,7 @@
         <div class="flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Filtrar por Tipo / Protocolo</span>
-                <button type="button" onclick="window.medicaoController.toggleMedicaoMatProtFilterDropdown(event)" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.toggleMedicaoMatProtFilterDropdown(event)" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1472,7 +1414,7 @@
         <div class="flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Filtrar por Tipo / Protocolo</span>
-                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1499,7 +1441,7 @@
         <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Data de Conclusão</span>
-                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1525,7 +1467,7 @@
         <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Operador & Local</span>
-                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1546,7 +1488,7 @@
         <div class="flex flex-col gap-1.5 text-xs">
             <div class="flex items-center justify-between mb-0.5">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Ocorrências & Tipos de Glosa</span>
-                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
@@ -1557,9 +1499,9 @@
                     <input type="radio" name="ocorr-tipo-opt" value="ALL" checked onchange="window.medicaoController.setFiltroTipoOcorrencia('ALL')" class="text-secondary focus:ring-secondary cursor-pointer">
                     <span>Todas as Ocorrências</span>
                 </label>
-                <label class="flex items-center gap-2 px-2 py-1 hover:bg-rose-50/70 rounded cursor-pointer">
-                    <input type="radio" name="ocorr-tipo-opt" value="glosa_ativa" onchange="window.medicaoController.setFiltroTipoOcorrencia('glosa_ativa')" class="text-rose-600 focus:ring-rose-500 cursor-pointer">
-                    <span class="text-rose-800 font-semibold">Glosa Ativa (TR / Manual)</span>
+                <label class="flex items-center gap-2 px-2 py-1 hover:bg-error-container/40 rounded cursor-pointer">
+                    <input type="radio" name="ocorr-tipo-opt" value="glosa_ativa" onchange="window.medicaoController.setFiltroTipoOcorrencia('glosa_ativa')" class="text-error focus:ring-error cursor-pointer">
+                    <span class="text-error font-semibold">Glosa Ativa (TR / Manual)</span>
                 </label>
                 <label class="flex items-center gap-2 px-2 py-1 hover:bg-amber-50/70 rounded cursor-pointer">
                     <input type="radio" name="ocorr-tipo-opt" value="fechamento_descons" onchange="window.medicaoController.setFiltroTipoOcorrencia('fechamento_descons')" class="text-amber-600 focus:ring-amber-500 cursor-pointer">
@@ -1591,7 +1533,7 @@
 
             <div class="border-t border-outline-variant/40 pt-1.5 flex items-center justify-between">
                 <button type="button" class="text-error font-label-md hover:underline text-left cursor-pointer text-xs" onclick="window.medicaoController.clearOcorrTipoFilter()">Limpar Filtro</button>
-                <button type="button" class="px-2.5 py-1 rounded-md bg-secondary text-white text-[11px] font-bold hover:bg-secondary/90 cursor-pointer" onclick="window.medicaoController.closeAllDropdowns()">Aplicar</button>
+                <button type="button" class="px-2.5 py-1 rounded-md bg-secondary text-on-secondary text-[11px] font-bold hover:bg-secondary-container cursor-pointer" onclick="window.medicaoController.closeAllDropdowns()">Aplicar</button>
             </div>
         </div>
     </div>
@@ -1601,7 +1543,7 @@
         <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
                 <span class="text-label-sm text-on-surface-variant uppercase font-semibold">Motivo / Responsável</span>
-                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" onclick="window.medicaoController.closeAllDropdowns()" class="text-on-surface-variant/70 hover:text-on-surface cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>

@@ -2,7 +2,106 @@
     function ensureModalInjected() {
         if (document.getElementById('modal-historico-plaqueta')) return;
         const wrapper = document.createElement('div');
-        wrapper.innerHTML = "\u003c!-- MODAL 4: HISTÓRICO DE POSIÇÕES DA PLAQUETA COM MAPA DE EVOLUÇÃO --\u003e\n\u003cdiv id=\"modal-historico-plaqueta\" onclick=\"if (event.target === this) window.fecharModalHistoricoPlaqueta()\" class=\"fixed inset-0 z-[75000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300\"\u003e\n    \u003cdiv id=\"modal-historico-plaqueta-box\" class=\"bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-6xl w-full h-[90vh] max-h-[760px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0\"\u003e\n        \u003c!-- Header --\u003e\n        \u003cdiv class=\"flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex-shrink-0\"\u003e\n            \u003cdiv class=\"flex items-center gap-3\"\u003e\n                \u003cdiv class=\"w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center flex-shrink-0\"\u003e\n                    \u003cspan class=\"material-symbols-outlined text-[24px]\"\u003eroute\u003c/span\u003e\n                \u003c/div\u003e\n                \u003cdiv\u003e\n                    \u003cdiv class=\"flex items-center gap-2\"\u003e\n                        \u003ch3 class=\"text-base sm:text-lg font-bold text-slate-900\" id=\"historico-modal-titulo\"\u003eEvolução \u0026 Trajetória: Plaqueta #---\u003c/h3\u003e\n                        \u003cspan id=\"historico-modal-badge-total\" class=\"px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200\"\u003e0 posições registradas\u003c/span\u003e\n                    \u003c/div\u003e\n                    \u003cp class=\"text-xs text-slate-500 font-medium\"\u003eLinha do tempo visual: acompanhe a evolução geográfica, de onde ela partiu e para onde foi.\u003c/p\u003e\n                \u003c/div\u003e\n            \u003c/div\u003e\n            \u003cdiv class=\"flex items-center gap-2\"\u003e\n                \u003cbutton type=\"button\" onclick=\"window.fecharModalHistoricoPlaqueta()\" class=\"text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center\"\u003e\n                    \u003cspan class=\"material-symbols-outlined text-[22px]\"\u003eclose\u003c/span\u003e\n                \u003c/button\u003e\n            \u003c/div\u003e\n        \u003c/div\u003e\n\n        \u003c!-- Body Dividido em 2 Colunas: Lista Cronológica à Esquerda e Mapa Interativo de Trajetória à Direita --\u003e\n        \u003cdiv class=\"flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden\"\u003e\n            \u003c!-- Coluna 1: Linha do Tempo e Tabela de Registros --\u003e\n            \u003cdiv class=\"w-full md:w-1/2 flex flex-col border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50/50\"\u003e\n                \u003cdiv class=\"p-3 bg-white border-b border-slate-200 flex items-center justify-between text-xs\"\u003e\n                    \u003cspan class=\"font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5\"\u003e\n                        \u003cspan class=\"material-symbols-outlined text-[16px] text-purple-600\"\u003ehistory\u003c/span\u003e\n                        \u003cspan\u003ePasso a Passo da Trajetória\u003c/span\u003e\n                    \u003c/span\u003e\n                    \u003cspan class=\"text-[11px] text-slate-500 font-medium\"\u003eClique em um ponto para focar no mapa\u003c/span\u003e\n                \u003c/div\u003e\n\n                \u003cdiv class=\"flex-1 overflow-y-auto p-3 sm:p-4 space-y-3\"\u003e\n                    \u003cdiv id=\"historico-loading\" class=\"text-center py-10 text-slate-500 font-medium hidden\"\u003e\n                        \u003cspan class=\"material-symbols-outlined text-[32px] animate-spin text-purple-600 mb-2\"\u003esync\u003c/span\u003e\n                        \u003cp\u003eCarregando histórico do Supabase...\u003c/p\u003e\n                    \u003c/div\u003e\n\n                    \u003cdiv id=\"historico-empty\" class=\"text-center py-12 text-slate-500 hidden\"\u003e\n                        \u003cspan class=\"material-symbols-outlined text-[40px] text-slate-300 mb-2\"\u003elocation_off\u003c/span\u003e\n                        \u003cp class=\"font-bold text-slate-700\"\u003eNenhum histórico registrado\u003c/p\u003e\n                        \u003cp class=\"text-xs text-slate-400 mt-1\"\u003eAs alterações de posição desta plaqueta serão gravadas automaticamente aqui.\u003c/p\u003e\n                    \u003c/div\u003e\n\n                    \u003c!-- Container da Linha do Tempo de Movimentações --\u003e\n                    \u003cdiv id=\"historico-timeline-list\" class=\"space-y-2.5\"\u003e\n                        \u003c!-- Itens gerados dinamicamente via JS --\u003e\n                    \u003c/div\u003e\n                \u003c/div\u003e\n            \u003c/div\u003e\n\n            \u003c!-- Coluna 2: Mapa Mapbox da Trajetória com Linhas Conectadas --\u003e\n            \u003cdiv class=\"w-full md:w-1/2 flex flex-col bg-slate-100 relative\"\u003e\n                \u003c!-- Overlay Informativo do Mapa --\u003e\n                \u003cdiv class=\"absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none\"\u003e\n                    \u003cdiv class=\"bg-white/90 backdrop-blur-md border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs text-xs pointer-events-auto flex items-center gap-2\"\u003e\n                        \u003cspan class=\"inline-flex items-center gap-1 font-bold text-slate-800\"\u003e\n                            \u003cspan class=\"w-2.5 h-2.5 rounded-full bg-blue-600\"\u003e\u003c/span\u003e Origem Inicial\n                        \u003c/span\u003e\n                        \u003cspan class=\"text-slate-300\"\u003e\u0026bull;\u003c/span\u003e\n                        \u003cspan class=\"inline-flex items-center gap-1 font-bold text-slate-800\"\u003e\n                            \u003cspan class=\"w-2.5 h-2.5 rounded-full bg-emerald-600\"\u003e\u003c/span\u003e Posição Atual\n                        \u003c/span\u003e\n                    \u003c/div\u003e\n                    \u003cbutton type=\"button\" onclick=\"window.reajustarZoomTrajetoriaPlaqueta()\" \n                            class=\"bg-white/90 hover:bg-white backdrop-blur-md border border-slate-200 text-slate-700 p-2 rounded-xl shadow-xs text-xs font-bold pointer-events-auto flex items-center gap-1 hover:text-purple-700 transition-all cursor-pointer\" \n                            title=\"Enquadrar toda a trajetória\"\u003e\n                        \u003cspan class=\"material-symbols-outlined text-[17px]\"\u003ezoom_out_map\u003c/span\u003e\n                        \u003cspan class=\"hidden sm:inline\"\u003eEnquadrar Todos\u003c/span\u003e\n                    \u003c/button\u003e\n                \u003c/div\u003e\n\n                \u003c!-- Canvas Mapbox --\u003e\n                \u003cdiv id=\"mapa-trajetoria-plaqueta-canvas\" class=\"w-full h-full min-h-[300px]\"\u003e\u003c/div\u003e\n\n                \u003c!-- Rodapé informativo do mapa --\u003e\n                \u003cdiv class=\"p-2.5 bg-white border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between\"\u003e\n                    \u003cspan id=\"hist-mapa-dist-total\"\u003eDeslocamento total acumulado: calculando...\u003c/span\u003e\n                    \u003cspan class=\"font-medium text-purple-700\"\u003eSetas indicam o sentido do deslocamento\u003c/span\u003e\n                \u003c/div\u003e\n            \u003c/div\u003e\n        \u003c/div\u003e\n    \u003c/div\u003e\n\u003c/div\u003e";
+        wrapper.innerHTML = `<!-- MODAL 4: HISTÓRICO DE POSIÇÕES DA PLAQUETA COM MAPA DE EVOLUÇÃO -->
+<div id="modal-historico-plaqueta" onclick="if (event.target === this) window.fecharModalHistoricoPlaqueta()" class="modal-mobile-fullscreen fixed inset-0 z-[70000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+    <div id="modal-historico-plaqueta-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-6xl w-full h-[90vh] max-h-[760px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 border-b border-outline-variant bg-surface-container-low flex-shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-special-container text-on-special-container flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-[24px]">route</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-base sm:text-lg font-bold text-on-surface" id="historico-modal-titulo">Evolução & Trajetória: Plaqueta #---</h3>
+                        <span id="historico-modal-badge-total" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-special-container text-on-special-container border border-special/25">0 posições registradas</span>
+                    </div>
+                    <p class="text-xs text-on-surface-variant font-medium">Linha do tempo visual: acompanhe a evolução geográfica, de onde ela partiu e para onde foi.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="window.fecharModalHistoricoPlaqueta()" class="min-w-[40px] min-h-[40px] shrink-0 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]">close</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Abas Mobile (< 768px) -->
+        <div class="md:hidden grid grid-cols-2 gap-2 px-3 py-2 bg-surface-container-low border-b border-outline-variant flex-shrink-0">
+            <button type="button" id="hist-mobile-tab-lista" onclick="window.alternarAbaHistoricoPlaquetaMobile('lista')" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border bg-special-container text-on-special-container border-special/30 flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">history</span>
+                <span>Trajetória</span>
+            </button>
+            <button type="button" id="hist-mobile-tab-mapa" onclick="window.alternarAbaHistoricoPlaquetaMobile('mapa')" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border border-transparent text-on-surface-variant hover:bg-surface-container-high flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">map</span>
+                <span>Mapa</span>
+            </button>
+        </div>
+
+        <!-- Body Dividido em 2 Colunas: Lista Cronológica à Esquerda e Mapa Interativo de Trajetória à Direita -->
+        <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+            <!-- Coluna 1: Linha do Tempo e Tabela de Registros -->
+            <div id="hist-panel-lista" class="w-full md:w-1/2 flex-1 md:flex-none min-h-0 flex flex-col border-b md:border-b-0 md:border-r border-outline-variant bg-background">
+                <div class="p-3 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between text-xs">
+                    <span class="font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-special">history</span>
+                        <span>Passo a Passo da Trajetória</span>
+                    </span>
+                    <span class="text-[11px] text-on-surface-variant font-medium">Clique em um ponto para focar no mapa</span>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+                    <div id="historico-loading" class="text-center py-10 text-on-surface-variant font-medium hidden">
+                        <span class="material-symbols-outlined text-[32px] animate-spin text-special mb-2">sync</span>
+                        <p>Carregando histórico do Supabase...</p>
+                    </div>
+
+                    <div id="historico-empty" class="text-center py-12 text-on-surface-variant hidden">
+                        <span class="material-symbols-outlined text-[40px] text-on-surface-variant/40 mb-2">location_off</span>
+                        <p class="font-bold text-on-surface">Nenhum histórico registrado</p>
+                        <p class="text-xs text-on-surface-variant/75 mt-1">As alterações de posição desta plaqueta serão gravadas automaticamente aqui.</p>
+                    </div>
+
+                    <!-- Container da Linha do Tempo de Movimentações -->
+                    <div id="historico-timeline-list" class="space-y-2.5">
+                        <!-- Itens gerados dinamicamente via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna 2: Mapa Mapbox da Trajetória com Linhas Conectadas -->
+            <div id="hist-panel-mapa" class="hidden md:flex w-full md:w-1/2 flex-1 md:flex-none min-h-0 flex-col bg-surface-container-low relative">
+                <!-- Overlay Informativo do Mapa -->
+                <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                    <div class="bg-surface-container-lowest/90 backdrop-blur-md border border-outline-variant px-3 py-1.5 rounded-xl shadow-xs text-xs pointer-events-auto flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1 font-bold text-on-surface">
+                            <span class="w-2.5 h-2.5 rounded-full bg-secondary"></span> Origem Inicial
+                        </span>
+                        <span class="text-outline-variant">&bull;</span>
+                        <span class="inline-flex items-center gap-1 font-bold text-on-surface">
+                            <span class="w-2.5 h-2.5 rounded-full bg-success"></span> Posição Atual
+                        </span>
+                    </div>
+                    <button type="button" onclick="window.reajustarZoomTrajetoriaPlaqueta()" 
+                            class="bg-surface-container-lowest/90 hover:bg-surface-container-lowest backdrop-blur-md border border-outline-variant text-on-surface p-2 rounded-xl shadow-xs text-xs font-bold pointer-events-auto flex items-center gap-1 hover:text-special transition-all cursor-pointer" 
+                            title="Enquadrar toda a trajetória">
+                        <span class="material-symbols-outlined text-[17px]">zoom_out_map</span>
+                        <span class="hidden sm:inline">Enquadrar Todos</span>
+                    </button>
+                </div>
+
+                <!-- Canvas Mapbox -->
+                <div id="mapa-trajetoria-plaqueta-canvas" class="w-full h-full flex-1 min-h-[300px]"></div>
+
+                <!-- Rodapé informativo do mapa -->
+                <div class="p-2.5 bg-surface-container-lowest border-t border-outline-variant text-[11px] text-on-surface-variant flex items-center justify-between">
+                    <span id="hist-mapa-dist-total">Deslocamento total acumulado: calculando...</span>
+                    <span class="font-medium text-special">Setas indicam o sentido do deslocamento</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>`;
         while (wrapper.firstElementChild) {
             document.body.appendChild(wrapper.firstElementChild);
         }
@@ -11,6 +110,58 @@
         let trajetoriaMapboxInstance = null;
         let trajetoriaMarkers = [];
         let trajetoriaCoordsList = [];
+
+        window.alternarAbaHistoricoPlaquetaMobile = function(aba, options = {}) {
+            const isMapa = (aba === 'mapa');
+            const tabLista = document.getElementById('hist-mobile-tab-lista');
+            const tabMapa = document.getElementById('hist-mobile-tab-mapa');
+            const panelLista = document.getElementById('hist-panel-lista');
+            const panelMapa = document.getElementById('hist-panel-mapa');
+
+            const activeClasses = ['bg-special-container', 'text-on-special-container', 'border-special/30'];
+            const inactiveClasses = ['border-transparent', 'text-on-surface-variant', 'hover:bg-surface-container-high'];
+
+            if (tabLista && tabMapa) {
+                if (isMapa) {
+                    tabLista.classList.remove(...activeClasses);
+                    tabLista.classList.add(...inactiveClasses);
+                    tabMapa.classList.remove(...inactiveClasses);
+                    tabMapa.classList.add(...activeClasses);
+                } else {
+                    tabMapa.classList.remove(...activeClasses);
+                    tabMapa.classList.add(...inactiveClasses);
+                    tabLista.classList.remove(...inactiveClasses);
+                    tabLista.classList.add(...activeClasses);
+                }
+            }
+
+            if (panelLista && panelMapa && window.innerWidth < 768) {
+                if (isMapa) {
+                    panelLista.classList.add('hidden', 'md:flex');
+                    panelMapa.classList.remove('hidden');
+                    panelMapa.classList.add('flex');
+                } else {
+                    panelMapa.classList.add('hidden', 'md:flex');
+                    panelLista.classList.remove('hidden');
+                    panelLista.classList.add('flex');
+                }
+            } else if (panelLista && panelMapa) {
+                panelLista.classList.remove('hidden');
+                panelLista.classList.add('flex');
+                panelMapa.classList.add('hidden', 'md:flex');
+            }
+
+            if (isMapa) {
+                setTimeout(() => {
+                    if (trajetoriaMapboxInstance && typeof trajetoriaMapboxInstance.resize === 'function') {
+                        trajetoriaMapboxInstance.resize();
+                    }
+                    if (!options.skipFitBounds && Array.isArray(trajetoriaCoordsList) && trajetoriaCoordsList.length > 0 && typeof window.reajustarZoomTrajetoriaPlaqueta === 'function') {
+                        window.reajustarZoomTrajetoriaPlaqueta();
+                    }
+                }, 80);
+            }
+        };
 
         window.abrirModalHistoricoPlaqueta = async function(identificacao) {
             const modal = document.getElementById('modal-historico-plaqueta');
@@ -23,6 +174,9 @@
             const distTotalEl = document.getElementById('hist-mapa-dist-total');
 
             if (!modal || !modalBox) return;
+
+            modal.classList.add('modal-mobile-fullscreen');
+            window.alternarAbaHistoricoPlaquetaMobile('lista');
 
             const plqFormatada = String(identificacao || '').replace(/^#/, '').trim().toUpperCase();
             if (titulo) titulo.innerText = `Evolução & Trajetória: Plaqueta #${plqFormatada}`;
@@ -123,9 +277,9 @@
 
                 if (distTotalEl) {
                     if (distanciaAcumuladaMetros < 1000) {
-                        distTotalEl.innerHTML = `Deslocamento acumulado: <strong class="text-purple-700">${distanciaAcumuladaMetros.toFixed(1)}m</strong> (${pontosValidos.length} pontos geográficos)`;
+                        distTotalEl.innerHTML = `Deslocamento acumulado: <strong class="text-special">${distanciaAcumuladaMetros.toFixed(1)}m</strong> (${pontosValidos.length} pontos geográficos)`;
                     } else {
-                        distTotalEl.innerHTML = `Deslocamento acumulado: <strong class="text-purple-700">${(distanciaAcumuladaMetros / 1000).toFixed(2)}km</strong> (${pontosValidos.length} pontos geográficos)`;
+                        distTotalEl.innerHTML = `Deslocamento acumulado: <strong class="text-special">${(distanciaAcumuladaMetros / 1000).toFixed(2)}km</strong> (${pontosValidos.length} pontos geográficos)`;
                     }
                 }
 
@@ -149,27 +303,34 @@
                         if (pontoCorrespondente && pontoCorrespondente.distanciaDoAnterior !== undefined) {
                             const dVal = pontoCorrespondente.distanciaDoAnterior;
                             const dStr = dVal < 1000 ? `${dVal.toFixed(1)}m` : `${(dVal / 1000).toFixed(2)}km`;
-                            distBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${dVal > 15 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'}">
+                            distBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${dVal > 15 ? 'bg-warning-container text-on-warning-container border border-warning/30' : 'bg-success-container text-on-success-container border border-success/30'}">
                                 <span class="material-symbols-outlined text-[11px]">straighten</span> Desvio: ${dStr}
                             </span>`;
                         }
 
-                        let dotCor = 'bg-purple-600 ring-purple-100';
+                        let dotCor = 'bg-special ring-special-container';
                         let labelPosicao = `Movimentação #${cronoIndex}`;
                         if (isPrimeiro) {
-                            dotCor = 'bg-blue-600 ring-blue-100';
+                            dotCor = 'bg-secondary ring-secondary-fixed';
                             labelPosicao = `Origem Inicial (Cadastro)`;
                         } else if (isUltimo) {
-                            dotCor = 'bg-emerald-600 ring-emerald-100';
+                            dotCor = 'bg-success ring-success-container';
                             labelPosicao = `Posição Atual (Mais recente)`;
                         }
 
                         const cardEl = document.createElement('div');
                         cardEl.id = `hist-card-ponto-${cronoIndex}`;
-                        cardEl.className = `p-3 rounded-xl border transition-all cursor-pointer shadow-2xs group ${isUltimo ? 'bg-emerald-50/70 border-emerald-300 hover:bg-emerald-100/70' : isPrimeiro ? 'bg-blue-50/60 border-blue-200 hover:bg-blue-100/60' : 'bg-white border-slate-200 hover:border-purple-300 hover:bg-purple-50/40'}`;
+                        cardEl.className = `p-3 rounded-xl border transition-all cursor-pointer shadow-2xs group ${isUltimo ? 'bg-success-container/40 border-success/35 hover:bg-success-container/60' : isPrimeiro ? 'bg-secondary-fixed/50 border-secondary/30 hover:bg-secondary-fixed/75' : 'bg-surface-container-lowest border-outline-variant hover:border-special/40 hover:bg-special-container/30'}`;
                         cardEl.onclick = () => {
                             if (hasCoords) {
-                                window.focarPontoTrajetoriaNoMapa(lng, lat, cronoIndex);
+                                if (window.innerWidth < 768 && typeof window.alternarAbaHistoricoPlaquetaMobile === 'function') {
+                                    window.alternarAbaHistoricoPlaquetaMobile('mapa', { skipFitBounds: true });
+                                    setTimeout(() => {
+                                        window.focarPontoTrajetoriaNoMapa(lng, lat, cronoIndex);
+                                    }, 90);
+                                } else {
+                                    window.focarPontoTrajetoriaNoMapa(lng, lat, cronoIndex);
+                                }
                             }
                         };
 
@@ -187,44 +348,44 @@
 
                             // Transformar menções a OS em tags com botão interativo
                             obsTextoSeguro = obsTextoSeguro.replace(/\(OS\s*#?([A-Za-z0-9_-]+)\)/gi, (match, osNum) => {
-                                return `(<button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${osNum}');" class="inline-flex items-center gap-0.5 font-mono font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer" title="Inspecionar OS #${osNum}"><span class="material-symbols-outlined text-[11px]">visibility</span>OS #${osNum}</button>)`;
+                                return `(<button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${osNum}');" class="inline-flex items-center gap-0.5 font-mono font-bold text-secondary hover:text-on-secondary-fixed-variant hover:underline cursor-pointer" title="Inspecionar OS #${osNum}"><span class="material-symbols-outlined text-[11px]">visibility</span>OS #${osNum}</button>)`;
                             });
 
                             // Destacar menções a Poste Aéreo
-                            obsTextoSeguro = obsTextoSeguro.replace(/Poste Aéreo\s*#?(\d+)/gi, '<strong class="text-indigo-700 font-semibold">Poste Aéreo #$1</strong>');
+                            obsTextoSeguro = obsTextoSeguro.replace(/Poste Aéreo\s*#?(\d+)/gi, '<strong class="text-secondary font-semibold">Poste Aéreo #$1</strong>');
 
                             observacaoFormatada = obsTextoSeguro;
                         }
 
                         cardEl.innerHTML = `
                             <div class="flex items-start gap-2.5">
-                                <div class="w-6 h-6 rounded-full ${dotCor} ring-4 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">
+                                <div class="w-6 h-6 rounded-full ${dotCor} ring-4 text-on-primary text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">
                                     ${cronoIndex}
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center justify-between gap-1 flex-wrap">
-                                        <span class="font-bold text-slate-900 text-xs">${labelPosicao}</span>
-                                        <span class="text-[11px] text-slate-500 font-medium">${dtStr}</span>
+                                        <span class="font-bold text-on-surface text-xs">${labelPosicao}</span>
+                                        <span class="text-[11px] text-on-surface-variant font-medium">${dtStr}</span>
                                     </div>
                                     <div class="flex items-center gap-1.5 mt-1 flex-wrap">
                                         ${osEfetiva ? `
-                                            <button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${osEfetiva}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono text-[11px] font-bold border border-blue-200 hover:border-blue-300 transition-all cursor-pointer shadow-2xs group/os" title="Clique para abrir detalhes completos e fotos da OS #${osEfetiva}">
+                                            <button type="button" onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${osEfetiva}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-secondary-fixed/60 hover:bg-secondary-fixed text-on-secondary-fixed-variant font-mono text-[11px] font-bold border border-secondary/25 hover:border-secondary/40 transition-all cursor-pointer shadow-2xs group/os" title="Clique para abrir detalhes completos e fotos da OS #${osEfetiva}">
                                                 <span class="material-symbols-outlined text-[13px] group-hover/os:scale-110 transition-transform">receipt_long</span>
                                                 <span>#${osEfetiva}</span>
                                                 <span class="material-symbols-outlined text-[12px] opacity-70 group-hover/os:opacity-100">open_in_new</span>
                                             </button>
                                         ` : ''}
-                                        <span class="inline-flex items-center gap-1 text-[11px] text-slate-600 font-medium">
-                                            <span class="material-symbols-outlined text-[13px] text-slate-400">person</span> ${item.usuario || 'Sistema'}
+                                        <span class="inline-flex items-center gap-1 text-[11px] text-on-surface-variant font-medium">
+                                            <span class="material-symbols-outlined text-[13px] text-on-surface-variant/70">person</span> ${item.usuario || 'Sistema'}
                                         </span>
                                         ${distBadge}
                                     </div>
-                                    <div class="mt-1 text-[11px] font-mono text-slate-500 flex items-center justify-between">
+                                    <div class="mt-1 text-[11px] font-mono text-on-surface-variant flex items-center justify-between">
                                         <span>${hasCoords ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'Sem coordenadas'}</span>
-                                        ${hasCoords ? `<span class="material-symbols-outlined text-[15px] text-purple-600 opacity-60 group-hover:opacity-100 transition-opacity" title="Visualizar este ponto no mapa">center_focus_strong</span>` : ''}
+                                        ${hasCoords ? `<span class="material-symbols-outlined text-[15px] text-special opacity-60 group-hover:opacity-100 transition-opacity" title="Visualizar este ponto no mapa">center_focus_strong</span>` : ''}
                                     </div>
                                     ${observacaoFormatada ? `
-                                        <div class="text-[11px] text-slate-700 mt-1.5 break-words bg-white/85 p-2 rounded-lg border border-slate-200/80 shadow-2xs leading-relaxed">
+                                        <div class="text-[11px] text-on-surface mt-1.5 break-words bg-surface-container-lowest/85 p-2 rounded-lg border border-outline-variant/80 shadow-2xs leading-relaxed">
                                             ${observacaoFormatada}
                                         </div>
                                     ` : ''}
@@ -311,7 +472,7 @@
 
                     elMarker.innerHTML = `
                         <div style="background-color: ${corPin}; border: 2.5px solid ${borderPin}; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);" 
-                             class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold ring-2 ring-black/10">
+                             class="w-7 h-7 rounded-full flex items-center justify-center text-on-primary text-xs font-bold ring-2 ring-primary/10">
                             ${pt.index}
                         </div>
                     `;
@@ -322,23 +483,23 @@
 
                     // Popup com detalhes
                     const popupHtml = `
-                        <div class="p-2 text-xs font-sans text-slate-800 space-y-1.5">
-                            <div class="font-bold text-slate-900 border-b pb-1 flex items-center justify-between gap-2">
+                        <div class="p-2 text-xs font-sans text-on-surface space-y-1.5">
+                            <div class="font-bold text-on-surface border-b border-outline-variant pb-1 flex items-center justify-between gap-2">
                                 <span>Ponto #${pt.index} ${isPrimeiro ? '(Origem)' : isUltimo ? '(Atual)' : ''}</span>
-                                <span class="text-[10px] text-slate-500">${pt.data ? new Date(pt.data).toLocaleDateString('pt-BR') : ''}</span>
+                                <span class="text-[10px] text-on-surface-variant">${pt.data ? new Date(pt.data).toLocaleDateString('pt-BR') : ''}</span>
                             </div>
                             ${mapOsEfetiva ? `
                                 <div class="pt-0.5">
-                                    <button type="button" onclick="window.abrirDetalhesOSModal('${mapOsEfetiva}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-mono font-bold text-[11px] border border-blue-200 cursor-pointer shadow-2xs" title="Abrir Detalhes e Fotos da OS">
+                                    <button type="button" onclick="window.abrirDetalhesOSModal('${mapOsEfetiva}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary-fixed/60 hover:bg-secondary-fixed text-on-secondary-fixed-variant font-mono font-bold text-[11px] border border-secondary/25 cursor-pointer shadow-2xs" title="Abrir Detalhes e Fotos da OS">
                                         <span class="material-symbols-outlined text-[13px]">receipt_long</span>
                                         <span>OS #${mapOsEfetiva}</span>
                                         <span class="material-symbols-outlined text-[11px]">open_in_new</span>
                                     </button>
                                 </div>
                             ` : ''}
-                            <div class="text-[11px] text-slate-600">Por: <strong>${pt.usuario}</strong></div>
-                            ${pt.distanciaDoAnterior !== undefined ? `<div class="text-purple-700 font-bold text-[10.5px]">Deslocamento: ${pt.distanciaDoAnterior.toFixed(1)}m</div>` : ''}
-                            ${pt.observacao ? `<div class="text-[10.5px] text-slate-600 bg-slate-50 p-1 rounded border border-slate-200 mt-1">${pt.observacao}</div>` : ''}
+                            <div class="text-[11px] text-on-surface-variant">Por: <strong>${pt.usuario}</strong></div>
+                            ${pt.distanciaDoAnterior !== undefined ? `<div class="text-special font-bold text-[10.5px]">Deslocamento: ${pt.distanciaDoAnterior.toFixed(1)}m</div>` : ''}
+                            ${pt.observacao ? `<div class="text-[10.5px] text-on-surface-variant bg-surface-container-low p-1 rounded border border-outline-variant mt-1">${pt.observacao}</div>` : ''}
                         </div>
                     `;
 
@@ -408,10 +569,10 @@
             }
 
             // Destacar o card selecionado na lista
-            document.querySelectorAll('#historico-timeline-list > div').forEach(card => card.classList.remove('ring-2', 'ring-purple-600'));
+            document.querySelectorAll('#historico-timeline-list > div').forEach(card => card.classList.remove('ring-2', 'ring-special'));
             const cardAlvo = document.getElementById(`hist-card-ponto-${pontoIndex}`);
             if (cardAlvo) {
-                cardAlvo.classList.add('ring-2', 'ring-purple-600');
+                cardAlvo.classList.add('ring-2', 'ring-special');
             }
         };
 

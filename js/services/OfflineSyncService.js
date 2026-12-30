@@ -676,7 +676,7 @@ class OfflineSyncService {
                 <span>📡 Modo Offline ${count > 0 ? `(${count} OS salva/s)` : ''}</span>
               </div>`;
     } else if (count > 0) {
-      html = `<button type="button" onclick="window.offlineSyncService.syncQueue()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs px-4 py-2.5 rounded-full shadow-2xl border border-blue-400 flex items-center gap-2.5 transition-all cursor-pointer">
+      html = `<button type="button" onclick="window.offlineSyncService.syncQueue()" class="bg-secondary hover:bg-secondary-container active:scale-95 text-on-secondary font-bold text-xs px-4 py-2.5 rounded-full shadow-2xl border border-secondary-fixed-dim/50 flex items-center gap-2.5 transition-all cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-ping"></span>
                 <span>🔄 Sincronizar ${count} OS pendente/s</span>
               </button>`;
@@ -703,10 +703,10 @@ class OfflineSyncService {
       if (!loaderEl) {
         loaderEl = document.createElement('div');
         loaderEl.id = 'globalSyncToast';
-        loaderEl.className = 'fixed top-4 right-4 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700 animate-bounce';
+        loaderEl.className = 'fixed top-4 right-4 z-50 bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-outline/40 animate-bounce';
         document.body.appendChild(loaderEl);
       }
-      loaderEl.innerHTML = `<span class="material-symbols-outlined animate-spin text-blue-400">sync</span>
+      loaderEl.innerHTML = `<span class="material-symbols-outlined animate-spin text-secondary-fixed-dim">sync</span>
                             <span class="text-xs font-bold">${message || 'Sincronizando...'}</span>`;
     } else if (loaderEl) {
       loaderEl.remove();

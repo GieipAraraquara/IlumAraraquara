@@ -72,6 +72,14 @@ DECLARE
     v_plaq_id         BIGINT;
     v_poste_id        BIGINT;
     v_notif_id        UUID;
+    v_mat_id          BIGINT;
+    v_mat_365_id      BIGINT;
+    v_garantia_chk    INT;
+    v_os_reinc_trav_id BIGINT;
+    v_os_reinc_canc_id BIGINT;
+    v_os_reinc_dir_id  BIGINT;
+    v_praca_reinc_id  BIGINT;
+    v_role_uid        UUID;
 
     v_cnt             INT;
     v_txt             TEXT;
@@ -588,6 +596,54 @@ BEGIN
     END IF;
     v_passed := v_passed + 1;
 
+    -- T07.8: fn_reabrir_aprovacao_plaqueta_os (remove aprovação só da plaqueta alterada, respeita RBAC e trava)
+    PERFORM pg_temp.set_actor('postgres');
+    INSERT INTO public.historico_localizacao_plaquetas (identificacao, latitude, longitude, numero_os, origem, usuario, observacao)
+    VALUES
+        ('SEC-PLQ-01', -21.79, -48.17, 'SEC-OS-CONC', 'APROVACAO_OS', 'admin', 'Aprovacao teste P1'),
+        ('SEC-PLQ-02', -21.79, -48.17, 'SEC-OS-CONC', 'APROVACAO_OS', 'admin', 'Aprovacao teste P2');
+
+    PERFORM pg_temp.set_actor('authenticated', v_uid_operador, FALSE);
+    v_blocked := FALSE;
+    BEGIN
+        PERFORM public.fn_reabrir_aprovacao_plaqueta_os('SEC-OS-CONC', ARRAY['SEC-PLQ-01']);
+    EXCEPTION WHEN insufficient_privilege THEN
+        v_blocked := TRUE;
+    END;
+    IF NOT v_blocked THEN
+        RAISE EXCEPTION 'T07.8a FALHOU: operador conseguiu executar fn_reabrir_aprovacao_plaqueta_os';
+    END IF;
+
+    PERFORM pg_temp.set_actor('authenticated', v_uid_manutentor, FALSE);
+    v_json := public.fn_reabrir_aprovacao_plaqueta_os('SEC-OS-CONC', ARRAY['SEC-PLQ-01']);
+    IF COALESCE((v_json->>'removidos')::int, 0) <> 1 THEN
+        RAISE EXCEPTION 'T07.8b FALHOU: fn_reabrir_aprovacao_plaqueta_os retornou %', v_json;
+    END IF;
+
+    PERFORM pg_temp.set_actor('postgres');
+    SELECT COUNT(*) INTO v_cnt
+    FROM public.historico_localizacao_plaquetas
+    WHERE numero_os = 'SEC-OS-CONC' AND identificacao = 'SEC-PLQ-02' AND origem = 'APROVACAO_OS';
+    IF v_cnt <> 1 THEN
+        RAISE EXCEPTION 'T07.8c FALHOU: registro de outra plaqueta (SEC-PLQ-02) foi removido indevidamente';
+    END IF;
+
+    PERFORM pg_temp.set_actor('authenticated', v_uid_manutentor, FALSE);
+    v_blocked := FALSE;
+    BEGIN
+        PERFORM public.fn_reabrir_aprovacao_plaqueta_os('SEC-OS-TRAV', ARRAY['SEC-PLQ-01']);
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE '%BLOQUEIO_IRREVERSIVEL%' THEN
+            v_blocked := TRUE;
+        ELSE
+            RAISE;
+        END IF;
+    END;
+    IF NOT v_blocked THEN
+        RAISE EXCEPTION 'T07.8d FALHOU: fn_reabrir_aprovacao_plaqueta_os não bloqueou OS travada';
+    END IF;
+    v_passed := v_passed + 1;
+
     -- ========================================================================
     -- T08: Admin (operações administrativas + append-only logs + trava)
     -- ========================================================================
@@ -688,6 +744,258 @@ BEGIN
         RAISE EXCEPTION 'T10.3 FALHOU: vw_todas_ordens_servico não aplicou RLS do caller';
     END IF;
     v_passed := v_passed + 1;
+
+    -- ========================================================================
+    -- T11: Garantia de materiais e RPC fn_buscar_historico_reincidencia_plaquetas
+    -- ========================================================================
+    PERFORM pg_temp.set_actor('postgres');
+
+    -- T11.1: Verifica existência da coluna garantia_dias em public.materiais_contrato
+    IF NOT EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'materiais_contrato'
+          AND column_name = 'garantia_dias'
+    ) THEN
+        RAISE EXCEPTION 'T11.1 FALHOU: coluna garantia_dias não encontrada em public.materiais_contrato';
+    END IF;
+    v_passed := v_passed + 1;
+
+    -- T11.2: Admin insere garantia_dias = NULL, 0 e 365; -1 é bloqueado por CHECK (23514)
+    PERFORM pg_temp.set_actor('authenticated', v_uid_admin, FALSE);
+
+    INSERT INTO public.materiais_contrato ("Marca", "Material/Serviço", "Unidade de Medida", valor_unitario, valor_unitario_bdi, garantia_dias)
+    VALUES ('SEC-TEST', 'Relé Fotoelétrico Teste NULL', 'UN', 10.00, 12.00, NULL)
+    RETURNING id INTO v_mat_id;
+
+    INSERT INTO public.materiais_contrato ("Marca", "Material/Serviço", "Unidade de Medida", valor_unitario, valor_unitario_bdi, garantia_dias)
+    VALUES ('SEC-TEST', 'Relé Fotoelétrico Teste 0', 'UN', 10.00, 12.00, 0);
+
+    INSERT INTO public.materiais_contrato ("Marca", "Material/Serviço", "Unidade de Medida", valor_unitario, valor_unitario_bdi, garantia_dias)
+    VALUES ('SEC-TEST', 'Relé Fotoelétrico Teste 365', 'UN', 10.00, 12.00, 365)
+    RETURNING id INTO v_mat_365_id;
+    v_passed := v_passed + 1;
+
+    v_blocked := FALSE;
+    BEGIN
+        INSERT INTO public.materiais_contrato ("Marca", "Material/Serviço", "Unidade de Medida", valor_unitario, valor_unitario_bdi, garantia_dias)
+        VALUES ('SEC-TEST', 'Relé Fotoelétrico Teste -1', 'UN', 10.00, 12.00, -1);
+    EXCEPTION WHEN check_violation THEN
+        v_blocked := TRUE;
+    END;
+    IF NOT v_blocked THEN
+        RAISE EXCEPTION 'T11.2a FALHOU: INSERT com garantia_dias = -1 não foi bloqueado pela constraint CHECK';
+    END IF;
+    v_passed := v_passed + 1;
+
+    v_blocked := FALSE;
+    BEGIN
+        UPDATE public.materiais_contrato SET garantia_dias = -1 WHERE id = v_mat_id;
+    EXCEPTION WHEN check_violation THEN
+        v_blocked := TRUE;
+    END;
+    IF NOT v_blocked THEN
+        RAISE EXCEPTION 'T11.2b FALHOU: UPDATE com garantia_dias = -1 não foi bloqueado pela constraint CHECK';
+    END IF;
+    v_passed := v_passed + 1;
+
+    -- T11.3: Manutentor lê garantia_dias mas NÃO consegue atualizar garantia_dias
+    PERFORM pg_temp.set_actor('authenticated', v_uid_manutentor, FALSE);
+
+    SELECT garantia_dias INTO v_garantia_chk
+    FROM public.materiais_contrato
+    WHERE id = v_mat_365_id;
+    IF v_garantia_chk IS DISTINCT FROM 365 THEN
+        RAISE EXCEPTION 'T11.3a FALHOU: manutentor não leu garantia_dias = 365 (obtido %)', v_garantia_chk;
+    END IF;
+    v_passed := v_passed + 1;
+
+    v_blocked := FALSE;
+    BEGIN
+        UPDATE public.materiais_contrato SET garantia_dias = 90 WHERE id = v_mat_id;
+    EXCEPTION WHEN insufficient_privilege THEN
+        v_blocked := TRUE;
+    END;
+
+    PERFORM pg_temp.set_actor('postgres');
+    SELECT garantia_dias INTO v_garantia_chk
+    FROM public.materiais_contrato
+    WHERE id = v_mat_id;
+    IF v_garantia_chk IS NOT DISTINCT FROM 90 THEN
+        RAISE EXCEPTION 'T11.3b FALHOU: manutentor alterou garantia_dias em public.materiais_contrato';
+    END IF;
+    v_passed := v_passed + 1;
+
+    -- T11.4: Fixtures isoladas para histórico de reincidência por plaqueta (revertidas no ROLLBACK)
+    INSERT INTO public.ordens_servico (
+        protocolo, status, prioridade, quantidade, descricao, data_abertura, data_fechamento,
+        cpf_solicitante, municipe_nome, telefone_celular, telefone_fixo, user_id, user_email,
+        status_auditoria, travada_pagamento
+    ) VALUES (
+        'SEC-REINC-TRAV', 'Concluída', 'Normal', 1, 'OS reincidencia travada', NOW() - INTERVAL '20 days', NOW() - INTERVAL '15 days',
+        '111.222.333-44', 'Munícipe Sigilo Reinc', '16988887777', '1633334444', v_uid_ouvidoria, 'sec_ouvidoria@test.local',
+        'Concluída', FALSE
+    ) RETURNING id INTO v_os_reinc_trav_id;
+
+    INSERT INTO public.fechamentos_os (
+        protocolo, os_id, numero_fechamento, operador, data_fechamento, materiais, fotos, desconsiderado
+    ) VALUES (
+        'SEC-REINC-TRAV', v_os_reinc_trav_id::text, 1, 'Operador Teste', NOW() - INTERVAL '15 days',
+        '[{"nome":"SEC-REINC-MAT-ATIVO","qtd":1}]'::jsonb,
+        '[{"plaqueta":"SEC-REINC-01"}]'::jsonb,
+        FALSE
+    );
+
+    INSERT INTO public.fechamentos_os (
+        protocolo, os_id, numero_fechamento, operador, data_fechamento, materiais, fotos, desconsiderado, motivo_desconsideracao
+    ) VALUES (
+        'SEC-REINC-TRAV', v_os_reinc_trav_id::text, 2, 'Operador Teste', NOW() - INTERVAL '14 days',
+        '[{"nome":"SEC-REINC-MAT-DESCONS","qtd":1}]'::jsonb,
+        '[{"plaqueta":"SEC-REINC-01"}]'::jsonb,
+        TRUE,
+        'Fechamento desconsiderado fixture reincidencia'
+    );
+
+    -- Trava pagamento após inserir os fechamentos (respeitando fn_bloquear_alteracao_fechamento_travado)
+    UPDATE public.ordens_servico
+    SET travada_pagamento = TRUE, medicao_periodo_travado = '2026-12'
+    WHERE id = v_os_reinc_trav_id;
+
+    INSERT INTO public.ordens_servico (
+        protocolo, status, prioridade, quantidade, descricao, data_abertura, data_fechamento,
+        user_id, status_auditoria, travada_pagamento
+    ) VALUES (
+        'SEC-REINC-CANC', 'Cancelada', 'Normal', 1, 'OS reincidencia cancelada', NOW() - INTERVAL '5 days', NOW() - INTERVAL '4 days',
+        v_uid_cidadao, 'Pendente', FALSE
+    ) RETURNING id INTO v_os_reinc_canc_id;
+
+    INSERT INTO public.fechamentos_os (
+        protocolo, os_id, numero_fechamento, operador, data_fechamento, materiais, fotos, desconsiderado
+    ) VALUES (
+        'SEC-REINC-CANC', v_os_reinc_canc_id::text, 1, 'Operador Teste', NOW() - INTERVAL '4 days',
+        '[{"nome":"SEC-REINC-MAT-CANC","qtd":1}]'::jsonb,
+        '[{"plaqueta":"SEC-REINC-01"}]'::jsonb,
+        FALSE
+    );
+
+    INSERT INTO public.ordens_servico (
+        protocolo, status, prioridade, quantidade, descricao, municipe_nome, data_abertura, data_fechamento,
+        user_id, status_auditoria, travada_pagamento
+    ) VALUES (
+        'IP2-TESTE-IGOR', 'Concluída', 'Normal', 1, 'OS emergencial direta', 'ATENDIMENTO DIRETO', NOW() - INTERVAL '3 days', NOW() - INTERVAL '3 days',
+        v_uid_operador, 'Pendente', FALSE
+    ) RETURNING id INTO v_os_reinc_dir_id;
+
+    INSERT INTO public.fechamentos_os (
+        protocolo, os_id, numero_fechamento, operador, data_fechamento, materiais, fotos, desconsiderado
+    ) VALUES (
+        'IP2-TESTE-IGOR', v_os_reinc_dir_id::text, 1, 'Operador Teste', NOW() - INTERVAL '3 days',
+        '[{"nome":"SEC-REINC-MAT-DIRETO","qtd":1}]'::jsonb,
+        '[{"plaqueta":"SEC-REINC-01"}]'::jsonb,
+        FALSE
+    );
+
+    INSERT INTO public.ordens_servico_pracas (
+        protocolo, status, prioridade, praca_nome, endereco, coordenada, descricao,
+        data_abertura, data_fechamento, user_id, status_auditoria, travada_pagamento
+    ) VALUES (
+        'PSEC-REINC', 'Concluída', 'Normal', 'Praça Teste Reincidência', 'Rua Teste, 200', '-21.79,-48.17', 'OS praca reincidencia',
+        NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days', v_uid_ouvidoria, 'Pendente', FALSE
+    ) RETURNING id INTO v_praca_reinc_id;
+
+    INSERT INTO public.fechamentos_os (
+        protocolo, os_id, numero_fechamento, operador, data_fechamento, materiais, fotos, desconsiderado
+    ) VALUES (
+        'PSEC-REINC', v_praca_reinc_id::text, 1, 'Operador Teste', NOW() - INTERVAL '2 days',
+        '[{"nome":"SEC-REINC-MAT-PRACA","qtd":1}]'::jsonb,
+        '[{"plaqueta":"SEC-REINC-01"}]'::jsonb,
+        FALSE
+    );
+
+    -- T11.5: RPC bloqueada para anon, cidadao, operador, ouvidoria, fiscal e bloqueado
+    PERFORM pg_temp.set_actor('anon');
+    v_blocked := FALSE;
+    BEGIN
+        PERFORM 1 FROM public.fn_buscar_historico_reincidencia_plaquetas(ARRAY['SEC-REINC-01'], NULL);
+    EXCEPTION WHEN insufficient_privilege THEN
+        v_blocked := TRUE;
+    END;
+    IF NOT v_blocked THEN
+        RAISE EXCEPTION 'T11.5a FALHOU: anon executou fn_buscar_historico_reincidencia_plaquetas';
+    END IF;
+    v_passed := v_passed + 1;
+
+    FOREACH v_role_uid IN ARRAY ARRAY[v_uid_cidadao, v_uid_operador, v_uid_ouvidoria, v_uid_fiscal, v_uid_bloqueado]
+    LOOP
+        PERFORM pg_temp.set_actor('authenticated', v_role_uid, FALSE);
+        v_blocked := FALSE;
+        BEGIN
+            PERFORM 1 FROM public.fn_buscar_historico_reincidencia_plaquetas(ARRAY['SEC-REINC-01'], NULL);
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_blocked := TRUE;
+        END;
+        IF NOT v_blocked THEN
+            RAISE EXCEPTION 'T11.5b FALHOU: uid % executou fn_buscar_historico_reincidencia_plaquetas sem permissão', v_role_uid;
+        END IF;
+        v_passed := v_passed + 1;
+    END LOOP;
+
+    -- T11.6: RPC funciona para admin e manutentor (case-insensitive, inclui travada_pagamento=true, exclui inválidas, zero PII)
+    FOREACH v_role_uid IN ARRAY ARRAY[v_uid_admin, v_uid_manutentor]
+    LOOP
+        PERFORM pg_temp.set_actor('authenticated', v_role_uid, FALSE);
+
+        SELECT
+            COUNT(*),
+            COALESCE(jsonb_agg(to_jsonb(r)), '[]'::jsonb)
+        INTO v_cnt, v_json
+        FROM public.fn_buscar_historico_reincidencia_plaquetas(ARRAY['sec-reinc-01'], NULL) AS r;
+
+        IF v_cnt <> 1 THEN
+            RAISE EXCEPTION 'T11.6a FALHOU (uid %): esperado 1 registro para sec-reinc-01, obtido % (%)', v_role_uid, v_cnt, v_json;
+        END IF;
+        v_passed := v_passed + 1;
+
+        v_txt := v_json::text;
+        IF (v_json->0->>'protocolo') <> 'SEC-REINC-TRAV'
+           OR (v_json->0->>'plaqueta') <> 'SEC-REINC-01'
+           OR v_txt NOT LIKE '%SEC-REINC-MAT-ATIVO%' THEN
+            RAISE EXCEPTION 'T11.6b FALHOU (uid %): payload inesperado: %', v_role_uid, v_txt;
+        END IF;
+        v_passed := v_passed + 1;
+
+        IF v_txt ~ 'SEC-REINC-MAT-DESCONS|SEC-REINC-CANC|SEC-REINC-MAT-CANC|IP2-TESTE-IGOR|SEC-REINC-MAT-DIRETO|PSEC-REINC|SEC-REINC-MAT-PRACA' THEN
+            RAISE EXCEPTION 'T11.6c FALHOU (uid %): RPC retornou registro que deveria ser excluído: %', v_role_uid, v_txt;
+        END IF;
+        v_passed := v_passed + 1;
+
+        IF v_txt ~ 'cpf_solicitante|telefone_celular|telefone_fixo|municipe_nome|user_email|fotos' THEN
+            RAISE EXCEPTION 'T11.6d FALHOU (uid %): RPC vazou chave PII ou fotos: %', v_role_uid, v_txt;
+        END IF;
+        v_passed := v_passed + 1;
+
+        SELECT COUNT(*) INTO v_cnt
+        FROM public.fn_buscar_historico_reincidencia_plaquetas(ARRAY['sec-reinc-01'], NOW() + INTERVAL '1 day');
+        IF v_cnt <> 0 THEN
+            RAISE EXCEPTION 'T11.6e FALHOU (uid %): p_data_corte futuro retornou % registros', v_role_uid, v_cnt;
+        END IF;
+        v_passed := v_passed + 1;
+
+        SELECT COUNT(*) INTO v_cnt
+        FROM public.fn_buscar_historico_reincidencia_plaquetas(ARRAY[]::text[], NULL);
+        IF v_cnt <> 0 THEN
+            RAISE EXCEPTION 'T11.6f FALHOU (uid %): array vazio retornou % registros', v_role_uid, v_cnt;
+        END IF;
+        v_passed := v_passed + 1;
+
+        SELECT COUNT(*) INTO v_cnt
+        FROM public.fn_buscar_historico_reincidencia_plaquetas(NULL, NULL);
+        IF v_cnt <> 0 THEN
+            RAISE EXCEPTION 'T11.6g FALHOU (uid %): p_plaquetas NULL retornou % registros', v_role_uid, v_cnt;
+        END IF;
+        v_passed := v_passed + 1;
+    END LOOP;
 
     PERFORM pg_temp.set_actor('postgres');
     RAISE NOTICE 'SUITE_SEGURANCA_RLS_OK: % testes aprovados!', v_passed;

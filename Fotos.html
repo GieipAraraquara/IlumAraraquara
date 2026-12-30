@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <title>Banco de Fotos & Evidências - Luz Araraquara</title>
     
     <!-- Favicon & PWA Icons -->
@@ -16,18 +16,18 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=30"></script>
-    <script src="js/domain/ChamadoModel.js?v=43"></script>
-    <script src="js/repositories/ChamadosRepository.js?v=30"></script>
+    <script src="js/domain/ChamadoModel.js?v=44"></script>
+    <script src="js/repositories/ChamadosRepository.js?v=31"></script>
     <script src="js/repositories/LogsRepository.js?v=30"></script>
-    <script src="js/services/ChamadosService.js?v=30"></script>
+    <script src="js/services/ChamadosService.js?v=31"></script>
     <script src="js/services/MapService.js?v=73"></script>
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/utils/galeriaFotosModal.js"></script>
-    <script src="js/controllers/OSController.js?v=1"></script>
+    <script src="js/controllers/OSController.js?v=2"></script>
     <script src="js/controllers/FotosController.js?v=2"></script>
-    <script src="js/utils/SmartSearchEngine.js?v=7"></script>
-    <script src="js/components/SmartSearchBar.js?v=7"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css" />
+    <script src="js/utils/SmartSearchEngine.js?v=8"></script>
+    <script src="js/components/SmartSearchBar.js?v=8"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=5"></script>
     
@@ -39,33 +39,9 @@
     <link rel="stylesheet" href="fonts/material-symbols.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     
     <style>
-        select, select.problem-select {
-            background-image: none !important;
-            -webkit-appearance: none !important;
-            appearance: none !important;
-        }
-        .material-symbols-outlined {
-            font-family: 'Material Symbols Outlined' !important;
-            font-weight: normal;
-            font-style: normal;
-            font-size: 24px;
-            line-height: 1;
-            letter-spacing: normal;
-            text-transform: none;
-            display: inline-block;
-            white-space: nowrap;
-            word-wrap: normal;
-            direction: ltr;
-            -webkit-font-feature-settings: 'liga' 1;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            font-feature-settings: 'liga' 1;
-            text-rendering: optimizeLegibility;
-        }
         html, body {
             overflow-x: hidden !important;
             max-width: 100vw !important;
@@ -73,13 +49,6 @@
         #main-content {
             overflow-x: hidden !important;
         }
-        /* Sidebar collapse mechanics */
-        .sidebar-collapsed #sidebar { width: 80px; }
-        .sidebar-collapsed #top-header { width: calc(100% - 80px); left: 80px; margin-left: 0; }
-        .sidebar-collapsed #main-content { margin-left: 80px; width: calc(100% - 80px); }
-        .sidebar-collapsed .sidebar-text { display: none; }
-        .sidebar-collapsed .sidebar-px { padding-left: 0.75rem; padding-right: 0.75rem; justify-content: center; }
-        .sidebar-collapsed .sidebar-profile-info { display: none; }
         
         /* Fixed Resizer CSS */
         .resizer {
@@ -135,7 +104,7 @@
         <div>
             <div class="flex items-center gap-2.5">
                 <span class="material-symbols-outlined text-[30px] text-secondary">photo_library</span>
-                <h2 class="font-headline-md text-headline-md text-on-surface font-bold">Banco de Fotos & Evidências</h2>
+                <h1 class="page-title">Banco de Fotos & Evidências</h1>
             </div>
             <p class="font-body-md text-body-md text-on-surface-variant mt-1">Consulta centralizada de todas as fotografias registradas nas Ordens de Serviço</p>
         </div>
@@ -292,7 +261,7 @@
                 <span>Reparo Efetuado</span>
             </button>
             <button onclick="window.fotosController.setCategoryFilter('plaqueta')" data-cat="plaqueta" class="cat-chip-btn px-3 py-1.5 rounded-full font-label-sm text-xs font-semibold bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container-low cursor-pointer transition-all flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                <span class="w-2 h-2 rounded-full bg-secondary"></span>
                 <span>Plaqueta</span>
             </button>
             <button onclick="window.fotosController.setCategoryFilter('entrada')" data-cat="entrada" class="cat-chip-btn px-3 py-1.5 rounded-full font-label-sm text-xs font-semibold bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container-low cursor-pointer transition-all flex items-center gap-1.5">
@@ -330,9 +299,10 @@
     </div>
 
     <div class="hidden">
-        <table id="os-table">
+        <div class="table-responsive-scroll overflow-x-auto">
+            <table id="os-table">
                     <thead>
-                        <tr class="bg-[#F8FAFC]/80 border-b border-outline-variant z-20 relative">
+                        <tr class="bg-surface-container-low/80 border-b border-outline-variant z-20 relative">
                             <!-- Column 1: Protocolo com Filtro -->
                             <th class="py-3 px-5 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider relative align-bottom pb-3" style="width: 160px; min-width: 160px;" data-col="0">
                                 <div class="relative inline-block text-left group/protocol-filter">
@@ -599,6 +569,7 @@
                         </tr>
                     </tbody>
                 </table>
+        </div>
     </div>
 
     <!-- Botão Flutuante de Rolar até o Fundo / Topo (Scroll FAB) -->
@@ -612,38 +583,39 @@
 </main>
 
 <!-- Modal Lightbox (Visualizador em Alta Resolução) -->
-<div id="modal-foto-lightbox" class="fixed inset-0 z-[99999] bg-slate-950/90 backdrop-blur-md hidden flex flex-col items-center justify-between p-4 sm:p-6 transition-all duration-300">
+<div id="modal-foto-lightbox" class="modal-mobile-fullscreen fixed inset-0 z-[70000] bg-slate-950/80 backdrop-blur-md hidden flex flex-col items-center justify-between p-4 sm:p-6 transition-all duration-300">
+    <div class="w-full h-full flex-1 min-h-0 flex flex-col items-center justify-between max-w-6xl p-3 sm:p-0">
     <!-- Top Header Bar -->
-    <div class="w-full flex items-center justify-between text-white border-b border-white/10 pb-4 max-w-6xl">
-        <div class="flex items-center gap-3">
-            <span id="lightbox-cat-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-secondary text-white">Categoria</span>
-            <div>
-                <h3 id="lightbox-title" class="font-bold text-sm sm:text-base text-white">Título da Fotografia</h3>
-                <span id="lightbox-protocolo" class="font-mono text-xs text-slate-300 font-semibold">Protocolo #---</span>
+    <div class="w-full flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-inverse-on-surface border-b border-outline/40 pb-3 sm:pb-4 flex-shrink-0">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <span id="lightbox-cat-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-secondary text-on-secondary flex-shrink-0">Categoria</span>
+            <div class="min-w-0">
+                <h3 id="lightbox-title" class="font-bold text-sm sm:text-base text-inverse-on-surface truncate">Título da Fotografia</h3>
+                <span id="lightbox-protocolo" class="font-mono text-xs text-inverse-on-surface/80 font-semibold">Protocolo #---</span>
             </div>
         </div>
 
-        <div class="flex items-center gap-3">
-            <span id="lightbox-counter" class="text-xs font-mono bg-white/10 px-3 py-1.5 rounded-full text-slate-300">0 de 0</span>
+        <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0 ml-auto">
+            <span id="lightbox-counter" class="text-xs font-mono bg-inverse-surface/80 border border-outline/40 px-3 py-1.5 rounded-full text-inverse-on-surface/80">0 de 0</span>
             
-            <a id="lightbox-link-direct" href="#" target="_blank" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all" title="Abrir imagem em tamanho original em nova aba">
+            <a id="lightbox-link-direct" href="#" target="_blank" class="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-inverse-surface/80 hover:bg-inverse-surface text-inverse-on-surface border border-outline/40 transition-all" title="Abrir imagem em tamanho original em nova aba">
                 <span class="material-symbols-outlined text-[20px]">open_in_new</span>
             </a>
 
-            <button onclick="window.fotosController.copyPhotoLink()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all" title="Copiar link da imagem">
+            <button onclick="window.fotosController.copyPhotoLink()" class="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-inverse-surface/80 hover:bg-inverse-surface text-inverse-on-surface border border-outline/40 transition-all" title="Copiar link da imagem">
                 <span class="material-symbols-outlined text-[20px]">content_copy</span>
             </button>
 
-            <button onclick="window.fotosController.closeLightbox()" class="p-2 rounded-full bg-rose-500/20 text-rose-300 hover:bg-rose-500 hover:text-white transition-all" title="Fechar visualização (Esc)">
+            <button onclick="window.fotosController.closeLightbox()" class="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-error/20 text-error-container hover:bg-error hover:text-on-error transition-all" title="Fechar visualização (Esc)">
                 <span class="material-symbols-outlined text-[22px]">close</span>
             </button>
         </div>
     </div>
 
     <!-- Center Display Area with Prev/Next Navigation -->
-    <div id="lightbox-viewport" class="relative w-full flex-1 flex items-center justify-center my-4 overflow-hidden max-w-6xl select-none">
+    <div id="lightbox-viewport" class="relative w-full flex-1 min-h-0 flex items-center justify-center my-2 sm:my-4 overflow-hidden select-none">
         <!-- Botão Anterior -->
-        <button onclick="window.fotosController.prevLightboxPhoto()" class="absolute left-2 sm:left-4 z-20 w-12 h-12 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center backdrop-blur-sm border border-white/10 hover:scale-110 transition-all shadow-lg cursor-pointer">
+        <button onclick="window.fotosController.prevLightboxPhoto()" class="absolute left-2 sm:left-4 z-20 w-12 h-12 min-w-[40px] min-h-[40px] rounded-full bg-primary-container/80 hover:bg-primary-container text-inverse-on-surface flex items-center justify-center backdrop-blur-sm border border-outline/40 hover:scale-110 transition-all shadow-lg cursor-pointer">
             <span class="material-symbols-outlined text-[28px]">chevron_left</span>
         </button>
 
@@ -651,43 +623,44 @@
         <img id="lightbox-img" src="" alt="Visualização em Alta Resolução" draggable="false" class="max-h-[70vh] max-w-full object-contain rounded-xl shadow-2xl select-none" />
 
         <!-- Botão Próximo -->
-        <button onclick="window.fotosController.nextLightboxPhoto()" class="absolute right-2 sm:right-4 z-20 w-12 h-12 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center backdrop-blur-sm border border-white/10 hover:scale-110 transition-all shadow-lg cursor-pointer">
+        <button onclick="window.fotosController.nextLightboxPhoto()" class="absolute right-2 sm:right-4 z-20 w-12 h-12 min-w-[40px] min-h-[40px] rounded-full bg-primary-container/80 hover:bg-primary-container text-inverse-on-surface flex items-center justify-center backdrop-blur-sm border border-outline/40 hover:scale-110 transition-all shadow-lg cursor-pointer">
             <span class="material-symbols-outlined text-[28px]">chevron_right</span>
         </button>
     </div>
 
     <!-- Bottom Footer Bar (Metadata & OS Button) -->
-    <div class="w-full bg-slate-900/80 border border-white/10 rounded-2xl p-4 max-w-6xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-300 backdrop-blur-md">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full sm:w-auto">
+    <div class="w-full bg-primary-container/90 border border-outline/40 rounded-2xl p-3 sm:p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4 text-xs text-inverse-on-surface/80 backdrop-blur-md flex-shrink-0 max-h-[35dvh] md:max-h-none overflow-y-auto">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full md:w-auto">
             <div>
-                <span class="text-[10px] text-slate-400 uppercase font-bold block">Local / Endereço</span>
-                <span id="lightbox-address" class="font-medium text-white truncate max-w-[200px] block">--</span>
+                <span class="text-[10px] text-on-primary-container uppercase font-bold block">Local / Endereço</span>
+                <span id="lightbox-address" class="font-medium text-inverse-on-surface truncate max-w-[200px] block">--</span>
             </div>
             <div>
-                <span class="text-[10px] text-slate-400 uppercase font-bold block">Plaqueta / Identificação</span>
+                <span class="text-[10px] text-on-primary-container uppercase font-bold block">Plaqueta / Identificação</span>
                 <span id="lightbox-plaqueta" class="font-mono font-bold text-amber-300">--</span>
             </div>
             <div>
-                <span class="text-[10px] text-slate-400 uppercase font-bold block">Tipo de Ordem</span>
+                <span class="text-[10px] text-on-primary-container uppercase font-bold block">Tipo de Ordem</span>
                 <span id="lightbox-os-type" class="font-medium text-emerald-400">--</span>
             </div>
             <div>
-                <span class="text-[10px] text-slate-400 uppercase font-bold block">Técnico / Responsável</span>
-                <span id="lightbox-tecnico" class="font-medium text-white">--</span>
+                <span class="text-[10px] text-on-primary-container uppercase font-bold block">Técnico / Responsável</span>
+                <span id="lightbox-tecnico" class="font-medium text-inverse-on-surface">--</span>
             </div>
         </div>
 
-        <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-            <button id="lightbox-btn-ver-os" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-secondary text-white font-semibold text-xs hover:bg-secondary-container transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+        <div class="flex items-center gap-3 w-full md:w-auto justify-end flex-shrink-0">
+            <button id="lightbox-btn-ver-os" class="w-full md:w-auto px-5 py-2.5 rounded-xl bg-secondary text-on-secondary font-semibold text-xs hover:bg-secondary-container transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">visibility</span>
                 <span>Ver Detalhes Completos da OS</span>
             </button>
         </div>
     </div>
+    </div>
 </div>
 
 <!-- Modal de Confirmação de Ação em Status (Com Fundo Desfocado) -->
-<div id="confirm-modal" class="fixed inset-0 z-[80000] hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300">
+<div id="confirm-modal" class="modal-mobile-sheet fixed inset-0 z-[80000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-md w-full p-6 text-on-surface transform transition-all duration-300 scale-95 opacity-0" id="confirm-modal-box">
         <div class="flex items-start gap-4">
             <div id="modal-icon-bg" class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-700">
@@ -754,7 +727,7 @@
 </div>
 
 <!-- Modal de Abertura de Nova Ordem de Serviço -->
-<div id="modal-abertura-os" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-md transition-opacity duration-300">
+<div id="modal-abertura-os" class="modal-mobile-fullscreen fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modal-abertura-os-box" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full h-[92vh] max-h-[850px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/50 flex-shrink-0">
             <div class="flex items-center gap-3">
@@ -770,60 +743,60 @@
                 <span class="material-symbols-outlined text-[22px]">close</span>
             </button>
         </div>
-        <div class="flex-1 min-h-0 w-full h-full bg-slate-50 relative overflow-y-auto">
+        <div class="flex-1 min-h-0 w-full h-full bg-background relative overflow-y-auto">
             <iframe id="iframe-abertura-os" src="Abrir.html" class="w-full h-full border-0"></iframe>
         </div>
     </div>
 </div>
 
 <!-- Modal de Visualização do Ponto no Mapbox -->
-<div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
-    <div id="modal-mapa-ponto-box" class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-slate-900 transform transition-all duration-300 scale-95 opacity-0">
+<div id="modal-mapa-ponto" onclick="if (event.target === this) window.closeMapaPontoModal()" class="modal-mobile-fullscreen fixed inset-0 z-[65000] hidden flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+    <div id="modal-mapa-ponto-box" class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] sm:h-[85vh] max-h-[750px] overflow-hidden flex flex-col text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header do Modal (Sólido, não transparente) -->
-        <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0 gap-2">
+        <div class="flex items-center justify-between px-3 sm:px-6 py-3 border-b border-outline-variant bg-surface-container-low flex-shrink-0 gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center flex-shrink-0">
                     <span class="material-symbols-outlined text-[20px] sm:text-[24px]">location_on</span>
                 </div>
                 <div class="min-w-0">
-                    <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-slate-900 truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
+                    <h3 class="hidden sm:inline-block text-sm sm:text-base font-bold text-on-surface truncate" id="modal-mapa-protocolo">Protocolo #---</h3>
                 </div>
             </div>
 
             <!-- Ações do Cabeçalho: Botões Waze / Google Maps e Fechar -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 active:scale-95 transition-all cursor-pointer">
-                    <span class="material-symbols-outlined text-[16px] text-blue-600">map</span>
+                <a id="modal-mapa-btn-gmaps" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('gmaps', event)" target="_blank" title="Navegar via Google Maps" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-secondary-fixed text-on-secondary-fixed-variant hover:bg-secondary-fixed-dim/50 border border-secondary/30 active:scale-95 transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-secondary">map</span>
                     <span class="text-[11px] sm:text-xs">Maps</span>
                 </a>
                 <a id="modal-mapa-btn-waze" href="javascript:void(0);" onclick="(window.abrirNavegacaoExterna || function(t,e){if(e)e.preventDefault();var u=(window.currentMapaNavLinks||{})[t];if(u&&u.startsWith('http'))window.open(u,'_blank');})('waze', event)" target="_blank" title="Navegar via Waze" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 active:scale-95 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[16px] text-cyan-600">navigation</span>
                     <span class="text-[11px] sm:text-xs">Waze</span>
                 </a>
-                <button onclick="window.closeMapaPontoModal()" class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
+                <button onclick="window.closeMapaPontoModal()" class="text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center ml-0.5" title="Fechar Modal (Esc)">
                     <span class="material-symbols-outlined text-[20px] sm:text-[22px]">close</span>
                 </button>
             </div>
         </div>
         
         <!-- Canvas do Mapa & Card Informativo Flutuante -->
-        <div class="flex-1 min-h-0 w-full relative bg-slate-100 overflow-hidden">
+        <div class="flex-1 min-h-0 w-full relative bg-surface-container-low overflow-hidden">
             <div id="mapa-ponto-canvas" class="w-full h-full"></div>
 
             <!-- Card Informativo Glassmorphism (Localização, Plaqueta, Problema) -->
-            <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur-md border border-slate-200 p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-slate-800">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span class="font-bold text-slate-900 flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[16px] text-blue-600">pin_drop</span>
+            <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-sm bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant p-3.5 sm:p-4 rounded-xl shadow-xl text-xs space-y-2 z-10 text-on-surface">
+                <div class="flex items-center justify-between border-b border-outline-variant/60 pb-2">
+                    <span class="font-bold text-on-surface flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">pin_drop</span>
                         <span>Detalhes da Localização</span>
                     </span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200" id="modal-mapa-card-tipo">Endereço</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30" id="modal-mapa-card-tipo">Endereço</span>
                 </div>
                 <div class="space-y-1.5">
-                    <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-slate-700 font-medium">---</span></p>
-                    <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-slate-700 font-medium">---</span></p>
-                    <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-slate-700 font-medium">---</span></p>
-                    <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-blue-600 font-bold">---</span></p>
+                    <p class="leading-relaxed"><strong>Ponto:</strong> <span id="modal-mapa-card-ponto" class="text-on-surface-variant font-medium">---</span></p>
+                    <p id="modal-mapa-card-plaqueta-row" class="hidden"><strong>Plaqueta:</strong> <span id="modal-mapa-card-plaqueta" class="text-on-surface-variant font-medium">---</span></p>
+                    <p><strong>Problema:</strong> <span id="modal-mapa-card-problema" class="text-on-surface-variant font-medium">---</span></p>
+                    <p id="modal-mapa-card-coords-row" class="hidden"><strong>Coordenadas:</strong> <span id="modal-mapa-card-coords" class="font-mono text-[11px] text-secondary font-bold">---</span></p>
                 </div>
             </div>
         </div>
@@ -831,24 +804,24 @@
 </div>
 
 <!-- Modal Detalhes OS Auditoria/Painel -->
-<div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
+<div id="modalDetalhesOSAuditoria" onclick="if (event.target === this) fecharDetalhesOSModal()" class="modal-mobile-fullscreen fixed inset-0 z-[60000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md transition-opacity duration-300">
     <div id="modalDetalhesOSBox" class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden text-on-surface transform transition-all duration-300 scale-95 opacity-0">
         <!-- Header -->
-        <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center flex-shrink-0">
-                    <span class="material-symbols-outlined text-[24px]">assignment</span>
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-outline-variant/60 bg-surface-container-low/70 flex-shrink-0 gap-2">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-[22px] sm:text-[24px]">assignment</span>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="detalheModalProtocolo">Protocolo #---</h3>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface truncate" id="detalheModalProtocolo">Protocolo #---</h3>
                         <span id="detalheModalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Concluída</span>
-                        <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Auditoria Pendente</span>
+                        <span id="detalheModalAuditBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant">Auditoria Pendente</span>
                     </div>
                     <p class="font-label-sm text-label-sm text-on-surface-variant truncate max-w-md mt-0.5" id="detalheModalDataSub">Abertura: --/--/---- | Conclusão: --/--/----</p>
                 </div>
             </div>
-            <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar (Esc)">
+            <button type="button" onclick="fecharDetalhesOSModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high p-1.5 min-w-[40px] min-h-[40px] rounded-full transition-colors cursor-pointer flex items-center justify-center flex-shrink-0" title="Fechar (Esc)">
                 <span class="material-symbols-outlined text-[22px]">close</span>
             </button>
         </div>
@@ -884,14 +857,6 @@
     };
 
     // abrirGaleriaFotosModal / fecharGaleriaFotosModal / navegarGaleriaFotos carregados via js/utils/galeriaFotosModal.js
-
-    document.addEventListener('keydown', (e) => {
-        const modalGaleria = document.getElementById('modalGaleriaFotosCloudinary');
-        const modalDetalhes = document.getElementById('modalDetalhesOSAuditoria');
-        if (modalDetalhes && !modalDetalhes.classList.contains('hidden') && (modalGaleria ? modalGaleria.classList.contains('hidden') : true)) {
-            if (e.key === 'Escape') window.fecharDetalhesOSModal();
-        }
-    });
 </script>
 
 <script>
@@ -1095,10 +1060,10 @@
 
         showConfirmModal({
             title: 'Cancelar Ordem de Serviço',
-            message: `Deseja realmente cancelar o protocolo <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-slate-700 font-semibold">Cancelada</strong>.`,
+            message: `Deseja realmente cancelar o protocolo <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status mudará para <strong class="text-on-surface-variant font-semibold">Cancelada</strong>.`,
             icon: 'close',
-            iconBgClass: 'bg-rose-100 text-rose-700',
-            confirmBtnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+            iconBgClass: 'bg-error-container text-on-error-container',
+            confirmBtnClass: 'bg-error hover:opacity-90 text-on-error',
             confirmText: 'Cancelar OS',
             requireJustification: true,
             onConfirm: async (justification) => {
@@ -1148,8 +1113,8 @@
             title: 'Reverter OS',
             message: `Deseja reverter a ordem de serviço <strong class="text-on-surface font-semibold">${protocol}</strong>?<br>Seu status voltará para <strong class="text-error font-semibold">Em aberto</strong>.`,
             icon: 'undo',
-            iconBgClass: 'bg-blue-100 text-blue-700',
-            confirmBtnClass: 'bg-blue-600 hover:bg-blue-700 text-white',
+            iconBgClass: 'bg-secondary-fixed text-on-secondary-fixed-variant',
+            confirmBtnClass: 'bg-secondary hover:bg-secondary-container text-on-secondary',
             confirmText: 'Reverter',
             requireJustification: true,
             onConfirm: async (justification) => {
@@ -1202,25 +1167,25 @@
 <script>
     // Problem Select Color Updater
     window.updateProblemColor = function(select) {
-        select.classList.remove('bg-[#fef3c7]', 'text-[#92400e]', 'bg-[#dbeafe]', 'text-[#1e40af]', 'bg-[#ffedd5]', 'text-[#9a3412]', 'bg-[#f3f4f6]', 'text-[#374151]', 'bg-surface-container-high', 'text-on-surface');
+        select.classList.remove('bg-warning-container', 'text-on-warning-container', 'bg-secondary-fixed', 'text-on-secondary-fixed-variant', 'bg-error-container', 'text-on-error-container', 'bg-surface-container-high', 'text-on-surface-variant', 'text-on-surface');
         if (select.value === 'lampada-queimada') {
-            select.classList.add('bg-[#fef3c7]', 'text-[#92400e]');
+            select.classList.add('bg-warning-container', 'text-on-warning-container');
         } else if (select.value === 'acesa-dia') {
-            select.classList.add('bg-[#dbeafe]', 'text-[#1e40af]');
+            select.classList.add('bg-secondary-fixed', 'text-on-secondary-fixed-variant');
         } else if (select.value === 'lampada-quebrada') {
-            select.classList.add('bg-[#ffedd5]', 'text-[#9a3412]');
+            select.classList.add('bg-error-container', 'text-on-error-container');
         } else if (select.value === 'outro') {
-            select.classList.add('bg-[#f3f4f6]', 'text-[#374151]');
+            select.classList.add('bg-surface-container-high', 'text-on-surface-variant');
         }
     };
 
     // Status Select Color Updater
     window.updateSelectColor = function(select) {
-        select.classList.remove('bg-error-container', 'text-on-error-container', 'bg-[#dcfce7]', 'text-[#166534]', 'bg-surface-container-high', 'text-on-surface');
+        select.classList.remove('bg-error-container', 'text-on-error-container', 'bg-success-container', 'text-on-success-container', 'bg-surface-container-high', 'text-on-surface');
         if (select.value === 'aberto') {
             select.classList.add('bg-error-container', 'text-on-error-container');
         } else if (select.value === 'concluida') {
-            select.classList.add('bg-[#dcfce7]', 'text-[#166534]');
+            select.classList.add('bg-success-container', 'text-on-success-container');
         } else if (select.value === 'pendente') {
             select.classList.add('bg-surface-container-high', 'text-on-surface');
         }
@@ -1462,9 +1427,11 @@
             ].forEach(d => {
                 if (d) {
                     d.classList.add('hidden');
+                    d.classList.remove('mobile-dropdown-sheet');
                     d.style.display = 'none';
                 }
             });
+            window.MobileTableCards?.closeDropdownBackdrop?.();
         }
 
         function openFloatingDropdown(triggerBtn, dropdownEl, alignRight = false) {
@@ -1480,29 +1447,43 @@
             closeAllFilterDropdowns();
 
             if (isCurrentlyHidden) {
-                dropdownEl.style.position = 'fixed';
-                dropdownEl.style.zIndex = '99999';
-                dropdownEl.style.display = 'block';
-                dropdownEl.classList.remove('hidden');
-
-                const rect = triggerBtn.getBoundingClientRect();
-                const dropdownHeight = dropdownEl.offsetHeight || 300;
-                const spaceBelow = window.innerHeight - rect.bottom;
-                const spaceAbove = rect.top;
-
-                // Auto vertical flip positioning if not enough space below
-                if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
-                    dropdownEl.style.top = `${Math.max(12, rect.top - dropdownHeight - 4)}px`;
+                if (window.MobileTableCards && typeof window.MobileTableCards.openDropdownMobileAware === 'function') {
+                    window.MobileTableCards.openDropdownMobileAware(triggerBtn, dropdownEl, {
+                        alignRight,
+                        onClose: closeAllFilterDropdowns
+                    });
+                } else if (window.innerWidth < 768) {
+                    dropdownEl.classList.add('mobile-dropdown-sheet');
+                    dropdownEl.style.position = 'fixed';
+                    dropdownEl.style.zIndex = '99999';
+                    dropdownEl.style.display = 'block';
+                    dropdownEl.classList.remove('hidden');
                 } else {
-                    dropdownEl.style.top = `${rect.bottom + 4}px`;
-                }
+                    dropdownEl.classList.remove('mobile-dropdown-sheet');
+                    dropdownEl.style.position = 'fixed';
+                    dropdownEl.style.zIndex = '99999';
+                    dropdownEl.style.display = 'block';
+                    dropdownEl.classList.remove('hidden');
 
-                if (alignRight) {
-                    dropdownEl.style.left = 'auto';
-                    dropdownEl.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
-                } else {
-                    dropdownEl.style.left = `${Math.max(12, rect.left)}px`;
-                    dropdownEl.style.right = 'auto';
+                    const rect = triggerBtn.getBoundingClientRect();
+                    const dropdownHeight = dropdownEl.offsetHeight || 300;
+                    const spaceBelow = window.innerHeight - rect.bottom;
+                    const spaceAbove = rect.top;
+
+                    // Auto vertical flip positioning if not enough space below
+                    if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
+                        dropdownEl.style.top = `${Math.max(12, rect.top - dropdownHeight - 4)}px`;
+                    } else {
+                        dropdownEl.style.top = `${rect.bottom + 4}px`;
+                    }
+
+                    if (alignRight) {
+                        dropdownEl.style.left = 'auto';
+                        dropdownEl.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
+                    } else {
+                        dropdownEl.style.left = `${Math.max(12, rect.left)}px`;
+                        dropdownEl.style.right = 'auto';
+                    }
                 }
 
                 if (dropdownEl.id === 'protocol-filter-dropdown') {
@@ -1515,19 +1496,28 @@
         document.addEventListener('click', (e) => {
             if (dateDropdown && !dateDropdown.contains(e.target) && !dateTrigger?.contains(e.target) && !pendentesDateTrigger?.contains(e.target)) {
                 dateDropdown.classList.add('hidden');
+                dateDropdown.classList.remove('mobile-dropdown-sheet');
                 dateDropdown.style.display = 'none';
             }
             if (protocolDropdown && !protocolDropdown.contains(e.target) && !protocolTrigger?.contains(e.target) && !pendentesProtocolTrigger?.contains(e.target)) {
                 protocolDropdown.classList.add('hidden');
+                protocolDropdown.classList.remove('mobile-dropdown-sheet');
                 protocolDropdown.style.display = 'none';
             }
             if (statusDropdown && !statusDropdown.contains(e.target) && !statusTrigger?.contains(e.target) && !pendentesStatusTrigger?.contains(e.target)) {
                 statusDropdown.classList.add('hidden');
+                statusDropdown.classList.remove('mobile-dropdown-sheet');
                 statusDropdown.style.display = 'none';
             }
             if (problemDropdown && !problemDropdown.contains(e.target) && !problemTrigger?.contains(e.target) && !pendentesProblemTrigger?.contains(e.target)) {
                 problemDropdown.classList.add('hidden');
+                problemDropdown.classList.remove('mobile-dropdown-sheet');
                 problemDropdown.style.display = 'none';
+            }
+            const anyOpen = [dateDropdown, protocolDropdown, statusDropdown, problemDropdown]
+                .some(d => d && !d.classList.contains('hidden') && d.style.display !== 'none');
+            if (!anyOpen) {
+                window.MobileTableCards?.closeDropdownBackdrop?.();
             }
 
             if (!e.target.closest('.group\\/points') && !e.target.closest('.points-expand-trigger')) {
@@ -1573,8 +1563,12 @@
             openFloatingDropdown(pendentesProblemTrigger, problemDropdown, false);
         });
 
-        // Close open dropdown popups on window scroll or resize, unless user is typing inside a filter input
+        // Close open dropdown popups on window scroll or resize, unless user is interacting inside a filter dropdown
         window.addEventListener('scroll', (e) => {
+            const targetEl = e.target && e.target.closest ? e.target : null;
+            if (targetEl && targetEl.closest('#date-filter-dropdown, #protocol-filter-dropdown, #status-filter-dropdown, #problem-filter-dropdown')) {
+                return;
+            }
             const activeEl = document.activeElement;
             if (activeEl && (
                 activeEl.id === 'protocol-search-input' ||
@@ -2049,15 +2043,6 @@
 
 <!-- Lógica de Controle do Mapa Mapbox no Modal (Gerenciada pelo MapService Singleton) -->
 <script>
-    // Fechar modal ao pressionar ESC ou clicar fora do conteúdo
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            if (typeof window.closeMapaPontoModal === 'function') {
-                window.closeMapaPontoModal();
-            }
-        }
-    });
-
     document.getElementById('modal-mapa-ponto')?.addEventListener('click', (e) => {
         if (e.target.id === 'modal-mapa-ponto') {
             if (typeof window.closeMapaPontoModal === 'function') {

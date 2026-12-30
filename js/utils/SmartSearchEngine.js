@@ -9,8 +9,8 @@
             icon: 'auto_awesome',
             prefix: '',
             placeholder: 'Ex: concluidas hoje, abertas 7d -praca, emergencial, P0123... (p:, e:, prob:, d:, s:, tec:)',
-            pillClass: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70',
-            chipClass: 'bg-slate-100 text-slate-800 border-slate-300'
+            pillClass: 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high',
+            chipClass: 'bg-surface-container-low text-on-surface border-outline-variant'
         },
         protocolo: {
             id: 'protocolo',
@@ -119,8 +119,8 @@
             icon: 'business',
             prefix: 'emp:',
             placeholder: 'Ex: FORTNORT, ILUMITERRA, Outra...',
-            pillClass: 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100',
-            chipClass: 'bg-blue-50 text-blue-900 border-blue-200'
+            pillClass: 'bg-secondary-fixed/70 text-on-secondary-fixed-variant border-secondary/25 hover:bg-secondary-fixed',
+            chipClass: 'bg-secondary-fixed text-on-secondary-fixed-variant border-secondary/25'
         },
         observacao: {
             id: 'observacao',
@@ -139,8 +139,8 @@
             icon: 'add_location_alt',
             prefix: '+:',
             placeholder: 'Digite o endereço completo com número (ex: Rua Voluntários, 1400)...',
-            pillClass: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100',
-            chipClass: 'bg-blue-50 text-blue-800 border-blue-200'
+            pillClass: 'bg-secondary-fixed/70 text-on-secondary-fixed-variant border-secondary/25 hover:bg-secondary-fixed',
+            chipClass: 'bg-secondary-fixed text-on-secondary-fixed-variant border-secondary/25'
         }
     };
 
@@ -660,7 +660,8 @@
             duplicata: { id: 'duplicata', label: 'Duplicata' },
             duplicatas: { id: 'duplicata', label: 'Duplicata' },
             duplicidade: { id: 'duplicata', label: 'Duplicata' },
-            reincidencia: { id: 'reparo_recente', label: 'Reincidência' },
+            reincidencia: { id: 'reparo_recente', label: 'Reincidência / Garantia' },
+            garantia: { id: 'reparo_recente', label: 'Reincidência / Garantia' },
             distancia: { id: 'distancia_100m', label: 'Distância > 100m' },
             divergente: { id: 'divergente', label: 'Com Divergência' },
             divergencia: { id: 'divergente', label: 'Com Divergência' },

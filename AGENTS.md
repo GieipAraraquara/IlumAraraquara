@@ -2,7 +2,7 @@
 
 ## 1. Leitura Obrigatória Antes de Alterar Banco, Backend ou Queries
 - **Banco de Dados, RLS, Triggers, Views, RPCs e `api/`:** leia obrigatoriamente [docs/REGRAS_SEGURANCA_BANCO_RLS.md](docs/REGRAS_SEGURANCA_BANCO_RLS.md) antes de criar ou modificar qualquer migração SQL (`scripts/sql/`), política RLS, view, trigger, função PostgreSQL ou endpoint em `api/` / `servidor.js`.
-- **Consultas Supabase/PostgREST e UI:** siga também [docs/INSTRUCOES_SUPABASE_EGRESS.md](docs/INSTRUCOES_SUPABASE_EGRESS.md) (sem `.select('*')` irrestrito, chunks de 50 no `.in()`, cache-busting `?v=XX`) e [docs/BOAS_PRATICAS_TABELAS_FILTROS.md](docs/BOAS_PRATICAS_TABELAS_FILTROS.md).
+- **Consultas Supabase/PostgREST e UI:** siga também [docs/INSTRUCOES_SUPABASE_EGRESS.md](docs/INSTRUCOES_SUPABASE_EGRESS.md) (sem `.select('*')` irrestrito, chunks de 50 no `.in()`, cache-busting `?v=XX`), [docs/DESIGN.md](docs/DESIGN.md), [docs/PADRAO_MOBILE.md](docs/PADRAO_MOBILE.md), [docs/PADRAO_MODAIS_E_ZINDEX.md](docs/PADRAO_MODAIS_E_ZINDEX.md) e [docs/BOAS_PRATICAS_TABELAS_FILTROS.md](docs/BOAS_PRATICAS_TABELAS_FILTROS.md); após alterações de UI/CSS, execute `npm run build:css`, `node scripts/audit-design.js` e `node scripts/audit-mobile.js`.
 
 ## 2. Proibições Absolutas de Segurança
 1. **NUNCA** crie tabela no schema `public` com RLS desabilitado (`ENABLE ROW LEVEL SECURITY` é obrigatório) ou sem `REVOKE ALL ON TABLE ... FROM anon`.

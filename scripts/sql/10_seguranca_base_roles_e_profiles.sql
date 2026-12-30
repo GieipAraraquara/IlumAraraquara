@@ -234,8 +234,8 @@ CREATE POLICY "profiles_select_proprio_ou_admin"
     FOR SELECT
     TO authenticated
     USING (
-        auth.uid() = id
-        OR public.fn_is_admin()
+        (SELECT auth.uid()) = id
+        OR (SELECT public.fn_is_admin())
     );
 
 CREATE POLICY "profiles_insert_autocadastro_ou_admin"
@@ -243,9 +243,9 @@ CREATE POLICY "profiles_insert_autocadastro_ou_admin"
     FOR INSERT
     TO authenticated
     WITH CHECK (
-        public.fn_is_admin()
+        (SELECT public.fn_is_admin())
         OR (
-            auth.uid() = id
+            (SELECT auth.uid()) = id
             AND LOWER(TRIM(COALESCE(role, ''))) IN ('ouvidoria', 'cidadao')
             AND LOWER(TRIM(COALESCE(status, 'pendente'))) = 'pendente'
             AND COALESCE(ativo, FALSE) = FALSE
@@ -257,19 +257,19 @@ CREATE POLICY "profiles_update_proprio_ativo_ou_admin"
     FOR UPDATE
     TO authenticated
     USING (
-        public.fn_is_admin()
-        OR (auth.uid() = id AND public.fn_is_active_user())
+        (SELECT public.fn_is_admin())
+        OR ((SELECT auth.uid()) = id AND (SELECT public.fn_is_active_user()))
     )
     WITH CHECK (
-        public.fn_is_admin()
-        OR (auth.uid() = id AND public.fn_is_active_user())
+        (SELECT public.fn_is_admin())
+        OR ((SELECT auth.uid()) = id AND (SELECT public.fn_is_active_user()))
     );
 
 CREATE POLICY "profiles_delete_apenas_admin"
     ON public.profiles
     FOR DELETE
     TO authenticated
-    USING (public.fn_is_admin());
+    USING ((SELECT public.fn_is_admin()));
 
 -- Trigger de guarda contra auto-escalação de privilégio em profiles
 CREATE OR REPLACE FUNCTION public.fn_guard_profiles_seguranca()
