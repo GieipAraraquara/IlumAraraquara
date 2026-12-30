@@ -8,7 +8,7 @@
     <!-- Favicon & PWA Icons -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="manifest" href="manifest.json?v=2" />
+    <link rel="manifest" href="manifest.json?v=3" />
     <meta name="theme-color" content="#1a73e8" />
     
     <!-- Scripts & Clean Architecture Layers -->
@@ -25,21 +25,21 @@
     <link href="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css" rel="stylesheet" />
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
     <script src="js/utils/confirmModal.js?v=2"></script>
-    <script src="js/utils/galeriaFotosModal.js"></script>
+    <script src="js/utils/galeriaFotosModal.js?v=2"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
     <script src="js/repositories/ProrrogacoesRepository.js?v=5"></script>
     <script src="js/services/ProrrogacoesService.js?v=6"></script>
-    <script src="js/controllers/ProrrogacoesController.js?v=8"></script>
-    <script src="js/controllers/OSController.js?v=2"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=9"></script>
+    <script src="js/controllers/OSController.js?v=7"></script>
     <!-- ExcelJS para geração avançada de relatórios XLSX com comentários/notas em células -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-    <script src="js/controllers/MedicaoController.js?v=38"></script>
+    <script src="js/controllers/MedicaoController.js?v=39"></script>
     <script src="js/utils/SmartSearchEngine.js?v=7"></script>
-    <script src="js/components/SmartSearchBar.js?v=7"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
-    <script src="sidebar.js"></script>
-    <script src="header.js?v=5"></script>
+    <script src="js/components/SmartSearchBar.js?v=9"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=5" />
+    <script src="sidebar.js?v=34"></script>
+    <script src="header.js?v=6"></script>
     
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
@@ -247,22 +247,22 @@
             <div class="grid grid-cols-12 gap-card-gap mobile-kpi-grid max-w-max-width-content mx-auto">
                 <div class="col-span-6 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
                     <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">Total Materiais</div>
-                    <div class="font-headline-lg text-headline-lg text-secondary overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-itens">---</div>
+                    <div class="font-headline-lg text-secondary overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-itens">---</div>
                     <div class="flex items-center gap-1 mt-1 text-secondary"><span class="material-symbols-outlined text-[15px] shrink-0">inventory_2</span><span class="text-[11px] truncate">Unidades medidas</span></div>
                 </div>
                 <div class="col-span-6 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
                     <div class="font-label-md text-label-md text-purple-900 font-bold mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">Horas Eletricista</div>
-                    <div class="font-headline-lg text-headline-lg text-purple-700 overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-horas">---</div>
+                    <div class="font-headline-lg text-purple-700 overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-horas">---</div>
                     <div class="flex items-center gap-1 mt-1 text-purple-800"><span class="material-symbols-outlined text-[15px] shrink-0">engineering</span><span class="text-[11px] font-semibold truncate">Total horas (H)</span></div>
                 </div>
                 <div class="col-span-6 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
                     <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">OSs no Período</div>
-                    <div class="font-headline-lg text-headline-lg text-success overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-oss">---</div>
+                    <div class="font-headline-lg text-success overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-oss">---</div>
                     <div class="flex items-center gap-1 mt-1 text-success"><span class="material-symbols-outlined text-[15px] shrink-0">task_alt</span><span class="text-[11px] font-semibold truncate">OSs c/ insumos</span></div>
                 </div>
                 <div class="col-span-6 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
                     <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">Total Bruto (c/ BDI)</div>
-                    <div class="font-headline-lg text-headline-lg text-on-surface overflow-visible text-base sm:text-2xl font-bold font-mono tabular-nums break-words" id="kpi-medicao-valor-bdi">R$ 0,00</div>
+                    <div class="font-headline-lg text-on-surface overflow-visible text-base sm:text-2xl font-bold font-mono tabular-nums break-words" id="kpi-medicao-valor-bdi">R$ 0,00</div>
                     <div class="flex flex-wrap items-center justify-between gap-1 mt-1 text-on-surface-variant text-[11px]">
                         <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">payments</span>Sem BDI:</span>
                         <span id="kpi-medicao-valor-sem-bdi" class="font-bold font-mono tabular-nums">R$ 0,00</span>
@@ -273,7 +273,7 @@
                         <span class="font-label-md text-label-md text-emerald-900 font-bold uppercase tracking-wider text-[11px]">Total Líquido (TR)</span>
                         <span id="kpi-medicao-tag-glosa" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error-container text-on-error-container hidden font-mono tabular-nums">- R$ 0,00</span>
                     </div>
-                    <div class="font-headline-lg text-headline-lg text-emerald-700 overflow-visible text-2xl font-bold font-mono tabular-nums" id="kpi-medicao-valor-liquido">R$ 0,00</div>
+                    <div class="font-headline-lg text-emerald-700 overflow-visible text-xl sm:text-2xl font-bold font-mono tabular-nums" id="kpi-medicao-valor-liquido">R$ 0,00</div>
                     <div class="flex items-center justify-between gap-1 mt-1 text-emerald-800 text-[11px]">
                         <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">gavel</span>Dedução Glosas:</span>
                         <span id="kpi-medicao-valor-glosa" class="font-bold font-mono tabular-nums text-error">R$ 0,00</span>
@@ -283,12 +283,12 @@
 
             <!-- Monthly Measurement Table Card -->
             <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto">
-                <div class="col-span-12 bg-surface-container-lowest/90 backdrop-blur-sm rounded-xl border border-outline-variant p-3.5 sm:p-5 shadow-sm">
+                <div class="col-span-12 bg-surface-container-lowest/90 backdrop-blur-sm rounded-xl border border-outline-variant p-3.5 sm:p-5 shadow-sm mobile-flat-table-card">
                     
                     <!-- 1. VISÃO CONSOLIDADA POR MATERIAL (PADRÃO) -->
                     <div id="container-medicao-por-material" class="w-full">
                         <!-- Barra de Controle Superior da Tabela: Chave Seletora de Glosas e Resumo -->
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-outline-variant/60">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-outline-variant/60 mobile-table-card-header">
                             <div class="flex items-center gap-2">
                                 <span class="material-symbols-outlined text-secondary text-[20px]">layers</span>
                                 <span class="text-xs font-bold text-on-surface uppercase tracking-wider">Modo de Apuração de Insumos:</span>
@@ -479,7 +479,7 @@
         </div>
 
         <!-- Tabela Analítica de Medição -->
-        <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden flex flex-col">
+        <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden flex flex-col mobile-flat-table-card">
             <div class="table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
                 <table id="tabela-glosas-os" class="w-full text-left border-collapse text-xs table-sticky-first">
                     <thead>
@@ -581,8 +581,8 @@
             </div>
 
             <!-- Tabela Analítica de Ocorrências com Filtros no Cabeçalho (Estilo Painel) -->
-            <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden flex flex-col">
-                <div class="px-4 py-2.5 border-b border-outline-variant/60 bg-surface-container-low/50 flex flex-wrap items-center justify-between gap-2">
+            <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden flex flex-col mobile-flat-table-card">
+                <div class="px-4 py-2.5 border-b border-outline-variant/60 bg-surface-container-low/50 flex flex-wrap items-center justify-between gap-2 mobile-table-card-header">
                     <div class="flex items-center gap-2 text-xs text-on-surface-variant">
                         <span class="material-symbols-outlined text-[16px] text-secondary">filter_list</span>
                         <span id="ocorr-resumo-contagem" class="font-semibold text-on-surface">0 ocorrência(s) exibida(s)</span>

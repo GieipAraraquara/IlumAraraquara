@@ -148,3 +148,25 @@ node scripts/audit-mobile.js --markdown docs/AUDITORIA_MOBILE.md
   - `.modal-mobile-sheet`: grab handle superior e animação `mobileSheetSlideUp`.
   - Neutralização de stagger e hover-lift em dispositivos touch e respeito a `prefers-reduced-motion: reduce`.
 - **Cache-Busting Atual:** `css/tailwind.min.css?v=4` em todas as 15 páginas HTML visuais.
+
+---
+
+## 7. Rodada 3 (Reestruturação Mobile v3 — Padrão *Executive Precision*)
+
+- **Diretrizes `ui-ux-pro-max` (`html-tailwind` + `pro-rules.md`):**
+  - Remoção de emojis em controles estruturais (como em `Mapa.html`), substituídos por ícones vetoriais e rótulos técnicos consistentes.
+  - Disciplina óptica de ícones com `.icon-active` / `.icon-default` para contraste e peso visual consistentes na navegação mobile.
+- **Bottom Nav Executiva Plana:**
+  - Barra inferior redesenhada com altura plana de `56px` (`+ env(safe-area-inset-bottom)`), hairline superior de `2px` (`bg-secondary`) no item ativo e botão central integrado ao alinhamento da barra (sem elevação `-mt-3` ou `ring-4`).
+- **Motor `mobileTableCards.js?v=3`:**
+  - **6 perfis dedicados:** `auditoria`, `painel-os`, `completed`, `medicao`, `plaquetas` e `generic`.
+  - Leitura fiel da opção selecionada em controles `<select>` dentro das células.
+  - Exclusão de `toggleInlinePoints` do rodapé de ações dos cartões e normalização do rótulo `close` → `Cancelar`.
+  - Extração exclusiva de `.vertical-header-text` ao mapear cabeçalhos verticais (ignorando `.header-tooltip`).
+  - Chips clicáveis filtrados apenas para critérios `S` na tela de `Auditoria.html`.
+- **Planificação de Cards, Termômetro, Paginação e KPIs:**
+  - `.mobile-flat-table-card`: elimina o efeito de "caixa-dentro-de-caixa" quando tabelas operacionais estão no modo Cards.
+  - `TermometroIluminacao.js`: recolhido por padrão no mobile (`~72px` com resumo em `#termometro-mobile-summary`), expandível sob demanda.
+  - Paginação mobile habilitada em `#completed-pagination-controls` e correção da cascata Tailwind nos cards KPI no viewport mobile.
+- **Cache-Busting Sincronizado (`v154`):**
+  - `sw.js` atualizado para `luz-araraquara-v154`, `css/tailwind.min.css?v=5`, `manifest.json?v=3` e versões `?v=` sincronizadas em todos os módulos JS compartilhados (`sidebar.js?v=34`, `header.js?v=6`, controladores, componentes e utilitários) nas 15 páginas HTML visuais.

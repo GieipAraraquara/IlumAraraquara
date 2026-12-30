@@ -1,12 +1,12 @@
 ﻿(function () {
     if (!window.showAlertModal && !document.querySelector('script[src*="systemDialog.js"]')) {
         const s = document.createElement('script');
-        s.src = 'js/utils/systemDialog.js?v=2';
+        s.src = 'js/utils/systemDialog.js?v=3';
         document.head.appendChild(s);
     }
     if (!window.NotificacoesService && !document.querySelector('script[src*="NotificacoesService.js"]')) {
         const s = document.createElement('script');
-        s.src = 'js/services/NotificacoesService.js?v=1';
+        s.src = 'js/services/NotificacoesService.js?v=2';
         document.head.appendChild(s);
     }
 })();
@@ -58,13 +58,13 @@ class AppHeader extends HTMLElement {
 
         this.innerHTML = `
 <header class="bg-surface dark:bg-surface-container docked full-width top-0 h-16 border-b border-outline-variant dark:border-outline flex justify-between items-center px-container-padding ml-[260px] w-[calc(100%-260px)] z-10 fixed transition-all duration-300" id="top-header">
-    <button type="button" id="mobile-menu-btn" onclick="window.openMobileSidebar()" class="lg:hidden mr-1.5 sm:mr-2 p-1.5 min-w-[40px] min-h-[40px] rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-secondary active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer" title="Abrir Menu" aria-label="Abrir Menu"><span class="material-symbols-outlined text-[24px]">menu</span></button>
+    <button type="button" id="mobile-menu-btn" onclick="window.openMobileSidebar()" class="lg:hidden mr-1.5 sm:mr-2 p-1.5 min-w-[40px] min-h-[40px] rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-secondary active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer" title="Abrir Menu" aria-label="Abrir Menu"><span class="material-symbols-outlined text-[22px] icon-default">menu</span></button>
     ${searchBarHtml}
     <div class="flex items-center gap-0.5 sm:gap-3 shrink-0">
         <!-- Central de Notificações In-App -->
         <div class="relative inline-block text-left" id="notifications-menu-container">
             <button type="button" onclick="window.toggleNotificationsDropdown(event)" id="notifications-bell-btn" class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer relative" title="Notificações do Sistema" aria-label="Notificações do Sistema">
-                <span class="material-symbols-outlined">notifications</span>
+                <span class="material-symbols-outlined text-[22px] icon-default">notifications</span>
                 <span id="notifications-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center leading-none border-2 border-surface shadow-xs">0</span>
             </button>
 
@@ -111,7 +111,7 @@ class AppHeader extends HTMLElement {
         <!-- Menu do Usuário com Dropdown e Logout -->
         <div class="relative inline-block text-left" id="user-menu-container">
             <button onclick="window.toggleUserDropdown(event)" class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer" id="user-profile-button" title="Perfil do Usuário">
-                <span class="material-symbols-outlined text-[26px]">account_circle</span>
+                <span class="material-symbols-outlined text-[22px] sm:text-[24px] icon-default">account_circle</span>
             </button>
 
             <!-- Dropdown Menu -->

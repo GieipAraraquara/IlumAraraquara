@@ -8,7 +8,7 @@
     <!-- Favicon & PWA Icons -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="manifest" href="manifest.json?v=2" />
+    <link rel="manifest" href="manifest.json?v=3" />
     <meta name="theme-color" content="#1a73e8" />
     
     <!-- Scripts & Clean Architecture Layers -->
@@ -88,9 +88,9 @@
     <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.js"></script>
     <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.css" type="text/css" />
     
-    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
-    <script src="sidebar.js"></script>
-    <script src="header.js?v=5"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=5" />
+    <script src="sidebar.js?v=34"></script>
+    <script src="header.js?v=6"></script>
     
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
@@ -784,8 +784,8 @@
                         </div>
 
                         <!-- Card Principal do Catálogo -->
-                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-                            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-outline-variant/40">
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 mobile-flat-table-card">
+                            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-outline-variant/40 mobile-table-card-header">
                                 <div>
                                     <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
                                         <span class="material-symbols-outlined text-amber-600">list_alt</span>
@@ -839,7 +839,7 @@
                             </div>
 
                             <!-- Tabela do Catálogo -->
-                            <div class="overflow-x-auto table-responsive-scroll rounded-xl border border-outline-variant/60 max-h-[540px] overflow-y-auto">
+                            <div class="overflow-x-auto table-responsive-scroll rounded-xl border border-outline-variant/60 max-h-[540px] overflow-y-auto" data-mobile-view="cards">
                                 <table class="w-full text-left text-xs" id="tabela-catalogo-materiais">
                                     <thead class="bg-surface-container-high/90 backdrop-blur text-on-surface-variant font-semibold border-b border-outline-variant/40 uppercase tracking-wider text-[11px] sticky top-0 z-10">
                                         <tr>
@@ -867,8 +867,8 @@
 
                     <!-- SUB-ABA 2: WHITELIST OS VIÁRIA -->
                     <div id="panel-materiais-whitelist" class="hidden space-y-5">
-                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-outline-variant/40">
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 mobile-flat-table-card">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-outline-variant/40 mobile-table-card-header">
                                 <div>
                                     <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
                                         <span class="material-symbols-outlined text-amber-600">verified_user</span>
@@ -901,7 +901,7 @@
                             </div>
 
                             <!-- Tabela de Itens da Whitelist (com filtro embutido no <th>) -->
-                            <div class="overflow-x-auto table-responsive-scroll overflow-y-visible rounded-xl border border-outline-variant/60 min-h-[220px]">
+                            <div class="overflow-x-auto table-responsive-scroll overflow-y-visible rounded-xl border border-outline-variant/60 min-h-[220px]" data-mobile-view="cards">
                                 <table class="w-full text-left text-xs" id="tabela-whitelist-materiais">
                                     <thead class="bg-surface-container-high/60 text-on-surface-variant font-semibold border-b border-outline-variant/40 uppercase tracking-wider text-[11px]">
                                         <tr>
@@ -972,8 +972,8 @@
 
                 <!-- ABA 6: USUÁRIOS & SENHAS -->
                 <section id="tab-usuarios" class="tab-content hidden space-y-4">
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-5 shadow-sm">
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-5 shadow-sm mobile-flat-table-card">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 mobile-table-card-header">
                             <div>
                                 <h2 class="text-lg font-bold text-on-surface mb-0.5 flex items-center gap-2">
                                     <span class="material-symbols-outlined text-secondary">admin_panel_settings</span>
@@ -990,8 +990,8 @@
                         </div>
 
                         <!-- Tabela de Usuários com Filtros no Cabeçalho -->
-                        <div class="rounded-xl border border-outline-variant/40 min-h-[360px] pb-12 overflow-x-auto table-responsive-scroll overflow-y-visible">
-                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <div class="rounded-xl border border-outline-variant/40 min-h-[360px] pb-12 overflow-x-auto table-responsive-scroll overflow-y-visible" data-mobile-view="cards">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm" id="tabela-usuarios">
                                 <thead>
                                     <tr class="bg-surface-container-low border-b border-outline-variant/40 text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider relative z-10">
                                         
@@ -2140,6 +2140,7 @@
                             </td>
                         </tr>
                     `;
+                    window.MobileTableCards?.enhanceAndSync?.('tabela-catalogo-materiais');
                 }
             } finally {
                 if (iconRefresh) iconRefresh.classList.remove('animate-spin');
@@ -2253,6 +2254,7 @@
                         </td>
                     </tr>
                 `;
+                window.MobileTableCards?.enhanceAndSync?.('tabela-catalogo-materiais');
                 return;
             }
 
@@ -2303,6 +2305,7 @@
                     </tr>
                 `;
             }).join('');
+            window.MobileTableCards?.enhanceAndSync?.('tabela-catalogo-materiais');
         }
 
         function abrirModalMaterialContratoAnimado() {
@@ -2772,6 +2775,7 @@
                         </td>
                     </tr>
                 `;
+                window.MobileTableCards?.enhanceAndSync?.('tabela-whitelist-materiais');
                 return;
             }
 
@@ -2797,6 +2801,7 @@
                         </td>
                     </tr>
                 `;
+                window.MobileTableCards?.enhanceAndSync?.('tabela-whitelist-materiais');
                 return;
             }
 
@@ -2834,6 +2839,7 @@
                     </tr>
                 `;
             }).join('');
+            window.MobileTableCards?.enhanceAndSync?.('tabela-whitelist-materiais');
         }
 
         function adicionarItemWhitelistModal() {
@@ -2992,6 +2998,7 @@
                         </td>
                     </tr>
                 `;
+                window.MobileTableCards?.enhanceAndSync?.('tabela-usuarios');
             } finally {
                 if (iconRefresh) iconRefresh.classList.remove('animate-spin');
             }
@@ -3045,6 +3052,7 @@
                         </td>
                     </tr>
                 `;
+                window.MobileTableCards?.enhanceAndSync?.('tabela-usuarios');
                 return;
             }
 
@@ -3122,6 +3130,7 @@
                     </tr>
                 `;
             }).join('');
+            window.MobileTableCards?.enhanceAndSync?.('tabela-usuarios');
         }
 
         // Estado ativo dos filtros de cabeçalho

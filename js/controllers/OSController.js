@@ -579,30 +579,45 @@ class OSController {
         });
     }
 
+    _applyTermometroCollapseUI(isCollapsed) {
+        const body = document.getElementById('termometro-body');
+        const icon = document.getElementById('icon-termometro-toggle');
+        const summary = document.getElementById('termometro-mobile-summary');
+        const controlsRow = document.getElementById('termometro-controls-row');
+        if (body) body.classList.toggle('hidden', isCollapsed);
+        if (icon) icon.textContent = isCollapsed ? 'expand_more' : 'expand_less';
+        if (summary) summary.classList.toggle('hidden', !isCollapsed);
+        if (controlsRow) {
+            controlsRow.classList.toggle('hidden', isCollapsed);
+            controlsRow.classList.toggle('flex', !isCollapsed);
+        }
+    }
+
     /**
      * Recolhe/expande o corpo do Termômetro (preferência salva no navegador)
      */
     toggleTermometroCollapse() {
         const body = document.getElementById('termometro-body');
-        const icon = document.getElementById('icon-termometro-toggle');
         if (!body) return;
         const willCollapse = !body.classList.contains('hidden');
-        body.classList.toggle('hidden', willCollapse);
-        if (icon) icon.textContent = willCollapse ? 'expand_more' : 'expand_less';
+        this._applyTermometroCollapseUI(willCollapse);
         try {
             localStorage.setItem('termometro_contratada_collapsed', willCollapse ? '1' : '0');
         } catch (e) {}
     }
 
     _restoreTermometroCollapseState() {
+        let saved = null;
         try {
-            if (localStorage.getItem('termometro_contratada_collapsed') === '1') {
-                const body = document.getElementById('termometro-body');
-                const icon = document.getElementById('icon-termometro-toggle');
-                if (body) body.classList.add('hidden');
-                if (icon) icon.textContent = 'expand_more';
-            }
+            saved = localStorage.getItem('termometro_contratada_collapsed');
         } catch (e) {}
+        if (saved === '1') {
+            this._applyTermometroCollapseUI(true);
+        } else if (saved === null && typeof window !== 'undefined' && window.innerWidth < 768) {
+            this._applyTermometroCollapseUI(true);
+        } else {
+            this._applyTermometroCollapseUI(false);
+        }
     }
 
     /**
@@ -757,6 +772,8 @@ class OSController {
 
         setTxt('term-entraram', String(entraram));
         setTxt('term-fecharam', String(fecharam));
+        setTxt('term-mobile-entraram', String(entraram));
+        setTxt('term-mobile-fecharam', String(fecharam));
         setTxt('term-saldo', saldo > 0 ? `+${saldo}` : String(saldo));
 
         const saldoBox = document.getElementById('term-saldo-box');
@@ -838,6 +855,7 @@ class OSController {
         // Renderiza Semáforo de SLA
         const pctOf = (val) => totalAbertas > 0 ? `${Math.round((val / totalAbertas) * 100)}%` : '0%';
         setTxt('term-sla-atrasado', String(slaCounts.atrasado));
+        setTxt('term-mobile-vencidas', String(slaCounts.atrasado));
         setTxt('term-sla-atrasado-pct', pctOf(slaCounts.atrasado));
         setTxt('term-sla-alerta', String(slaCounts.alerta));
         setTxt('term-sla-alerta-pct', pctOf(slaCounts.alerta));
@@ -4100,10 +4118,10 @@ class OSController {
         }
 
         container.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-3 w-full px-4 py-3 bg-surface-container-low/50 border-t border-outline-variant rounded-b-lg">
-                <div class="flex items-center gap-3 text-xs text-on-surface-variant">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full px-3 sm:px-4 py-3 bg-surface-container-low/50 border-t border-outline-variant rounded-b-lg">
+                <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3 text-xs text-on-surface-variant">
                     <span>Exibindo <strong>${startIdx}–${endIdx}</strong> de <strong>${total.toLocaleString('pt-BR')}</strong> OSs concluídas</span>
-                    <span class="text-outline-variant">•</span>
+                    <span class="hidden sm:inline text-outline-variant">•</span>
                     <div class="flex items-center gap-1.5">
                         <label for="comp-page-size-select" class="text-[11px] text-on-surface-variant">Linhas por página:</label>
                         <select id="comp-page-size-select" onchange="window.alterarTamanhoPaginaServicosConcluidos(this.value)" class="text-xs bg-surface-container-lowest border border-outline-variant rounded px-2 py-0.5 text-on-surface cursor-pointer focus:ring-1 focus:ring-secondary outline-none">
@@ -4115,15 +4133,16 @@ class OSController {
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="window.irParaPaginaServicosConcluidos(${page - 1})" ${page <= 1 ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer" title="Página Anterior">
+                <div class="flex items-center justify-between sm:justify-end gap-1.5">
+                    <button type="button" onclick="window.irParaPaginaServicosConcluidos(${page - 1})" ${page <= 1 ? 'disabled' : ''} class="inline-flex items-center gap-1 min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer" title="Página Anterior">
                         <span class="material-symbols-outlined text-[15px]">chevron_left</span>
                         <span>Anterior</span>
                     </button>
-                    <div class="flex items-center gap-1">
+                    <div class="hidden sm:flex items-center gap-1">
                         ${paginationButtonsHtml}
                     </div>
-                    <button type="button" onclick="window.irParaPaginaServicosConcluidos(${page + 1})" ${page >= totalPages ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer" title="Próxima Página">
+                    <span class="sm:hidden text-xs font-semibold text-on-surface tabular-nums">Pág. ${page} de ${totalPages}</span>
+                    <button type="button" onclick="window.irParaPaginaServicosConcluidos(${page + 1})" ${page >= totalPages ? 'disabled' : ''} class="inline-flex items-center gap-1 min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1 text-xs rounded border border-outline-variant/60 bg-surface-container-high hover:bg-secondary/15 hover:text-secondary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer" title="Próxima Página">
                         <span>Próxima</span>
                         <span class="material-symbols-outlined text-[15px]">chevron_right</span>
                     </button>

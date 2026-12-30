@@ -364,6 +364,7 @@
                 if (this.pendentesCache.length === 0) {
                     container.classList.add('hidden');
                     tbody.innerHTML = '';
+                    window.MobileTableCards?.enhanceAndSync?.('pedidos-prorrogacao-table');
                     return;
                 }
 
@@ -405,6 +406,7 @@
                         </tr>
                     `;
                 }).join('');
+                window.MobileTableCards?.enhanceAndSync?.('pedidos-prorrogacao-table');
             } catch (err) {
                 console.warn('[ProrrogacoesController] Erro ao carregar pedidos pendentes:', err);
             }
@@ -967,6 +969,7 @@
             if (window.osController && typeof window.osController.isManutentorUser === 'function' && window.osController.isManutentorUser()) {
                 container.classList.add('hidden');
                 tbody.innerHTML = '';
+                window.MobileTableCards?.enhanceAndSync?.('pedidos-reavaliacao-table');
                 return;
             }
 
@@ -980,6 +983,7 @@
                 if (this.reavaliacoesPendentesCache.length === 0) {
                     container.classList.add('hidden');
                     tbody.innerHTML = '';
+                    window.MobileTableCards?.enhanceAndSync?.('pedidos-reavaliacao-table');
                     return;
                 }
 
@@ -1039,6 +1043,7 @@
                         </tr>
                     `;
                 }).join('');
+                window.MobileTableCards?.enhanceAndSync?.('pedidos-reavaliacao-table');
             } catch (err) {
                 console.warn('[ProrrogacoesController] Erro ao carregar pedidos de reavaliação:', err);
             }

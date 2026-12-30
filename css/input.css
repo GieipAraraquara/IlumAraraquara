@@ -226,6 +226,14 @@
         padding: 0.75rem;
     }
 
+    /* Disciplina óptica de ícones (Executive Precision) */
+    .icon-active {
+        font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+    .icon-default {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+
     /* Tablet + Mobile (<= 1023px): Drawer Off-Canvas, Header e Main fluidos */
     @media (max-width: 1023px) {
         #sidebar,
@@ -289,7 +297,39 @@
         }
         #main-content.mobile-map-fullscreen,
         .sidebar-collapsed #main-content.mobile-map-fullscreen {
-            height: calc(100dvh - 64px - 60px - env(safe-area-inset-bottom, 0px)) !important;
+            height: calc(100dvh - 64px - 56px - env(safe-area-inset-bottom, 0px)) !important;
+        }
+        .mobile-flat-table-card {
+            background-color: transparent !important;
+            border-width: 0 !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+        }
+        .mobile-flat-table-card > .mobile-table-card-header {
+            background-color: transparent !important;
+            border-bottom-width: 0 !important;
+            padding-left: 0.125rem !important;
+            padding-right: 0.125rem !important;
+            padding-top: 0.25rem !important;
+            padding-bottom: 0.5rem !important;
+        }
+        .mobile-flat-table-card .mobile-card-well {
+            background-color: transparent !important;
+            padding: 0 !important;
+        }
+        .mobile-flat-table-card [data-mobile-enhanced-for] {
+            background-color: transparent !important;
+            border-bottom-width: 0 !important;
+            padding-left: 0.125rem !important;
+            padding-right: 0.125rem !important;
+            padding-top: 0 !important;
+            padding-bottom: 0.5rem !important;
+        }
+        .mobile-flat-table-card.mobile-table-mode .table-responsive-scroll {
+            background-color: #ffffff;
+            border: 1px solid #c6c6cd;
+            border-radius: 0.75rem;
         }
         input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
         select,
@@ -382,7 +422,7 @@
         }
         #main-content.mobile-map-fullscreen,
         .sidebar-collapsed #main-content.mobile-map-fullscreen {
-            height: calc(100dvh - 3.5rem - 60px - env(safe-area-inset-bottom, 0px)) !important;
+            height: calc(100dvh - 3.5rem - 56px - env(safe-area-inset-bottom, 0px)) !important;
         }
         .mobile-kpi-grid {
             gap: 0.625rem !important;

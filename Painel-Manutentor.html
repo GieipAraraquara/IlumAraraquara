@@ -8,7 +8,7 @@
     <!-- Favicon & PWA Icons -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="manifest" href="manifest.json?v=2" />
+    <link rel="manifest" href="manifest.json?v=3" />
     <meta name="theme-color" content="#1a73e8" />
     <meta name="apple-mobile-web-app-title" content="Luz Araraquara" />
     
@@ -25,18 +25,18 @@
     <script src="js/services/PushNotificationService.js"></script>
     <script src="js/services/ConfiguracoesService.js?v=4"></script>
     <script src="js/utils/SmartSearchEngine.js?v=4"></script>
-    <script src="js/components/SmartSearchBar.js?v=4"></script>
-    <script src="js/components/TermometroIluminacao.js?v=2"></script>
+    <script src="js/components/SmartSearchBar.js?v=9"></script>
+    <script src="js/components/TermometroIluminacao.js?v=3"></script>
     <script src="js/config/cloudinaryConfig.js"></script>
     <script src="js/services/CloudinaryService.js"></script>
     <script src="js/repositories/ProrrogacoesRepository.js?v=5"></script>
     <script src="js/services/ProrrogacoesService.js?v=6"></script>
-    <script src="js/controllers/ProrrogacoesController.js?v=8"></script>
-    <script src="js/utils/galeriaFotosModal.js"></script>
-    <script src="js/controllers/OSController.js?v=2"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
-    <script src="sidebar.js"></script>
-    <script src="header.js?v=4"></script>
+    <script src="js/controllers/ProrrogacoesController.js?v=9"></script>
+    <script src="js/utils/galeriaFotosModal.js?v=2"></script>
+    <script src="js/controllers/OSController.js?v=7"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=5" />
+    <script src="sidebar.js?v=34"></script>
+    <script src="header.js?v=6"></script>
     
     <!-- Mapbox GL JS -->
     <!-- Mapbox GL JS (defer para não bloquear renderização inicial) -->
@@ -107,23 +107,23 @@
     <div class="grid grid-cols-12 gap-card-gap mb-card-gap mobile-kpi-grid max-w-max-width-content mx-auto">
         <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]">
             <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 leading-tight uppercase tracking-normal sm:tracking-wider">Total de OS</div>
-            <div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div>
-            <div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate">+12% vs mês anterior</span></div>
+            <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div>
+            <div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-[11px] sm:text-label-sm truncate">+12% vs mês anterior</span></div>
         </div>
         <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:300ms]">
             <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 leading-tight uppercase tracking-normal sm:tracking-wider">Em Aberto</div>
-            <div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-error overflow-visible"><div class="h-8 w-16 bg-surface-container-high animate-pulse rounded my-1"></div></div>
-            <div class="flex items-center gap-1 mt-2 text-error"><span class="material-symbols-outlined text-[16px]">warning</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate">Requer atenção</span></div>
+            <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-error overflow-visible"><div class="h-8 w-16 bg-surface-container-high animate-pulse rounded my-1"></div></div>
+            <div class="flex items-center gap-1 mt-2 text-error"><span class="material-symbols-outlined text-[16px]">warning</span><span class="font-label-sm text-[11px] sm:text-label-sm truncate">Requer atenção</span></div>
         </div>
         <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]">
             <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 leading-tight uppercase tracking-normal sm:tracking-wider">Concluídas</div>
-            <div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-success overflow-visible"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div>
-            <div class="flex items-center gap-1 mt-2 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate"><div class="h-3.5 w-28 bg-surface-container-high animate-pulse rounded inline-block"></div></span></div>
+            <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-success overflow-visible"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div>
+            <div class="flex items-center gap-1 mt-2 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="font-label-sm text-[11px] sm:text-label-sm truncate"><div class="h-3.5 w-28 bg-surface-container-high animate-pulse rounded inline-block"></div></span></div>
         </div>
         <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]">
             <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 leading-tight uppercase tracking-normal sm:tracking-wider"><span class="sm:hidden">Tempo Médio</span><span class="hidden sm:inline">Tempo Médio de Resolução</span></div>
-            <div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div>
-            <div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_down</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate">-0.5 dias vs mês anterior</span></div>
+            <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div>
+            <div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_down</span><span class="font-label-sm text-[11px] sm:text-label-sm truncate">-0.5 dias vs mês anterior</span></div>
         </div>
     </div>
 
@@ -131,8 +131,8 @@
     <termometro-iluminacao></termometro-iluminacao>
 
     <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:600ms]">
-        <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-visible">
-            <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center">
+        <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-visible mobile-flat-table-card">
+            <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center flex-wrap gap-2 mobile-table-card-header">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Ordens de Serviço Recentes</h3>
                 <div class="flex items-center gap-2">
                     <button type="button" class="btn-toggle-modo-rota-painel inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold border transition-all cursor-pointer bg-surface-container-high border-outline-variant/60 text-on-surface hover:bg-emerald-500/15 hover:text-emerald-700 hover:border-emerald-500/40 active:scale-95 shadow-sm" onclick="window.toggleModoRotaPainel()" title="Ativar seleção de OSs para criar uma rota no mapa">

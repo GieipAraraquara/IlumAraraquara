@@ -43,7 +43,10 @@ module.exports = {
     "touch-target",
     "no-scrollbar",
     "mobile-card-well",
-    "mobile-kpi-grid"
+    "mobile-kpi-grid",
+    "icon-active",
+    "icon-default",
+    "mobile-flat-table-card"
   ],
   darkMode: "class",
   theme: {

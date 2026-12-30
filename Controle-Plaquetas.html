@@ -8,7 +8,7 @@
     <!-- Favicon & PWA Icons -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="manifest" href="manifest.json?v=2" />
+    <link rel="manifest" href="manifest.json?v=3" />
     <meta name="theme-color" content="#1a73e8" />
     <meta name="apple-mobile-web-app-title" content="Luz Araraquara" />
     
@@ -21,14 +21,14 @@
     <script src="js/repositories/LogsRepository.js?v=30"></script>
     <script src="js/services/ChamadosService.js?v=34"></script>
     <script src="js/services/MapService.js?v=73"></script>
-    <script src="js/utils/galeriaFotosModal.js"></script>
+    <script src="js/utils/galeriaFotosModal.js?v=2"></script>
     <script src="js/utils/systemDialog.js?v=2"></script>
-    <script src="js/controllers/OSController.js?v=2"></script>
+    <script src="js/controllers/OSController.js?v=7"></script>
     <script src="js/utils/SmartSearchEngine.js?v=7"></script>
-    <script src="js/components/SmartSearchBar.js?v=7"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
-    <script src="sidebar.js"></script>
-    <script src="header.js?v=4"></script>
+    <script src="js/components/SmartSearchBar.js?v=9"></script>
+    <link rel="stylesheet" href="css/tailwind.min.css?v=5" />
+    <script src="sidebar.js?v=34"></script>
+    <script src="header.js?v=6"></script>
     
     <!-- Mapbox GL JS -->
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
@@ -243,8 +243,8 @@
 
         <!-- Tabela Principal de Plaquetas -->
         <div class="grid grid-cols-12 gap-card-gap opacity-0 animate-fade-in-up [animation-delay:600ms]">
-            <div class="col-span-12 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden">
-                <div class="px-5 py-3.5 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center flex-wrap gap-2">
+            <div class="col-span-12 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden mobile-flat-table-card">
+                <div class="px-5 py-3.5 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center flex-wrap gap-2 mobile-table-card-header">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-secondary text-[20px]">table_chart</span>
                         <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Plaquetas de Iluminação Cadastradas</h3>
@@ -575,7 +575,7 @@
                         <span class="material-symbols-outlined text-[20px]">pending_actions</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-indigo-600 font-bold" id="kpi-aprov-total-pendentes">0</div>
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-indigo-600 font-bold" id="kpi-aprov-total-pendentes">0</div>
                 <div class="text-on-surface-variant text-xs mt-1">Total aguardando revisão</div>
             </div>
 
@@ -587,7 +587,7 @@
                         <span class="material-symbols-outlined text-[20px]">add_circle</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-teal-600 font-bold" id="kpi-aprov-novas-plaquetas">0</div>
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-teal-600 font-bold" id="kpi-aprov-novas-plaquetas">0</div>
                 <div class="text-on-surface-variant text-xs mt-1">Sem cadastro prévio</div>
             </div>
 
@@ -599,7 +599,7 @@
                         <span class="material-symbols-outlined text-[20px]">electric_bolt</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-purple-600 font-bold" id="kpi-aprov-conflito-postes">0</div>
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-purple-600 font-bold" id="kpi-aprov-conflito-postes">0</div>
                 <div class="text-on-surface-variant text-xs mt-1">Ocupado ou migrado</div>
             </div>
 
@@ -611,7 +611,7 @@
                         <span class="material-symbols-outlined text-[20px]">content_copy</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-amber-600 font-bold" id="kpi-aprov-duplicadas-banco">0</div>
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-amber-600 font-bold" id="kpi-aprov-duplicadas-banco">0</div>
                 <div class="text-on-surface-variant text-xs mt-1">2+ no cadastro oficial</div>
             </div>
 
@@ -623,7 +623,7 @@
                         <span class="material-symbols-outlined text-[20px]">near_me_disabled</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-error font-bold" id="kpi-aprov-alta-dist">0</div>
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-error font-bold" id="kpi-aprov-alta-dist">0</div>
                 <div class="text-on-surface-variant text-xs mt-1">Acima de 15m</div>
             </div>
 
@@ -635,15 +635,15 @@
                         <span class="material-symbols-outlined text-[20px]">check_circle</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-emerald-600 font-bold" id="kpi-aprov-baixa-dist">0</div>
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-emerald-600 font-bold" id="kpi-aprov-baixa-dist">0</div>
                 <div class="text-on-surface-variant text-xs mt-1">Calibração fina</div>
             </div>
         </div>
 
         <!-- Tabela de Aprovação -->
-        <div class="bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] overflow-hidden">
+        <div class="bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] overflow-hidden mobile-flat-table-card">
             <!-- Header da Tabela com Ações em Lote e Atualizar -->
-            <div class="px-5 py-3.5 border-b border-outline-variant bg-surface-container-low/80 flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
+            <div class="px-5 py-3.5 border-b border-outline-variant bg-surface-container-low/80 flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap mobile-table-card-header">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-amber-600 text-[22px]">published_with_changes</span>
                     <div>
@@ -667,7 +667,7 @@
             </div>
 
             <!-- Tabela -->
-            <div class="w-full min-h-[300px] table-responsive-scroll overflow-x-auto">
+            <div class="w-full min-h-[300px] table-responsive-scroll overflow-x-auto" data-mobile-view="cards">
                 <table class="w-full text-left border-collapse text-xs" id="tabela-aprovacao-coord">
                     <thead>
                         <tr class="bg-surface-container-low/90 border-b border-outline-variant font-semibold text-on-surface-variant uppercase tracking-wider select-none">
@@ -902,7 +902,7 @@
         </div>
 
         <!-- Tabela de Histórico -->
-        <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-xs overflow-hidden">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-xs overflow-hidden mobile-flat-table-card">
             <!-- Loading Indicator -->
             <div id="hist-tabela-loading" class="hidden py-14 text-center">
                 <div class="inline-block animate-spin rounded-full h-8 w-8 border-3 border-purple-600 border-t-transparent mb-3"></div>
@@ -6624,6 +6624,7 @@
                 if (itemEmComparacaoModal && !itemEmComparacaoModal.isHistoricoViewer) {
                     atualizarControlesNavegacaoComparativo();
                 }
+                window.MobileTableCards?.enhanceAndSync?.('tabela-aprovacao-coord');
                 return;
             }
 
@@ -6785,6 +6786,7 @@
             if (itemEmComparacaoModal && !itemEmComparacaoModal.isHistoricoViewer) {
                 atualizarControlesNavegacaoComparativo();
             }
+            window.MobileTableCards?.enhanceAndSync?.('tabela-aprovacao-coord');
         }
 
         window.toggleSelecionarItemAprovacao = function(itemKey, checked) {
@@ -9415,6 +9417,7 @@
                 if (elInfo) elInfo.textContent = 'Nenhum registro encontrado.';
                 if (btnPrev) btnPrev.disabled = true;
                 if (btnNext) btnNext.disabled = true;
+                window.MobileTableCards?.enhanceAndSync?.('tabela-historico-movimentacoes');
                 return;
             }
 
@@ -9545,6 +9548,7 @@
             });
 
             tbody.appendChild(frag);
+            window.MobileTableCards?.enhanceAndSync?.('tabela-historico-movimentacoes');
 
             // Sincronizar o mapa geral da aba de histórico se estiver aberto
             if (histMapaAberto) {

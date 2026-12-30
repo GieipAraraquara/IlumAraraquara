@@ -1622,6 +1622,7 @@
 
             if (filtradas.length === 0) {
                 tbody.innerHTML = '';
+                window.MobileTableCards?.enhanceAndSync?.('tabela-ocorrencias-medicao');
                 return;
             }
 
@@ -1780,6 +1781,8 @@
                     </tr>
                 `;
             }).join('');
+
+            window.MobileTableCards?.enhanceAndSync?.('tabela-ocorrencias-medicao');
         }
 
         exportarOcorrenciasCSV() {

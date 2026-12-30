@@ -1,7 +1,7 @@
 # Auditoria Mobile & Responsividade — Sistema OS
 
 - **Padrão de Referência:** `docs/PADRAO_MOBILE.md` e `docs/DESIGN.md`
-- **Gerado em:** `2026-12-30T20:38:07.763Z`
+- **Gerado em:** `2026-12-30T21:27:28.560Z`
 - **Escopo varrido:** 36 arquivos (15 HTMLs visuais, 1 redirect `index.html`, 17 módulos JS de UI, 3 arquivos de Configuração/PWA)
 
 ## Fórmula Determinística de Score (0–100)
@@ -64,8 +64,8 @@ Cada arquivo avaliado (exceto `index.html`, com `score: null`) recebe um score d
 | `Finalizar.html` | Fluxo de OS | **100** | -0 | 5591 | 2 | 7 | 0 / 0 / 0 / 0 |
 | `Fotos.html` | Fluxo de OS | **100** | -0 | 2143 | 1 | 5 | 0 / 0 / 0 / 0 |
 | `Auditoria.html` | Gestão & Controle | **100** | -0 | 4444 | 5 | 3 | 0 / 0 / 0 / 0 |
-| `Configuracoes.html` | Gestão & Controle | **100** | -0 | 5659 | 4 | 7 | 0 / 0 / 0 / 0 |
-| `Controle-Plaquetas.html` | Gestão & Controle | **100** | -0 | 10366 | 3 | 8 | 0 / 0 / 0 / 0 |
+| `Configuracoes.html` | Gestão & Controle | **100** | -0 | 5668 | 4 | 7 | 0 / 0 / 0 / 0 |
+| `Controle-Plaquetas.html` | Gestão & Controle | **100** | -0 | 10370 | 3 | 8 | 0 / 0 / 0 / 0 |
 | `Medicao.html` | Gestão & Controle | **100** | -0 | 1562 | 5 | 8 | 0 / 0 / 0 / 0 |
 | `Relatorio.html` | Gestão & Controle | **100** | -0 | 706 | 0 | 3 | 0 / 0 / 0 / 0 |
 | `Cadastro.html` | Autenticação | **100** | -0 | 330 | 0 | 0 | 0 / 0 / 0 / 0 |
@@ -75,11 +75,11 @@ Cada arquivo avaliado (exceto `index.html`, com `score: null`) recebe um score d
 | `index.html` | Redirect | N/A (Redirect) | - | 18 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `header.js` | Core / UI JS | **100** | -0 | 625 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `js/components/SmartSearchBar.js` | Core / UI JS | **100** | -0 | 1427 | 0 | 0 | 0 / 0 / 0 / 0 |
-| `js/components/TermometroIluminacao.js` | Core / UI JS | **100** | -0 | 217 | 0 | 0 | 0 / 0 / 0 / 0 |
+| `js/components/TermometroIluminacao.js` | Core / UI JS | **100** | -0 | 230 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `js/controllers/FotosController.js` | Core / UI JS | **100** | -0 | 706 | 0 | 0 | 0 / 0 / 0 / 0 |
-| `js/controllers/MedicaoController.js` | Core / UI JS | **100** | -0 | 6177 | 0 | 0 | 0 / 0 / 0 / 0 |
-| `js/controllers/OSController.js` | Core / UI JS | **100** | -0 | 9228 | 0 | 0 | 0 / 0 / 0 / 0 |
-| `js/controllers/ProrrogacoesController.js` | Core / UI JS | **100** | -0 | 1211 | 0 | 0 | 0 / 0 / 0 / 0 |
+| `js/controllers/MedicaoController.js` | Core / UI JS | **100** | -0 | 6180 | 0 | 0 | 0 / 0 / 0 / 0 |
+| `js/controllers/OSController.js` | Core / UI JS | **100** | -0 | 9247 | 0 | 0 | 0 / 0 / 0 / 0 |
+| `js/controllers/ProrrogacoesController.js` | Core / UI JS | **100** | -0 | 1216 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `js/controllers/RelatorioController.js` | Core / UI JS | **100** | -0 | 4386 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `js/guards/authGuard.js` | Core / UI JS | **100** | -0 | 517 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `js/services/MapService.js` | Core / UI JS | **100** | -0 | 1454 | 0 | 0 | 0 / 0 / 0 / 0 |
@@ -89,10 +89,10 @@ Cada arquivo avaliado (exceto `index.html`, com `score: null`) recebe um score d
 | `js/utils/historicoPlaquetaModal.js` | Core / UI JS | **100** | -0 | 604 | 0 | 1 | 0 / 0 / 0 / 0 |
 | `js/utils/modalManager.js` | Core / UI JS | **100** | -0 | 515 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `js/utils/systemDialog.js` | Core / UI JS | **100** | -0 | 345 | 0 | 1 | 0 / 0 / 0 / 0 |
-| `sidebar.js` | Core / UI JS | **100** | -0 | 1222 | 0 | 0 | 0 / 0 / 0 / 0 |
-| `css/input.css` | Configuração & PWA | **100** | -0 | 441 | 0 | 0 | 0 / 0 / 0 / 0 |
+| `sidebar.js` | Core / UI JS | **100** | -0 | 1226 | 0 | 0 | 0 / 0 / 0 / 0 |
+| `css/input.css` | Configuração & PWA | **100** | -0 | 481 | 0 | 0 | 0 / 0 / 0 / 0 |
 | `manifest.json` | Configuração & PWA | **100** | -0 | 31 | 0 | 0 | 0 / 0 / 0 / 0 |
-| `tailwind.config.js` | Configuração & PWA | **100** | -0 | 169 | 0 | 0 | 0 / 0 / 0 / 0 |
+| `tailwind.config.js` | Configuração & PWA | **100** | -0 | 172 | 0 | 0 | 0 / 0 / 0 / 0 |
 
 ## Detalhamento de Achados
 

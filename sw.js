@@ -1,4 +1,4 @@
-const CACHE_NAME = 'luz-araraquara-v153';
+const CACHE_NAME = 'luz-araraquara-v154';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

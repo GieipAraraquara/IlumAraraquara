@@ -10,24 +10,24 @@
     <div id="container-termometro-contratada" class="max-w-max-width-content mx-auto mb-card-gap opacity-0 animate-fade-in-up [animation-delay:515ms]">
         <div class="bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] overflow-hidden transition-shadow duration-300 hover:shadow-md">
             <!-- Header -->
-            <div class="px-3 sm:px-5 py-3 border-b border-outline-variant bg-surface-container-low/80 flex items-center justify-between flex-wrap gap-2">
-                <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="px-3 sm:px-5 py-2.5 sm:py-3 border-b border-outline-variant bg-surface-container-low/80 flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 md:flex-initial">
                     <div class="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center flex-none">
                         <span class="material-symbols-outlined text-[20px]">device_thermostat</span>
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                             <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface leading-tight">Termômetro da Iluminação Pública</h3>
                             <span id="termometro-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border bg-surface-container text-on-surface-variant border-outline-variant">
                                 <span class="w-2 h-2 rounded-full bg-outline"></span>
                                 Calculando...
                             </span>
                         </div>
-                        <p id="termometro-subtitle" class="text-[11px] text-on-surface-variant leading-tight mt-0.5">Saúde operacional, cumprimento de SLA e envelhecimento da fila em aberto</p>
+                        <p id="termometro-subtitle" class="hidden sm:block text-[11px] text-on-surface-variant leading-tight mt-0.5">Saúde operacional, cumprimento de SLA e envelhecimento da fila em aberto</p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 flex-wrap">
+                <div id="termometro-controls-row" class="hidden md:flex items-center gap-2 flex-wrap order-3 md:order-2 w-full md:w-auto md:ml-auto">
                     <!-- Seletor de Período -->
                     <div class="inline-flex items-center bg-surface-container-low rounded-lg p-0.5 border border-outline-variant" role="group" aria-label="Período do Termômetro">
                         <button type="button" data-term-period="1" onclick="window.osController?.setTermometroPeriodo(1)" class="term-period-btn px-2.5 py-1 min-h-[36px] sm:min-h-0 text-[11px] font-bold rounded-md text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">Hoje</button>
@@ -40,12 +40,25 @@
                         <span class="material-symbols-outlined text-[15px] text-secondary">content_copy</span>
                         <span class="hidden sm:inline">Copiar resumo</span>
                     </button>
-
-                    <!-- Recolher / Expandir -->
-                    <button type="button" id="btn-termometro-toggle" onclick="window.osController?.toggleTermometroCollapse()" class="p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all cursor-pointer" title="Recolher ou expandir o Termômetro">
-                        <span id="icon-termometro-toggle" class="material-symbols-outlined text-[17px]">expand_less</span>
-                    </button>
                 </div>
+
+                <!-- Recolher / Expandir -->
+                <button type="button" id="btn-termometro-toggle" onclick="window.osController?.toggleTermometroCollapse()" class="order-2 md:order-3 shrink-0 p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all cursor-pointer" title="Recolher ou expandir o Termômetro">
+                    <span id="icon-termometro-toggle" class="material-symbols-outlined text-[17px]">expand_less</span>
+                </button>
+            </div>
+
+            <!-- Resumo compacto mobile -->
+            <div id="termometro-mobile-summary" onclick="window.osController?.toggleTermometroCollapse()" class="md:hidden px-3 py-2 border-t border-outline-variant/50 bg-surface-container-lowest flex items-center justify-between gap-2 text-[11px] cursor-pointer active:bg-surface-container-low/70 transition-colors">
+                <div class="flex items-center gap-3 min-w-0 tabular-nums">
+                    <span class="flex items-center gap-1 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-error shrink-0"></span><span class="text-on-surface-variant">Vencidas</span> <strong id="term-mobile-vencidas" class="text-error">--</strong></span>
+                    <span class="flex items-center gap-1 whitespace-nowrap"><span class="text-on-surface-variant">Entr.</span> <strong id="term-mobile-entraram" class="text-on-surface">--</strong></span>
+                    <span class="flex items-center gap-1 whitespace-nowrap"><span class="text-on-surface-variant">Fech.</span> <strong id="term-mobile-fecharam" class="text-success">--</strong></span>
+                </div>
+                <span class="inline-flex items-center gap-0.5 font-semibold text-secondary shrink-0">
+                    <span>Detalhes</span>
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+                </span>
             </div>
 
             <!-- Body -->
