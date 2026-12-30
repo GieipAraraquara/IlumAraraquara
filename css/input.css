@@ -221,6 +221,10 @@
     .mobile-map-fullscreen {
         padding: 0;
     }
+    .mobile-card-well {
+        background-color: rgba(246, 243, 245, 0.65);
+        padding: 0.75rem;
+    }
 
     /* Tablet + Mobile (<= 1023px): Drawer Off-Canvas, Header e Main fluidos */
     @media (max-width: 1023px) {
@@ -364,6 +368,45 @@
             padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
             overflow-y: auto;
         }
+        #top-header,
+        .sidebar-collapsed #top-header {
+            height: 3.5rem !important;
+            background-color: rgba(252, 248, 250, 0.92) !important;
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+        }
+        #main-content,
+        .sidebar-collapsed #main-content {
+            margin-top: 3.5rem !important;
+            height: calc(100dvh - 3.5rem) !important;
+        }
+        #main-content.mobile-map-fullscreen,
+        .sidebar-collapsed #main-content.mobile-map-fullscreen {
+            height: calc(100dvh - 3.5rem - 60px - env(safe-area-inset-bottom, 0px)) !important;
+        }
+        .mobile-kpi-grid {
+            gap: 0.625rem !important;
+            margin-bottom: 1rem !important;
+        }
+        .modal-mobile-sheet > div::before,
+        .modal-mobile-sheet > form::before {
+            content: "";
+            display: block;
+            width: 2.25rem;
+            height: 0.25rem;
+            border-radius: 9999px;
+            background-color: #c6c6cd;
+            margin: 0.5rem auto 0.375rem;
+            flex-shrink: 0;
+        }
+        @keyframes mobileSheetSlideUp {
+            from { opacity: 0.72; transform: translateY(28px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-mobile-sheet:not(.hidden) > div,
+        .modal-mobile-sheet:not(.hidden) > form {
+            animation: mobileSheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
     }
 
     /* Dispositivos touch / sem hover */
@@ -371,6 +414,27 @@
         .touch-visible {
             opacity: 1 !important;
             pointer-events: auto !important;
+        }
+    }
+
+    /* Mobile/Touch: neutraliza delays artificiais em cascata e hover-lift grudento */
+    @media (max-width: 767px), (hover: none), (pointer: coarse) {
+        .animate-fade-in-up {
+            animation-delay: 0ms !important;
+            animation-duration: 0.16s !important;
+        }
+        .hover\:-translate-y-1:hover {
+            transform: none !important;
+        }
+    }
+
+    /* Acessibilidade: respeita preferência de movimento reduzido */
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
         }
     }
 }

@@ -150,7 +150,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js"></script>
     <link href="https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css" rel="stylesheet" />
     
@@ -756,22 +756,22 @@
   <body class="bg-background text-on-surface font-body-md antialiased">
 
     <div id="modalSucesso" class="modal-overlay modal-mobile-sheet" style="z-index: 60000;">
-      <div class="modal-content text-center max-w-sm p-6">
+      <div class="modal-content text-center max-w-sm !p-4 sm:!p-6">
         <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl mb-3">✓</div>
         <h3 class="text-emerald-700 font-bold text-lg mb-2">OS Cadastrada!</h3>
         <p id="msgSucessoTexto" class="text-sm text-on-surface-variant mb-4 leading-relaxed"></p>
         <div id="boxCopiarProtocolo" class="mb-4 hidden">
-          <button type="button" onclick="copiarProtocoloSucesso()" id="btnCopiarProtocolo" class="w-full py-2.5 px-3 bg-secondary-fixed/60 hover:bg-secondary-fixed text-on-secondary-fixed-variant font-semibold text-xs rounded-xl border border-secondary/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-xs">
+          <button type="button" onclick="copiarProtocoloSucesso()" id="btnCopiarProtocolo" class="w-full min-h-[44px] py-2.5 px-3 bg-secondary-fixed/60 hover:bg-secondary-fixed text-on-secondary-fixed-variant font-semibold text-xs rounded-xl border border-secondary/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-xs">
             <span class="material-symbols-outlined text-[18px]">content_copy</span>
             <span id="btnCopiarProtocoloTexto">Copiar Protocolo</span>
           </button>
         </div>
-        <div class="flex items-center gap-2.5 mt-2">
-          <button type="button" class="flex-1 py-2.5 px-3 bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant text-xs sm:text-sm font-semibold rounded-xl border border-outline-variant transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5" onclick="fecharSucesso()">
+        <div class="flex flex-wrap items-center gap-2.5 mt-2">
+          <button type="button" class="flex-1 min-h-[44px] py-2.5 px-3 bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant text-xs sm:text-sm font-semibold rounded-xl border border-outline-variant transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5" onclick="fecharSucesso()">
             <span class="material-symbols-outlined text-[18px]">close</span>
             <span>OK, Fechar</span>
           </button>
-          <button type="button" class="flex-1 py-2.5 px-3 bg-secondary hover:bg-secondary-container text-on-secondary text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 shadow-sm" onclick="continuarCadastrandoNovaOS()">
+          <button type="button" class="flex-1 min-h-[44px] py-2.5 px-3 bg-secondary hover:bg-secondary-container text-on-secondary text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 shadow-sm" onclick="continuarCadastrandoNovaOS()">
             <span class="material-symbols-outlined text-[18px]">add</span>
             <span>Nova OS</span>
           </button>
@@ -781,7 +781,7 @@
 
     <!-- MODAL DE BLOQUEIO DE PERÍMETRO (CONDOMÍNIOS E ÁREAS PRIVADAS) -->
     <div id="modalPerimetroBloqueado" class="modal-overlay modal-mobile-sheet hidden" style="z-index: 60050; display: none;">
-      <div class="modal-content text-center max-w-md p-6 bg-surface-container-lowest rounded-2xl shadow-2xl border border-error/25">
+      <div class="modal-content text-center max-w-md !p-4 sm:!p-6 bg-surface-container-lowest rounded-2xl shadow-2xl border border-error/25">
         <div class="w-16 h-16 rounded-2xl bg-error-container text-error flex items-center justify-center mx-auto text-3xl mb-3 shadow-inner">
           🚫
         </div>
@@ -796,12 +796,12 @@
           <div class="text-[11px] font-bold uppercase text-on-error-container tracking-wider mb-1 flex items-center gap-1">
             <span>ℹ️</span> Justificativa Cadastrada:
           </div>
-          <p class="text-xs sm:text-sm text-on-surface font-medium leading-relaxed" id="modalPerimetroJustificativa">
+          <p class="text-xs sm:text-sm text-on-surface font-medium leading-relaxed break-words" id="modalPerimetroJustificativa">
             Este local pertence a um perímetro privado não atendido pelo serviço público municipal.
           </p>
         </div>
 
-        <button type="button" class="w-full py-3 px-4 bg-error hover:bg-error/90 text-on-error font-bold text-sm rounded-xl transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-2" onclick="fecharModalPerimetroBloqueado()">
+        <button type="button" class="w-full min-h-[44px] py-3 px-4 bg-error hover:bg-error/90 text-on-error font-bold text-sm rounded-xl transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-2" onclick="fecharModalPerimetroBloqueado()">
           <span>Compreendi, alterar local</span>
           <span>✕</span>
         </button>
@@ -810,7 +810,7 @@
 
     <!-- MODAL DE BLOQUEIO DE DISTÂNCIA ENTRE PONTOS (MÁXIMO 100 METROS) -->
     <div id="modalDistanciaExcedida" class="modal-overlay modal-mobile-sheet hidden" style="z-index: 60055; display: none;">
-      <div class="modal-content text-center max-w-md p-6 bg-surface-container-lowest rounded-2xl shadow-2xl border border-amber-300">
+      <div class="modal-content text-center max-w-md !p-4 sm:!p-6 bg-surface-container-lowest rounded-2xl shadow-2xl border border-amber-300">
         <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-3xl mb-3 shadow-inner">
           📏
         </div>
@@ -824,7 +824,7 @@
           <div class="text-[11px] font-bold uppercase text-amber-900 tracking-wider flex items-center gap-1">
             <span>⚠️</span> Motivo da Restrição:
           </div>
-          <p class="text-xs sm:text-sm text-on-surface font-medium leading-relaxed" id="modalDistanciaDetalhes">
+          <p class="text-xs sm:text-sm text-on-surface font-medium leading-relaxed break-words" id="modalDistanciaDetalhes">
             Os endereços selecionados possuem distância superior a 100 metros.
           </p>
           <div class="text-[11px] text-amber-800 bg-surface-container-lowest/80 p-2.5 rounded-lg border border-amber-200/80">
@@ -832,7 +832,7 @@
           </div>
         </div>
 
-        <button type="button" class="w-full py-3 px-4 bg-amber-600 hover:bg-amber-700 text-on-primary font-bold text-sm rounded-xl transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-2" onclick="fecharModalDistanciaExcedida()">
+        <button type="button" class="w-full min-h-[44px] py-3 px-4 bg-amber-600 hover:bg-amber-700 text-on-primary font-bold text-sm rounded-xl transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-2" onclick="fecharModalDistanciaExcedida()">
           <span>Compreendi, corrigir pontos</span>
           <span>✕</span>
         </button>
@@ -840,12 +840,12 @@
     </div>
 
     <div id="modalProximidade" class="modal-overlay modal-mobile-sheet" style="z-index: 60000;">
-      <div class="modal-content">
+      <div class="modal-content !p-4 sm:!p-6">
         <div id="modalProximidadeHeader" class="modal-header text-amber-700">⚠️ PROTOCOLOS EXISTENTES NO LOCAL</div>
         <div class="modal-body">
           <p id="modalProximidadeDesc" class="text-sm text-on-surface-variant mb-3">Foram encontrados protocolos abertos próximos. Verifique se não é o mesmo chamado:</p>
           <div id="listaProtocolosModal"></div>
-          <button type="button" id="btnLoadMap" class="btn-mapa-load mt-2" onclick="carregarMapaComparativo()">Ver Localização no Mapa 🗺️</button>
+          <button type="button" id="btnLoadMap" class="btn-mapa-load min-h-[44px] mt-2" onclick="carregarMapaComparativo()">Ver Localização no Mapa 🗺️</button>
           <div id="mapaComparativo"></div>
           <div id="legendaMapa" class="text-xs mb-3 hidden gap-3 justify-center">
             <span class="flex items-center gap-1"><span class="text-emerald-500 font-bold">●</span> Nova OS</span>
@@ -853,31 +853,31 @@
             <span id="legendaReparoRecente" class="flex items-center gap-1"><span class="text-amber-500 font-bold">●</span> Reparo Recente</span>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secundario" onclick="fecharModal()">Cancelar</button>
-          <button type="button" id="btnConfirmarModalProximidade" class="btn-primario !w-auto !bg-error hover:!bg-error/90 !text-on-error" onclick="confirmarSalvamento()">Confirmar envio</button>
+        <div class="modal-footer flex-wrap">
+          <button type="button" class="btn-secundario min-h-[44px]" onclick="fecharModal()">Cancelar</button>
+          <button type="button" id="btnConfirmarModalProximidade" class="btn-primario min-h-[44px] !w-auto !bg-error hover:!bg-error/90 !text-on-error" onclick="confirmarSalvamento()">Confirmar envio</button>
         </div>
       </div>
     </div>
 
     <div id="modalExpandirMapa" class="modal-overlay modal-mobile-fullscreen" style="z-index: 35000;">
-      <div class="modal-content !max-w-2xl">
-        <div class="modal-header !text-secondary flex justify-between items-center text-base border-b border-outline-variant/60 pb-2">
-          <span class="flex items-center gap-2">📍 Visualização Ampliada do Local</span>
-          <button type="button" onclick="fecharModalExpandirMapa()" class="text-on-surface-variant/70 hover:text-on-surface text-2xl leading-none">&times;</button>
+      <div class="modal-content !max-w-2xl !p-4 sm:!p-6">
+        <div class="modal-header !text-secondary flex justify-between items-center text-base border-b border-outline-variant/60 pb-2 gap-2">
+          <span class="flex items-center gap-2 min-w-0">📍 Visualização Ampliada do Local</span>
+          <button type="button" onclick="fecharModalExpandirMapa()" class="text-on-surface-variant/70 hover:text-on-surface text-2xl leading-none min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center">&times;</button>
         </div>
         <div class="modal-body mb-2 mt-3">
-          <div id="modalMapaEnderecoTexto" class="text-sm font-semibold mb-2 text-on-surface"></div>
+          <div id="modalMapaEnderecoTexto" class="text-sm font-semibold mb-2 text-on-surface min-w-0 break-words"></div>
           <div id="canvasMapaAmpliado" class="w-full h-[400px] rounded-lg border border-outline-variant"></div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secundario" onclick="fecharModalExpandirMapa()">Fechar</button>
+        <div class="modal-footer flex-wrap">
+          <button type="button" class="btn-secundario min-h-[44px]" onclick="fecharModalExpandirMapa()">Fechar</button>
         </div>
       </div>
     </div>
 
     <div id="modalConsultarProtocolo" class="modal-overlay modal-mobile-fullscreen !overflow-y-auto !py-6 !px-3 sm:!py-10" style="z-index: 65000; display: none;" onclick="if(event.target===this) fecharModalConsultarProtocolo();">
-      <div class="modal-content !max-w-2xl w-full !p-6 shadow-2xl rounded-2xl border border-outline-variant !max-h-none !h-auto !overflow-visible my-auto">
+      <div class="modal-content !max-w-2xl w-full !p-4 sm:!p-6 shadow-2xl rounded-2xl border border-outline-variant !max-h-none !h-auto !overflow-visible my-auto">
         <div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center">
@@ -901,7 +901,7 @@
                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/70 text-[18px]">tag</span>
                 <input type="text" id="inputConsultaProtocolo" placeholder="Ex: I0123450809A ou P..." class="w-full pl-9 pr-3 py-2 text-sm bg-surface-container-low border border-outline-variant rounded-xl text-on-surface focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-secondary/20 focus:border-secondary uppercase font-mono transition-all" onkeydown="if(event.key==='Enter'){event.preventDefault();executarConsultaProtocolo();}" />
               </div>
-              <button type="button" id="btnExecutarConsulta" onclick="executarConsultaProtocolo()" class="px-4 py-2 bg-secondary hover:bg-secondary-container text-on-secondary rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+              <button type="button" id="btnExecutarConsulta" onclick="executarConsultaProtocolo()" class="min-h-[44px] px-4 py-2 bg-secondary hover:bg-secondary-container text-on-secondary rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                 <span class="material-symbols-outlined text-[18px]">search</span>
                 <span id="btnExecutarConsultaTexto">Buscar</span>
               </button>
@@ -995,8 +995,8 @@
           </div>
         </div>
 
-        <div class="mt-5 pt-3 border-t border-outline-variant/60 flex justify-end gap-2">
-          <button type="button" onclick="fecharModalConsultarProtocolo()" class="px-4 py-2 bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant rounded-xl text-xs font-semibold transition-all cursor-pointer">
+        <div class="mt-5 pt-3 border-t border-outline-variant/60 flex flex-wrap justify-end gap-2">
+          <button type="button" onclick="fecharModalConsultarProtocolo()" class="min-h-[44px] px-4 py-2 bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant rounded-xl text-xs font-semibold transition-all cursor-pointer">
             Fechar
           </button>
         </div>
@@ -1007,32 +1007,32 @@
       <div id="appPrincipal">
         
         <!-- HEADER DO POPUP DE ABERTURA -->
-        <div id="headerAbrir" class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/90 flex-shrink-0">
-          <div class="flex items-center gap-3">
+        <div id="headerAbrir" class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-outline-variant/60 bg-surface-container-low/90 flex-shrink-0">
+          <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center flex-shrink-0">
               <span class="material-symbols-outlined text-[22px]">add_task</span>
             </div>
-            <div>
-              <h1 class="text-base font-bold text-on-surface leading-tight">Abertura</h1>
+            <div class="min-w-0">
+              <h1 class="text-base font-bold text-on-surface leading-tight truncate">Abertura</h1>
             </div>
           </div>
-          <div class="flex items-center gap-2 sm:gap-3">
-            <button type="button" id="btnHeaderConsultar" onclick="abrirModalConsultarProtocolo()" class="text-secondary hover:bg-secondary-fixed/60 border border-secondary/30 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-2xs" title="Consultar Protocolo e Status">
+          <div class="flex items-center flex-wrap gap-2 sm:gap-3 flex-shrink-0">
+            <button type="button" id="btnHeaderConsultar" onclick="abrirModalConsultarProtocolo()" class="min-h-[44px] sm:min-h-0 text-secondary hover:bg-secondary-fixed/60 border border-secondary/30 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-2xs" title="Consultar Protocolo e Status">
               <span class="material-symbols-outlined text-[18px]">search</span>
               <span class="inline">Consultar</span>
             </button>
-            <button type="button" id="btnHeaderLogout" onclick="if(window.AuthGuard)window.AuthGuard.logout();else window.location.href='Login.html';" class="text-error hover:bg-error-container/60 border border-error/25 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors" title="Sair do Sistema">
+            <button type="button" id="btnHeaderLogout" onclick="if(window.AuthGuard)window.AuthGuard.logout();else window.location.href='Login.html';" class="min-h-[44px] sm:min-h-0 text-error hover:bg-error-container/60 border border-error/25 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors" title="Sair do Sistema">
               <span class="material-symbols-outlined text-[18px]">logout</span>
               <span class="hidden sm:inline">Sair</span>
             </button>
-            <button type="button" id="btnHeaderFechar" onclick="fecharModalPopup()" class="text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar">
+            <button type="button" id="btnHeaderFechar" onclick="fecharModalPopup()" class="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 p-1.5 rounded-full transition-colors cursor-pointer flex items-center justify-center" title="Fechar">
               <span class="material-symbols-outlined text-[22px]">close</span>
             </button>
           </div>
         </div>
 
         <!-- CORPO DO POPUP (CONTEÚDO FORMULÁRIO ROLÁVEL NA PÁGINA) -->
-        <div id="corpoFormularioModal" class="flex-1 min-h-0 p-5 sm:p-7 space-y-4">
+        <div id="corpoFormularioModal" class="flex-1 min-h-0 p-4 sm:p-7 space-y-4">
 
           <!-- BANNER PROMPT DE INSTALAÇÃO DO PWA (Apenas Mobile) -->
           <div id="pwaInstallBanner" class="hidden md:hidden bg-gradient-to-r from-secondary to-primary-container text-on-secondary rounded-2xl p-3.5 shadow-md border border-secondary/30 flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all duration-300 animate-fade-in mb-3">
@@ -1076,7 +1076,7 @@
           </div>
 
           <!-- PAINEL MODO RÁPIDO (EXIBIDO QUANDO ATIVADO NO MOBILE) -->
-          <div id="painelModoRapido" style="display: none;" class="space-y-3.5">
+          <div id="painelModoRapido" style="display: none;" class="space-y-3.5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-0">
             <!-- SELEÇÃO DE LOCALIZAÇÃO (TABS COMPACTAS) -->
             <div class="form-group">
               <label class="block text-xs font-semibold text-on-surface-variant mb-1">Localização do Chamado:</label>
@@ -1105,7 +1105,7 @@
               <div id="contPlaqRapido" style="display: none;" class="pt-1">
                 <div class="flex gap-2 items-center min-w-0">
                   <input type="text" id="inputPlaquetaRapida" maxlength="6" placeholder="Ex: U8162" style="text-transform: uppercase;" oninput="resetarValidacaoPlaquetaRapida()" class="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-sm font-bold text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none">
-                  <button type="button" id="btnValidarPlaqRapida" class="btn-secundario flex-shrink-0 px-4" onclick="validarPlaquetaRapida()">Validar</button>
+                  <button type="button" id="btnValidarPlaqRapida" class="btn-secundario min-h-[44px] flex-shrink-0 px-4" onclick="validarPlaquetaRapida()">Validar</button>
                 </div>
                 <div id="msgErroPlaquetaRapida" class="erro text-error text-xs mt-1 font-semibold"></div>
               </div>
@@ -1115,8 +1115,8 @@
                 <input type="text" id="inputEnderecoRapido" placeholder="Rua, NÚMERO e bairro em Araraquara..." oninput="buscarEnderecoRapido()" autocomplete="off" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none">
                 <div id="msgErroEnderecoRapido" class="erro text-error text-xs mt-1 font-semibold"></div>
                 <div id="mapboxSuggestionsRapido" class="mapbox-suggestions-dropdown" style="display: none;"></div>
-                <div id="miniResultadoEnderecoRapido" class="hidden mt-2 p-2 bg-secondary-fixed/60 border border-secondary/30 rounded-lg text-xs font-bold text-on-secondary-fixed-variant">
-                  📍 <span id="textoEndValidadoRapido"></span>
+                <div id="miniResultadoEnderecoRapido" class="hidden mt-2 p-2 bg-secondary-fixed/60 border border-secondary/30 rounded-lg text-xs font-bold text-on-secondary-fixed-variant min-w-0 break-words">
+                  📍 <span id="textoEndValidadoRapido" class="break-words"></span>
                 </div>
               </div>
             </div>
@@ -1228,9 +1228,9 @@
               <div class="form-group sm:col-span-2" id="grupoQtdPontosViaria">
                 <label class="obrigatorio block text-xs font-semibold text-on-surface-variant mb-1">Qtd. Pontos:</label>
                 <div class="flex items-center border border-outline-variant rounded-lg overflow-hidden bg-surface-container-lowest shadow-xs">
-                  <button type="button" onclick="alterarQtdInput('quantidade', -1, 1, ajustarPontos)" class="w-10 h-10 bg-surface-container-low hover:bg-surface-container-high active:bg-surface-container-highest text-on-surface-variant font-bold text-lg flex items-center justify-center transition-colors border-r border-outline-variant cursor-pointer select-none">−</button>
+                  <button type="button" onclick="alterarQtdInput('quantidade', -1, 1, ajustarPontos)" class="w-11 min-h-[44px] sm:w-10 sm:h-10 sm:min-h-0 bg-surface-container-low hover:bg-surface-container-high active:bg-surface-container-highest text-on-surface-variant font-bold text-lg flex items-center justify-center transition-colors border-r border-outline-variant cursor-pointer select-none">−</button>
                   <input type="number" id="quantidade" value="1" min="1" onchange="ajustarPontos()" oninput="this.value = this.value.replace(/[^0-9]/g, ''); ajustarPontos();" class="w-full border-none bg-transparent text-center font-bold text-sm text-secondary focus:ring-0 outline-none">
-                  <button type="button" onclick="alterarQtdInput('quantidade', 1, 1, ajustarPontos)" class="w-10 h-10 bg-surface-container-low hover:bg-surface-container-high active:bg-surface-container-highest text-on-surface-variant font-bold text-lg flex items-center justify-center transition-colors border-l border-outline-variant cursor-pointer select-none">+</button>
+                  <button type="button" onclick="alterarQtdInput('quantidade', 1, 1, ajustarPontos)" class="w-11 min-h-[44px] sm:w-10 sm:h-10 sm:min-h-0 bg-surface-container-low hover:bg-surface-container-high active:bg-surface-container-highest text-on-surface-variant font-bold text-lg flex items-center justify-center transition-colors border-l border-outline-variant cursor-pointer select-none">+</button>
                 </div>
               </div>
             </div>
@@ -1288,12 +1288,12 @@
                   <div id="contCoord_praca" class="flex flex-col sm:flex-row gap-2">
                     <input type="text" id="lat_praca" class="w-full sm:flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-sm text-on-surface focus:ring-2 focus:ring-emerald-600 outline-none" placeholder="Lat: -21.7..." oninput="mascaraCoord(this); resetarValidacaoPracaOutra();">
                     <input type="text" id="lng_praca" class="w-full sm:flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-sm text-on-surface focus:ring-2 focus:ring-emerald-600 outline-none" placeholder="Lng: -48.1..." oninput="mascaraCoord(this); resetarValidacaoPracaOutra();">
-                    <div class="flex gap-2 w-full sm:w-auto">
-                      <button type="button" onclick="puxarGpsParaFormulario('praca')" class="sm:hidden flex-1 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 font-bold text-xs rounded-lg border border-emerald-200 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                    <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                      <button type="button" onclick="puxarGpsParaFormulario('praca')" class="sm:hidden flex-1 min-h-[44px] px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 font-bold text-xs rounded-lg border border-emerald-200 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">my_location</span>
                         <span>Puxar GPS</span>
                       </button>
-                      <button type="button" id="btnValidar_praca" class="btn-secundario flex-1 sm:flex-initial !px-4" onclick="validarCoordsManuaisPracaOutra()">Validar</button>
+                      <button type="button" id="btnValidar_praca" class="btn-secundario min-h-[44px] flex-1 sm:flex-initial !px-4" onclick="validarCoordsManuaisPracaOutra()">Validar</button>
                     </div>
                   </div>
 
@@ -1314,7 +1314,7 @@
                   </div>
 
                   <div id="resultadoValidacaoPracaOutra" class="hidden mt-3 p-2.5 bg-surface-container-lowest rounded-lg border border-outline-variant">
-                    <div id="endValidadoTexto_praca" class="text-xs font-bold text-emerald-700 mb-1.5">📍 Buscando...</div>
+                    <div id="endValidadoTexto_praca" class="text-xs font-bold text-emerald-700 mb-1.5 min-w-0 break-words">📍 Buscando...</div>
                     <div id="miniMapaPracaOutra" class="w-full h-[160px] rounded-lg border border-outline-variant"></div>
                   </div>
                 </div>
@@ -1329,7 +1329,7 @@
                 <!-- Linhas de problema adicionadas dinamicamente -->
               </div>
 
-              <button type="button" class="btn-secundario !w-full !mt-2 !text-secondary !border-secondary/30 !bg-secondary-fixed/60 font-bold" onclick="adicionarProblemaPraca()">
+              <button type="button" class="btn-secundario min-h-[44px] !w-full !mt-2 !text-secondary !border-secondary/30 !bg-secondary-fixed/60 font-bold" onclick="adicionarProblemaPraca()">
                 ➕ Adicionar outro problema
               </button>
             </div>
@@ -1345,8 +1345,8 @@
         </div>
 
         <!-- FOOTER FIXO DO POPUP -->
-        <div id="footerAbrir" class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/60 bg-surface-container-low/90 flex-shrink-0">
-          <button type="button" onclick="fecharModalPopup()" class="btn-secundario cursor-pointer">
+        <div id="footerAbrir" class="flex flex-wrap items-center justify-end gap-3 px-4 sm:px-6 pt-3 sm:pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-outline-variant/60 bg-surface-container-low/90 flex-shrink-0">
+          <button type="button" onclick="fecharModalPopup()" class="btn-secundario min-h-[44px] cursor-pointer">
             Cancelar
           </button>
           <button type="button" id="btnSalvar" class="btn-primario min-h-[44px] !w-auto px-6 cursor-pointer" onclick="validarEEnviar()">
@@ -3348,7 +3348,7 @@
         var btn = document.getElementById('btnValidarPlaqRapida');
         var msg = document.getElementById('msgErroPlaquetaRapida');
         if (input) input.classList.remove('input-validado', 'input-invalido');
-        if (btn) { btn.className = 'btn-secundario px-4'; btn.innerText = 'Validar'; }
+        if (btn) { btn.className = 'btn-secundario min-h-[44px] px-4'; btn.innerText = 'Validar'; }
         if (msg) msg.innerText = '';
         estadoPontoRapido.validado = false;
         estadoPontoRapido.plaqueta = '';
@@ -3393,7 +3393,7 @@
               if (temTagDesativada) {
                 if (btn) btn.disabled = false;
                 if (input) { input.classList.remove('input-validado'); input.classList.add('input-invalido'); }
-                if (btn) { btn.className = 'btn-secundario px-4 input-invalido'; btn.innerText = 'X Desativada'; }
+                if (btn) { btn.className = 'btn-secundario min-h-[44px] px-4 input-invalido'; btn.innerText = 'X Desativada'; }
                 if (msg) {
                   var obsTexto = (row.observacao || row['Observação'] || '').trim();
                   msg.innerHTML = '<span class="text-on-error-container font-semibold text-xs bg-error-container/60 px-2 py-1 rounded border border-error/25 inline-block mt-1">🚫 Plaqueta DESATIVADA (' + (obsTexto || 'Bloqueada para novas OS') + ')</span>';
@@ -3417,7 +3417,7 @@
                 estadoPontoRapido.hasPlaquetaDuplicadaTag = temTagDuplicado;
 
                 if (input) { input.classList.remove('input-invalido'); input.classList.add('input-validado'); }
-                if (btn) { btn.disabled = false; btn.className = 'btn-secundario px-4 input-validado'; btn.innerText = '✓ OK'; }
+                if (btn) { btn.disabled = false; btn.className = 'btn-secundario min-h-[44px] px-4 input-validado'; btn.innerText = '✓ OK'; }
                 if (msg) {
                   if (temTagDuplicado) {
                     msg.innerHTML = '<span class="text-amber-700 font-semibold text-xs bg-amber-50 px-2 py-1 rounded border border-amber-200 inline-block mt-1">⚠️ Plaqueta com tag DUPLICADO: A OS ficará "Pendente aprovação" (Coordenada duvidosa).</span>';
@@ -3450,7 +3450,7 @@
               estadoPontoRapido.hasPlaquetaDuplicadaTag = temTagDupGas;
 
               if (input) input.classList.add('input-validado');
-              if (btn) { btn.className = 'btn-secundario px-4 input-validado'; btn.innerText = '✓ OK'; }
+              if (btn) { btn.className = 'btn-secundario min-h-[44px] px-4 input-validado'; btn.innerText = '✓ OK'; }
               if (msg) {
                 if (temTagDupGas) {
                   msg.innerHTML = '<span class="text-amber-700 font-semibold text-xs bg-amber-50 px-2 py-1 rounded border border-amber-200 inline-block mt-1">⚠️ Plaqueta com tag DUPLICADO: A OS ficará "Pendente aprovação" (Coordenada duvidosa).</span>';
@@ -3460,7 +3460,7 @@
               }
             } else {
               if (input) input.classList.add('input-invalido');
-              if (btn) { btn.className = 'btn-secundario px-4 input-invalido'; btn.innerText = 'X Erro'; }
+              if (btn) { btn.className = 'btn-secundario min-h-[44px] px-4 input-invalido'; btn.innerText = 'X Erro'; }
               if (msg) msg.innerText = 'Plaqueta não encontrada.';
               estadoPontoRapido.validado = false;
               estadoPontoRapido.hasPlaquetaDuplicadaTag = false;
@@ -4535,16 +4535,16 @@
         h += '    <div id="contPlaq_' + idx + '">';
         h += '      <div class="flex gap-2 items-center min-w-0">';
         h += '        <input type="text" id="inputPlaqueta_' + idx + '" class="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none uppercase limpar-erro" maxlength="6" placeholder="Ex: U8162" oninput="resetarValidacaoPonto(' + idx + ')">';
-        h += '        <button type="button" id="btnValidarPlaq_' + idx + '" class="btn-secundario flex-shrink-0 !px-4" onclick="validarPlaqueta(false, ' + idx + ')">Validar</button>';
+        h += '        <button type="button" id="btnValidarPlaq_' + idx + '" class="btn-secundario min-h-[44px] flex-shrink-0 !px-4" onclick="validarPlaqueta(false, ' + idx + ')">Validar</button>';
         h += '      </div>';
         h += '    </div>';
 
         h += '    <div id="contCoord_' + idx + '" class="flex flex-col sm:flex-row gap-2" style="display: none;">';
         h += '      <input type="text" id="lat_' + idx + '" class="w-full sm:flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none limpar-erro" placeholder="Lat: -21.7..." oninput="mascaraCoord(this); resetarValidacaoPonto(' + idx + ')">';
         h += '      <input type="text" id="lng_' + idx + '" class="w-full sm:flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none limpar-erro" placeholder="Lng: -48.1..." oninput="mascaraCoord(this); resetarValidacaoPonto(' + idx + ')">';
-        h += '      <div class="flex gap-2 w-full sm:w-auto">';
-        h += '        <button type="button" onclick="puxarGpsParaFormulario(\'viaria\', ' + idx + ')" class="sm:hidden flex-1 px-3.5 py-2 bg-secondary-fixed/60 hover:bg-secondary-fixed active:scale-95 text-on-secondary-fixed-variant font-bold text-xs rounded-lg border border-secondary/30 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"><span class="material-symbols-outlined text-[16px]">my_location</span><span>Puxar GPS</span></button>';
-        h += '        <button type="button" id="btnValidar_' + idx + '" class="btn-secundario flex-1 sm:flex-initial !px-4" onclick="validarCoordsManuais(false, ' + idx + ')">Validar</button>';
+        h += '      <div class="flex flex-wrap gap-2 w-full sm:w-auto">';
+        h += '        <button type="button" onclick="puxarGpsParaFormulario(\'viaria\', ' + idx + ')" class="sm:hidden flex-1 min-h-[44px] px-3.5 py-2 bg-secondary-fixed/60 hover:bg-secondary-fixed active:scale-95 text-on-secondary-fixed-variant font-bold text-xs rounded-lg border border-secondary/30 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"><span class="material-symbols-outlined text-[16px]">my_location</span><span>Puxar GPS</span></button>';
+        h += '        <button type="button" id="btnValidar_' + idx + '" class="btn-secundario min-h-[44px] flex-1 sm:flex-initial !px-4" onclick="validarCoordsManuais(false, ' + idx + ')">Validar</button>';
         h += '      </div>';
         h += '    </div>';
 
@@ -4567,7 +4567,7 @@
         h += '    <div id="resultadoValidacaoLocal_' + idx + '" class="hidden mt-3.5 p-2.5 bg-surface-container-low rounded-lg border border-outline-variant">';
         h += '      <div id="blocoMapaUnico_' + idx + '">';
         h += '        <div class="flex justify-between items-center mb-2">';
-        h += '          <div id="endValidadoTexto_' + idx + '" class="text-xs font-bold text-secondary flex-1">📍 Buscando...</div>';
+        h += '          <div id="endValidadoTexto_' + idx + '" class="text-xs font-bold text-secondary flex-1 min-w-0 break-words">📍 Buscando...</div>';
         h += '        </div>';
         h += '        <div id="miniMapaGlobal_' + idx + '" class="w-full h-[180px] rounded-lg border border-outline-variant"></div>';
         h += '      </div>';
@@ -7606,10 +7606,10 @@
                       <span>Praça Pública</span>
                     </span>
                   </div>
-                  <div class="space-y-1 text-xs">
-                    <div><b class="text-on-surface-variant font-medium">Nome da Praça:</b> <span class="font-bold text-on-surface">${nomePraca}</span></div>
-                    ${endPraca ? `<div><b class="text-on-surface-variant font-medium">Endereço/Referência:</b> <span class="font-medium text-on-surface">${endPraca}</span></div>` : ''}
-                    <div><b class="text-on-surface-variant font-medium">Problema(s):</b> <span class="font-medium text-on-surface">${probPraca}</span></div>
+                  <div class="space-y-1 text-xs min-w-0">
+                    <div class="break-words"><b class="text-on-surface-variant font-medium">Nome da Praça:</b> <span class="font-bold text-on-surface">${nomePraca}</span></div>
+                    ${endPraca ? `<div class="break-words"><b class="text-on-surface-variant font-medium">Endereço/Referência:</b> <span class="font-medium text-on-surface">${endPraca}</span></div>` : ''}
+                    <div class="break-words"><b class="text-on-surface-variant font-medium">Problema(s):</b> <span class="font-medium text-on-surface">${probPraca}</span></div>
                   </div>
                 </div>
               `;
@@ -7714,7 +7714,7 @@
                           <span class="material-symbols-outlined text-[13px] text-secondary">assignment</span>
                           <span>Dados de Abertura</span>
                         </div>
-                        <div><b class="text-on-surface-variant font-medium">Endereço:</b> <span class="font-semibold text-on-surface">${endIni || 'Não informado'}</span></div>
+                        <div class="break-words"><b class="text-on-surface-variant font-medium">Endereço:</b> <span class="font-semibold text-on-surface">${endIni || 'Não informado'}</span></div>
                         <div><b class="text-on-surface-variant font-medium">Plaqueta:</b> <span class="font-semibold text-on-surface">${plqIni || 'Não informada'}</span></div>
                         <div><b class="text-on-surface-variant font-medium">Problema:</b> <span class="font-medium text-on-surface">${probIni || 'Lâmpada apagada'}</span></div>
                         ${coordIni ? `<div><b class="text-on-surface-variant font-medium">Coordenada:</b> <span class="font-mono text-on-surface-variant text-[11px]">${coordIni}</span></div>` : ''}
@@ -7740,7 +7740,7 @@
                         </div>
                         <div><b class="text-on-surface-variant font-medium">Plaqueta:</b> <span class="font-semibold text-emerald-900">${plqFin || 'Não informada'}</span></div>
                         <div><b class="text-on-surface-variant font-medium">Problema Encontrado:</b> <span class="font-medium text-emerald-900">${probFin || 'Reparo concluído'}</span></div>
-                        ${endFin ? `<div><b class="text-on-surface-variant font-medium">Endereço Reparo:</b> <span class="font-medium text-emerald-900">${endFin}</span></div>` : ''}
+                        ${endFin ? `<div class="break-words"><b class="text-on-surface-variant font-medium">Endereço Reparo:</b> <span class="font-medium text-emerald-900">${endFin}</span></div>` : ''}
                         ${coordFin ? `<div><b class="text-on-surface-variant font-medium">Coordenada Reparo:</b> <span class="font-mono text-emerald-800 text-[11px]">${coordFin}</span></div>` : ''}
                         ${navFin.hasNav ? `
                         <div class="flex items-center gap-1.5 pt-1.5 border-t border-emerald-200/60 mt-1">

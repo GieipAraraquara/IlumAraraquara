@@ -25,7 +25,7 @@ class AppHeader extends HTMLElement {
     <div class="flex-1 flex items-center min-w-0 mr-2 sm:mr-4" style="max-width: 56rem;">
         <div class="relative w-full flex items-center gap-1.5" id="smart-search-wrapper">
             <style>#smart-chips-container::-webkit-scrollbar{display:none;}</style>
-            <div class="flex-1 min-w-0 flex items-center flex-nowrap gap-1.5 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-xl focus-within:ring-2 focus-within:ring-secondary focus-within:border-secondary transition-all duration-200 shadow-xs overflow-hidden" style="flex-wrap: nowrap;" id="smart-search-box">
+            <div class="flex-1 min-w-0 flex items-center flex-nowrap gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 bg-surface-container-low sm:bg-surface-container-lowest border border-outline-variant rounded-full sm:rounded-xl focus-within:ring-2 focus-within:ring-secondary focus-within:border-secondary transition-all duration-200 shadow-xs overflow-hidden" style="flex-wrap: nowrap;" id="smart-search-box">
                 <button type="button" id="smart-mode-btn" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer shrink-0 select-none bg-surface-container-low text-on-surface-variant border-outline-variant" title="Modo de busca inteligente (clique para trocar)">
                     <span class="material-symbols-outlined text-[14px]" id="smart-mode-icon">auto_awesome</span>
                     <span id="smart-mode-label" class="hidden sm:inline">Auto</span>
@@ -38,15 +38,15 @@ class AppHeader extends HTMLElement {
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
-            <button type="button" id="smart-help-btn" class="w-9 h-9 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-secondary hover:border-secondary/50 hover:bg-secondary/5 transition-all flex items-center justify-center shrink-0 cursor-pointer active:scale-95 shadow-xs" title="Como usar a Busca Inteligente (atalhos e exemplos)">
+            <button type="button" id="smart-help-btn" class="w-9 h-9 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-secondary hover:border-secondary/50 hover:bg-secondary/5 transition-all hidden sm:flex items-center justify-center shrink-0 cursor-pointer active:scale-95 shadow-xs" title="Como usar a Busca Inteligente (atalhos e exemplos)">
                 <span class="material-symbols-outlined text-[19px]">help</span>
             </button>
 
             <!-- Popover de Sugestões e Troca de Modo -->
-            <div id="smart-search-popover" class="hidden absolute left-0 right-10 top-full mt-2 max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:right-2 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-3 animate-fade-in-up"></div>
+            <div id="smart-search-popover" class="hidden absolute left-0 right-10 top-full mt-2 max-sm:fixed max-sm:inset-x-2 max-sm:top-[60px] max-sm:right-2 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-3 animate-fade-in-up"></div>
 
             <!-- Popover de Ajuda (?) -->
-            <div id="smart-help-popover" class="hidden absolute left-0 right-0 top-full mt-2 max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:right-2 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-4 animate-fade-in-up"></div>
+            <div id="smart-help-popover" class="hidden absolute left-0 right-0 top-full mt-2 max-sm:fixed max-sm:inset-x-2 max-sm:top-[60px] max-sm:right-2 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 p-4 animate-fade-in-up"></div>
         </div>
     </div>` : `
     <div class="flex-1 flex items-center min-w-0 mr-2 sm:mr-4">
@@ -58,9 +58,9 @@ class AppHeader extends HTMLElement {
 
         this.innerHTML = `
 <header class="bg-surface dark:bg-surface-container docked full-width top-0 h-16 border-b border-outline-variant dark:border-outline flex justify-between items-center px-container-padding ml-[260px] w-[calc(100%-260px)] z-10 fixed transition-all duration-300" id="top-header">
-    <button type="button" id="mobile-menu-btn" onclick="window.openMobileSidebar()" class="lg:hidden mr-2 p-2 min-w-[40px] min-h-[40px] rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-secondary active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer" title="Abrir Menu" aria-label="Abrir Menu"><span class="material-symbols-outlined text-[24px]">menu</span></button>
+    <button type="button" id="mobile-menu-btn" onclick="window.openMobileSidebar()" class="lg:hidden mr-1.5 sm:mr-2 p-1.5 min-w-[40px] min-h-[40px] rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-secondary active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer" title="Abrir Menu" aria-label="Abrir Menu"><span class="material-symbols-outlined text-[24px]">menu</span></button>
     ${searchBarHtml}
-    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+    <div class="flex items-center gap-0.5 sm:gap-3 shrink-0">
         <!-- Central de Notificações In-App -->
         <div class="relative inline-block text-left" id="notifications-menu-container">
             <button type="button" onclick="window.toggleNotificationsDropdown(event)" id="notifications-bell-btn" class="text-on-surface-variant hover:bg-surface-container-highest transition-all duration-200 p-2 rounded-full flex items-center justify-center active:scale-90 hover:text-secondary cursor-pointer relative" title="Notificações do Sistema" aria-label="Notificações do Sistema">
@@ -69,7 +69,7 @@ class AppHeader extends HTMLElement {
             </button>
 
             <!-- Dropdown da Central de Notificações -->
-            <div class="hidden absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:w-auto max-sm:max-w-none max-sm:max-h-[78dvh] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 overflow-hidden" id="notifications-dropdown">
+            <div class="hidden absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-2 max-sm:top-[60px] max-sm:w-auto max-sm:max-w-none max-sm:max-h-[78dvh] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl z-50 overflow-hidden" id="notifications-dropdown">
                 <div class="px-4 py-3 border-b border-outline-variant/60 bg-surface-container-low/60 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="material-symbols-outlined text-[19px] text-secondary">notifications_active</span>
@@ -115,7 +115,7 @@ class AppHeader extends HTMLElement {
             </button>
 
             <!-- Dropdown Menu -->
-            <div class="absolute right-0 mt-2 w-64 max-sm:fixed max-sm:inset-x-2 max-sm:top-[68px] max-sm:w-auto max-sm:max-w-none max-sm:max-h-[78dvh] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-50 p-2 animate-fade-in-up hidden" id="user-profile-dropdown">
+            <div class="absolute right-0 mt-2 w-64 max-sm:fixed max-sm:inset-x-2 max-sm:top-[60px] max-sm:w-auto max-sm:max-w-none max-sm:max-h-[78dvh] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl z-50 p-2 animate-fade-in-up hidden" id="user-profile-dropdown">
                 <div class="px-3 py-2 border-b border-outline-variant mb-1">
                     <p class="font-semibold text-xs text-on-surface truncate" id="dropdown-user-name">Carregando...</p>
                     <p class="text-[11px] text-on-surface-variant truncate" id="dropdown-user-email">...</p>

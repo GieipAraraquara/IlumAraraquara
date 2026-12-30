@@ -33,7 +33,7 @@
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
     <script src="js/guards/authGuard.js?v=9"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
 
     <script>
       // Registro do Service Worker PWA e Gerenciador de Instalação
@@ -148,7 +148,7 @@
     
 
     <!-- Main Auth Card -->
-    <main class="w-full max-w-md bg-surface-container-lowest/90 backdrop-blur-xl border border-outline-variant/80 rounded-2xl shadow-2xl p-8 relative z-10 animate-fade-in" id="login-card">
+    <main class="w-full max-w-md bg-surface-container-lowest/90 backdrop-blur-xl border border-outline-variant/80 rounded-2xl shadow-2xl p-5 sm:p-8 relative z-10 animate-fade-in" id="login-card">
         
         <!-- Header & Logo -->
         <div class="text-center mb-8">
@@ -203,7 +203,7 @@
             <!-- Botão Submit Servidor -->
             <button type="submit" 
                     id="btn-admin-submit"
-                    class="w-full mt-2 py-3 px-4 bg-secondary hover:bg-secondary-container active:scale-[0.98] text-white font-semibold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    class="w-full min-h-[44px] mt-2 py-3 px-4 bg-secondary hover:bg-secondary-container active:scale-[0.98] text-white font-semibold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
                 <span id="btn-submit-text">Entrar no Sistema</span>
                 <span class="material-symbols-outlined text-[20px]" id="btn-submit-icon">arrow_forward</span>
             </button>
@@ -215,7 +215,7 @@
             <p class="text-xs text-on-surface-variant mb-2">Novo servidor ou colaborador?</p>
             <a href="Cadastro.html" 
                id="btn-goto-cadastro"
-               class="w-full py-2.5 px-4 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-secondary font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer mb-3">
+               class="w-full min-h-[44px] py-2.5 px-4 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-secondary font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer mb-3">
                 <span class="material-symbols-outlined text-[18px]">person_add</span>
                 <span>Solicitar Cadastro</span>
             </a>
@@ -224,7 +224,7 @@
             <button type="button" 
                     id="btnInstalarPwaLogin"
                     onclick="dispararInstalacaoPWA()"
-                    class="hidden md:hidden w-full py-2.5 px-4 bg-secondary-fixed/60 hover:bg-secondary-fixed border border-secondary/30 text-on-secondary-fixed-variant font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all items-center justify-center gap-2 cursor-pointer mb-3">
+                    class="hidden md:hidden w-full min-h-[44px] py-2.5 px-4 bg-secondary-fixed/60 hover:bg-secondary-fixed border border-secondary/30 text-on-secondary-fixed-variant font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all items-center justify-center gap-2 cursor-pointer mb-3">
                 <span class="material-symbols-outlined text-[18px] text-secondary">download</span>
                 <span>Instalar App Luz Araraquara</span>
             </button>

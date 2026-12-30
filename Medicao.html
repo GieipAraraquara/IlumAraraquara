@@ -37,7 +37,7 @@
     <script src="js/controllers/MedicaoController.js?v=38"></script>
     <script src="js/utils/SmartSearchEngine.js?v=7"></script>
     <script src="js/components/SmartSearchBar.js?v=7"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=5"></script>
     
@@ -108,7 +108,7 @@
             <div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-secondary text-2xl">price_check</span>
-                    <h1 class="page-title">Medição & Materiais do Contrato</h1>
+                    <h1 class="page-title text-xl sm:text-headline-md">Medição & Materiais do Contrato</h1>
                 </div>
                 <p class="page-subtitle mt-1">
                     Apuração mensal de materiais, mão de obra e aplicação de regras de medição e glosas contratuais.
@@ -116,34 +116,37 @@
             </div>
 
             <!-- Seletor Global de Mês e Período (Válido para todas as abas) -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-surface-container-low/80 p-1.5 rounded-xl border border-outline-variant/70 shadow-2xs w-full lg:w-auto">
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-surface-container-lowest border border-outline-variant/80 rounded-lg p-1 shadow-2xs w-full sm:w-auto">
-                    <label for="selectMesMedicao" class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider flex items-center gap-1 pl-1">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 bg-surface-container-low/80 p-2 sm:p-1.5 rounded-xl border border-outline-variant/70 shadow-2xs w-full lg:w-auto">
+                <div class="flex items-center gap-1.5 bg-surface-container-lowest border border-outline-variant/80 rounded-lg p-1 shadow-2xs w-full sm:w-auto">
+                    <label for="selectMesMedicao" class="hidden sm:flex text-xs font-semibold text-on-surface-variant uppercase tracking-wider items-center gap-1 pl-1">
                         <span class="material-symbols-outlined text-[16px] text-secondary">calendar_month</span>
                         <span class="hidden sm:inline">Mês:</span>
                     </label>
-                    <span id="medicao-periodo-badge" class="text-[11px] font-bold text-on-secondary-fixed-variant bg-secondary-fixed/60 border border-secondary/30 px-2 py-0.5 rounded-md whitespace-nowrap">Período: --/--/---- a --/--/----</span>
                     
-                    <button type="button" id="btn-medicao-global-prev" onclick="window.medicaoController.alterarMes(-1)" class="h-9 bg-surface-container hover:bg-surface-container-high text-on-surface px-2.5 rounded-lg border border-outline-variant/80 font-bold text-xs flex items-center justify-center transition-all cursor-pointer shadow-xs" title="Mês Anterior">
+                    <button type="button" id="btn-medicao-global-prev" onclick="window.medicaoController.alterarMes(-1)" class="h-10 sm:h-9 bg-surface-container hover:bg-surface-container-high text-on-surface px-2.5 rounded-lg border border-outline-variant/80 font-bold text-xs flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0" title="Mês Anterior">
                         <span class="material-symbols-outlined text-[16px]">chevron_left</span>
                     </button>
                     
-                    <select id="selectMesMedicao" class="h-9 flex-1 min-w-0 sm:w-auto text-xs font-bold border border-outline-variant/80 rounded-lg px-3 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface cursor-pointer shadow-xs">
+                    <select id="selectMesMedicao" class="h-10 sm:h-9 flex-1 min-w-0 sm:w-auto text-xs font-bold border border-outline-variant/80 rounded-lg px-3 focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest text-on-surface cursor-pointer shadow-xs">
                         <!-- Preenchido dinamicamente via JS -->
                     </select>
                     
-                    <button type="button" id="btn-medicao-global-next" onclick="window.medicaoController.alterarMes(1)" class="h-9 bg-surface-container hover:bg-surface-container-high text-on-surface px-2.5 rounded-lg border border-outline-variant/80 font-bold text-xs flex items-center justify-center transition-all cursor-pointer shadow-xs" title="Próximo Mês">
+                    <button type="button" id="btn-medicao-global-next" onclick="window.medicaoController.alterarMes(1)" class="h-10 sm:h-9 bg-surface-container hover:bg-surface-container-high text-on-surface px-2.5 rounded-lg border border-outline-variant/80 font-bold text-xs flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0" title="Próximo Mês">
                         <span class="material-symbols-outlined text-[16px]">chevron_right</span>
                     </button>
                 </div>
 
-                <div id="loadingIndicatorMedicao" class="hidden items-center gap-1.5 text-secondary font-semibold text-xs px-1">
-                    <span class="material-symbols-outlined animate-spin text-[16px]">sync</span>
-                    <span class="hidden md:inline">Calculando...</span>
-                </div>
+                <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2 w-full sm:w-auto px-0.5 sm:px-0">
+                    <span id="medicao-periodo-badge" class="text-[11px] font-bold text-on-secondary-fixed-variant bg-secondary-fixed/60 border border-secondary/30 px-2 py-0.5 rounded-md whitespace-nowrap">Período: --/--/---- a --/--/----</span>
 
-                <!-- Badge de Status de Travamento do Período (no contexto do período selecionado) -->
-                <span id="badge-status-trava-medicao" class="hidden h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-bold border whitespace-nowrap"></span>
+                    <div id="loadingIndicatorMedicao" class="hidden items-center gap-1.5 text-secondary font-semibold text-xs px-1">
+                        <span class="material-symbols-outlined animate-spin text-[16px]">sync</span>
+                        <span class="hidden md:inline">Calculando...</span>
+                    </div>
+
+                    <!-- Badge de Status de Travamento do Período (no contexto do período selecionado) -->
+                    <span id="badge-status-trava-medicao" class="hidden h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-bold border whitespace-nowrap"></span>
+                </div>
             </div>
         </div>
 
@@ -241,46 +244,46 @@
         <div id="view-tab-materiais" class="space-y-card-gap">
 
             <!-- KPI Measurement Cards -->
-            <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto">
-                <div class="col-span-12 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-sm">
-                    <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider text-[11px]">Total Materiais</div>
-                    <div class="font-headline-lg text-headline-lg text-secondary overflow-visible text-2xl font-bold" id="kpi-medicao-itens">---</div>
-                    <div class="flex items-center gap-1 mt-1 text-secondary"><span class="material-symbols-outlined text-[15px]">inventory_2</span><span class="text-[11px]">Unidades medidas</span></div>
+            <div class="grid grid-cols-12 gap-card-gap mobile-kpi-grid max-w-max-width-content mx-auto">
+                <div class="col-span-6 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
+                    <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">Total Materiais</div>
+                    <div class="font-headline-lg text-headline-lg text-secondary overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-itens">---</div>
+                    <div class="flex items-center gap-1 mt-1 text-secondary"><span class="material-symbols-outlined text-[15px] shrink-0">inventory_2</span><span class="text-[11px] truncate">Unidades medidas</span></div>
                 </div>
-                <div class="col-span-12 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-sm">
-                    <div class="font-label-md text-label-md text-purple-900 font-bold mb-1 uppercase tracking-wider text-[11px]">Horas Eletricista</div>
-                    <div class="font-headline-lg text-headline-lg text-purple-700 overflow-visible text-2xl font-bold" id="kpi-medicao-horas">---</div>
-                    <div class="flex items-center gap-1 mt-1 text-purple-800"><span class="material-symbols-outlined text-[15px]">engineering</span><span class="text-[11px] font-semibold">Total horas (H)</span></div>
+                <div class="col-span-6 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
+                    <div class="font-label-md text-label-md text-purple-900 font-bold mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">Horas Eletricista</div>
+                    <div class="font-headline-lg text-headline-lg text-purple-700 overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-horas">---</div>
+                    <div class="flex items-center gap-1 mt-1 text-purple-800"><span class="material-symbols-outlined text-[15px] shrink-0">engineering</span><span class="text-[11px] font-semibold truncate">Total horas (H)</span></div>
                 </div>
-                <div class="col-span-12 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-sm">
-                    <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider text-[11px]">OSs no Período</div>
-                    <div class="font-headline-lg text-headline-lg text-success overflow-visible text-2xl font-bold" id="kpi-medicao-oss">---</div>
-                    <div class="flex items-center gap-1 mt-1 text-success"><span class="material-symbols-outlined text-[15px]">task_alt</span><span class="text-[11px] font-semibold">OSs c/ insumos</span></div>
+                <div class="col-span-6 sm:col-span-6 lg:col-span-2 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
+                    <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">OSs no Período</div>
+                    <div class="font-headline-lg text-headline-lg text-success overflow-visible text-lg sm:text-2xl font-bold tabular-nums" id="kpi-medicao-oss">---</div>
+                    <div class="flex items-center gap-1 mt-1 text-success"><span class="material-symbols-outlined text-[15px] shrink-0">task_alt</span><span class="text-[11px] font-semibold truncate">OSs c/ insumos</span></div>
                 </div>
-                <div class="col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-sm">
-                    <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider text-[11px]">Total Bruto (c/ BDI)</div>
-                    <div class="font-headline-lg text-headline-lg text-on-surface overflow-visible text-2xl font-bold font-mono" id="kpi-medicao-valor-bdi">R$ 0,00</div>
-                    <div class="flex items-center justify-between gap-1 mt-1 text-on-surface-variant text-[11px]">
+                <div class="col-span-6 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-sm">
+                    <div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider text-[11px]">Total Bruto (c/ BDI)</div>
+                    <div class="font-headline-lg text-headline-lg text-on-surface overflow-visible text-base sm:text-2xl font-bold font-mono tabular-nums break-words" id="kpi-medicao-valor-bdi">R$ 0,00</div>
+                    <div class="flex flex-wrap items-center justify-between gap-1 mt-1 text-on-surface-variant text-[11px]">
                         <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">payments</span>Sem BDI:</span>
-                        <span id="kpi-medicao-valor-sem-bdi" class="font-bold font-mono">R$ 0,00</span>
+                        <span id="kpi-medicao-valor-sem-bdi" class="font-bold font-mono tabular-nums">R$ 0,00</span>
                     </div>
                 </div>
-                <div class="col-span-12 sm:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
+                <div class="col-span-12 order-first lg:order-none lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
                     <div class="flex items-center justify-between mb-1">
                         <span class="font-label-md text-label-md text-emerald-900 font-bold uppercase tracking-wider text-[11px]">Total Líquido (TR)</span>
-                        <span id="kpi-medicao-tag-glosa" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error-container text-on-error-container hidden font-mono">- R$ 0,00</span>
+                        <span id="kpi-medicao-tag-glosa" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-error-container text-on-error-container hidden font-mono tabular-nums">- R$ 0,00</span>
                     </div>
-                    <div class="font-headline-lg text-headline-lg text-emerald-700 overflow-visible text-2xl font-bold font-mono" id="kpi-medicao-valor-liquido">R$ 0,00</div>
+                    <div class="font-headline-lg text-headline-lg text-emerald-700 overflow-visible text-2xl font-bold font-mono tabular-nums" id="kpi-medicao-valor-liquido">R$ 0,00</div>
                     <div class="flex items-center justify-between gap-1 mt-1 text-emerald-800 text-[11px]">
                         <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">gavel</span>Dedução Glosas:</span>
-                        <span id="kpi-medicao-valor-glosa" class="font-bold font-mono text-error">R$ 0,00</span>
+                        <span id="kpi-medicao-valor-glosa" class="font-bold font-mono tabular-nums text-error">R$ 0,00</span>
                     </div>
                 </div>
             </div>
 
             <!-- Monthly Measurement Table Card -->
             <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto">
-                <div class="col-span-12 bg-surface-container-lowest/90 backdrop-blur-sm rounded-xl border border-outline-variant p-5 shadow-sm">
+                <div class="col-span-12 bg-surface-container-lowest/90 backdrop-blur-sm rounded-xl border border-outline-variant p-3.5 sm:p-5 shadow-sm">
                     
                     <!-- 1. VISÃO CONSOLIDADA POR MATERIAL (PADRÃO) -->
                     <div id="container-medicao-por-material" class="w-full">
@@ -696,7 +699,7 @@
             </div>
 
             <!-- Body Scrollable -->
-            <div class="flex-1 overflow-y-auto p-6 space-y-5" id="detalheModalConteudo">
+            <div class="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-5" id="detalheModalConteudo">
                 <div class="flex items-center justify-center py-12 text-on-surface-variant text-sm">
                     Carregando detalhes do protocolo...
                 </div>

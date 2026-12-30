@@ -88,7 +88,7 @@
     <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.js"></script>
     <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.css" type="text/css" />
     
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=5"></script>
     
@@ -332,17 +332,17 @@
                         <span>/</span>
                         <span class="text-on-surface font-medium">Configurações Gerais</span>
                     </div>
-                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">Configurações & Diretrizes</h1>
+                    <h1 class="page-title text-xl sm:text-headline-md">Configurações & Diretrizes</h1>
                     <p class="text-on-surface-variant text-sm mt-1">Defina os parâmetros contratuais de SLA, prazos de atendimento, regras operacionais e alertas do sistema.</p>
                 </div>
 
                 <!-- Botões de Ação Principais -->
                 <div class="flex items-center gap-3 w-full sm:w-auto">
-                    <button type="button" onclick="restaurarPadroes()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-semibold text-sm hover:bg-surface-container-high transition flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+                    <button type="button" onclick="restaurarPadroes()" class="flex-1 sm:flex-initial min-h-[40px] px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-semibold text-sm hover:bg-surface-container-high transition flex items-center justify-center gap-2 shadow-sm cursor-pointer">
                         <span class="material-symbols-outlined text-lg">restart_alt</span>
                         Restaurar Padrões
                     </button>
-                    <button type="button" id="btn-salvar" onclick="salvarConfiguracoesForm()" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-secondary text-on-secondary font-semibold text-sm hover:bg-secondary-container transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95">
+                    <button type="button" id="btn-salvar" onclick="salvarConfiguracoesForm()" class="flex-1 sm:flex-initial min-h-[40px] px-5 py-2.5 rounded-xl bg-secondary text-on-secondary font-semibold text-sm hover:bg-secondary-container transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95">
                         <span class="material-symbols-outlined text-lg" id="icon-salvar">save</span>
                         <span id="label-salvar">Salvar Alterações</span>
                     </button>
@@ -359,34 +359,34 @@
             </div>
 
             <!-- Abas de Navegação -->
-            <div class="flex border-b border-outline-variant overflow-x-auto no-scrollbar gap-2 mb-6">
-                <button class="tab-btn active px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('sla', this)">
+            <div class="flex flex-nowrap border-b border-outline-variant overflow-x-auto no-scrollbar gap-2 mb-6">
+                <button class="tab-btn active shrink-0 min-h-[40px] px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('sla', this)">
                     <span class="material-symbols-outlined text-lg">schedule</span>
                     SLA & Prazos
                 </button>
-                <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('regras', this)">
+                <button class="tab-btn shrink-0 min-h-[40px] px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('regras', this)">
                     <span class="material-symbols-outlined text-lg">verified</span>
                     Regras
                 </button>
-                <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('medicao', this)">
+                <button class="tab-btn shrink-0 min-h-[40px] px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('medicao', this)">
                     <span class="material-symbols-outlined text-lg">receipt_long</span>
                     Medição & TR
                 </button>
-                <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('whitelist', this)">
+                <button class="tab-btn shrink-0 min-h-[40px] px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('whitelist', this)">
                     <span class="material-symbols-outlined text-lg text-amber-600">inventory_2</span>
                     <span class="font-semibold text-amber-700">Materiais</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" id="badge-total-whitelist">0</span>
                 </button>
-                <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('usuarios', this)">
+                <button class="tab-btn shrink-0 min-h-[40px] px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('usuarios', this)">
                     <span class="material-symbols-outlined text-lg">manage_accounts</span>
                     Usuários
                 </button>
-                <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('perimetros', this)">
+                <button class="tab-btn shrink-0 min-h-[40px] px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('perimetros', this)">
                     <span class="material-symbols-outlined text-lg text-error">fence</span>
                     <span class="font-semibold text-error">Perímetros</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-error-container text-on-error-container" id="badge-total-perimetros">0</span>
                 </button>
-                <button class="tab-btn px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('pracas', this)">
+                <button class="tab-btn shrink-0 min-h-[40px] px-5 py-3 text-sm flex items-center gap-2 whitespace-nowrap text-on-surface-variant transition cursor-pointer" onclick="trocarAba('pracas', this)">
                     <span class="material-symbols-outlined text-lg text-emerald-600">park</span>
                     <span class="font-semibold text-emerald-700">Praças</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800" id="badge-total-pracas">0</span>
@@ -399,7 +399,7 @@
                 <!-- ABA 1: SLA & PRAZOS -->
                 <section id="tab-sla" class="tab-content space-y-6">
                     <!-- Card 1: Prazos Contratuais (Item 7.1 do TR) -->
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
                             <div>
                                 <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
@@ -485,7 +485,7 @@
                     </div>
 
                     <!-- Card 2: Gatilhos de Alerta Preventivo -->
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                         <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
                             <span class="material-symbols-outlined text-amber-600">notification_important</span>
                             Gatilhos de Alerta Preventivo de SLA
@@ -514,7 +514,7 @@
                     </div>
 
                     <!-- Card 3: Calendário de Feriados -->
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                         <div class="mb-5">
                             <div class="flex items-center gap-2.5 flex-wrap">
                                 <span class="material-symbols-outlined text-emerald-600 text-[22px]">event_busy</span>
@@ -543,7 +543,7 @@
                             </div>
                             <div class="feriados-field">
                                 <label style="visibility: hidden;">Ação</label>
-                                <button type="button" onclick="adicionarFeriadoSla()" class="feriados-add-btn">
+                                <button type="button" onclick="adicionarFeriadoSla()" class="feriados-add-btn min-h-[40px]">
                                     <span class="material-symbols-outlined text-[17px]">add</span>
                                     Adicionar
                                 </button>
@@ -565,7 +565,7 @@
 
                 <!-- ABA 2: REGRAS OPERACIONAIS -->
                 <section id="tab-regras" class="tab-content space-y-6 hidden">
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                         <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
                             <span class="material-symbols-outlined text-secondary">fact_check</span>
                             Obrigatoriedade e Validação em Campo
@@ -620,7 +620,7 @@
                     </div>
 
                     <!-- Card de Operadores Permitidos em Protocolos Emergenciais Diretos -->
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                         <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
                             <span class="material-symbols-outlined text-error">emergency</span>
                             Protocolo Emergencial Direto
@@ -641,7 +641,7 @@
                 <!-- ABA MEDIÇÃO: JANELA DE MEDIÇÃO & REGRAS TR -->
                 <section id="tab-medicao" class="tab-content space-y-6 hidden">
                     <!-- Configuração da Janela Mensal de Medição -->
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                             <div>
                                 <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
@@ -698,7 +698,7 @@
                     </div>
 
                     <!-- Card Informativo sobre Regras de Glosa / TR -->
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
                                 <h3 class="text-base font-bold text-on-surface mb-1 flex items-center gap-2">
@@ -707,7 +707,7 @@
                                 </h3>
                                 <p class="text-xs text-on-surface-variant">Ajuste os percentuais e limites de penalidades por atraso (Item 7.1.4), plaqueta ausente (Item 7.6.3), fotos inadequadas e check-in diretamente na tela especializada de Medição.</p>
                             </div>
-                            <a href="Medicao.html" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-on-surface font-semibold text-xs transition shadow-sm whitespace-nowrap">
+                            <a href="Medicao.html" class="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-on-surface font-semibold text-xs transition shadow-sm whitespace-nowrap">
                                 <span class="material-symbols-outlined text-base text-secondary">open_in_new</span>
                                 Abrir Tela de Medição
                             </a>
@@ -784,7 +784,7 @@
                         </div>
 
                         <!-- Card Principal do Catálogo -->
-                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm space-y-5">
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
                             <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-outline-variant/40">
                                 <div>
                                     <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
@@ -808,7 +808,7 @@
                                         <span class="material-symbols-outlined text-base text-secondary">upload_file</span>
                                         Importar CSV
                                     </button>
-                                    <button type="button" onclick="abrirModalNovoMaterial()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                    <button type="button" onclick="abrirModalNovoMaterial()" class="min-h-[40px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
                                         <span class="material-symbols-outlined text-base">add_circle</span>
                                         Novo Material
                                     </button>
@@ -867,7 +867,7 @@
 
                     <!-- SUB-ABA 2: WHITELIST OS VIÁRIA -->
                     <div id="panel-materiais-whitelist" class="hidden space-y-5">
-                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm space-y-5">
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
                             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-outline-variant/40">
                                 <div>
                                     <h2 class="text-lg font-bold text-on-surface mb-1 flex items-center gap-2">
@@ -879,11 +879,11 @@
                                     </p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-                                    <button type="button" onclick="abrirModalWhitelistDoCatalogo()" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+                                    <button type="button" onclick="abrirModalWhitelistDoCatalogo()" class="min-h-[40px] px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
                                         <span class="material-symbols-outlined text-base">playlist_add</span>
                                         Adicionar do Catálogo
                                     </button>
-                                    <button type="button" onclick="adicionarItemWhitelistModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                    <button type="button" onclick="adicionarItemWhitelistModal()" class="min-h-[40px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
                                         <span class="material-symbols-outlined text-base">add_circle</span>
                                         Termo Personalizado
                                     </button>
@@ -937,7 +937,7 @@
 
                     <!-- SUB-ABA 3: MARCAS AUTORIZADAS DE ATIVOS (PLAQUETAS & POSTES) -->
                     <div id="panel-materiais-marcas" class="hidden space-y-5">
-                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-sm">
+                        <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-6 shadow-sm">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
                                 <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
                                     <span class="material-symbols-outlined text-secondary">verified</span>
@@ -983,7 +983,7 @@
                                     Autorize cadastros pendentes de servidores e redefina senhas diretamente pelo painel administrativo.
                                 </p>
                             </div>
-                            <button type="button" onclick="carregarUsuariosSistema()" class="px-3.5 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface flex items-center gap-1.5 transition">
+                            <button type="button" onclick="carregarUsuariosSistema()" class="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface flex items-center gap-1.5 transition">
                                 <span class="material-symbols-outlined text-base" id="icon-refresh-users">refresh</span>
                                 Atualizar Lista
                             </button>
@@ -1134,7 +1134,7 @@
 
                 <!-- ABA 7: PERÍMETROS BLOQUEADOS (CONDOMÍNIOS E ÁREAS PRIVADAS) -->
                 <section id="tab-perimetros" class="tab-content hidden space-y-4">
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-5 shadow-sm">
                         <!-- Cabeçalho da Aba -->
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-4 border-b border-outline-variant/40">
                             <div>
@@ -1146,16 +1146,16 @@
                                     Demarque condomínios fechados ou áreas privadas no mapa de Araraquara. Nenhuma OS poderá ser aberta dentro dessas áreas demarcadas.
                                 </p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="carregarListaPerimetrosUI()" class="px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface flex items-center gap-1.5 transition cursor-pointer">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="carregarListaPerimetrosUI()" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface flex items-center gap-1.5 transition cursor-pointer">
                                     <span class="material-symbols-outlined text-base">refresh</span>
                                     Recarregar
                                 </button>
-                                <button type="button" onclick="abrirModalSelecionarCondominioBase()" class="px-3.5 py-1.5 rounded-xl bg-secondary-fixed border border-secondary/30 hover:bg-secondary-fixed-dim/50 text-secondary text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                <button type="button" onclick="abrirModalSelecionarCondominioBase()" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-secondary-fixed border border-secondary/30 hover:bg-secondary-fixed-dim/50 text-secondary text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
                                     <span class="material-symbols-outlined text-base">layers</span>
                                     Importar do QGIS (384)
                                 </button>
-                                <button type="button" onclick="iniciarNovoPerimetroUI()" class="px-4 py-2 rounded-xl bg-error hover:bg-error/90 text-on-error text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                <button type="button" onclick="iniciarNovoPerimetroUI()" class="min-h-[40px] px-4 py-2 rounded-xl bg-error hover:bg-error/90 text-on-error text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
                                     <span class="material-symbols-outlined text-base">draw</span>
                                     Desenhar Manual
                                 </button>
@@ -1238,11 +1238,11 @@
                                     </div>
 
                                     <div class="pt-2 flex items-center gap-2">
-                                        <button type="button" id="btn-salvar-perimetro" onclick="salvarPerimetroUI()" class="flex-1 py-2 rounded-xl bg-error hover:bg-error/90 text-on-error font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <button type="button" id="btn-salvar-perimetro" onclick="salvarPerimetroUI()" class="flex-1 min-h-[40px] py-2 rounded-xl bg-error hover:bg-error/90 text-on-error font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                             <span class="material-symbols-outlined text-base">save</span>
                                             <span>Salvar Perímetro</span>
                                         </button>
-                                        <button type="button" onclick="cancelarEdicaoPerimetroUI()" class="px-3 py-2 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface transition cursor-pointer">
+                                        <button type="button" onclick="cancelarEdicaoPerimetroUI()" class="min-h-[40px] px-3 py-2 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface transition cursor-pointer">
                                             Cancelar
                                         </button>
                                     </div>
@@ -1275,7 +1275,7 @@
 
                 <!-- ABA 8: PRAÇAS PÚBLICAS & LOGRADOUROS (CATÁLOGO / LOCALIZACAO_PRACAS) -->
                 <section id="tab-pracas" class="tab-content hidden space-y-4">
-                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 shadow-sm">
+                    <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 sm:p-5 shadow-sm">
                         
                         <!-- Cabeçalho da Aba -->
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-4 border-b border-outline-variant/40">
@@ -1289,11 +1289,11 @@
                                 </p>
                             </div>
                             <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button" onclick="carregarListaPracasUI(true)" class="px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface flex items-center gap-1.5 transition cursor-pointer" title="Recarregar do banco de dados">
+                                <button type="button" onclick="carregarListaPracasUI(true)" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs font-semibold text-on-surface flex items-center gap-1.5 transition cursor-pointer" title="Recarregar do banco de dados">
                                     <span class="material-symbols-outlined text-base" id="icon-refresh-pracas">refresh</span>
                                     Recarregar
                                 </button>
-                                <button type="button" onclick="abrirModalNovaPraca()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                                <button type="button" onclick="abrirModalNovaPraca()" class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
                                     <span class="material-symbols-outlined text-base">add_location_alt</span>
                                     Nova Praça
                                 </button>
@@ -1560,11 +1560,11 @@
 
                                         <!-- Ações do Formulário -->
                                         <div class="pt-1 flex items-center gap-2">
-                                            <button type="button" id="btn-salvar-praca" onclick="salvarPracaForm()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                            <button type="button" id="btn-salvar-praca" onclick="salvarPracaForm()" class="flex-1 min-h-[40px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                                 <span class="material-symbols-outlined text-base" id="icon-salvar-praca">save</span>
                                                 <span id="label-salvar-praca">Salvar Praça</span>
                                             </button>
-                                            <button type="button" onclick="cancelarEdicaoPracaUI()" class="px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition text-xs font-semibold cursor-pointer" title="Limpar formulário">
+                                            <button type="button" onclick="cancelarEdicaoPracaUI()" class="min-h-[40px] px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition text-xs font-semibold cursor-pointer" title="Limpar formulário">
                                                 Cancelar
                                             </button>
                                         </div>
@@ -1600,7 +1600,7 @@
                 </button>
             </div>
 
-            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+            <div class="p-4 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                 <input type="hidden" id="material-contrato-id" value="" />
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1693,11 +1693,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
-                <button type="button" onclick="fecharModalMaterialContrato()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
+            <div class="flex items-center justify-end gap-3 px-4 sm:px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
+                <button type="button" onclick="fecharModalMaterialContrato()" class="min-h-[40px] px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
                     Cancelar
                 </button>
-                <button type="button" id="btn-salvar-material-contrato" onclick="salvarMaterialContratoModal()" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
+                <button type="button" id="btn-salvar-material-contrato" onclick="salvarMaterialContratoModal()" class="min-h-[40px] px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
                     <span class="material-symbols-outlined text-base">save</span>
                     <span>Salvar Material</span>
                 </button>
@@ -1724,7 +1724,7 @@
                 </button>
             </div>
 
-            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+            <div class="p-4 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                 <div class="p-3.5 rounded-xl bg-secondary-fixed/60 border border-secondary/30 text-xs text-on-secondary-fixed space-y-1">
                     <div><strong>Formato esperado:</strong> Arquivo <code>.csv</code> separado por ponto-e-vírgula (<code>;</code>) ou vírgula (<code>,</code>) com colunas:</div>
                     <div class="font-mono text-[11px] text-on-secondary-fixed-variant">Marca ; Material/Serviço ; Unidade de Medida ; Valor Unitário ; Valor Unitário c/ BDI ; Garantia (dias)</div>
@@ -1769,11 +1769,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
-                <button type="button" onclick="fecharModalImportarMateriaisCSV()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
+            <div class="flex items-center justify-end gap-3 px-4 sm:px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
+                <button type="button" onclick="fecharModalImportarMateriaisCSV()" class="min-h-[40px] px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition cursor-pointer">
                     Cancelar
                 </button>
-                <button type="button" id="btn-confirmar-importacao-csv" onclick="executarImportacaoMateriaisCSV()" disabled class="px-5 py-2 rounded-xl bg-secondary text-on-secondary text-xs font-bold hover:bg-secondary-container disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
+                <button type="button" id="btn-confirmar-importacao-csv" onclick="executarImportacaoMateriaisCSV()" disabled class="min-h-[40px] px-5 py-2 rounded-xl bg-secondary text-on-secondary text-xs font-bold hover:bg-secondary-container disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5 active:scale-95 shadow-sm cursor-pointer">
                     <span class="material-symbols-outlined text-base">cloud_upload</span>
                     <span>Confirmar Importação</span>
                 </button>
@@ -1846,7 +1846,7 @@
             </div>
 
             <!-- Corpo do Modal -->
-            <div class="p-6 space-y-4">
+            <div class="p-4 sm:p-6 space-y-4">
                 <input type="hidden" id="whitelist-item-index" value="-1" />
 
                 <!-- Descrição Amigável -->
@@ -1879,11 +1879,11 @@
             </div>
 
             <!-- Rodapé do Modal -->
-            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
-                <button type="button" onclick="fecharModalWhitelistItem()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition">
+            <div class="flex items-center justify-end gap-3 px-4 sm:px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/50">
+                <button type="button" onclick="fecharModalWhitelistItem()" class="min-h-[40px] px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container-high transition">
                     Cancelar
                 </button>
-                <button type="button" onclick="salvarItemWhitelistModal()" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition flex items-center gap-1.5 active:scale-95 shadow-sm">
+                <button type="button" onclick="salvarItemWhitelistModal()" class="min-h-[40px] px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition flex items-center gap-1.5 active:scale-95 shadow-sm">
                     <span class="material-symbols-outlined text-base">check</span>
                     Salvar Item
                 </button>
@@ -1912,7 +1912,7 @@
             </div>
 
             <!-- Corpo do Modal -->
-            <div class="p-6 space-y-4">
+            <div class="p-4 sm:p-6 space-y-4">
                 <input type="hidden" id="reset-target-user-id" />
 
                 <!-- Dados do Usuário Selecionado -->
@@ -1954,11 +1954,11 @@
             </div>
 
             <!-- Rodapé do Modal -->
-            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/30">
-                <button type="button" onclick="fecharModalResetSenha()" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-sm font-semibold hover:bg-surface-container-high transition">
+            <div class="flex items-center justify-end gap-3 px-4 sm:px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/30">
+                <button type="button" onclick="fecharModalResetSenha()" class="min-h-[40px] px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-sm font-semibold hover:bg-surface-container-high transition">
                     Cancelar
                 </button>
-                <button type="button" id="btn-confirmar-reset" onclick="confirmarRedefinicaoSenha()" class="px-5 py-2 rounded-xl bg-secondary text-on-secondary text-sm font-semibold hover:bg-secondary-container transition flex items-center gap-2 active:scale-95 shadow-sm">
+                <button type="button" id="btn-confirmar-reset" onclick="confirmarRedefinicaoSenha()" class="min-h-[40px] px-5 py-2 rounded-xl bg-secondary text-on-secondary text-sm font-semibold hover:bg-secondary-container transition flex items-center gap-2 active:scale-95 shadow-sm">
                     <span class="material-symbols-outlined text-lg" id="icon-confirmar-reset">check</span>
                     <span id="label-confirmar-reset">Salvar Senha</span>
                 </button>
@@ -1969,7 +1969,7 @@
     <!-- Modal Padrão de Confirmação HTML -->
     <div id="modal-confirmacao" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 modal-mobile-sheet">
         <div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col text-on-surface transform transition-all duration-200 scale-95 opacity-0" id="modal-confirmacao-card">
-            <div class="p-6">
+            <div class="p-4 sm:p-6">
                 <div class="flex items-start gap-4">
                     <div id="modal-confirm-icon-bg" class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-700 shadow-sm">
                         <span id="modal-confirm-icon" class="material-symbols-outlined text-2xl">check_circle</span>
@@ -1980,11 +1980,11 @@
                     </div>
                 </div>
             </div>
-            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/30">
-                <button type="button" id="btn-cancelar-confirmacao" class="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-sm font-semibold hover:bg-surface-container-high transition cursor-pointer">
+            <div class="flex items-center justify-end gap-3 px-4 sm:px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low/30">
+                <button type="button" id="btn-cancelar-confirmacao" class="min-h-[40px] px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-sm font-semibold hover:bg-surface-container-high transition cursor-pointer">
                     Cancelar
                 </button>
-                <button type="button" id="btn-acao-confirmacao" class="px-5 py-2 rounded-xl text-white text-sm font-semibold transition flex items-center gap-2 active:scale-95 shadow-sm cursor-pointer bg-emerald-600 hover:bg-emerald-700">
+                <button type="button" id="btn-acao-confirmacao" class="min-h-[40px] px-5 py-2 rounded-xl text-white text-sm font-semibold transition flex items-center gap-2 active:scale-95 shadow-sm cursor-pointer bg-emerald-600 hover:bg-emerald-700">
                     <span class="material-symbols-outlined text-lg" id="icon-acao-confirmacao">check</span>
                     <span id="label-acao-confirmacao">Confirmar</span>
                 </button>
@@ -2011,7 +2011,7 @@
                 </button>
             </div>
 
-            <div class="p-6 space-y-4">
+            <div class="p-4 sm:p-6 space-y-4">
                 <!-- Campo de Busca Rápida -->
                 <div class="relative">
                     <span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-lg">search</span>

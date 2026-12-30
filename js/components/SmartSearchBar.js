@@ -938,6 +938,13 @@
                     </div>
                     ${presetsAndHistoryHtml}
                     ${suggestionsHtml}
+                    <div class="sm:hidden pt-2 px-1 flex items-center justify-between gap-2">
+                        <button type="button" id="smart-mobile-help-btn" class="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1 rounded-lg text-[11px] font-semibold text-secondary bg-secondary-fixed/50 border border-secondary/20 cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">help</span>
+                            <span>Como usar atalhos e filtros</span>
+                        </button>
+                        <button type="button" id="smart-mobile-close-btn" class="min-h-[38px] px-3 py-1 rounded-lg text-[11px] font-semibold text-on-surface-variant bg-surface-container-low border border-outline-variant/70 cursor-pointer">Fechar</button>
+                    </div>
                 </div>
             `;
 
@@ -988,6 +995,18 @@
                     this.setMode('plaqueta');
                 });
             }
+
+            this.popover.querySelector('#smart-mobile-help-btn')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.closePopover();
+                this.toggleHelp();
+            });
+
+            this.popover.querySelector('#smart-mobile-close-btn')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.closePopover();
+                this.input?.blur();
+            });
         }
 
         enrichMedicaoSuggestions(baseSuggestions, liveText, activeMode) {

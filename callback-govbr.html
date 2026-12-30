@@ -13,7 +13,7 @@
     
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,7 @@
 </head>
 <body class="bg-background app-canvas font-body-md text-on-surface antialiased min-h-[100dvh] flex items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
 
-    <main class="w-full max-w-md bg-surface-container-lowest/90 backdrop-blur-xl border border-outline-variant/80 rounded-2xl shadow-2xl p-8 text-center" id="callback-card">
+    <main class="w-full max-w-md bg-surface-container-lowest/90 backdrop-blur-xl border border-outline-variant/80 rounded-2xl shadow-2xl p-5 sm:p-8 text-center" id="callback-card">
         
         <!-- Header logo gov.br -->
         <div class="inline-flex items-center gap-1 bg-govbr-blue px-4 py-2 rounded-xl text-white font-extrabold text-xl mb-6 shadow-md">
@@ -43,7 +43,7 @@
             Consultando perfil do cidadão...
         </div>
 
-        <button id="btn-back" onclick="window.location.href='Login.html'" class="hidden w-full py-2.5 px-4 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-on-surface font-semibold rounded-xl text-sm transition-all cursor-pointer mt-4">
+        <button id="btn-back" onclick="window.location.href='Login.html'" class="hidden w-full min-h-[44px] py-2.5 px-4 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-on-surface font-semibold rounded-xl text-sm transition-all cursor-pointer mt-4">
             Voltar para a Tela de Login
         </button>
 

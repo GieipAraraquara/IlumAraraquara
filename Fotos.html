@@ -27,7 +27,7 @@
     <script src="js/controllers/FotosController.js?v=2"></script>
     <script src="js/utils/SmartSearchEngine.js?v=8"></script>
     <script src="js/components/SmartSearchBar.js?v=8"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=5"></script>
     
@@ -100,11 +100,11 @@
 <main class="ml-[260px] mt-16 p-container-padding h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden w-[calc(100%-260px)] transition-all duration-300 relative z-0" id="main-content">
 
     <!-- Page Header & Title Section -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 sm:gap-4 mb-4 sm:mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
         <div>
             <div class="flex items-center gap-2.5">
                 <span class="material-symbols-outlined text-[30px] text-secondary">photo_library</span>
-                <h1 class="page-title">Banco de Fotos & Evidências</h1>
+                <h1 class="page-title text-xl sm:text-headline-md">Banco de Fotos & Evidências</h1>
             </div>
             <p class="font-body-md text-body-md text-on-surface-variant mt-1">Consulta centralizada de todas as fotografias registradas nas Ordens de Serviço</p>
         </div>
@@ -118,72 +118,81 @@
     </div>
 
     <!-- KPI Grid -->
-    <div class="grid grid-cols-12 gap-card-gap mb-card-gap max-w-max-width-content mx-auto">
+    <div class="mobile-kpi-grid grid grid-cols-12 gap-card-gap mb-card-gap max-w-max-width-content mx-auto">
         <!-- KPI 1: Total de Fotos -->
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]">
-            <div class="flex items-center justify-between mb-2">
-                <div class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Total de Fotos</div>
-                <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[22px]">photo_library</span>
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant uppercase tracking-wider font-semibold leading-tight">Total de Fotos</div>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] sm:text-[22px]">photo_library</span>
                 </div>
             </div>
-            <div id="kpi-total-fotos" class="font-headline-lg text-headline-lg text-secondary font-bold">---</div>
-            <div class="flex items-center gap-1 mt-2 text-on-surface-variant text-xs">
-                <span class="material-symbols-outlined text-[15px] text-secondary">database</span>
-                <span>Armazenadas no banco</span>
+            <div id="kpi-total-fotos" class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary font-bold">---</div>
+            <div class="flex items-center gap-1 mt-2 text-on-surface-variant text-[11px] sm:text-xs min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-secondary shrink-0">database</span>
+                <span class="truncate">Armazenadas no banco</span>
             </div>
         </div>
 
         <!-- KPI 2: Fotos Viária -->
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:300ms]">
-            <div class="flex items-center justify-between mb-2">
-                <div class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Iluminação Viária</div>
-                <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[22px]">lightbulb</span>
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:300ms]">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant uppercase tracking-wider font-semibold leading-tight">Iluminação Viária</div>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] sm:text-[22px]">lightbulb</span>
                 </div>
             </div>
-            <div id="kpi-fotos-viaria" class="font-headline-lg text-headline-lg text-amber-700 font-bold">---</div>
-            <div class="flex items-center gap-1 mt-2 text-amber-700 text-xs">
-                <span class="material-symbols-outlined text-[15px]">alt_route</span>
-                <span>Fotografias dos postes</span>
+            <div id="kpi-fotos-viaria" class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-amber-700 font-bold">---</div>
+            <div class="flex items-center gap-1 mt-2 text-amber-700 text-[11px] sm:text-xs min-w-0">
+                <span class="material-symbols-outlined text-[15px] shrink-0">alt_route</span>
+                <span class="truncate">Fotografias dos postes</span>
             </div>
         </div>
 
         <!-- KPI 3: Fotos Praça -->
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]">
-            <div class="flex items-center justify-between mb-2">
-                <div class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Praças Públicas</div>
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[22px]">park</span>
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant uppercase tracking-wider font-semibold leading-tight">Praças Públicas</div>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] sm:text-[22px]">park</span>
                 </div>
             </div>
-            <div id="kpi-fotos-praca" class="font-headline-lg text-headline-lg text-emerald-700 font-bold">---</div>
-            <div class="flex items-center gap-1 mt-2 text-emerald-700 text-xs">
-                <span class="material-symbols-outlined text-[15px]">location_city</span>
-                <span>Entrada, andamento e fecho</span>
+            <div id="kpi-fotos-praca" class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-emerald-700 font-bold">---</div>
+            <div class="flex items-center gap-1 mt-2 text-emerald-700 text-[11px] sm:text-xs min-w-0">
+                <span class="material-symbols-outlined text-[15px] shrink-0">location_city</span>
+                <span class="truncate">Entrada, andamento e fecho</span>
             </div>
         </div>
 
         <!-- KPI 4: Fotos Anexadas Hoje -->
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]">
-            <div class="flex items-center justify-between mb-2">
-                <div class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Fotos Anexadas Hoje</div>
-                <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[22px]">today</span>
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant uppercase tracking-wider font-semibold leading-tight">Fotos Anexadas Hoje</div>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] sm:text-[22px]">today</span>
                 </div>
             </div>
-            <div id="kpi-fotos-hoje" class="font-headline-lg text-headline-lg text-purple-700 font-bold">---</div>
-            <div class="flex items-center gap-1 mt-2 text-purple-700 text-xs">
-                <span class="material-symbols-outlined text-[15px]">schedule</span>
-                <span>Movimentação das últimas 24h</span>
+            <div id="kpi-fotos-hoje" class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-purple-700 font-bold">---</div>
+            <div class="flex items-center gap-1 mt-2 text-purple-700 text-[11px] sm:text-xs min-w-0">
+                <span class="material-symbols-outlined text-[15px] shrink-0">schedule</span>
+                <span class="truncate">Movimentação das últimas 24h</span>
             </div>
         </div>
     </div>
 
     <!-- Painel de Filtros Avançados -->
-    <div class="bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-4 shadow-sm mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:550ms]">
+    <div class="bg-surface-container-lowest/90 backdrop-blur-sm rounded-2xl border border-outline-variant p-3 sm:p-4 shadow-sm mb-4 sm:mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:550ms]">
+        <button type="button" id="btn-toggle-fotos-filtros-mobile" onclick="window.toggleMobileFotosFilters()" aria-expanded="false" class="md:hidden w-full flex items-center justify-between gap-2 min-h-[40px] text-left cursor-pointer">
+            <span class="flex items-center gap-2 text-xs font-bold text-on-surface">
+                <span class="material-symbols-outlined text-[18px] text-secondary">tune</span>
+                <span>Filtros de Fotos</span>
+                <span id="badge-fotos-filtros-ativos" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-secondary-fixed text-on-secondary-fixed-variant">0</span>
+            </span>
+            <span id="icon-fotos-filtros-chevron" class="material-symbols-outlined text-[20px] text-on-surface-variant transition-transform duration-200">expand_more</span>
+        </button>
+
         <!-- Linha 1: Filtros de Seleção e Busca -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div id="fotos-filtros-body" class="hidden md:grid grid-cols-1 md:grid-cols-12 gap-3 items-center mt-3 md:mt-0">
             <!-- Busca Textual -->
             <div class="md:col-span-4 relative">
                 <input type="text" 
@@ -827,7 +836,7 @@
         </div>
 
         <!-- Body Scrollable -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-5" id="detalheModalConteudo">
+        <div class="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-5" id="detalheModalConteudo">
             <div class="flex items-center justify-center py-12 text-on-surface-variant text-sm">
                 Carregando detalhes do protocolo...
             </div>
@@ -2069,6 +2078,66 @@
             console.log('⚡ Conexão bem-sucedida! Amostra de registros:', data);
         }
     };
+</script>
+
+<script>
+    (function () {
+        function atualizarBadgeFiltrosFotosMobile() {
+            const badge = document.getElementById('badge-fotos-filtros-ativos');
+            if (!badge) return;
+            const busca = (document.getElementById('fotos-search-input')?.value || '').trim();
+            const tipoFoto = document.getElementById('filter-tipo-foto')?.value || 'todos';
+            const tipoOs = document.getElementById('filter-tipo-os')?.value || 'todos';
+            const periodo = document.getElementById('filter-periodo')?.value || 'todos';
+
+            let count = 0;
+            if (busca) count++;
+            if (tipoFoto !== 'todos') count++;
+            if (tipoOs !== 'todos') count++;
+            if (periodo !== 'todos') count++;
+
+            if (count > 0) {
+                badge.textContent = String(count);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        window.toggleMobileFotosFilters = function () {
+            const body = document.getElementById('fotos-filtros-body');
+            const btn = document.getElementById('btn-toggle-fotos-filtros-mobile');
+            const chevron = document.getElementById('icon-fotos-filtros-chevron');
+            if (!body) return;
+            const vaiAbrir = body.classList.contains('hidden');
+            if (vaiAbrir) {
+                body.classList.remove('hidden');
+                body.classList.add('grid');
+            } else {
+                body.classList.add('hidden');
+                body.classList.remove('grid');
+            }
+            if (btn) btn.setAttribute('aria-expanded', vaiAbrir ? 'true' : 'false');
+            if (chevron) chevron.style.transform = vaiAbrir ? 'rotate(180deg)' : '';
+            atualizarBadgeFiltrosFotosMobile();
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            ['fotos-search-input', 'filter-tipo-foto', 'filter-tipo-os', 'filter-periodo'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', atualizarBadgeFiltrosFotosMobile);
+                el.addEventListener('change', atualizarBadgeFiltrosFotosMobile);
+            });
+            document.querySelectorAll('.cat-chip-btn').forEach((btn) => {
+                btn.addEventListener('click', () => setTimeout(atualizarBadgeFiltrosFotosMobile, 20));
+            });
+            document.querySelectorAll('[onclick*="clearFilters"]').forEach((btn) => {
+                btn.addEventListener('click', () => setTimeout(atualizarBadgeFiltrosFotosMobile, 20));
+            });
+            atualizarBadgeFiltrosFotosMobile();
+        });
+    })();
 </script>
 </body>
 </html>

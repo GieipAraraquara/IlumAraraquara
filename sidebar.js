@@ -108,6 +108,32 @@ class AppSidebar extends HTMLElement {
 
         const isRestrictedMode = isManutentorPath || isCampoUser || isManutentorUser || document.body.classList.contains('manutentor-view');
 
+        const escapeHtml = (str) => String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+        const cachedAuth = (window.AuthGuard && window.AuthGuard._cachedAuthData) || null;
+        const cachedProfile = (cachedAuth && cachedAuth.profile) || {};
+        const cachedUser = (cachedAuth && cachedAuth.user) || {};
+        const rawUserName = cachedProfile.nome || (cachedUser.email ? cachedUser.email.split('@')[0] : '') || 'Usuário';
+        const rawUserEmail = cachedProfile.email || cachedUser.email || '';
+        let rawUserRole = cachedProfile.role || '';
+        if (!rawUserRole && cachedAuth && window.AuthGuard && typeof window.AuthGuard.getUserRole === 'function') {
+            rawUserRole = window.AuthGuard.getUserRole(cachedAuth.user, cachedAuth.profile) || '';
+        }
+        const userRoleStr = String(rawUserRole || 'USER').toUpperCase();
+        const nameParts = String(rawUserName).trim().split(/\s+/).filter(Boolean);
+        const rawInitials = nameParts.length >= 2
+            ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`
+            : (String(rawUserName).trim().slice(0, 2) || 'US');
+        const userName = escapeHtml(rawUserName);
+        const userEmail = escapeHtml(rawUserEmail);
+        const userRole = escapeHtml(userRoleStr);
+        const userInitials = escapeHtml(rawInitials.toUpperCase());
+
         const menuItems = isRestrictedMode ? [
             { id: 'painel-manutentor', label: 'Acompanhamento', icon: 'dashboard', href: 'Painel-Manutentor.html' },
             { id: 'auditoria', label: 'Auditoria', icon: 'fact_check', href: 'Auditoria.html' },
@@ -136,21 +162,27 @@ class AppSidebar extends HTMLElement {
         <span class="sidebar-text transition-opacity duration-300">Nova Ordem de Serviço</span>
     </button>`;
 
-        const navLinksHtml = menuItems.map(item => {
+        const navLinksHtml = menuItems.map((item, idx) => {
             const isActive = item.id === activePage || 
                              (activePage.includes('relat') && item.id === 'relatorios') ||
                              (activePage === 'painel' && item.id === 'painel-manutentor') || 
                              (activePage === 'painel-manutentor' && item.id === 'painel-manutentor');
             const activeClasses = 'text-secondary font-bold border-r-4 border-secondary bg-surface-container-high';
             const inactiveClasses = 'text-on-surface-variant hover:bg-surface-container-low';
-            const extraClasses = item.mtAuto ? 'mt-auto' : '';
+            const extraClasses = item.mtAuto ? 'border-t border-outline-variant/50 pt-2 lg:border-t-0 lg:pt-0 mt-auto' : '';
             
             // Anexar o parâmetro de estado do menu aos links que navegam para arquivos HTML
             const linkHref = (item.href && item.href !== '#') ? `${item.href}${stateQuery}` : '#';
 
-            return `
+            const sectionLabel = idx === 0
+                ? `<li class="lg:hidden px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant/75">Operação</li>`
+                : (!isRestrictedMode && item.id === 'relatorios'
+                    ? `<li class="lg:hidden px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant/75">Gestão</li>`
+                    : '');
+
+            return `${sectionLabel}
         <li class="${extraClasses}">
-            <a href="${linkHref}" onclick="window.closeMobileSidebar()" class="flex items-center gap-3 px-container-padding sidebar-px py-3 ${isActive ? activeClasses : inactiveClasses} transition-colors duration-200 font-body-md text-body-md overflow-hidden whitespace-nowrap active:scale-95">
+            <a href="${linkHref}" onclick="window.closeMobileSidebar()" class="flex items-center gap-3 px-container-padding sidebar-px py-3 min-h-[44px] ${isActive ? activeClasses : inactiveClasses} transition-colors duration-200 font-body-md text-body-md overflow-hidden whitespace-nowrap active:scale-95">
                 <span class="material-symbols-outlined flex-shrink-0">${item.icon}</span>
                 <span class="sidebar-text transition-opacity duration-300">${item.label}</span>
             </a>
@@ -162,6 +194,7 @@ class AppSidebar extends HTMLElement {
                 (activePage === 'painel' && navId === 'painel-manutentor') ||
                 (activePage === 'painel-manutentor' && navId === 'painel-manutentor');
             return {
+                isActive: isBottomActive,
                 cls: isBottomActive
                     ? 'flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-secondary font-bold'
                     : 'flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-on-surface-variant hover:text-secondary',
@@ -169,31 +202,36 @@ class AppSidebar extends HTMLElement {
             };
         };
 
+        const renderNavPill = (icon, isActive) => `
+            <span data-nav-pill="true" class="w-12 h-7 rounded-full flex items-center justify-center transition-colors ${isActive ? 'bg-secondary-fixed/85 text-secondary' : 'text-on-surface-variant'}">
+                <span class="material-symbols-outlined text-[20px] leading-none">${icon}</span>
+            </span>`;
+
         const bottomNavItemsHtml = isRestrictedMode ? (() => {
             const pState = getBottomLinkClasses('painel-manutentor');
             const mState = getBottomLinkClasses('mapa');
             const medState = getBottomLinkClasses('medicao');
             return `
         <a href="Painel-Manutentor.html${stateQuery}" data-nav-id="painel-manutentor" class="${pState.cls}"${pState.aria}>
-            <span class="material-symbols-outlined text-[22px] leading-none">dashboard</span>
+            ${renderNavPill('dashboard', pState.isActive)}
             <span class="text-[10px] leading-none truncate max-w-full">Painel</span>
         </a>
         <a href="Mapa.html${stateQuery}" data-nav-id="mapa" class="${mState.cls}"${mState.aria}>
-            <span class="material-symbols-outlined text-[22px] leading-none">map</span>
+            ${renderNavPill('map', mState.isActive)}
             <span class="text-[10px] leading-none truncate max-w-full">Mapa</span>
         </a>
-        <button type="button" onclick="window.closeMobileSidebar(); window.abrirModalFinalizarOS()" class="flex flex-col items-center justify-center -mt-4 min-h-[44px] cursor-pointer active:scale-95 transition-transform" aria-label="Finalizar OS">
-            <span class="w-12 h-12 rounded-full bg-success text-on-success shadow-md flex items-center justify-center border-2 border-surface-container-lowest">
-                <span class="material-symbols-outlined text-[24px]">task_alt</span>
+        <button type="button" onclick="window.closeMobileSidebar(); window.abrirModalFinalizarOS()" class="flex flex-col items-center justify-center -mt-3 min-h-[44px] cursor-pointer active:scale-95 transition-transform" aria-label="Finalizar OS">
+            <span class="w-11 h-11 rounded-full bg-success text-on-success shadow-md flex items-center justify-center ring-4 ring-surface-container-lowest">
+                <span class="material-symbols-outlined text-[22px]">task_alt</span>
             </span>
             <span class="text-[10px] font-semibold text-success mt-0.5 leading-none">Finalizar</span>
         </button>
         <a href="Medicao.html${stateQuery}" data-nav-id="medicao" class="${medState.cls}"${medState.aria}>
-            <span class="material-symbols-outlined text-[22px] leading-none">price_check</span>
+            ${renderNavPill('price_check', medState.isActive)}
             <span class="text-[10px] leading-none truncate max-w-full">Medição</span>
         </a>
         <button type="button" onclick="window.openMobileSidebar()" class="flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" aria-label="Abrir Menu">
-            <span class="material-symbols-outlined text-[22px] leading-none">menu</span>
+            ${renderNavPill('menu', false)}
             <span class="text-[10px] leading-none truncate max-w-full">Menu</span>
         </button>`;
         })() : (() => {
@@ -202,25 +240,25 @@ class AppSidebar extends HTMLElement {
             const aState = getBottomLinkClasses('auditoria');
             return `
         <a href="Painel.html${stateQuery}" data-nav-id="painel" class="${pState.cls}"${pState.aria}>
-            <span class="material-symbols-outlined text-[22px] leading-none">dashboard</span>
+            ${renderNavPill('dashboard', pState.isActive)}
             <span class="text-[10px] leading-none truncate max-w-full">Painel</span>
         </a>
         <a href="Mapa.html${stateQuery}" data-nav-id="mapa" class="${mState.cls}"${mState.aria}>
-            <span class="material-symbols-outlined text-[22px] leading-none">map</span>
+            ${renderNavPill('map', mState.isActive)}
             <span class="text-[10px] leading-none truncate max-w-full">Mapa</span>
         </a>
-        <button type="button" onclick="window.closeMobileSidebar(); window.abrirModalNovaOS()" class="flex flex-col items-center justify-center -mt-4 min-h-[44px] cursor-pointer active:scale-95 transition-transform" aria-label="Nova OS">
-            <span class="w-12 h-12 rounded-full bg-secondary text-on-secondary shadow-md flex items-center justify-center border-2 border-surface-container-lowest">
-                <span class="material-symbols-outlined text-[24px]">add</span>
+        <button type="button" onclick="window.closeMobileSidebar(); window.abrirModalNovaOS()" class="flex flex-col items-center justify-center -mt-3 min-h-[44px] cursor-pointer active:scale-95 transition-transform" aria-label="Nova OS">
+            <span class="w-11 h-11 rounded-full bg-secondary text-on-secondary shadow-md flex items-center justify-center ring-4 ring-surface-container-lowest">
+                <span class="material-symbols-outlined text-[22px]">add</span>
             </span>
             <span class="text-[10px] font-semibold text-secondary mt-0.5 leading-none">Nova OS</span>
         </button>
         <a href="Auditoria.html${stateQuery}" data-nav-id="auditoria" class="${aState.cls}"${aState.aria}>
-            <span class="material-symbols-outlined text-[22px] leading-none">fact_check</span>
+            ${renderNavPill('fact_check', aState.isActive)}
             <span class="text-[10px] leading-none truncate max-w-full">Auditoria</span>
         </a>
         <button type="button" onclick="window.openMobileSidebar()" class="flex flex-col items-center justify-center gap-0.5 min-h-[44px] py-1 px-1 rounded-lg transition-colors text-on-surface-variant hover:text-secondary cursor-pointer" aria-label="Abrir Menu">
-            <span class="material-symbols-outlined text-[22px] leading-none">menu</span>
+            ${renderNavPill('menu', false)}
             <span class="text-[10px] leading-none truncate max-w-full">Menu</span>
         </button>`;
         })();
@@ -228,7 +266,18 @@ class AppSidebar extends HTMLElement {
         this.innerHTML = `
 <div id="sidebar-mobile-backdrop" data-modal-ignore="true" onclick="window.closeMobileSidebar()" class="fixed inset-0 z-[55] bg-slate-900/50 backdrop-blur-sm hidden lg:hidden transition-opacity duration-200"></div>
 <nav class="bg-surface-container-lowest/80 backdrop-blur-sm dark:bg-surface-container-lowest/80 w-[260px] h-screen fixed left-0 top-0 border-r border-outline-variant dark:border-outline flex flex-col pt-6 pb-6 z-20 transition-all duration-300" id="sidebar">
-    <div class="px-container-padding sidebar-px mb-6 flex justify-between items-center h-10">
+    <div class="flex lg:hidden items-center justify-between gap-2.5 px-4 pb-3.5 mb-3 border-b border-outline-variant/60">
+        <div class="w-10 h-10 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-bold text-sm flex items-center justify-center shrink-0">${userInitials}</div>
+        <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold text-on-surface truncate">${userName}</p>
+            ${userEmail ? `<p class="text-[11px] text-on-surface-variant truncate">${userEmail}</p>` : ''}
+            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-secondary-fixed text-on-secondary-fixed-variant uppercase tracking-wider">${userRole}</span>
+        </div>
+        <button type="button" onclick="window.closeMobileSidebar()" class="min-w-[40px] min-h-[40px] p-1.5 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low shrink-0 cursor-pointer" title="Fechar Menu" aria-label="Fechar Menu">
+            <span class="material-symbols-outlined text-[22px]">close</span>
+        </button>
+    </div>
+    <div class="hidden lg:flex px-container-padding sidebar-px mb-6 justify-between items-center h-10">
         <h1 class="font-headline-sm text-headline-sm font-bold text-primary dark:text-primary-fixed sidebar-text whitespace-nowrap overflow-hidden transition-opacity duration-300">Araraquara</h1>
         <button class="text-on-surface-variant hover:bg-surface-container-low p-1.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full transition-all flex-shrink-0 active:scale-90 cursor-pointer" onclick="window.toggleSidebar()" title="Alternar Menu">
             <span class="material-symbols-outlined text-[24px] hidden lg:inline">menu</span>
@@ -238,7 +287,7 @@ class AppSidebar extends HTMLElement {
     
     ${topButtonHtml}
     
-    <ul class="flex-1 flex flex-col gap-1">
+    <ul class="flex-1 flex flex-col gap-1 overflow-y-auto">
         ${navLinksHtml}
     </ul>
 </nav>
@@ -657,14 +706,23 @@ function updateSidebarActiveState(targetUrl) {
     bottomLinks.forEach(a => {
         const navId = a.getAttribute('data-nav-id');
         const isBottomActive = navId === activeId || (activeId === 'painel' && navId === 'painel-manutentor');
+        const pill = a.querySelector('[data-nav-pill]');
         if (isBottomActive) {
             a.classList.remove('text-on-surface-variant');
             a.classList.add('text-secondary', 'font-bold');
             a.setAttribute('aria-current', 'page');
+            if (pill) {
+                pill.classList.remove('text-on-surface-variant');
+                pill.classList.add('bg-secondary-fixed/85', 'text-secondary');
+            }
         } else {
             a.classList.remove('text-secondary', 'font-bold');
             a.classList.add('text-on-surface-variant');
             a.removeAttribute('aria-current');
+            if (pill) {
+                pill.classList.remove('bg-secondary-fixed/85', 'text-secondary');
+                pill.classList.add('text-on-surface-variant');
+            }
         }
     });
 }
@@ -977,11 +1035,11 @@ window.initScrollToBottomButton = function() {
     if (!scrollBtn) {
         scrollBtn = document.createElement('button');
         scrollBtn.id = 'btn-scroll-bottom';
-        scrollBtn.className = 'fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 w-12 h-12 rounded-full bg-secondary text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center cursor-pointer opacity-0 pointer-events-none group border border-white/20';
+        scrollBtn.className = 'fixed bottom-[74px] right-3 md:bottom-6 md:right-6 z-40 w-10 h-10 md:w-12 md:h-12 rounded-full bg-secondary/90 md:bg-secondary text-on-secondary shadow-md md:shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center cursor-pointer opacity-0 pointer-events-none group border border-surface-container-lowest/30';
         scrollBtn.setAttribute('title', 'Rolar até o fundo');
         scrollBtn.setAttribute('aria-label', 'Rolar até o fundo');
         scrollBtn.setAttribute('onclick', 'window.handleScrollFABClick()');
-        scrollBtn.innerHTML = `<span id="btn-scroll-bottom-icon" class="material-symbols-outlined text-[24px] transition-transform duration-300 group-hover:translate-y-0.5">arrow_downward</span>`;
+        scrollBtn.innerHTML = `<span id="btn-scroll-bottom-icon" class="material-symbols-outlined text-[20px] md:text-[24px] transition-transform duration-300 group-hover:translate-y-0.5">arrow_downward</span>`;
         document.body.appendChild(scrollBtn);
     } else if (scrollBtn.parentElement !== document.body) {
         document.body.appendChild(scrollBtn);
@@ -1029,7 +1087,7 @@ window.initScrollToBottomButton = function() {
                 btn.setAttribute('aria-label', 'Rolar até o topo');
                 if (icon) {
                     icon.textContent = 'arrow_upward';
-                    icon.className = 'material-symbols-outlined text-[24px] transition-transform duration-300 group-hover:-translate-y-0.5';
+                    icon.className = 'material-symbols-outlined text-[20px] md:text-[24px] transition-transform duration-300 group-hover:-translate-y-0.5';
                 }
             } else {
                 const tableTargets = getTableTargets();
@@ -1038,7 +1096,7 @@ window.initScrollToBottomButton = function() {
                 btn.setAttribute('aria-label', titleText);
                 if (icon) {
                     icon.textContent = 'arrow_downward';
-                    icon.className = 'material-symbols-outlined text-[24px] transition-transform duration-300 group-hover:translate-y-0.5';
+                    icon.className = 'material-symbols-outlined text-[20px] md:text-[24px] transition-transform duration-300 group-hover:translate-y-0.5';
                 }
             }
         } else {

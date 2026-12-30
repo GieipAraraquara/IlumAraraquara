@@ -26,7 +26,7 @@
     <script src="js/controllers/OSController.js?v=2"></script>
     <script src="js/utils/SmartSearchEngine.js?v=7"></script>
     <script src="js/components/SmartSearchBar.js?v=7"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=4"></script>
     
@@ -138,25 +138,25 @@
 <main class="ml-[260px] mt-16 p-container-padding h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden w-[calc(100%-260px)] transition-all duration-300 relative z-0" id="main-content">
 
     <!-- Header da Página -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-2.5 sm:gap-4 mb-4 sm:mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
         <div>
             <div class="flex items-center gap-2 mb-1">
                 <span class="material-symbols-outlined text-secondary text-[28px]">pin_drop</span>
-                <h1 class="page-title">Controle de Plaquetas</h1>
+                <h1 class="page-title text-xl sm:text-headline-md">Controle de Plaquetas</h1>
             </div>
             <p class="font-body-md text-body-md text-on-surface-variant">Consulta, visualização geográfica e alteração de coordenadas das plaquetas.</p>
         </div>
         
         <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" onclick="window.abrirModalMapaGeralPostes()" class="bg-purple-700 text-white px-4 h-11 rounded-xl font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-purple-800 transition-all shadow-sm active:scale-95 cursor-pointer box-border" title="Visualizar todos os postes da base de dados e suas plaquetas vinculadas">
+            <button type="button" onclick="window.abrirModalMapaGeralPostes()" class="bg-purple-700 text-white px-3 sm:px-4 h-10 sm:h-11 rounded-xl font-label-md text-xs sm:text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-purple-800 transition-all shadow-sm active:scale-95 cursor-pointer box-border" title="Visualizar todos os postes da base de dados e suas plaquetas vinculadas">
                 <span class="material-symbols-outlined text-[20px]">electric_bolt</span>
                 <span>Mapa Geral de Postes</span>
             </button>
-            <button onclick="window.abrirModalEditarPlaqueta()" class="bg-secondary text-white px-4 h-11 rounded-xl font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-secondary-container hover:text-on-secondary-container transition-all shadow-sm active:scale-95 cursor-pointer box-border">
+            <button onclick="window.abrirModalEditarPlaqueta()" class="bg-secondary text-white px-3 sm:px-4 h-10 sm:h-11 rounded-xl font-label-md text-xs sm:text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-secondary-container hover:text-on-secondary-container transition-all shadow-sm active:scale-95 cursor-pointer box-border">
                 <span class="material-symbols-outlined text-[20px]">add_location_alt</span>
                 <span>Nova Plaqueta</span>
             </button>
-            <button onclick="window.recarregarTabelaPlaquetas()" class="bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-high px-3.5 h-11 rounded-xl font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95 cursor-pointer box-border" title="Atualizar dados do Supabase">
+            <button onclick="window.recarregarTabelaPlaquetas()" class="bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-high px-3 sm:px-4 h-10 sm:h-11 rounded-xl font-label-md text-xs sm:text-label-md font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95 cursor-pointer box-border" title="Atualizar dados do Supabase">
                 <span class="material-symbols-outlined text-[20px] text-secondary">refresh</span>
                 <span class="hidden sm:inline">Atualizar</span>
             </button>
@@ -164,22 +164,22 @@
     </div>
 
     <!-- Abas Principais de Navegação -->
-    <div class="flex items-center gap-3 mb-4 max-w-max-width-content mx-auto border-b border-outline-variant/60 pb-1 flex-wrap">
+    <div class="flex items-center flex-nowrap overflow-x-auto no-scrollbar gap-2 sm:gap-3 mb-4 max-w-max-width-content mx-auto border-b border-outline-variant/60 pb-1">
         <button type="button" id="tab-btn-cadastro" onclick="window.alternarAbaPlaquetas('cadastro')" 
-                class="flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-secondary text-white shadow-xs box-border">
+                class="shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-secondary text-white shadow-xs box-border">
             <span class="material-symbols-outlined text-[19px]">table_chart</span>
-            <span>Cadastro de Plaquetas</span>
+            <span class="sm:hidden">Cadastro</span><span class="hidden sm:inline">Cadastro de Plaquetas</span>
         </button>
         <button type="button" id="tab-btn-aprovacao" onclick="window.alternarAbaPlaquetas('aprovacao')" 
-                class="flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high box-border">
+                class="shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high box-border">
             <span class="material-symbols-outlined text-[19px] text-amber-600">verified</span>
-            <span>Aprovação de Coordenadas de OS</span>
+            <span class="sm:hidden">Aprovação</span><span class="hidden sm:inline">Aprovação de Coordenadas de OS</span>
             <span id="badge-contador-pendentes-aprovacao" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 ml-1 leading-none">0</span>
         </button>
         <button type="button" id="tab-btn-historico" onclick="window.alternarAbaPlaquetas('historico')" 
-                class="flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high box-border">
+                class="shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high box-border">
             <span class="material-symbols-outlined text-[19px] text-purple-600">history</span>
-            <span>Histórico de Alterações</span>
+            <span class="sm:hidden">Histórico</span><span class="hidden sm:inline">Histórico de Alterações</span>
         </button>
     </div>
 
@@ -188,16 +188,16 @@
     <!-- SEÇÃO 1: Cadastro de Plaquetas -->
     <div id="secao-cadastro-plaquetas" class="space-y-4 max-w-max-width-content mx-auto">
         <!-- KPI Grid (Total, Registradas 30d, Atualizadas 30d) -->
-        <div class="grid grid-cols-12 gap-card-gap mb-4">
+        <div class="grid grid-cols-12 gap-card-gap mb-4 mobile-kpi-grid">
             <!-- Card 1: Total de Plaquetas -->
-            <div class="col-span-12 md:col-span-4 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 opacity-0 animate-fade-in-up [animation-delay:200ms]">
+            <div class="col-span-12 sm:col-span-6 md:col-span-4 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 opacity-0 animate-fade-in-up [animation-delay:200ms]">
                 <div class="flex items-center justify-between mb-1">
-                    <span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Total de Plaquetas</span>
+                    <span class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant uppercase tracking-normal sm:tracking-wider font-semibold">Total de Plaquetas</span>
                     <div class="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center">
                         <span class="material-symbols-outlined text-[20px]">tag</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-secondary overflow-visible font-bold" id="kpi-total-plaquetas">
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible font-bold" id="kpi-total-plaquetas">
                     <div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div>
                 </div>
                 <div class="flex items-center gap-1 mt-1 text-on-surface-variant text-xs">
@@ -207,36 +207,36 @@
             </div>
 
             <!-- Card 2: Registradas nos Últimos 30 Dias -->
-            <div onclick="window.ativarFiltroUltimasCadastradas()" class="col-span-12 md:col-span-4 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md hover:border-emerald-500/50 transition-all duration-300 opacity-0 animate-fade-in-up [animation-delay:300ms] cursor-pointer group" title="Clique para ver as últimas plaquetas cadastradas">
-                <div class="flex items-center justify-between mb-1">
-                    <span class="font-label-md text-label-md text-on-surface-variant group-hover:text-emerald-700 uppercase tracking-wider font-semibold transition-colors">Registradas (30 Dias)</span>
-                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
+            <div onclick="window.ativarFiltroUltimasCadastradas()" class="col-span-6 md:col-span-4 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md hover:border-emerald-500/50 transition-all duration-300 opacity-0 animate-fade-in-up [animation-delay:300ms] cursor-pointer group" title="Clique para ver as últimas plaquetas cadastradas">
+                <div class="flex items-center justify-between mb-1 gap-1">
+                    <span class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant group-hover:text-emerald-700 uppercase tracking-normal sm:tracking-wider font-semibold transition-colors"><span class="sm:hidden">Novas (30d)</span><span class="hidden sm:inline">Registradas (30 Dias)</span></span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 transition-colors">
                         <span class="material-symbols-outlined text-[20px]">add_location_alt</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-emerald-600 overflow-visible font-bold" id="kpi-novas-30-dias">
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-emerald-600 overflow-visible font-bold" id="kpi-novas-30-dias">
                     <div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div>
                 </div>
-                <div class="flex items-center gap-1 mt-1 text-on-surface-variant text-xs">
-                    <span class="material-symbols-outlined text-[15px] text-emerald-600">calendar_month</span>
-                    <span>Novas plaquetas nos últimos 30 dias (clique para listar)</span>
+                <div class="flex items-center gap-1 mt-1 text-on-surface-variant text-[11px] sm:text-xs">
+                    <span class="material-symbols-outlined text-[15px] text-emerald-600 shrink-0">calendar_month</span>
+                    <span class="sm:hidden">Últimos 30 dias (listar)</span><span class="hidden sm:inline">Novas plaquetas nos últimos 30 dias (clique para listar)</span>
                 </div>
             </div>
 
             <!-- Card 3: Atualizadas nos Últimos 30 Dias -->
-            <div class="col-span-12 md:col-span-4 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 opacity-0 animate-fade-in-up [animation-delay:400ms]">
-                <div class="flex items-center justify-between mb-1">
-                    <span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Atualizadas (30 Dias)</span>
-                    <div class="w-8 h-8 rounded-lg bg-secondary-fixed text-secondary flex items-center justify-center">
+            <div class="col-span-6 md:col-span-4 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 opacity-0 animate-fade-in-up [animation-delay:400ms]">
+                <div class="flex items-center justify-between mb-1 gap-1">
+                    <span class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant uppercase tracking-normal sm:tracking-wider font-semibold"><span class="sm:hidden">Editadas (30d)</span><span class="hidden sm:inline">Atualizadas (30 Dias)</span></span>
+                    <div class="w-8 h-8 rounded-lg bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-[20px]">edit_location</span>
                     </div>
                 </div>
-                <div class="font-headline-lg text-headline-lg text-secondary overflow-visible font-bold" id="kpi-atualizadas-30-dias">
+                <div class="font-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible font-bold" id="kpi-atualizadas-30-dias">
                     <div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div>
                 </div>
-                <div class="flex items-center gap-1 mt-1 text-on-surface-variant text-xs">
-                    <span class="material-symbols-outlined text-[15px] text-secondary">update</span>
-                    <span>Plaquetas editadas nos últimos 30 dias</span>
+                <div class="flex items-center gap-1 mt-1 text-on-surface-variant text-[11px] sm:text-xs">
+                    <span class="material-symbols-outlined text-[15px] text-secondary shrink-0">update</span>
+                    <span class="sm:hidden">Editadas em 30 dias</span><span class="hidden sm:inline">Plaquetas editadas nos últimos 30 dias</span>
                 </div>
             </div>
         </div>
@@ -1843,7 +1843,7 @@
         </div>
 
         <!-- Body Scrollable -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-5" id="detalheModalConteudo">
+        <div class="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-5" id="detalheModalConteudo">
             <div class="flex items-center justify-center py-12 text-on-surface-variant text-sm">
                 Carregando detalhes do protocolo...
             </div>
@@ -5554,7 +5554,7 @@
             const secHist = document.getElementById('secao-historico-plaquetas');
 
             // Reset tab buttons
-            const defaultBtnClass = "flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high box-border";
+            const defaultBtnClass = "shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high box-border";
             if (btnCad) btnCad.className = defaultBtnClass;
             if (btnApr) btnApr.className = defaultBtnClass;
             if (btnHist) btnHist.className = defaultBtnClass;
@@ -5565,7 +5565,7 @@
             if (secHist) { secHist.classList.add('hidden'); secHist.style.display = 'none'; }
 
             if (aba === 'cadastro') {
-                if (btnCad) btnCad.className = "flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-secondary text-white shadow-xs box-border";
+                if (btnCad) btnCad.className = "shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-secondary text-white shadow-xs box-border";
                 if (secCad) {
                     secCad.classList.remove('hidden');
                     secCad.style.display = 'block';
@@ -5574,7 +5574,7 @@
                     carregarPlaquetas(1);
                 }
             } else if (aba === 'aprovacao') {
-                if (btnApr) btnApr.className = "flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-amber-600 text-white shadow-xs box-border";
+                if (btnApr) btnApr.className = "shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-amber-600 text-white shadow-xs box-border";
                 if (secApr) {
                     secApr.classList.remove('hidden');
                     secApr.style.display = 'block';
@@ -5587,7 +5587,7 @@
                     renderizarFilaAprovacao();
                 }
             } else if (aba === 'historico') {
-                if (btnHist) btnHist.className = "flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-purple-600 text-white shadow-xs box-border";
+                if (btnHist) btnHist.className = "shrink-0 whitespace-nowrap flex items-center justify-center gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-purple-600 text-white shadow-xs box-border";
                 if (secHist) {
                     secHist.classList.remove('hidden');
                     secHist.style.display = 'block';

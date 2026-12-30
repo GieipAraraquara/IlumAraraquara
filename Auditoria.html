@@ -35,7 +35,7 @@
     <script src="js/services/ProrrogacoesService.js?v=6"></script>
     <script src="js/controllers/ProrrogacoesController.js?v=8"></script>
     <script src="js/controllers/OSController.js?v=6"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
     <script src="sidebar.js"></script>
     <script src="header.js?v=3"></script>
     
@@ -238,19 +238,19 @@
 
 <main class="ml-[260px] mt-16 p-container-padding h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden w-[calc(100%-260px)] transition-all duration-300 relative z-0" id="main-content">
     
-    <div class="flex justify-between items-end mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
+    <div class="flex justify-between items-end mb-4 sm:mb-6 max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:100ms]">
         <div>
-            <h1 class="page-title mb-2">Painel de Auditoria</h1>
+            <h1 class="page-title text-xl sm:text-headline-md mb-1 sm:mb-2">Painel de Auditoria</h1>
             <p class="font-body-md text-body-md text-on-surface-variant">Conformidade e verificação detalhada das Ordens de Serviço</p>
         </div>
     </div>
 
     <!-- KPI Grid -->
-    <div class="grid grid-cols-12 gap-card-gap mb-card-gap max-w-max-width-content mx-auto">
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Total Auditadas</div><div class="font-headline-lg text-headline-lg text-secondary overflow-visible" id="kpi-total-auditadas"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+12% vs mês anterior</span></div></div>
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:300ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Com Divergências</div><div class="font-headline-lg text-headline-lg text-error overflow-visible" id="kpi-com-divergencias"><div class="h-8 w-16 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-error"><span class="material-symbols-outlined text-[16px]">warning</span><span class="font-label-sm text-label-sm">Requer atenção</span></div></div>
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Em Conformidade</div><div class="font-headline-lg text-headline-lg text-success overflow-visible" id="kpi-em-conformidade"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="font-label-sm text-label-sm">Total sem falhas</span></div></div>
-        <div class="col-span-12 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]"><div class="font-label-md text-label-md text-on-surface-variant mb-1 uppercase tracking-wider">Taxa de Conformidade</div><div class="font-headline-lg text-headline-lg text-secondary overflow-visible" id="kpi-taxa-conformidade"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-success"><span class="material-symbols-outlined text-[16px]">trending_up</span><span class="font-label-sm text-label-sm">+1.2% vs mês anterior</span></div></div>
+    <div class="grid grid-cols-12 gap-card-gap mb-card-gap mobile-kpi-grid max-w-max-width-content mx-auto">
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:200ms]"><div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider">Total Auditadas</div><div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible" id="kpi-total-auditadas"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-success min-w-0"><span class="material-symbols-outlined text-[16px] shrink-0">trending_up</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate">+12% vs mês anterior</span></div></div>
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:300ms]"><div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider">Com Divergências</div><div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-error overflow-visible" id="kpi-com-divergencias"><div class="h-8 w-16 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-error min-w-0"><span class="material-symbols-outlined text-[16px] shrink-0">warning</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate">Requer atenção</span></div></div>
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:400ms]"><div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider">Em Conformidade</div><div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-success overflow-visible" id="kpi-em-conformidade"><div class="h-8 w-20 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-on-surface-variant min-w-0"><span class="material-symbols-outlined text-[16px] shrink-0">check_circle</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate">Total sem falhas</span></div></div>
+        <div class="col-span-6 md:col-span-6 lg:col-span-3 bg-surface-container-lowest/90 backdrop-blur-sm rounded-lg border border-outline-variant p-3.5 sm:p-5 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] hover:shadow-md transition-all duration-300 hover:-translate-y-1 opacity-0 animate-fade-in-up [animation-delay:500ms]"><div class="font-label-md text-[11px] sm:text-label-md text-on-surface-variant mb-1 uppercase leading-tight tracking-normal sm:tracking-wider"><span class="sm:hidden">Conformidade %</span><span class="hidden sm:inline">Taxa de Conformidade</span></div><div class="font-headline-lg text-headline-lg text-xl sm:text-headline-lg tabular-nums text-secondary overflow-visible" id="kpi-taxa-conformidade"><div class="h-8 w-24 bg-surface-container-high animate-pulse rounded my-1"></div></div><div class="flex items-center gap-1 mt-2 text-success min-w-0"><span class="material-symbols-outlined text-[16px] shrink-0">trending_up</span><span class="font-label-sm text-label-sm text-[11px] sm:text-label-sm truncate">+1.2% vs mês anterior</span></div></div>
     </div>
 
     <!-- Faixa Unificada da Busca Inteligente nas 4 Tabelas -->
@@ -259,7 +259,7 @@
     <!-- Tabela: Pedidos de Reavaliação (Fechamentos, Sessões e Glosas) -->
     <div id="container-pedidos-reavaliacao" class="hidden grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto mb-card-gap opacity-0 animate-fade-in-up [animation-delay:550ms]">
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-hidden">
-            <div class="px-5 py-4 border-b border-outline-variant bg-purple-50/60 flex justify-between items-center flex-wrap gap-2">
+            <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-outline-variant bg-purple-50/60 flex justify-between items-center flex-wrap gap-2">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-purple-700 text-[20px]">rate_review</span>
                     <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Pedidos de Reavaliação</h3>
@@ -286,7 +286,7 @@
 
     <div class="grid grid-cols-12 gap-card-gap max-w-max-width-content mx-auto opacity-0 animate-fade-in-up [animation-delay:600ms]">
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md overflow-visible relative z-30">
-            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex flex-wrap justify-between items-center gap-2">
+            <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-outline-variant bg-surface-container-low/80 flex flex-wrap justify-between items-center gap-2">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface">Tabela de Auditoria de OS</h3>
                 <div class="flex gap-2 items-center flex-wrap">
                     <div class="relative inline-flex flex-wrap items-center gap-2 text-left">
@@ -665,7 +665,7 @@
 
         <!-- Tabela de Serviços em Praças -->
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md mt-6 mb-6 overflow-visible">
-            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center">
+            <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-outline-variant bg-surface-container-low/80 flex justify-between items-center">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface flex items-center gap-2">
                     <span class="material-symbols-outlined text-[20px] text-emerald-600">park</span>
                     <span>Serviços em praças</span>
@@ -902,7 +902,7 @@
 
         <!-- Tabela de Serviços Finalizados (Viário) -->
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md mt-6 mb-8 overflow-visible">
-            <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low/80 flex flex-wrap justify-between items-center gap-2">
+            <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-outline-variant bg-surface-container-low/80 flex flex-wrap justify-between items-center gap-2">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-on-surface flex items-center gap-2">
                     <span class="material-symbols-outlined text-[20px] text-secondary">alt_route</span>
                     <span>Serviços Finalizados (Viário)</span>
@@ -1281,7 +1281,7 @@
 
         <!-- Tabela de Demandas Emergenciais (Atendimento Direto) -->
         <div class="col-span-12 bg-surface-container-lowest rounded-lg border border-amber-200/80 shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] transition-shadow duration-300 hover:shadow-md mt-6 mb-6 overflow-visible">
-            <div class="px-5 py-4 border-b border-amber-200/60 bg-amber-50/60 flex justify-between items-center">
+            <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-amber-200/60 bg-amber-50/60 flex justify-between items-center">
                 <h3 class="font-data-tabular text-data-tabular font-bold text-amber-950 flex items-center gap-2">
                     <span class="material-symbols-outlined text-[20px] text-amber-600">electric_bolt</span>
                     <span>Demandas Emergenciais (Atendimento Direto)</span>
@@ -1688,7 +1688,7 @@
         </div>
 
         <!-- Body Scrollable -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-5" id="detalheModalConteudo">
+        <div class="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-5" id="detalheModalConteudo">
             <div class="flex items-center justify-center py-12 text-on-surface-variant text-sm">
                 Carregando detalhes do protocolo...
             </div>

@@ -15,7 +15,7 @@
     <!-- Scripts & Architecture Layers -->
     <script src="js/vendor/supabase.js"></script>
     <script src="js/config/supabaseClient.js"></script>
-    <link rel="stylesheet" href="css/tailwind.min.css?v=3" />
+    <link rel="stylesheet" href="css/tailwind.min.css?v=4" />
 
     <!-- Fonts & Icons -->
     <link rel="stylesheet" href="fonts/material-symbols.css" />
@@ -29,7 +29,7 @@
     
 
     <!-- Main Auth Card -->
-    <main class="w-full max-w-md bg-surface-container-lowest/90 backdrop-blur-xl border border-outline-variant/80 rounded-2xl shadow-2xl p-8 relative z-10 animate-fade-in my-8" id="cadastro-card">
+    <main class="w-full max-w-md bg-surface-container-lowest/90 backdrop-blur-xl border border-outline-variant/80 rounded-2xl shadow-2xl p-5 sm:p-8 relative z-10 animate-fade-in my-8" id="cadastro-card">
         
         <!-- Header & Logo -->
         <div class="text-center mb-6">
@@ -55,7 +55,7 @@
             <p class="text-xs text-on-surface-variant leading-relaxed mb-6">
                 Seu cadastro foi registrado com sucesso! O acesso precisa ser <strong class="text-on-surface font-semibold">liberado manualmente pelo administrador</strong> antes de realizar o primeiro login.
             </p>
-            <a href="Login-Servidor.html" class="w-full py-3 px-4 bg-secondary hover:bg-secondary-container text-white font-semibold rounded-xl text-sm shadow-md transition-all inline-flex items-center justify-center gap-2">
+            <a href="Login-Servidor.html" class="w-full min-h-[44px] py-3 px-4 bg-secondary hover:bg-secondary-container text-white font-semibold rounded-xl text-sm shadow-md transition-all inline-flex items-center justify-center gap-2">
                 <span class="material-symbols-outlined text-[20px]">arrow_back</span>
                 <span>Ir para o Login do Servidor</span>
             </a>
@@ -134,7 +134,7 @@
             <!-- Botão Submit Cadastro -->
             <button type="submit" 
                     id="btn-register-submit"
-                    class="w-full mt-2 py-3 px-4 bg-secondary hover:bg-secondary-container active:scale-[0.98] text-white font-semibold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    class="w-full min-h-[44px] mt-2 py-3 px-4 bg-secondary hover:bg-secondary-container active:scale-[0.98] text-white font-semibold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
                 <span id="btn-submit-text">Solicitar Cadastro</span>
                 <span class="material-symbols-outlined text-[20px]" id="btn-submit-icon">how_to_reg</span>
             </button>
@@ -145,7 +145,7 @@
         <div class="mt-6 pt-4 border-t border-outline-variant/60 text-center" id="footer-login-link">
             <p class="text-xs text-on-surface-variant mb-2">Já possui uma conta de servidor?</p>
             <a href="Login-Servidor.html" 
-               class="w-full py-2.5 px-4 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-secondary font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer">
+               class="w-full min-h-[44px] py-2.5 px-4 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant text-secondary font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">arrow_back</span>
                 <span>Voltar para o Login de Servidor</span>
             </a>

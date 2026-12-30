@@ -41,7 +41,9 @@ module.exports = {
     "mobile-map-fullscreen",
     "touch-visible",
     "touch-target",
-    "no-scrollbar"
+    "no-scrollbar",
+    "mobile-card-well",
+    "mobile-kpi-grid"
   ],
   darkMode: "class",
   theme: {

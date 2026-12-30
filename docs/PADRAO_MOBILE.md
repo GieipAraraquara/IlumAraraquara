@@ -129,3 +129,22 @@ node scripts/audit-mobile.js
 node scripts/audit-mobile.js --json
 node scripts/audit-mobile.js --markdown docs/AUDITORIA_MOBILE.md
 ```
+
+---
+
+## 6. Rodada 2 (Refinamento Visual & UX Mobile)
+
+- **Header Mobile Compacto (`< 640px`):** Altura reduzida para `56px` (`3.5rem`) com superfície fosca (`backdrop-filter: blur(12px)`), mantendo a ajuda de busca movida para o popover em `< 640px`.
+- **Drawer & Bottom Navigation Bar:**
+  - Drawer off-canvas com cabeçalho de perfil (`AuthGuard`), agrupamentos (`Operação` / `Gestão`) e alvos de toque `min-h-[44px]`.
+  - Bottom Nav com pílula ativa estilo M3 (`[data-nav-pill]`) e FAB central equilibrado.
+- **Novos Utilitários (`css/input.css` + `safelist` em `tailwind.config.js`):**
+  - `.mobile-card-well`: poço rebaixado sem borda dupla para listas de cartões mobile.
+  - `.mobile-kpi-grid`: grade KPI `2×2` compacta preservando seletores `.grid.grid-cols-12.gap-card-gap.mb-card-gap`.
+- **Mobile Card View v2:** Trilho semântico `3px`, separação visual Status × SLA/Data, rótulos curtos por ícone, rodapé em 1 linha hierarquizada e contador de registros.
+- **Fluxos Específicos, Modais e Motion:**
+  - `Mapa.html`: dock único inferior integrado ao `#mobile-map-layers-sheet`.
+  - `Relatorio.html` e `Fotos.html`: filtros recolhíveis no mobile.
+  - `.modal-mobile-sheet`: grab handle superior e animação `mobileSheetSlideUp`.
+  - Neutralização de stagger e hover-lift em dispositivos touch e respeito a `prefers-reduced-motion: reduce`.
+- **Cache-Busting Atual:** `css/tailwind.min.css?v=4` em todas as 15 páginas HTML visuais.

@@ -2121,7 +2121,7 @@ class OSController {
         const currentProt = String(item.protocolo || item.id || '').replace(/^#/, '').trim();
         const info = this.extrairInfoMotivo(motivo);
         if (info.protocolos && info.protocolos.length > 0) {
-            const btnBaseClass = 'inline-flex items-center justify-center gap-1.5 px-3 h-[30px] box-border rounded-lg text-xs font-semibold leading-none shadow-2xs transition-all cursor-pointer select-none active:scale-95';
+            const btnBaseClass = 'inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] sm:min-h-0 sm:h-[30px] box-border rounded-lg text-xs font-semibold leading-none shadow-2xs transition-all cursor-pointer select-none active:scale-95';
             const btnProtClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-secondary-fixed/60 text-secondary hover:text-on-secondary-fixed-variant border border-secondary/40 hover:border-secondary/60`;
             const btnCompClass = `${btnBaseClass} bg-surface-container-lowest hover:bg-amber-100/80 text-amber-900 hover:text-amber-950 border border-amber-300 hover:border-amber-400`;
 
@@ -2145,10 +2145,10 @@ class OSController {
                 }
 
                 return `
-                    <div class="bg-amber-50/80 border border-amber-200/90 rounded-xl p-2.5 space-y-2 shadow-2xs mt-1">
-                        <div class="font-semibold text-amber-950 text-xs leading-snug flex items-center gap-1.5">
+                    <div class="bg-amber-50/80 border border-amber-200/90 rounded-xl p-2.5 space-y-2 shadow-2xs mt-1 min-w-0">
+                        <div class="font-semibold text-amber-950 text-xs leading-snug flex items-center gap-1.5 min-w-0">
                             <span class="material-symbols-outlined text-[16px] text-amber-700 shrink-0">history</span>
-                            <span>${this._escapeHtml(info.textoLimpo || motivo)}</span>
+                            <span class="min-w-0 break-words">${this._escapeHtml(info.textoLimpo || motivo)}</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pt-0.5">
                             ${btns}
@@ -2161,11 +2161,11 @@ class OSController {
             // Se for Duplicata: na mesma linha
             const labelDuplicata = info.textoLimpo || 'Duplicata';
             return `
-                <div class="bg-amber-50/80 border border-amber-200/90 rounded-xl p-2 px-3 shadow-2xs mt-1">
+                <div class="bg-amber-50/80 border border-amber-200/90 rounded-xl p-2.5 sm:p-2 sm:px-3 shadow-2xs mt-1 min-w-0">
                     <div class="flex items-center flex-wrap gap-2">
                         <span class="material-symbols-outlined text-[16px] text-amber-700 shrink-0">content_copy</span>
-                        <span class="font-semibold text-amber-950 text-xs leading-none">${this._escapeHtml(labelDuplicata)}</span>
-                        <div class="inline-flex items-center gap-1.5">
+                        <span class="font-semibold text-amber-950 text-xs leading-snug sm:leading-none min-w-0 break-words">${this._escapeHtml(labelDuplicata)}</span>
+                        <div class="inline-flex flex-wrap items-center gap-2">
                             ${btns}
                         </div>
                     </div>
@@ -2174,7 +2174,7 @@ class OSController {
         }
 
         return `
-            <div class="bg-amber-50/80 border border-amber-200/90 rounded-xl px-3 py-2 text-xs font-semibold text-amber-950 shadow-2xs mt-1 leading-relaxed">
+            <div class="bg-amber-50/80 border border-amber-200/90 rounded-xl px-3 py-2 text-xs font-semibold text-amber-950 shadow-2xs mt-1 leading-relaxed min-w-0 break-words">
                 ${this._escapeHtml(motivo)}
             </div>
         `.trim();
@@ -5062,7 +5062,7 @@ class OSController {
                 const nomeSolic = (pr.solicitante_nome && pr.solicitante_nome !== 'Usuário') ? pr.solicitante_nome : (pr.solicitante_email || pr.solicitante_nome || 'Manutentor');
                 const nomeAprov = (pr.aprovador_nome && pr.aprovador_nome !== 'Usuário') ? pr.aprovador_nome : (pr.aprovador_email || pr.aprovador_nome || '');
                 return `
-                    <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-indigo-200/80 space-y-1.5 shadow-2xs text-[11px]">
+                    <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-indigo-200/80 space-y-1.5 shadow-2xs text-[11px] min-w-0">
                         <div class="flex items-center justify-between gap-2 border-b border-outline-variant/20 pb-1 flex-wrap">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${stBadge}">${stLabel}</span>
@@ -5074,13 +5074,13 @@ class OSController {
                                 ${dataCriado}
                             </span>
                         </div>
-                        <div class="text-on-surface font-semibold">${tipoLabel} — ${pr.motivo || 'Motivo não informado'}</div>
-                        ${pr.justificativa ? `<div class="text-on-surface-variant bg-surface-container-low/70 p-2 rounded border border-outline-variant/30 leading-relaxed">${pr.justificativa}</div>` : ''}
-                        ${pr.observacao_gestor ? `<div class="text-[10.5px] p-2 rounded bg-surface-container-low border border-outline-variant/70 text-on-surface-variant"><b>Decisão do Gestor:</b> ${pr.observacao_gestor}</div>` : ''}
+                        <div class="text-on-surface font-semibold min-w-0 break-words">${tipoLabel} — ${pr.motivo || 'Motivo não informado'}</div>
+                        ${pr.justificativa ? `<div class="text-on-surface-variant bg-surface-container-low/70 p-2 rounded border border-outline-variant/30 leading-relaxed min-w-0 break-words">${pr.justificativa}</div>` : ''}
+                        ${pr.observacao_gestor ? `<div class="text-[10.5px] p-2 rounded bg-surface-container-low border border-outline-variant/70 text-on-surface-variant min-w-0 break-words"><b>Decisão do Gestor:</b> ${pr.observacao_gestor}</div>` : ''}
                         ${fotosHtml}
-                        <div class="flex items-center justify-between flex-wrap gap-1 text-[10px] text-on-surface-variant/80 pt-1 border-t border-outline-variant/40">
-                            <span>👤 <b>Solicitante:</b> ${nomeSolic}</span>
-                            ${nomeAprov ? `<span>✅ <b>Gestor:</b> ${nomeAprov}${dataDecidido ? ` (${dataDecidido})` : ''}</span>` : ''}
+                        <div class="flex items-center justify-between flex-wrap gap-1.5 text-[10px] text-on-surface-variant/80 pt-1 border-t border-outline-variant/40">
+                            <span class="min-w-0 break-words">👤 <b>Solicitante:</b> ${nomeSolic}</span>
+                            ${nomeAprov ? `<span class="min-w-0 break-words">✅ <b>Gestor:</b> ${nomeAprov}${dataDecidido ? ` (${dataDecidido})` : ''}</span>` : ''}
                         </div>
                     </div>
                 `;
@@ -5252,8 +5252,8 @@ class OSController {
                 } catch (eB64) {}
             }
             return `
-            <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-help ${isActive ? 'bg-rose-50 border-rose-200 text-rose-900 shadow-sm' : 'bg-surface-container-low border-outline-variant/40 text-on-surface-variant hover:bg-surface-container'}" ${tooltipAttr}>
-                <span class="text-[11px] font-bold leading-tight break-words pointer-events-none ${isActive ? 'text-rose-900' : 'text-on-surface'}">${r.label}</span>
+            <div class="p-2 sm:p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-help min-w-0 ${isActive ? 'bg-rose-50 border-rose-200 text-rose-900 shadow-sm' : 'bg-surface-container-low border-outline-variant/40 text-on-surface-variant hover:bg-surface-container'}" ${tooltipAttr}>
+                <span class="text-[11px] font-bold leading-tight min-w-0 break-words pointer-events-none ${isActive ? 'text-rose-900' : 'text-on-surface'}">${r.label}</span>
                 <span class="px-2 py-0.5 rounded text-[10px] font-extrabold flex-shrink-0 pointer-events-none ${isActive ? 'bg-rose-600 text-white' : 'bg-surface-container-high text-on-surface-variant'}">${isActive ? 'SIM' : 'NÃO'}</span>
             </div>
             `;
@@ -5278,12 +5278,12 @@ class OSController {
         const opFinalizacao = getCleanOp(item.displayOperadorFinalizacao) || getCleanOp(item.operadorFinalizacao) || 'Pendente finalização';
 
         const historyBannerHtml = (this.modalHistory && this.modalHistory.length > 0) ? `
-            <div class="p-2.5 bg-secondary-fixed/80 border border-secondary/30 rounded-xl flex items-center justify-between text-xs text-on-secondary-fixed shadow-2xs mb-3">
-                <div class="flex items-center gap-2">
+            <div class="p-2.5 bg-secondary-fixed/80 border border-secondary/30 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs text-on-secondary-fixed shadow-2xs mb-3">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
                     <span class="material-symbols-outlined text-[18px] text-secondary shrink-0">link</span>
-                    <span>Visualizando OS referenciada como duplicata <strong class="font-mono font-bold text-on-secondary-fixed-variant">#${item.protocolo}</strong></span>
+                    <span class="min-w-0 break-words">Visualizando OS referenciada como duplicata <strong class="font-mono font-bold text-on-secondary-fixed-variant">#${item.protocolo}</strong></span>
                 </div>
-                <button type="button" onclick="window.osController.voltarModalOS()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container-lowest text-secondary hover:bg-secondary-fixed hover:text-on-secondary-fixed border border-secondary/40 hover:border-secondary/60 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                <button type="button" onclick="window.osController.voltarModalOS()" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-bold bg-surface-container-lowest text-secondary hover:bg-secondary-fixed hover:text-on-secondary-fixed border border-secondary/40 hover:border-secondary/60 active:scale-95 transition-all shadow-2xs cursor-pointer shrink-0">
                     <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                     <span>Voltar para #${this.modalHistory[this.modalHistory.length - 1]}</span>
                 </button>
@@ -5294,7 +5294,7 @@ class OSController {
         ${historyBannerHtml}
         <!-- Seção 1: Solicitante & Ações Administrativas no Topo -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl space-y-1">
+            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl space-y-1 min-w-0 break-words">
                 <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 mb-1.5 flex items-center gap-1">
                     <span class="material-symbols-outlined text-[16px]">person</span>
                     <span>Solicitante & Atendimento</span>
@@ -5333,9 +5333,9 @@ class OSController {
             </div>
 
             <!-- Bloco 2: Ações Administrativas -->
-            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl space-y-2 flex flex-col justify-between">
+            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl space-y-2 flex flex-col justify-between min-w-0">
                 <div>
-                    <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex items-center justify-between">
+                    <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex flex-wrap items-center justify-between gap-1.5">
                         <span class="flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-[18px]">admin_panel_settings</span>
                             <span>Ações Administrativas</span>
@@ -5343,52 +5343,52 @@ class OSController {
                         ${isAdminUser ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">Painel Admin</span>` : ''}
                     </div>
                     ${item.travadaPagamento ? `
-                    <div class="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2">
+                    <div class="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2 min-w-0">
                         <span class="material-symbols-outlined text-[18px] text-rose-700 shrink-0">lock</span>
-                        <span><strong>OS Paga e Travada Permanentemente</strong>${item.medicaoPeriodoTravado ? ` (Medição ${item.medicaoPeriodoTravado})` : ''}. Materiais, glosas, fechamentos e status não podem mais ser alterados.</span>
+                        <span class="min-w-0 break-words"><strong>OS Paga e Travada Permanentemente</strong>${item.medicaoPeriodoTravado ? ` (Medição ${item.medicaoPeriodoTravado})` : ''}. Materiais, glosas, fechamentos e status não podem mais ser alterados.</span>
                     </div>` : ''}
                     
                     <div class="flex flex-wrap items-center gap-2 pt-2">
                         ${isManutentorUser ? `
                             ${!isJaRejeitada && !isConcluida && !isJaCancelada ? `
-                            <button type="button" onclick="window.rejeitarOSManutentor('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                            <button type="button" onclick="window.rejeitarOSManutentor('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">thumb_down</span>
                                 <span>Rejeitar OS</span>
                             </button>` : (isJaRejeitada ? `
-                            <button type="button" disabled class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 opacity-70 cursor-not-allowed">
+                            <button type="button" disabled class="inline-flex items-center gap-1 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 opacity-70 cursor-not-allowed">
                                 <span class="material-symbols-outlined text-[15px]">thumb_down</span>
                                 <span>OS Rejeitada</span>
                             </button>` : '')}
                         ` : ''}
 
                         ${(isAdminUser && !isConcluida && !isJaCancelada && !isJaRejeitada && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.abrirEdicaoOS ? window.abrirEdicaoOS('${item.protocolo || item.id}', event) : (window.osController && window.osController.abrirEdicaoOS('${item.protocolo || item.id}', event))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar dados desta Ordem de Serviço">
+                            <button type="button" onclick="window.abrirEdicaoOS ? window.abrirEdicaoOS('${item.protocolo || item.id}', event) : (window.osController && window.osController.abrirEdicaoOS('${item.protocolo || item.id}', event))" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-secondary text-white hover:bg-secondary-container hover:text-on-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar dados desta Ordem de Serviço">
                                 <span class="material-symbols-outlined text-[16px]">edit</span>
                                 <span>Editar OS</span>
                             </button>
                         ` : ''}
 
                         ${((isAdminUser || isManutentorUser) && (hasFechamentoOuSessao || isConcluida || isJaRejeitada) && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
+                            <button type="button" onclick="window.editarMateriaisAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer" title="Editar lista de materiais desta OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_note</span>
                                 <span>Editar Materiais</span>
                             </button>
                         ` : ''}
 
                         ${(isManutentorUser && !isConcluida && !isJaCancelada && !isJaRejeitada && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.prorrogacoesController?.abrirModalSolicitacaoIndividual('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Solicitar prorrogação de prazo ou justificar atraso">
+                            <button type="button" onclick="window.prorrogacoesController?.abrirModalSolicitacaoIndividual('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Solicitar prorrogação de prazo ou justificar atraso">
                                 <span class="material-symbols-outlined text-[16px]">more_time</span>
                                 <span>Solicitar Prorrogação</span>
                             </button>
                         ` : ''}
 
-                        <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : window.osController.abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Adicionar uma nova observação/apontamento nesta OS">
+                        <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : window.osController.abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Adicionar uma nova observação/apontamento nesta OS">
                             <span class="material-symbols-outlined text-[16px]">add_comment</span>
                             <span>+ Nova Observação</span>
                         </button>
 
                         ${((isAdminUser || isManutentorUser) && isConcluida && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.osController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada / Poste da OS">
+                            <button type="button" onclick="window.osController?.corrigirPlaquetaOS('${item.protocolo || item.id}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Corrigir Plaqueta / Coordenada / Poste da OS">
                                 <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
                                 <span>Corrigir Plaqueta</span>
                             </button>
@@ -5397,59 +5397,59 @@ class OSController {
                         ${isAdminUser ? `
                             ${((isConcluida || isJaRejeitada) && !item.travadaPagamento) ? (
                                 isAuditoriaConcluida ? `
-                                <button type="button" onclick="window.desfazerAuditoriaModal('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desfazer conclusão e reabrir auditoria">
+                                <button type="button" onclick="window.desfazerAuditoriaModal('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desfazer conclusão e reabrir auditoria">
                                     <span class="material-symbols-outlined text-[16px]">undo</span>
                                     <span>Desfazer Auditoria</span>
                                 </button>` : `
-                                <button type="button" onclick="window.confirmarAuditoriaModal('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Confirmar conclusão da auditoria desta OS">
+                                <button type="button" onclick="window.confirmarAuditoriaModal('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Confirmar conclusão da auditoria desta OS">
                                     <span class="material-symbols-outlined text-[16px]">verified</span>
                                     <span>Confirmar Auditoria</span>
                                 </button>`
                             ) : ''}
 
                             ${isPendente ? `
-                            <button type="button" onclick="window.aprovarOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                            <button type="button" onclick="window.aprovarOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">check</span>
                                 <span>Aprovar OS</span>
                             </button>` : ''}
 
                             ${isBloqueada ? `
-                            <button type="button" onclick="window.liberarOSBloqueadaAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Liberar OS para a empresa">
+                            <button type="button" onclick="window.liberarOSBloqueadaAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Liberar OS para a empresa">
                                 <span class="material-symbols-outlined text-[16px]">lock_open</span>
                                 <span>Liberar OS</span>
                             </button>` : ''}
 
                             ${(!isConcluida && !isJaCancelada && !isJaRejeitada && !isBloqueada && !isPendente) ? `
-                            <button type="button" onclick="window.bloquearOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Bloquear OS temporariamente">
+                            <button type="button" onclick="window.bloquearOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Bloquear OS temporariamente">
                                 <span class="material-symbols-outlined text-[16px]">lock</span>
                                 <span>Bloquear OS</span>
                             </button>` : ''}
 
                             ${(!isConcluida && !isJaCancelada && !isJaRejeitada && !isBloqueada) ? (
                                 !isJaUrgente ? `
-                                <button type="button" onclick="window.alterarPrioridadeOS('${item.protocolo || item.id}', 'Urgente')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                                <button type="button" onclick="window.alterarPrioridadeOS('${item.protocolo || item.id}', 'Urgente')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">priority_high</span>
                                     <span>Priorizar para Urgente</span>
                                 </button>` : `
-                                <button type="button" onclick="window.alterarPrioridadeOS('${item.protocolo || item.id}', 'Normal')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                                <button type="button" onclick="window.alterarPrioridadeOS('${item.protocolo || item.id}', 'Normal')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">restart_alt</span>
                                     <span>Retornar para Normal</span>
                                 </button>`
                             ) : ''}
 
                             ${((isConcluida || isJaCancelada || isJaRejeitada) && !item.travadaPagamento) ? `
-                            <button type="button" onclick="window.reabrirOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer">
+                            <button type="button" onclick="window.reabrirOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-container active:scale-95 transition-all shadow-2xs cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">undo</span>
                                 <span>${isJaCancelada ? 'Reabrir OS Cancelada' : (isConcluida ? 'Reabrir OS Concluída' : 'Reabrir OS Rejeitada')}</span>
                             </button>` : ''}
 
                             ${!isConcluida ? (
                                 !isJaCancelada ? `
-                                <button type="button" onclick="window.cancelarOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                                <button type="button" onclick="window.cancelarOSAdmin('${item.protocolo || item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">block</span>
                                     <span>Cancelar OS</span>
                                 </button>` : `
-                                <button type="button" disabled class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-container-low text-on-surface-variant border border-outline-variant opacity-70 cursor-not-allowed">
+                                <button type="button" disabled class="inline-flex items-center gap-1 px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-semibold bg-surface-container-low text-on-surface-variant border border-outline-variant opacity-70 cursor-not-allowed">
                                     <span class="material-symbols-outlined text-[15px]">block</span>
                                     <span>OS Cancelada</span>
                                 </button>`
@@ -5575,14 +5575,14 @@ class OSController {
             }
 
             return `
-            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-1.5">
-                <div class="flex items-center justify-between mb-1">
+            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
                     <strong class="text-secondary font-bold flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px]">chat</span>
                         <span>Observações de Abertura (Munícipe / Solicitante)</span>
                     </strong>
                 </div>
-                <div class="bg-surface-container-lowest p-2.5 rounded-lg border border-outline-variant/40 text-[11.5px] text-on-surface leading-relaxed italic">
+                <div class="bg-surface-container-lowest p-2.5 rounded-lg border border-outline-variant/40 text-[11.5px] text-on-surface leading-relaxed italic min-w-0 break-words">
                     ${bodyObs}
                 </div>
             </div>`;
@@ -5632,25 +5632,25 @@ class OSController {
             }
 
             return `
-            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2.5">
-                <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex items-center justify-between">
-                    <span class="flex items-center gap-1.5 text-emerald-800 font-bold">
-                        <span class="material-symbols-outlined text-[18px] text-emerald-600">park</span>
-                        <span>Identificação & Problemas Relatados da Praça</span>
+            <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2.5 min-w-0">
+                <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex flex-wrap items-center justify-between gap-2">
+                    <span class="flex items-center gap-1.5 text-emerald-800 font-bold min-w-0">
+                        <span class="material-symbols-outlined text-[18px] text-emerald-600 shrink-0">park</span>
+                        <span class="min-w-0 break-words">Identificação & Problemas Relatados da Praça</span>
                     </span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs shrink-0">
                         Praça Pública
                     </span>
                 </div>
 
-                <div class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60 shadow-2xs space-y-2.5">
+                <div class="p-2.5 sm:p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60 shadow-2xs space-y-2.5 min-w-0">
                     <!-- Nome da Praça & Problemas Principais -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/40 pb-2">
-                        <div>
+                        <div class="min-w-0">
                             <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block">Logradouro / Espaço</span>
-                            <span class="text-sm font-bold text-on-surface flex items-center gap-1.5 mt-0.5">
-                                <span class="material-symbols-outlined text-[16px] text-emerald-600">location_city</span>
-                                ${pracaNome}
+                            <span class="text-sm font-bold text-on-surface flex items-center gap-1.5 mt-0.5 min-w-0 break-words">
+                                <span class="material-symbols-outlined text-[16px] text-emerald-600 shrink-0">location_city</span>
+                                <span class="min-w-0 break-words">${pracaNome}</span>
                             </span>
                         </div>
                     </div>
@@ -5667,16 +5667,16 @@ class OSController {
                                 const probNome = (typeof p === 'object' && p !== null) ? (p.problema || p.descricao || p.tipo || p.nome || 'Problema não especificado') : String(p);
                                 const probQtd = (typeof p === 'object' && p !== null) ? (p.quantidade || p.qtd) : null;
                                 return `
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 shadow-2xs">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 shadow-2xs max-w-full break-words">
                                     <span class="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0"></span>
-                                    <span>${probNome}</span>
-                                    ${probQtd ? `<span class="bg-amber-200/80 text-amber-900 text-[10px] font-bold px-1.5 py-0.2 rounded-full">Qtd: ${probQtd}</span>` : ''}
+                                    <span class="min-w-0 break-words">${probNome}</span>
+                                    ${probQtd ? `<span class="bg-amber-200/80 text-amber-900 text-[10px] font-bold px-1.5 py-0.2 rounded-full shrink-0">Qtd: ${probQtd}</span>` : ''}
                                 </span>
                                 `;
                             }).join('') : `
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 shadow-2xs">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 shadow-2xs max-w-full break-words">
                                     <span class="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0"></span>
-                                    <span>${fallbackProbText || 'Nenhum problema detalhado'}</span>
+                                    <span class="min-w-0 break-words">${fallbackProbText || 'Nenhum problema detalhado'}</span>
                                 </span>
                             `}
                         </div>
@@ -5684,21 +5684,21 @@ class OSController {
 
                     <!-- Localização & Coordenadas -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 border-t border-outline-variant/40 text-xs">
-                        <div class="space-y-1">
+                        <div class="space-y-1 min-w-0 break-words">
                             <div><b class="text-on-surface-variant">Endereço:</b> <span class="font-medium text-on-surface">${enderecoPraca}</span></div>
-                            ${coordReparoPraca ? `<div><b class="text-on-surface-variant">Coordenada Reparo:</b> <span class="font-mono text-emerald-800 text-[11px]">${coordReparoPraca}</span></div>` : ''}
+                            ${coordReparoPraca ? `<div><b class="text-on-surface-variant">Coordenada Reparo:</b> <span class="font-mono text-emerald-800 text-[11px] break-all">${coordReparoPraca}</span></div>` : ''}
                         </div>
 
                         ${(gmaps !== '#' || waze !== '#') ? `
-                        <div class="flex flex-col justify-end items-start md:items-end gap-1 pt-1 md:pt-0">
+                        <div class="flex flex-col justify-end items-start md:items-end gap-1.5 pt-1 md:pt-0">
                             <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Navegação GPS:</span>
-                            <div class="flex items-center gap-1.5">
-                                <a href="${gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-secondary-fixed/50 text-secondary hover:bg-secondary-fixed border border-secondary/30 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="${gmaps}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg text-[11px] font-semibold bg-secondary-fixed/50 text-secondary hover:bg-secondary-fixed border border-secondary/30 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                     <span class="material-symbols-outlined text-[13px] text-secondary">map</span>
                                     <span>Google Maps</span>
                                     <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
                                 </a>
-                                <a href="${waze}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 active:scale-95 transition-all shadow-2xs cursor-pointer">
+                                <a href="${waze}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 active:scale-95 transition-all shadow-2xs cursor-pointer">
                                     <span class="material-symbols-outlined text-[13px] text-cyan-600">navigation</span>
                                     <span>Waze</span>
                                     <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
@@ -5714,15 +5714,15 @@ class OSController {
 
         <!-- Seção 3: Pontos de Manutenção (Exclusivo para Protocolos Viários 'I') -->
         ${!isPracaOS ? `
-        <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2">
-            <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex items-center justify-between">
+        <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2 min-w-0">
+            <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex flex-wrap items-center justify-between gap-2">
                 <span class="flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px]">location_on</span>
                     <span>Pontos de Manutenção (${(item.pontosDetalhados || []).length})</span>
                 </span>
                 <button type="button" 
                         onclick="window.abrirMapaPontosManutencao ? window.abrirMapaPontosManutencao('${item.protocolo || item.id}', event) : window.abrirMapaPonto('${item.protocolo || item.id}', 0, event)" 
-                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-secondary/10 hover:bg-secondary/20 text-secondary border border-secondary/30 transition-all cursor-pointer active:scale-95 shadow-2xs" 
+                        class="inline-flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg text-[11px] font-semibold bg-secondary/10 hover:bg-secondary/20 text-secondary border border-secondary/30 transition-all cursor-pointer active:scale-95 shadow-2xs" 
                         title="Ver todos os pontos de manutenção e comparar distâncias no mapa Mapbox">
                     <span class="material-symbols-outlined text-[14px]">map</span>
                     <span>Ver no Mapa</span>
@@ -5807,9 +5807,9 @@ class OSController {
                     }
 
                     return `
-                    <div class="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 shadow-2xs space-y-2">
+                    <div class="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 shadow-2xs space-y-2 min-w-0">
                         <div class="flex items-center justify-between gap-2 border-b border-outline-variant/30 pb-1 flex-wrap">
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2 min-w-0">
                                 <div class="flex items-center gap-1.5 font-bold text-secondary text-xs">
                                     <span class="material-symbols-outlined text-[15px]">pin_drop</span>
                                     <span>Ponto #${p.numero}</span>
@@ -5820,25 +5820,25 @@ class OSController {
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                             ${hasIni ? `
-                                <div class="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/70 space-y-1 text-xs flex flex-col justify-between h-full">
-                                    <div class="space-y-1">
+                                <div class="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/70 space-y-1 text-xs flex flex-col justify-between h-full min-w-0 break-words">
+                                    <div class="space-y-1 min-w-0">
                                         <div class="font-bold text-on-surface-variant text-xs border-b border-outline-variant/50 pb-1">📌 Abertura (Inicial)</div>
                                         <div><b class="text-on-surface-variant">Plaqueta:</b> <span class="font-semibold text-on-surface">${(p.plaquetaInicial && p.plaquetaInicial !== 'Não informada') ? p.plaquetaInicial : (pIdx === 0 ? (item.plaquetaInicial || item.plaqueta || 'Não informada') : 'Não informada')}</span></div>
-                                        ${!isRealAddr(endIniVal) ? `<div><b class="text-on-surface-variant">Coordenada:</b> <span class="font-medium text-on-surface">${(p.coordenadaInicial && p.coordenadaInicial !== 'Não informada') ? p.coordenadaInicial : (pIdx === 0 ? (item.coordenadaInicial || item.coordenada || 'Não informada') : 'Não informada')}</span></div>` : ''}
+                                        ${!isRealAddr(endIniVal) ? `<div><b class="text-on-surface-variant">Coordenada:</b> <span class="font-medium text-on-surface break-all">${(p.coordenadaInicial && p.coordenadaInicial !== 'Não informada') ? p.coordenadaInicial : (pIdx === 0 ? (item.coordenadaInicial || item.coordenada || 'Não informada') : 'Não informada')}</span></div>` : ''}
                                         <div><b class="text-on-surface-variant">Problema:</b> <span class="font-medium text-on-surface">${(p.problemaInicial && p.problemaInicial !== 'Não informado') ? p.problemaInicial : (pIdx === 0 ? (item.problemaInicial || item.problema || 'Não informado') : 'Não informado')}</span></div>
                                         ${isRealAddr(endIniVal) ? `<div><b class="text-on-surface-variant">Endereço:</b> <span class="font-medium text-on-surface">${endIniVal}</span></div>` : ''}
                                     </div>
                                     ${navIni.hasNav ? `
-                                    <div class="flex items-center gap-1.5 pt-1.5 border-t border-outline-variant/50 mt-1.5">
+                                    <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-outline-variant/50 mt-1.5">
                                         <span class="text-[10.5px] font-semibold text-on-surface-variant flex items-center gap-0.5">
                                             <span class="material-symbols-outlined text-[13px]">explore</span> Navegar:
                                         </span>
-                                        <a href="${navIni.gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-secondary-fixed/80 text-secondary hover:bg-secondary-fixed-dim border border-secondary/30 active:scale-95 transition-all cursor-pointer shadow-2xs">
+                                        <a href="${navIni.gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10.5px] font-semibold bg-secondary-fixed/80 text-secondary hover:bg-secondary-fixed-dim border border-secondary/30 active:scale-95 transition-all cursor-pointer shadow-2xs">
                                             <span class="material-symbols-outlined text-[12px] text-secondary">map</span>
                                             <span>Maps</span>
                                             <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
                                         </a>
-                                        <a href="${navIni.waze}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-cyan-100/80 text-cyan-800 hover:bg-cyan-200 border border-cyan-200/80 active:scale-95 transition-all cursor-pointer shadow-2xs">
+                                        <a href="${navIni.waze}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10.5px] font-semibold bg-cyan-100/80 text-cyan-800 hover:bg-cyan-200 border border-cyan-200/80 active:scale-95 transition-all cursor-pointer shadow-2xs">
                                             <span class="material-symbols-outlined text-[12px] text-cyan-600">navigation</span>
                                             <span>Waze</span>
                                             <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
@@ -5847,15 +5847,15 @@ class OSController {
                                     ` : ''}
                                 </div>
                             ` : (isAberturaCompartilhada ? `
-                                <div class="p-2.5 rounded-lg bg-surface-container-low/60 border border-dashed border-outline-variant text-xs flex flex-col justify-between h-full space-y-1">
-                                    <div class="space-y-1">
-                                        <div class="font-bold text-on-surface-variant text-xs border-b border-outline-variant/50 pb-1 flex items-center justify-between">
+                                <div class="p-2.5 rounded-lg bg-surface-container-low/60 border border-dashed border-outline-variant text-xs flex flex-col justify-between h-full space-y-1 min-w-0 break-words">
+                                    <div class="space-y-1 min-w-0">
+                                        <div class="font-bold text-on-surface-variant text-xs border-b border-outline-variant/50 pb-1 flex flex-wrap items-center justify-between gap-1">
                                             <span>📌 Abertura Compartilhada</span>
                                             <span class="text-[10px] font-normal text-on-surface-variant">Ponto adicional</span>
                                         </div>
                                         <div><b class="text-on-surface-variant">Endereço Base:</b> <span class="font-medium text-on-surface-variant">${isRealAddr(endIniVal) ? endIniVal : (isRealAddr(item.endereco) ? item.endereco : 'Mesmo local da OS')}</span></div>
                                         <div><b class="text-on-surface-variant">Problema Solicitado:</b> <span class="font-medium text-on-surface-variant">${item.problemaInicial || 'Não informado'}</span></div>
-                                        ${(!isRealAddr(endIniVal) && !isRealAddr(item.endereco)) ? `<div><b class="text-on-surface-variant">Coord. Abertura:</b> <span class="font-mono text-[11px] text-on-surface-variant">${item.coordenadaInicial || 'Não informada'}</span></div>` : ''}
+                                        ${(!isRealAddr(endIniVal) && !isRealAddr(item.endereco)) ? `<div><b class="text-on-surface-variant">Coord. Abertura:</b> <span class="font-mono text-[11px] text-on-surface-variant break-all">${item.coordenadaInicial || 'Não informada'}</span></div>` : ''}
                                     </div>
                                     <div class="text-[10px] text-on-surface-variant italic pt-1 border-t border-outline-variant/40">
                                         Ponto adicional atendido na mesma ordem de serviço.
@@ -5869,12 +5869,12 @@ class OSController {
                                 </div>
                             `)}
                             ${p.hasFinalData ? `
-                                 <div class="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200/80 space-y-1 text-xs flex flex-col justify-between h-full">
-                                    <div class="space-y-1">
+                                 <div class="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200/80 space-y-1 text-xs flex flex-col justify-between h-full min-w-0 break-words">
+                                    <div class="space-y-1 min-w-0">
                                         <div class="font-bold text-emerald-800 text-xs border-b border-emerald-200/60 pb-1">✅ Fechamento #${p.fechamento || p.numeroFechamento || 1}</div>
                                         <div><b class="text-on-surface-variant">Plaqueta:</b> <span class="font-semibold text-emerald-900">${(p.plaquetaFinal && p.plaquetaFinal !== 'Não informada') ? p.plaquetaFinal : (pIdx === 0 ? (item.plaquetaFinal || 'Não informada') : 'Não informada')}</span></div>
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <div><b class="text-on-surface-variant">Coordenada:</b> <span class="font-medium text-emerald-900">${(p.coordenadaFinal && p.coordenadaFinal !== 'Não informada') ? p.coordenadaFinal : (pIdx === 0 ? (item.coordenadaReparo || 'Não informada') : 'Não informada')}</span></div>
+                                            <div class="min-w-0 break-words"><b class="text-on-surface-variant">Coordenada:</b> <span class="font-medium text-emerald-900 break-all">${(p.coordenadaFinal && p.coordenadaFinal !== 'Não informada') ? p.coordenadaFinal : (pIdx === 0 ? (item.coordenadaReparo || 'Não informada') : 'Não informada')}</span></div>
                                             ${p.precisaoGpsMetros !== null && p.precisaoGpsMetros !== undefined ? `
                                                 <span class="inline-flex items-center gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded-full ${p.precisaoGpsMetros <= 20 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : (p.precisaoGpsMetros <= 50 ? 'bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30' : (p.precisaoGpsMetros <= 100 ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-rose-100 text-rose-800 border border-rose-200'))}" title="Precisão do sinal GPS capturado pelo operador">
                                                     <span>🎯 ±${Math.round(p.precisaoGpsMetros)}m</span>
@@ -5885,7 +5885,7 @@ class OSController {
                                         ${isRealAddr(endFinVal) ? `<div><b class="text-on-surface-variant">Endereço Reparo:</b> <span class="font-medium text-emerald-900">${endFinVal}</span></div>` : ''}
                                         ${p.posteId ? `
                                         <div class="mt-1 px-2 py-1 rounded-md bg-purple-50/70 border border-purple-200/80 text-xs">
-                                            <div class="flex items-center justify-between gap-1.5">
+                                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                                 <span class="inline-flex items-center gap-1 font-bold text-purple-900 text-[11px] leading-tight">
                                                     <span class="material-symbols-outlined text-purple-700 select-none" style="font-size: 13px; line-height: 1;">electric_bolt</span>
                                                     <span>Poste #${p.posteId}</span>
@@ -5897,9 +5897,9 @@ class OSController {
                                                 ` : ''}
                                             </div>
                                             ${(p.posteLat && p.posteLng) ? `
-                                                <div class="mt-1 pt-0.5 border-t border-purple-200/50 flex items-center justify-between gap-1 text-[10px] font-mono text-purple-900/80 leading-tight">
-                                                    <span class="truncate" title="Coordenadas do poste">${Number(p.posteLat).toFixed(6)}, ${Number(p.posteLng).toFixed(6)}</span>
-                                                    <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.posteLat},${p.posteLng}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-sans font-semibold bg-surface-container-lowest hover:bg-amber-50 text-amber-800 hover:text-amber-900 border border-amber-300 active:scale-95 transition-all cursor-pointer shrink-0 shadow-2xs leading-none" title="Ver Poste no Street View 360°">
+                                                <div class="mt-1 pt-0.5 border-t border-purple-200/50 flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-purple-900/80 leading-tight">
+                                                    <span class="truncate min-w-0" title="Coordenadas do poste">${Number(p.posteLat).toFixed(6)}, ${Number(p.posteLng).toFixed(6)}</span>
+                                                    <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.posteLat},${p.posteLng}" target="_blank" class="inline-flex items-center gap-0.5 px-2 py-1 sm:px-1.5 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded text-[9.5px] font-sans font-semibold bg-surface-container-lowest hover:bg-amber-50 text-amber-800 hover:text-amber-900 border border-amber-300 active:scale-95 transition-all cursor-pointer shrink-0 shadow-2xs leading-none" title="Ver Poste no Street View 360°">
                                                         <span class="material-symbols-outlined text-amber-600 select-none" style="font-size: 11px; line-height: 1;">streetview</span>
                                                         <span>Street View</span>
                                                     </a>
@@ -5916,11 +5916,11 @@ class OSController {
                                                 tags.push(`
                                                     <button type="button"
                                                         onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta?.('${safePostePlaq}')"
-                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[40px] sm:min-h-0 rounded-lg text-[10.5px] font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 active:scale-95 transition-all shadow-2xs cursor-pointer max-w-full"
                                                         title="Ver histórico da plaqueta vinculada ao poste (${postePlaq})">
-                                                        <span class="material-symbols-outlined text-[13px] text-purple-700">history</span>
-                                                        <span>Histórico Poste: ${postePlaq}</span>
-                                                        <span class="material-symbols-outlined text-[11px] text-purple-700">open_in_new</span>
+                                                        <span class="material-symbols-outlined text-[13px] text-purple-700 shrink-0">history</span>
+                                                        <span class="min-w-0 break-words">Histórico Poste: ${postePlaq}</span>
+                                                        <span class="material-symbols-outlined text-[11px] text-purple-700 shrink-0">open_in_new</span>
                                                     </button>
                                                 `);
                                             }
@@ -5930,17 +5930,17 @@ class OSController {
                                                 tags.push(`
                                                     <button type="button"
                                                         onclick="event.stopPropagation(); window.abrirModalHistoricoPlaqueta?.('${safePlqDigitada}')"
-                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[40px] sm:min-h-0 rounded-lg text-[10.5px] font-bold bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant active:scale-95 transition-all shadow-2xs cursor-pointer max-w-full"
                                                         title="Ver histórico da plaqueta digitada pelo técnico (${plqDigitada})">
-                                                        <span class="material-symbols-outlined text-[13px] text-on-surface-variant">history</span>
-                                                        <span>Histórico Digitada: ${plqDigitada}</span>
-                                                        <span class="material-symbols-outlined text-[11px] text-on-surface-variant">open_in_new</span>
+                                                        <span class="material-symbols-outlined text-[13px] text-on-surface-variant shrink-0">history</span>
+                                                        <span class="min-w-0 break-words">Histórico Digitada: ${plqDigitada}</span>
+                                                        <span class="material-symbols-outlined text-[11px] text-on-surface-variant shrink-0">open_in_new</span>
                                                     </button>
                                                 `);
                                             }
 
                                             if (tags.length === 0) return '';
-                                            return `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${tags.join('')}</div>`;
+                                            return `<div class="flex flex-wrap items-center gap-2 mt-1.5">${tags.join('')}</div>`;
                                         })()}
                                         ` : (p.posteNaoEncontrado ? `
                                         <div class="mt-1 px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-[10.5px] text-amber-800 flex items-center gap-1">
@@ -5950,16 +5950,16 @@ class OSController {
                                         ` : '')}
                                     </div>
                                     ${navFin.hasNav ? `
-                                    <div class="flex items-center gap-1.5 pt-1.5 border-t border-emerald-200/60 mt-1.5">
+                                    <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-emerald-200/60 mt-1.5">
                                         <span class="text-[10.5px] font-semibold text-emerald-700 flex items-center gap-0.5">
                                             <span class="material-symbols-outlined text-[13px]">explore</span> Navegar:
                                         </span>
-                                        <a href="${navFin.gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300 active:scale-95 transition-all cursor-pointer shadow-2xs">
+                                        <a href="${navFin.gmaps}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10.5px] font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300 active:scale-95 transition-all cursor-pointer shadow-2xs">
                                             <span class="material-symbols-outlined text-[12px] text-emerald-700">map</span>
                                             <span>Maps</span>
                                             <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
                                         </a>
-                                        <a href="${navFin.waze}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-cyan-100 text-cyan-800 hover:bg-cyan-200 border border-cyan-300 active:scale-95 transition-all cursor-pointer shadow-2xs">
+                                        <a href="${navFin.waze}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10.5px] font-semibold bg-cyan-100 text-cyan-800 hover:bg-cyan-200 border border-cyan-300 active:scale-95 transition-all cursor-pointer shadow-2xs">
                                             <span class="material-symbols-outlined text-[12px] text-cyan-600">navigation</span>
                                             <span>Waze</span>
                                             <span class="material-symbols-outlined text-[9px] opacity-70">open_in_new</span>
@@ -6000,20 +6000,20 @@ class OSController {
                                         const grupos = Array.from(gruposMap.values());
                                         if (grupos.length === 0) return '';
                                         return `
-                                            <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-rose-200/60 mt-1.5">
+                                            <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-rose-200/60 mt-1.5">
                                                 ${grupos.map(g => {
                                                     const matsResumo = g.itens.map(it => `${it.material} (Gar. ${it.garantiaStr})`).join(', ');
                                                     const matsBtn = g.itens.map(it => `${escReinc(it.material)} [${escReinc(it.garantiaStr)}]`).join(' • ');
                                                     return `
                                                     <button type="button"
                                                         onclick="event.stopPropagation(); window.abrirDetalhesOSModal('${escReinc(g.protocoloAnterior)}')"
-                                                        class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer text-left"
+                                                        class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 sm:py-1 min-h-[40px] sm:min-h-0 max-w-full min-w-0 break-words rounded-lg text-[10.5px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer text-left"
                                                         title="Abrir OS #${escReinc(g.protocoloAnterior)} reparada há ${g.diasAtras} dias (Plaqueta: ${escReinc(g.plaqueta)}) — ${escReinc(matsResumo)}">
-                                                        <span class="material-symbols-outlined text-[13px] text-rose-700">warning</span>
+                                                        <span class="material-symbols-outlined text-[13px] text-rose-700 shrink-0">warning</span>
                                                         <span>Reincidente: OS #${escReinc(g.protocoloAnterior)}</span>
-                                                        <span class="text-[9.5px] font-semibold text-rose-900/90">— ${matsBtn}</span>
-                                                        <span class="text-[9.5px] font-bold text-rose-800 bg-white/90 px-1.5 py-0.2 rounded border border-rose-200">(${g.diasAtras}d atrás)</span>
-                                                        <span class="material-symbols-outlined text-[11px] text-rose-700">open_in_new</span>
+                                                        <span class="text-[9.5px] font-semibold text-rose-900/90 min-w-0 break-words">— ${matsBtn}</span>
+                                                        <span class="text-[9.5px] font-bold text-rose-800 bg-white/90 px-1.5 py-0.2 rounded border border-rose-200 shrink-0">(${g.diasAtras}d atrás)</span>
+                                                        <span class="material-symbols-outlined text-[11px] text-rose-700 shrink-0">open_in_new</span>
                                                     </button>
                                                 `;
                                                 }).join('')}
@@ -6038,8 +6038,8 @@ class OSController {
 
         <!-- Seção: Gestão de Sessões de Trabalho & Equipe (Praça Pública / Manutenção) -->
         ${(isPracaOS || (item.sessoesList && item.sessoesList.length > 0)) ? `
-        <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2">
-            <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex items-center justify-between">
+        <div class="p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2 min-w-0">
+            <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex flex-wrap items-center justify-between gap-2">
                 <span class="flex items-center gap-1.5 text-secondary font-bold">
                     <span class="material-symbols-outlined text-[18px]">groups</span>
                     <span>Gestão de Sessões & Equipe</span>
@@ -6082,8 +6082,8 @@ class OSController {
                     const tituloSessaoModal = `OS #${item.protocolo || item.id} — Sessão #${s.numero || 1}`.replace(/'/g, '&#39;').replace(/"/g, '&quot;');
 
                     return `
-                    <div class="p-3 rounded-xl ${isDesconsiderada ? 'bg-surface-container-low/70 border border-dashed border-rose-300 opacity-80' : 'bg-surface-container-lowest border border-outline-variant/40 shadow-2xs'} flex flex-col justify-between space-y-2">
-                        <div class="flex items-center justify-between gap-1 border-b ${isDesconsiderada ? 'border-rose-200' : 'border-outline-variant/40'} pb-1.5 flex-wrap">
+                    <div class="p-2.5 sm:p-3 rounded-xl ${isDesconsiderada ? 'bg-surface-container-low/70 border border-dashed border-rose-300 opacity-80' : 'bg-surface-container-lowest border border-outline-variant/40 shadow-2xs'} flex flex-col justify-between space-y-2 min-w-0">
+                        <div class="flex items-center justify-between gap-2 border-b ${isDesconsiderada ? 'border-rose-200' : 'border-outline-variant/40'} pb-1.5 flex-wrap">
                             <span class="font-bold text-[12px] ${isDesconsiderada ? 'text-on-surface-variant line-through' : 'text-on-surface'} flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-[16px] ${isDesconsiderada ? 'text-rose-500' : 'text-secondary'}">${iconStr}</span>
                                 Sessão #${s.numero || 1}
@@ -6093,12 +6093,12 @@ class OSController {
                                     ${isDesconsiderada ? 'DESCONSIDERADA' : (s.status || 'REGISTRADA')}
                                 </span>
                                 ${!item.travadaPagamento ? (isDesconsiderada ? (isAdminUser ? `
-                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar esta sessão para cálculos de medição">
+                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, false)" class="inline-flex items-center gap-1 px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10px] font-bold bg-surface-container-lowest text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar esta sessão para cálculos de medição">
                                         <span class="material-symbols-outlined text-[12px]">undo</span>
                                         <span>Reconsiderar</span>
                                     </button>
                                 ` : '') : ((isAdminUser || isManutentorUser) ? `
-                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar esta sessão dos cálculos de medição">
+                                    <button type="button" onclick="window.alternarDesconsiderarSessao('${item.protocolo || item.id}', ${s.numero || 1}, true)" class="inline-flex items-center gap-1 px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10px] font-bold bg-surface-container-lowest text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar esta sessão dos cálculos de medição">
                                         <span class="material-symbols-outlined text-[12px]">block</span>
                                         <span>Desconsiderar</span>
                                     </button>
@@ -6110,7 +6110,7 @@ class OSController {
                         <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex flex-wrap items-center justify-between gap-2 font-medium leading-relaxed">
                             <div class="flex items-start gap-1.5 min-w-0 flex-1">
                                 <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
-                                <div class="min-w-0">
+                                <div class="min-w-0 break-words">
                                     <span>Esta sessão foi <b>desconsiderada</b> e não será contabilizada no cálculo de horas e materiais da medição.</span>
                                     ${s.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${s.motivo_desconsideracao}" ${s.desconsiderada_por ? `(por ${s.desconsiderada_por})` : ''}</span>` : ''}
                                 </div>
@@ -6123,23 +6123,23 @@ class OSController {
                         </div>
                         ` : ''}
                         
-                        <div class="text-[11px] text-on-surface-variant space-y-1">
-                            <div class="flex items-center justify-between">
+                        <div class="text-[11px] text-on-surface-variant space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                 <span><b class="text-on-surface-variant font-medium">Equipe:</b> <span class="font-semibold text-on-surface">${s.qtd_eletricistas || item.qtdEletricistas || 1} Eletricista(s)</span></span>
-                                ${s.tecnico ? `<span class="text-on-surface-variant text-[10px]"><b>Técnico:</b> ${s.tecnico}</span>` : ''}
+                                ${s.tecnico ? `<span class="text-on-surface-variant text-[10px] min-w-0 break-words"><b>Técnico:</b> ${s.tecnico}</span>` : ''}
                             </div>
-                            <div class="bg-surface-container-low/80 p-1.5 rounded-lg border border-outline-variant/50 space-y-0.5 text-[10.5px]">
+                            <div class="bg-surface-container-low/80 p-1.5 rounded-lg border border-outline-variant/50 space-y-0.5 text-[10.5px] min-w-0 break-words">
                                 <div><b class="text-on-surface-variant font-medium">Início:</b> ${dataInc}</div>
                                 <div><b class="text-on-surface-variant font-medium">Fim:</b> ${dataFim}</div>
                             </div>
                             ${durStr ? `<div class="text-secondary font-bold text-[11px] pt-0.5">⏱️ Duração: ${durStr}</div>` : ''}
                             ${s.descricao_servico ? `
-                            <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80 text-[11px] text-emerald-950 space-y-0.5">
+                            <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80 text-[11px] text-emerald-950 space-y-0.5 min-w-0 break-words">
                                 <b class="text-emerald-800 flex items-center gap-1 font-bold text-[10px]">
                                     <span class="material-symbols-outlined text-[13px] text-emerald-700">description</span>
                                     Descrição do Serviço:
                                 </b>
-                                <p class="whitespace-pre-line text-[10.5px] leading-tight font-medium text-on-surface">${s.descricao_servico}</p>
+                                <p class="whitespace-pre-line text-[10.5px] leading-tight font-medium text-on-surface break-words">${s.descricao_servico}</p>
                             </div>
                             ` : ''}
                             ${(s.coordenada_inicio || s.coordenada_fim) ? (() => {
@@ -6188,23 +6188,23 @@ class OSController {
                                 };
 
                                 return `
-                                <div class="text-[10px] text-on-surface-variant flex flex-col gap-1.5 pt-1.5 border-t border-outline-variant/30">
+                                <div class="text-[10px] text-on-surface-variant flex flex-col gap-1.5 pt-1.5 border-t border-outline-variant/30 min-w-0">
                                     ${s.coordenada_inicio ? `
-                                        <div class="flex items-center justify-between gap-1.5 flex-wrap p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/50">
-                                            <div class="flex items-center gap-1.5 flex-wrap">
-                                                <div><b class="text-on-surface-variant">📍 GPS Abertura:</b> <span class="font-mono text-[9.5px] text-on-surface-variant">${s.coordenada_inicio}</span></div>
+                                        <div class="flex items-center justify-between gap-2 flex-wrap p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/50 min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                                                <div class="min-w-0 break-all"><b class="text-on-surface-variant">📍 GPS Abertura:</b> <span class="font-mono text-[9.5px] text-on-surface-variant">${s.coordenada_inicio}</span></div>
                                                 ${(s.precisao_gps_inicio !== null && s.precisao_gps_inicio !== undefined) ? `
                                                     <span class="inline-flex items-center text-[9px] font-bold px-1 py-0.2 rounded-full ${s.precisao_gps_inicio <= 20 ? 'bg-emerald-100 text-emerald-800' : (s.precisao_gps_inicio <= 50 ? 'bg-secondary-fixed text-on-secondary-fixed-variant' : 'bg-amber-100 text-amber-800')}" title="Precisão do GPS">±${Math.round(s.precisao_gps_inicio)}m</span>
                                                 ` : ''}
                                                 ${renderDistBadge(distIni, 'abertura')}
                                             </div>
                                             ${parsedIni ? `
-                                            <div class="flex items-center gap-1">
-                                                <a href="https://www.google.com/maps/search/?api=1&query=${parsedIni.lat},${parsedIni.lng}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300 transition-colors" title="Ver GPS da abertura no Google Maps">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <a href="https://www.google.com/maps/search/?api=1&query=${parsedIni.lat},${parsedIni.lng}" target="_blank" class="inline-flex items-center gap-0.5 px-2.5 py-1 sm:px-1.5 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded text-[9px] font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300 transition-colors" title="Ver GPS da abertura no Google Maps">
                                                     <span>Maps</span>
                                                     <span class="material-symbols-outlined text-[9px]">open_in_new</span>
                                                 </a>
-                                                <a href="https://waze.com/ul?ll=${parsedIni.lat},${parsedIni.lng}&navigate=yes" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-cyan-100 text-cyan-800 hover:bg-cyan-200 border border-cyan-300 transition-colors" title="Ver GPS da abertura no Waze">
+                                                <a href="https://waze.com/ul?ll=${parsedIni.lat},${parsedIni.lng}&navigate=yes" target="_blank" class="inline-flex items-center gap-0.5 px-2.5 py-1 sm:px-1.5 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded text-[9px] font-semibold bg-cyan-100 text-cyan-800 hover:bg-cyan-200 border border-cyan-300 transition-colors" title="Ver GPS da abertura no Waze">
                                                     <span>Waze</span>
                                                     <span class="material-symbols-outlined text-[9px]">open_in_new</span>
                                                 </a>
@@ -6213,21 +6213,21 @@ class OSController {
                                         </div>
                                     ` : ''}
                                     ${s.coordenada_fim ? `
-                                        <div class="flex items-center justify-between gap-1.5 flex-wrap p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/50">
-                                            <div class="flex items-center gap-1.5 flex-wrap">
-                                                <div><b class="text-on-surface-variant">📍 GPS Fechamento:</b> <span class="font-mono text-[9.5px] text-on-surface-variant">${s.coordenada_fim}</span></div>
+                                        <div class="flex items-center justify-between gap-2 flex-wrap p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/50 min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                                                <div class="min-w-0 break-all"><b class="text-on-surface-variant">📍 GPS Fechamento:</b> <span class="font-mono text-[9.5px] text-on-surface-variant">${s.coordenada_fim}</span></div>
                                                 ${(s.precisao_gps_fim !== null && s.precisao_gps_fim !== undefined) ? `
                                                     <span class="inline-flex items-center text-[9px] font-bold px-1 py-0.2 rounded-full ${s.precisao_gps_fim <= 20 ? 'bg-emerald-100 text-emerald-800' : (s.precisao_gps_fim <= 50 ? 'bg-secondary-fixed text-on-secondary-fixed-variant' : 'bg-amber-100 text-amber-800')}" title="Precisão do GPS">±${Math.round(s.precisao_gps_fim)}m</span>
                                                 ` : ''}
                                                 ${renderDistBadge(distFim, 'fechamento')}
                                             </div>
                                             ${parsedFim ? `
-                                            <div class="flex items-center gap-1">
-                                                <a href="https://www.google.com/maps/search/?api=1&query=${parsedFim.lat},${parsedFim.lng}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300 transition-colors" title="Ver GPS do fechamento no Google Maps">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <a href="https://www.google.com/maps/search/?api=1&query=${parsedFim.lat},${parsedFim.lng}" target="_blank" class="inline-flex items-center gap-0.5 px-2.5 py-1 sm:px-1.5 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded text-[9px] font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300 transition-colors" title="Ver GPS do fechamento no Google Maps">
                                                     <span>Maps</span>
                                                     <span class="material-symbols-outlined text-[9px]">open_in_new</span>
                                                 </a>
-                                                <a href="https://waze.com/ul?ll=${parsedFim.lat},${parsedFim.lng}&navigate=yes" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-cyan-100 text-cyan-800 hover:bg-cyan-200 border border-cyan-300 transition-colors" title="Ver GPS do fechamento no Waze">
+                                                <a href="https://waze.com/ul?ll=${parsedFim.lat},${parsedFim.lng}&navigate=yes" target="_blank" class="inline-flex items-center gap-0.5 px-2.5 py-1 sm:px-1.5 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded text-[9px] font-semibold bg-cyan-100 text-cyan-800 hover:bg-cyan-200 border border-cyan-300 transition-colors" title="Ver GPS do fechamento no Waze">
                                                     <span>Waze</span>
                                                     <span class="material-symbols-outlined text-[9px]">open_in_new</span>
                                                 </a>
@@ -6328,8 +6328,8 @@ class OSController {
             if (fechList.length === 0) return '';
 
             return `
-            <div class="p-3.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-3 text-xs">
-                <div class="font-bold text-amber-900 text-xs border-b border-amber-200/60 pb-1.5 flex items-center justify-between">
+            <div class="p-3 sm:p-3.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-3 text-xs min-w-0">
+                <div class="font-bold text-amber-900 text-xs border-b border-amber-200/60 pb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <span class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[18px] text-amber-600">history</span>
                         <span>Histórico de Fechamentos (${fechList.length} registro${fechList.length > 1 ? 's' : ''})</span>
@@ -6354,24 +6354,24 @@ class OSController {
                             : '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">ATIVO</span>';
 
                         return `
-                        <div class="p-3 rounded-xl ${borderCard} shadow-2xs space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-1.5 font-bold text-amber-950 border-b ${isDesconsiderado ? 'border-rose-100' : 'border-amber-100'} pb-1.5">
+                        <div class="p-2.5 sm:p-3 rounded-xl ${borderCard} shadow-2xs space-y-2.5 min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-amber-950 border-b ${isDesconsiderado ? 'border-rose-100' : 'border-amber-100'} pb-1.5">
                                 <span class="flex items-center gap-1.5 text-[12.5px] ${isDesconsiderado ? 'line-through text-on-surface-variant' : ''}">
                                     <span class="material-symbols-outlined text-[16px] ${isDesconsiderado ? 'text-rose-500' : 'text-amber-600'}">${isDesconsiderado ? 'block' : 'task_alt'}</span>
                                     <span>Fechamento #${numFech}</span>
                                 </span>
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[10.5px] font-medium text-on-surface-variant bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+                                <div class="flex items-center gap-1.5 flex-wrap max-w-full">
+                                    <span class="text-[10.5px] font-medium text-on-surface-variant bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60 max-w-full break-words">
                                         📅 ${dataStr} • 👤 ${f.operador || 'Técnico Responsável'}
                                     </span>
                                     ${badgeStatus}
                                     ${(f.id && !item.travadaPagamento) ? (isDesconsiderado ? (isAdminUser ? `
-                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, false)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar este fechamento para cálculos de medição">
+                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, false)" class="inline-flex items-center gap-1 px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10px] font-bold bg-surface-container-lowest text-emerald-700 hover:bg-emerald-50 border border-emerald-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Reconsiderar este fechamento para cálculos de medição">
                                              <span class="material-symbols-outlined text-[12px]">undo</span>
                                              <span>Reconsiderar</span>
                                          </button>
                                         ` : '') : ((isAdminUser || isManutentorUser) ? `
-                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-container-lowest text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar este fechamento dos cálculos de medição">
+                                        <button type="button" onclick="window.alternarDesconsiderarFechamento('${f.id}', '${item.protocolo || item.id}', ${numFech}, true)" class="inline-flex items-center gap-1 px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded-md text-[10px] font-bold bg-surface-container-lowest text-rose-700 hover:bg-rose-50 border border-rose-300 active:scale-95 transition-all shadow-2xs cursor-pointer" title="Desconsiderar este fechamento dos cálculos de medição">
                                              <span class="material-symbols-outlined text-[12px]">block</span>
                                              <span>Desconsiderar</span>
                                         </button>
@@ -6383,7 +6383,7 @@ class OSController {
                             <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10.5px] text-rose-900 flex flex-wrap items-center justify-between gap-2 font-medium leading-relaxed">
                                 <div class="flex items-start gap-1.5 min-w-0 flex-1">
                                     <span class="material-symbols-outlined text-[15px] text-rose-600 shrink-0 mt-0.5">info</span>
-                                    <div class="min-w-0">
+                                    <div class="min-w-0 break-words">
                                         <span>Este fechamento foi <b>desconsiderado</b> e seus materiais não serão computados na medição.</span>
                                         ${f.motivo_desconsideracao ? `<br><span class="text-rose-800 text-[10px] italic">Motivo: "${f.motivo_desconsideracao}" ${f.desconsiderado_por ? `(por ${f.desconsiderado_por})` : ''}</span>` : ''}
                                     </div>
@@ -6397,11 +6397,11 @@ class OSController {
                             ` : ''}
 
                             ${(f.relatorioTecnico || f.relatorio_tecnico || f.observacoes) ? `
-                            <div class="text-[11px] text-on-surface-variant bg-surface-container-low p-2 rounded-lg border border-outline-variant/50 italic leading-relaxed">
+                            <div class="text-[11px] text-on-surface-variant bg-surface-container-low p-2 rounded-lg border border-outline-variant/50 italic leading-relaxed min-w-0 break-words">
                                 "${f.relatorioTecnico || f.relatorio_tecnico || f.observacoes}"
                             </div>` : ''}
 
-                            <div class="p-2 rounded-lg bg-amber-50/40 border border-amber-200/50 space-y-1 text-xs">
+                            <div class="p-2 rounded-lg bg-amber-50/40 border border-amber-200/50 space-y-1 text-xs min-w-0">
                                 <div class="font-bold text-amber-900 text-[11px] flex items-center gap-1">
                                     <span class="material-symbols-outlined text-[14px] text-amber-700">inventory_2</span>
                                     <span>Materiais Utilizados neste Fechamento (${matsParsed.length}):</span>
@@ -6409,9 +6409,9 @@ class OSController {
                                 ${matsParsed.length > 0 ? `
                                     <div class="flex flex-wrap gap-1.5 pt-1">
                                         ${matsParsed.map(mat => `
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-amber-950 border border-amber-200 shadow-2xs">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-lowest text-amber-950 border border-amber-200 shadow-2xs max-w-full break-words">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-600 flex-shrink-0"></span>
-                                                <span>${mat}</span>
+                                                <span class="min-w-0 break-words">${mat}</span>
                                             </span>
                                         `).join('')}
                                     </div>
@@ -6480,14 +6480,14 @@ class OSController {
             const totalGlosasGeral = infracoesTR.length + glosasManuais.length;
 
             return `
-            <div class="p-3.5 bg-rose-50/40 border border-rose-200/80 rounded-xl space-y-3 text-xs">
-                <div class="font-bold text-rose-950 text-xs border-b border-rose-200/60 pb-1.5 flex items-center justify-between">
+            <div class="p-3 sm:p-3.5 bg-rose-50/40 border border-rose-200/80 rounded-xl space-y-3 text-xs min-w-0">
+                <div class="font-bold text-rose-950 text-xs border-b border-rose-200/60 pb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <span class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[18px] text-rose-600">gavel</span>
                         <span>Glosas & Penalidades Contratuais (${totalGlosasGeral})</span>
                     </span>
                     ${(!isManutentorUser && !item.travadaPagamento) ? `
-                    <button type="button" onclick="window.osController.abrirModalAplicarGlosa('${item.protocolo || item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer">
+                    <button type="button" onclick="window.osController.abrirModalAplicarGlosa('${item.protocolo || item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg text-[10.5px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer">
                         <span class="material-symbols-outlined text-[13px]">add</span>
                         <span>Aplicar Glosa</span>
                     </button>
@@ -6496,9 +6496,9 @@ class OSController {
 
                 <div id="containerListaGlosasOS" class="space-y-2">
                     ${totalGlosasGeral === 0 ? `
-                        <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-on-surface-variant italic text-[11px] flex items-center justify-between">
+                        <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-on-surface-variant italic text-[11px] flex flex-wrap items-center justify-between gap-2">
                             <span>Nenhuma glosa ou penalidade aplicável a este protocolo.</span>
-                            <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                            <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1 shrink-0">
                                 <span class="material-symbols-outlined text-[12px]">verified</span> 100% Conforme
                             </span>
                         </div>
@@ -6513,37 +6513,37 @@ class OSController {
                             : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">-${perc}% TR</span>`;
 
                         return `
-                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-outline-variant opacity-75' : 'border-amber-200 shadow-2xs'} space-y-1.5 text-xs">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-bold text-on-surface text-[11.5px]">${inf.nome || 'Regra TR'}</span>
-                                    <span class="text-[9.5px] px-1.5 py-0.2 rounded font-extrabold uppercase tracking-wide bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30">Automática TR</span>
+                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-outline-variant opacity-75' : 'border-amber-200 shadow-2xs'} space-y-1.5 text-xs min-w-0">
+                            <div class="flex flex-wrap items-start sm:items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                                    <span class="font-bold text-on-surface text-[11.5px] min-w-0 break-words">${inf.nome || 'Regra TR'}</span>
+                                    <span class="text-[9.5px] px-1.5 py-0.2 rounded font-extrabold uppercase tracking-wide bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary/30 shrink-0">Automática TR</span>
                                     ${inf.artigoTR ? `<span class="text-[10px] text-on-surface-variant font-medium">(${inf.artigoTR})</span>` : ''}
                                 </div>
-                                <div>${badgePerc}</div>
+                                <div class="shrink-0">${badgePerc}</div>
                             </div>
 
-                            <div class="text-[11px] text-on-surface-variant leading-relaxed bg-surface-container-low/60 p-2 rounded-lg border border-outline-variant/40">
+                            <div class="text-[11px] text-on-surface-variant leading-relaxed bg-surface-container-low/60 p-2 rounded-lg border border-outline-variant/40 min-w-0 break-words">
                                 <div><b>Detalhamento:</b> ${inf.detalhe || 'Infração identificada pelas regras do contrato.'}</div>
                                 ${isAnistiada && inf.justificativa ? `<div class="text-emerald-800 mt-1"><b>Justificativa da Anistia:</b> ${inf.justificativa}</div>` : ''}
                             </div>
 
-                            <div class="flex items-center justify-between pt-1 text-[10px] text-on-surface-variant border-t border-outline-variant/40">
-                                <span>⚙️ <b>Avaliado automaticamente pelo sistema com base no TR</b></span>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-on-surface-variant border-t border-outline-variant/40">
+                                <span class="min-w-0 break-words">⚙️ <b>Avaliado automaticamente pelo sistema com base no TR</b></span>
                                 ${(isAdminUser && !item.travadaPagamento) ? `
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     ${!isAnistiada ? `
-                                        <button type="button" onclick="window.osController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', true, ${perc})" class="px-2 py-0.5 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors" title="Relevar/Anistiar glosa automática no cálculo de medição">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', true, ${perc})" class="px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors cursor-pointer" title="Relevar/Anistiar glosa automática no cálculo de medição">
                                             Anistiar
                                         </button>
                                     ` : `
-                                        <button type="button" onclick="window.osController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', false, ${perc})" class="px-2 py-0.5 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors" title="Reativar desconto da glosa automática">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosaAutomatica('${item.protocolo || item.id}', '${inf.regraId}', false, ${perc})" class="px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors cursor-pointer" title="Reativar desconto da glosa automática">
                                             Reativar Glosa
                                         </button>
                                     `}
                                 </div>
                                 ` : ((!isAnistiada && !item.travadaPagamento && window.prorrogacoesController) ? `
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'glosa_automatica', regra_id: inf.regraId, nome: inf.nome || 'Regra TR', percentual: perc }, inf.detalhe || '')}
                                 </div>
                                 ` : '')}
@@ -6563,40 +6563,40 @@ class OSController {
                         const dtStr = g.data_aplicacao ? new Date(g.data_aplicacao).toLocaleString('pt-BR') : '';
 
                         return `
-                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-outline-variant opacity-75' : 'border-rose-200 shadow-2xs'} space-y-1.5 text-xs">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-bold text-on-surface text-[11.5px]">${g.nome || g.regra || 'Glosa Administrativa'}</span>
-                                    <span class="text-[9.5px] px-1.5 py-0.2 rounded font-extrabold uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200">Manual</span>
+                        <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isAnistiada ? 'border-outline-variant opacity-75' : 'border-rose-200 shadow-2xs'} space-y-1.5 text-xs min-w-0">
+                            <div class="flex flex-wrap items-start sm:items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                                    <span class="font-bold text-on-surface text-[11.5px] min-w-0 break-words">${g.nome || g.regra || 'Glosa Administrativa'}</span>
+                                    <span class="text-[9.5px] px-1.5 py-0.2 rounded font-extrabold uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200 shrink-0">Manual</span>
                                     ${g.artigoTR ? `<span class="text-[10px] text-on-surface-variant font-medium">(${g.artigoTR})</span>` : ''}
                                 </div>
-                                <div>${badgePerc}</div>
+                                <div class="shrink-0">${badgePerc}</div>
                             </div>
 
-                            <div class="text-[11px] text-on-surface-variant leading-relaxed bg-surface-container-low/60 p-2 rounded-lg border border-outline-variant/40">
+                            <div class="text-[11px] text-on-surface-variant leading-relaxed bg-surface-container-low/60 p-2 rounded-lg border border-outline-variant/40 min-w-0 break-words">
                                 <div><b>Motivo:</b> ${g.motivo || 'Motivo não informado.'}</div>
                                 ${isAnistiada && g.justificativa_anistia ? `<div class="text-emerald-800 mt-1"><b>Justificativa da Anistia:</b> ${g.justificativa_anistia}</div>` : ''}
                             </div>
 
-                            <div class="flex items-center justify-between pt-1 text-[10px] text-on-surface-variant border-t border-outline-variant/40">
-                                <span>👤 <b>Aplicado por:</b> ${g.aplicado_por || 'Administrador'} ${dtStr ? `• ${dtStr}` : ''}</span>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-on-surface-variant border-t border-outline-variant/40">
+                                <span class="min-w-0 break-words">👤 <b>Aplicado por:</b> ${g.aplicado_por || 'Administrador'} ${dtStr ? `• ${dtStr}` : ''}</span>
                                 ${(isAdminUser && !item.travadaPagamento) ? `
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     ${!isAnistiada ? `
-                                        <button type="button" onclick="window.osController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, true)" class="px-2 py-0.5 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors" title="Relevar/Anistiar glosa no cálculo de medição">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, true)" class="px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded font-semibold text-emerald-700 hover:bg-emerald-50 border border-emerald-300 transition-colors cursor-pointer" title="Relevar/Anistiar glosa no cálculo de medição">
                                             Anistiar
                                         </button>
                                     ` : `
-                                        <button type="button" onclick="window.osController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, false)" class="px-2 py-0.5 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors" title="Reativar desconto da glosa">
+                                        <button type="button" onclick="window.osController.alternarAnistiaGlosa('${item.protocolo || item.id}', ${gIdx}, false)" class="px-2.5 py-1 sm:px-2 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded font-semibold text-amber-700 hover:bg-amber-50 border border-amber-300 transition-colors cursor-pointer" title="Reativar desconto da glosa">
                                             Reativar Glosa
                                         </button>
                                     `}
-                                    <button type="button" onclick="window.osController.removerGlosaOS('${item.protocolo || item.id}', ${gIdx})" class="px-1.5 py-0.5 rounded font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors" title="Excluir esta glosa">
+                                    <button type="button" onclick="window.osController.removerGlosaOS('${item.protocolo || item.id}', ${gIdx})" class="px-2.5 py-1 sm:px-1.5 sm:py-0.5 min-h-[40px] sm:min-h-0 rounded font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer" title="Excluir esta glosa">
                                         <span class="material-symbols-outlined text-[13px] align-middle">delete</span>
                                     </button>
                                 </div>
                                 ` : ((!isAnistiada && !item.travadaPagamento && window.prorrogacoesController) ? `
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     ${window.prorrogacoesController.renderBotaoReavaliacao(item.protocolo || item.id, { alvo: 'glosa_manual', glosa_index: gIdx, nome: g.nome || g.regra || 'Glosa Administrativa', percentual: perc, data_aplicacao: g.data_aplicacao || '' }, g.motivo || '')}
                                 </div>
                                 ` : '')}
@@ -6610,13 +6610,13 @@ class OSController {
         })() : ''}
 
         <!-- Seção 5: Linha do Tempo de Auditoria & Logs -->
-        <div id="containerHistoricoLogsModal" class="hidden p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2">
-            <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex items-center justify-between">
+        <div id="containerHistoricoLogsModal" class="hidden p-3 bg-surface-container-low border border-outline-variant/50 rounded-xl text-xs space-y-2 min-w-0">
+            <div class="font-bold text-secondary text-xs border-b border-outline-variant/30 pb-1 flex flex-wrap items-center justify-between gap-2">
                 <span class="flex items-center gap-1.5 text-indigo-700 font-bold">
                     <span class="material-symbols-outlined text-[18px]">history</span>
                     <span>Histórico do protocolo</span>
                 </span>
-                <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : window.osController.abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-600 active:scale-95 text-white transition-all shadow-2xs cursor-pointer">
+                <button type="button" onclick="(window.abrirModalAdicionarObservacao ? window.abrirModalAdicionarObservacao('${item.protocolo || item.id}') : window.osController.abrirModalAdicionarObservacao('${item.protocolo || item.id}'))" class="inline-flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-600 active:scale-95 text-white transition-all shadow-2xs cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">add_comment</span>
                     <span>+ Nova Observação</span>
                 </button>
@@ -6787,32 +6787,32 @@ class OSController {
             modalEl.innerHTML = `
             <div class="bg-surface-container-lowest border border-outline-variant text-on-surface rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh] animate-fade-in-up">
                 <!-- Header -->
-                <div class="px-5 py-4 border-b border-outline-variant/60 bg-surface-container-low flex justify-between items-center flex-shrink-0">
-                    <div class="flex items-center gap-3">
-                        <div class="p-2 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center">
+                <div class="px-3.5 py-3 sm:px-5 sm:py-4 border-b border-outline-variant/60 bg-surface-container-low flex justify-between items-center gap-2 flex-shrink-0">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <div class="p-2 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
                             <span class="material-symbols-outlined text-[22px]">inventory_2</span>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <h3 class="font-bold text-base text-on-surface">Editar Materiais da OS</h3>
-                            <p class="text-xs text-on-surface-variant font-medium">Protocolo: <span class="text-secondary font-bold">#${item.protocolo || item.id}</span> ${isPracaOS ? '<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-container text-on-warning-container border border-warning/30">Praça Pública</span>' : ''}</p>
+                            <p class="text-xs text-on-surface-variant font-medium break-words">Protocolo: <span class="text-secondary font-bold">#${item.protocolo || item.id}</span> ${isPracaOS ? '<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-container text-on-warning-container border border-warning/30">Praça Pública</span>' : ''}</p>
                         </div>
                     </div>
-                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="p-1.5 text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 rounded-lg transition-colors cursor-pointer">
+                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-high/60 rounded-lg transition-colors cursor-pointer shrink-0">
                         <span class="material-symbols-outlined text-[20px]">close</span>
                     </button>
                 </div>
 
                 <!-- Body (Scrollable) -->
-                <div class="p-5 space-y-5 overflow-y-auto custom-scrollbar flex-1">
+                <div class="p-3.5 sm:p-5 space-y-4 sm:space-y-5 overflow-y-auto custom-scrollbar flex-1">
                     ${fechamentosState.map((fState, fIdx) => `
-                    <div class="bg-surface-container-lowest border ${fState.desconsiderada ? 'border-dashed border-error/40 bg-error-container/20' : 'border-outline-variant'} rounded-2xl p-4 space-y-3.5 shadow-2xs">
+                    <div class="bg-surface-container-lowest border ${fState.desconsiderada ? 'border-dashed border-error/40 bg-error-container/20' : 'border-outline-variant'} rounded-2xl p-3 sm:p-4 space-y-3.5 shadow-2xs min-w-0">
                         <div class="flex items-center justify-between border-b ${fState.desconsiderada ? 'border-error/25' : 'border-outline-variant/40'} pb-2 flex-wrap gap-2">
                             <div class="flex items-center gap-2 font-bold text-on-surface text-xs sm:text-sm">
                                 <span class="material-symbols-outlined text-[18px] ${fState.desconsiderada ? 'text-error' : 'text-warning'}">${fState.desconsiderada ? 'block' : 'task_alt'}</span>
                                 <span>${fState.isSessao ? `Sessão de Trabalho #${fState.numero}` : (fechamentosList.length > 0 ? `Fechamento #${fState.numero}` : 'Materiais Utilizados da OS')}</span>
                                 ${fState.desconsiderada ? '<span class="text-[10px] px-2 py-0.5 rounded-md bg-error-container text-on-error-container border border-error/25 font-bold">DESCONSIDERADA</span>' : ''}
                             </div>
-                            <span class="text-[10.5px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-0.5 rounded-full border border-outline-variant">
+                            <span class="text-[10.5px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-0.5 rounded-full border border-outline-variant max-w-full break-words">
                                 👤 ${fState.operador} ${fState.dataStr ? `• 📅 ${fState.dataStr}` : ''}
                             </span>
                         </div>
@@ -6848,7 +6848,7 @@ class OSController {
 
                             <button type="button" 
                                     onclick="window.adicionarMaterialModalAdmin(${fIdx})" 
-                                    class="w-full sm:w-auto px-4 py-2 bg-success hover:opacity-90 active:scale-95 text-on-success font-bold text-xs rounded-lg shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                    class="w-full sm:w-auto px-4 py-2 min-h-[40px] sm:min-h-0 bg-success hover:opacity-90 active:scale-95 text-on-success font-bold text-xs rounded-lg shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">add</span>
                                 <span>Adicionar</span>
                             </button>
@@ -6914,11 +6914,11 @@ class OSController {
                 </div>
 
                 <!-- Footer -->
-                <div class="px-5 py-3.5 border-t border-outline-variant/60 bg-surface-container-low flex justify-end items-center gap-3 flex-shrink-0">
-                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="px-4 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 rounded-xl transition-colors cursor-pointer">
+                <div class="px-3.5 py-3 sm:px-5 sm:py-3.5 border-t border-outline-variant/60 bg-surface-container-low flex flex-wrap justify-end items-center gap-2 sm:gap-3 flex-shrink-0">
+                    <button type="button" onclick="document.getElementById('modalEditarMateriaisAdmin').remove()" class="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 rounded-xl transition-colors cursor-pointer">
                         Cancelar
                     </button>
-                    <button type="button" id="btnSalvarMateriaisAdmin" onclick="window.salvarMateriaisAdmin('${item.protocolo || item.id}')" class="px-5 py-2 text-xs font-bold text-on-secondary bg-secondary hover:bg-secondary-container active:scale-95 transition-all rounded-xl shadow-md cursor-pointer flex items-center gap-1.5">
+                    <button type="button" id="btnSalvarMateriaisAdmin" onclick="window.salvarMateriaisAdmin('${item.protocolo || item.id}')" class="px-5 py-2 min-h-[40px] sm:min-h-0 text-xs font-bold text-on-secondary bg-secondary hover:bg-secondary-container active:scale-95 transition-all rounded-xl shadow-md cursor-pointer flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px]">save</span>
                         <span>Salvar Materiais</span>
                     </button>
@@ -7291,19 +7291,19 @@ class OSController {
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'modalAplicarGlosaAdmin';
-            modal.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md';
+            modal.className = 'fixed inset-0 z-[70000] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md';
             modal.innerHTML = `
                 <div class="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden text-on-surface">
-                    <div class="flex items-center justify-between px-5 py-4 border-b border-outline-variant bg-surface-container-low">
-                        <div class="flex items-center gap-2">
-                            <span class="material-symbols-outlined text-error text-[22px]">gavel</span>
-                            <h3 class="font-bold text-sm text-on-surface" id="modalGlosaTitulo">Aplicar Glosa Contratual</h3>
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-3 sm:px-5 sm:py-4 border-b border-outline-variant bg-surface-container-low">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="material-symbols-outlined text-error text-[22px] shrink-0">gavel</span>
+                            <h3 class="font-bold text-sm text-on-surface min-w-0 break-words" id="modalGlosaTitulo">Aplicar Glosa Contratual</h3>
                         </div>
-                        <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="text-on-surface-variant/70 hover:text-on-surface p-1 rounded-lg">
+                        <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="text-on-surface-variant/70 hover:text-on-surface p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-lg shrink-0">
                             <span class="material-symbols-outlined text-xl">close</span>
                         </button>
                     </div>
-                    <form id="formAplicarGlosaAdmin" class="p-5 space-y-4 text-xs" onsubmit="event.preventDefault(); window.osController.confirmarAplicacaoGlosa();">
+                    <form id="formAplicarGlosaAdmin" class="p-3.5 sm:p-5 space-y-4 text-xs" onsubmit="event.preventDefault(); window.osController.confirmarAplicacaoGlosa();">
                         <input type="hidden" id="glosa_form_protocolo" value="" />
                         <div>
                             <label class="font-bold text-on-surface-variant block mb-1">Regra / Infração Contratual:</label>
@@ -7316,7 +7316,7 @@ class OSController {
                                 <option value="personalizada" data-art="Administrativo" data-perc="0">Outra Glosa / Penalidade Personalizada</option>
                             </select>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="font-bold text-on-surface-variant block mb-1">Artigo / Referência TR:</label>
                                 <input type="text" id="glosa_form_artigo" value="Item 7.6.3" class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest" required />
@@ -7333,11 +7333,11 @@ class OSController {
                             <label class="font-bold text-on-surface-variant block mb-1">Motivo / Descrição da Não Conformidade:</label>
                             <textarea id="glosa_form_motivo" rows="3" class="w-full text-xs border border-outline-variant rounded-lg p-2 bg-surface-container-lowest text-on-surface focus:ring-1 focus:ring-secondary outline-none" placeholder="Informe detalhadamente o motivo da penalidade ou evidência encontrada..." required></textarea>
                         </div>
-                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/40">
-                            <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high transition-colors">
+                        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-outline-variant/40">
+                            <button type="button" onclick="document.getElementById('modalAplicarGlosaAdmin').classList.add('hidden')" class="px-4 py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-semibold text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high transition-colors">
                                 Cancelar
                             </button>
-                            <button type="submit" id="btnConfirmarGlosaAdmin" class="px-4 py-2 rounded-xl text-xs font-bold text-on-error bg-error hover:opacity-90 shadow-2xs transition-colors flex items-center gap-1.5">
+                            <button type="submit" id="btnConfirmarGlosaAdmin" class="px-4 py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold text-on-error bg-error hover:opacity-90 shadow-2xs transition-colors flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-[16px]">gavel</span>
                                 <span>Salvar e Aplicar Glosa</span>
                             </button>
